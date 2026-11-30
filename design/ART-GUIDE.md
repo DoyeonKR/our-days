@@ -204,7 +204,7 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 
 - 설명 원본: `design/aqua3d-review/galapagos/galapagos-prompts.mjs` (학명 · 몸 · 무늬, 가오리 · 거북 · 게는 위에서 본 방향). 카드 그림 표는 `design/AQUARIUM-ART.md`, 시트 프롬프트 · 절차 · 원복은 `galapagos/REMAKE.md`.
 - 빌드: `node design/aqua3d-review/galapagos/remake-build.mjs <시트 폴더>` → 미리보기 검수 → 통과한 key 만 `--live`.
-- 2026-11-30 1차 반영(12종 · 36모습 + 기존 3종 = 15/50종 완료): `v4-build.mjs`에 얇은 수직 지느러미(등·뒷·꼬리·깃대 필라멘트) 보존, 3/4열 시트·구분선 자동 처리, 상/하 대칭 정렬, 종횡비 맞춤 아틀라스 타일링 반영 후 검수 통과 12종(`moorish_idol` · `king_angelfish` · `picasso_triggerfish` · `clown_triggerfish` · `galapagos_damselfish` · `mandarinfish` · `spanish_hogfish` · `bumphead_parrotfish` · `napoleon_wrasse` · `porcupinefish` · `sailfish` · `blue_marlin`) 성체·치어·어린 것 GLB 및 2D 카드 반영(`promote-v4-batch.mjs`). 나머지 35종은 이미지 생성 쿼터 리셋 후 이어서 진행.
+- 2026-11-30 1차 반영(13종 · 39모습 + 기존 3종 = 16/50종 완료): `v4-build.mjs`에 얇은 수직 지느러미(등·뒷·꼬리·깃대 필라멘트) 보존, 3/4열 시트·구분선 자동 처리, 상/하 대칭 정렬, 종횡비 맞춤 아틀라스 타일링 반영 후 검수 통과 12종(`moorish_idol` · `king_angelfish` · `picasso_triggerfish` · `clown_triggerfish` · `galapagos_damselfish` · `mandarinfish` · `spanish_hogfish` · `bumphead_parrotfish` · `napoleon_wrasse` · `porcupinefish` 등면 점박이 보정 포함 · `sailfish` · `blue_marlin`) 및 정밀 해부학 조각 `galapagos_lobster`(`build-gala-lobster.mjs`) 성체·치어·어린 것 GLB 및 2D 카드 반영. 나머지 34종은 이미지 생성 쿼터 리셋 후 이어서 진행.
 
 ### F. 범고래 새끼 · 어린 개체 — 그림 2장 + 3D 모델 2개 (2026-11-14)
 

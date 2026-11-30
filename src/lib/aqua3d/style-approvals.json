@@ -2079,15 +2079,15 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "porcupinefish": {
-      "sourceHash": "3697508fbd0df30353ef49341a906a5e2c55045c1472a8f9426d676e219dac6b",
+      "sourceHash": "473a25818cda0e65508ac074e67424400be898f09f9f4beea5730441276e91f4",
       "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
     },
     "juv_porcupinefish": {
-      "sourceHash": "979043db6327275785653dacf20e50fbf5a62321e61c0eef4dc9ea97f29f95b4",
+      "sourceHash": "86b69535d05b9ded5cdeeea1b63f0089bb906f5d4c8f0b9899e72d6e49f842ed",
       "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
     },
     "fry_porcupinefish": {
-      "sourceHash": "74fbbd2bd8587c47c36313880f0b5eb893326f02a55d9f57f199482b249b3822",
+      "sourceHash": "01e66e34ab5634f8f6e685b6ff7a6019acbbf16b8f7739881096decf26f27b37",
       "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
     },
     "spotted_trumpetfish": {
@@ -2199,16 +2199,16 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "galapagos_lobster": {
-      "sourceHash": "6f1693950e966947fce40a57bd22e148087a5f9d069243b522b8ac17f31d70ad",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "17a280dde2eff8e4cd569815a2b6ee4bfe65122f7bd301fe4b233b0bec05f44f",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_lobster-inspect.webp"
     },
     "juv_galapagos_lobster": {
-      "sourceHash": "c52a7bc7a88585df43c9498932014ac589278330e6e99ebaa528b9766296a5f7",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "9f4287673da2260a136b3e00cea13376a678726f44a1c56b7a1155fdde704ab7",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_lobster-inspect.webp"
     },
     "fry_galapagos_lobster": {
-      "sourceHash": "75a7ddbd8d07af7161b41c6fa46f072ce3157599568385db3750a16e2b5d5a2e",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "3f5fd4733191466450dcf004465c3ca33ec38a416fbd502804658c150451a647",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_lobster-inspect.webp"
     },
     "clown_triggerfish": {
       "sourceHash": "2ca89d85366489d6ed525bc76dc23a288e74c6c919aa5137672a05386a19fee6",
