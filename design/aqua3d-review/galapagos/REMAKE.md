@@ -15,11 +15,11 @@
 1. **카드 그림 150장** — `design/AQUARIUM-ART.md` 의 물고기 공통 문장 + 표의 설명(갈라파고스 줄). 파일 이름은 key(`moorish_idol.png`, `fry_moorish_idol.png` …).
    넣기: `node scripts/aqua-art-sync.mjs <그림 폴더>`
 2. **3D 기준 시트 50장** — 아래 표의 프롬프트(성체 한 장씩). 파일 이름 `<key>-sheet.png`, 한 폴더에.
-   - 네 칸이 왼쪽부터 **옆 · 위 · 아래 · 앞** 이어야 하고 칸 사이에 빈 틈이 있어야 한다.
+   - 네 칸이 왼쪽부터 **옆 · 위 · 아래 · 앞**(위 · 아래는 세로로 머리 위) 한 줄이어야 하고 칸 사이에 빈 틈이 있어야 한다. 시트는 `galapagos/sheets/<key>-sheet.png` 에 둔다.
    - 한 칸만 틀리면 그 칸만 고쳐 다시 뽑는다: `Correct ONLY the <second> view … keep the other three panels unchanged.`
-3. **빌드** — `node design/aqua3d-review/galapagos/remake-build.mjs <시트 폴더>`
+3. **빌드** — `node design/aqua3d-review/galapagos/remake-build.mjs design/aqua3d-review/galapagos/sheets` (한 종만: `v4-build.mjs <key> <시트>`)
    - 시트마다 V4(4방향 visual hull + 사진 투영)로 짓고 `galapagos/v4-refs/<key>.glb` · `<key>-inspect.webp` 를 만든다. 게임 파일은 건드리지 않는다.
-   - 검수(ART-GUIDE 3D 검수 규칙 — 옆 · 위 · 앞 · 비스듬히)를 통과한 key 만 `--live <key…>` 로 `public/aqua/models/fish` 에 넣는다.
+   - 검수(ART-GUIDE 3D 검수 규칙 — 옆 · 위 · 앞 · 비스듬히)를 통과한 key 만 `node design/aqua3d-review/galapagos/promote-v4-batch.mjs <key…>` 로 성체 · 치어 · 어린 것 GLB · 2D 카드 · 메타데이터를 한 번에 넣는다.
    - 치어 · 어린 것 GLB 는 성체 시트가 확정된 뒤 같은 방식으로(시트 프롬프트의 Subject 를 치어 · 어린 것 설명으로 바꿔) 만든다.
 
 **더 실사로(큰 종 · 전설 이상)**: 시트 네 칸을 Tripo 다중 뷰(Multiview → 3D)에 넣어 모델을 받고, 큰돌고래 · 매너티처럼 게임 형식으로 굽는다(`dolphin/dolphin-build.mjs` · `manatee/manatee-build.mjs` — 돌리기 · 삼각형 줄이기 · 뼈 10개). V4 보다 입체가 낫지만 종마다 손이 간다.
@@ -29,7 +29,7 @@
 ## 시트 공통 문장
 
 ```
-Photorealistic natural-history reference sheet, flat even studio light, plain uniform light grey #d9dce0 background, no shadows, no water, no text, labels, numbers or borders. Exactly four views of the SAME individual animal in one horizontal row of four equal-width columns with clear empty grey gaps between them: (1) exact left side view, head RIGHT; (2) exact top view looking straight down, head RIGHT; (3) exact bottom view looking straight up, head RIGHT; (4) exact front view, head toward the camera. Identical scale, body length, markings and fin shapes in every view. All fins, flippers and limbs fully spread and visible, nothing cropped. True anatomical body width in the top, bottom and front views (do not flatten or stretch). 2048x512.
+Photorealistic natural-history reference sheet, flat even studio light, plain continuous uniform medium-grey #b8bfc9 background with NO vertical divider lines, NO borders, NO text, NO numbers, NO labels, NO shadows, NO water. Strictly ONE SINGLE HORIZONTAL ROW of exactly 4 side-by-side views of the SAME individual animal across the middle (NEVER stack views vertically): column 1 = exact left side view head RIGHT; column 2 = exact top dorsal view vertical head UP; column 3 = exact bottom ventral view vertical head UP; column 4 = exact front view facing camera. Clear empty grey gaps between the 4 columns, identical scale and markings, all fins, flippers and limbs fully spread, nothing cropped, true anatomical body width in the top, bottom and front views.
 ```
 
 ## 시트 프롬프트 (50장) — 공통 문장 + Subject
