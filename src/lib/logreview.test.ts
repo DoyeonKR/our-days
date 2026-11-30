@@ -23,6 +23,8 @@ import {
   logStreak,
   logStreakHearts,
   montagePlan,
+  monthFilmPlan,
+  filmCaption,
   monthDays,
   monthLeadBlanks,
   recordRetryPath,
@@ -299,7 +301,8 @@ test("F1 한 달 필름 계획 — 날짜 · 오전/오후 · 나 먼저, 많으
   assert.match(mont, /v\.crossOrigin = "anonymous";/, "다른 출처 영상을 그리면 캔버스가 오염돼 녹화가 빈다");
   assert.match(mont, /rec\.start\(1000\);/);
   assert.match(mont, /videos\.forEach\(releaseVideo\);/, "iOS 메모리 — 다 쓴 칸은 바로 놓는다");
-  assert.match(code("src/components/LogArchive.tsx"), /composeClips\(segments,/);
+  assert.match(code("src/lib/monthfilm.ts"), /composeClips\(segments,/);
+  assert.match(code("src/components/LogArchive.tsx"), /makeMonthFilm\(\{/, "보관함은 공용 만들기를 쓴다");
   assert.match(todayLog, /composeClips\(\[\{ sources: \[mine\.videoUrl, theirs\.videoUrl\] \}\], \{\s*\.\.\.SPLIT_SIZE/);
 });
 
@@ -409,4 +412,52 @@ test("migration — 반응 표 정책은 집합 조회 · to authenticated · �
     assert.match(sql(MIG), new RegExp(`drop policy if exists ${name} on public\\.log_reactions;`));
   }
   assert.match(stmts.find((p) => p.startsWith("create policy lr_insert"))!, /couple_id = \(select l\.couple_id from public\.couple_logs l where l\.id = log_reactions\.log_id\)/, "남의 커플 로그에 반응을 못 단다");
+});
+
+/* ── 한 달 필름 자동 편집(2026-11-30) ── */
+test("한 달 필름 — 같은 때 둘의 장면은 한 칸(내 것이 큰 화면) · 날짜 자막 · 표지 · 맺음", () => {
+  const c = (id: string, log_date: string, slot: "am" | "pm", created_by: string) => ({ id, log_date, slot, created_by, video_path: `c/${id}.mp4` });
+  const plan = monthFilmPlan(
+    [c("a", "2026-11-03", "am", "her"), c("b", "2026-11-03", "am", "me"), c("d", "2026-11-03", "pm", "me"), c("e", "2026-11-05", "pm", "her")],
+    "me",
+    { me: "도연", partner: "유진" },
+    "2026-11",
+  );
+  assert.equal(plan.segments.length, 3, "같은 날 오전 둘은 한 칸");
+  assert.deepEqual(plan.segments[0].clips.map((x) => x.id), ["b", "a"], "내 영상이 큰 화면");
+  assert.deepEqual(plan.segments[0].labels, ["도연", "유진"]);
+  assert.equal(plan.segments[0].caption, "11월 3일 (화) 오전");
+  assert.deepEqual(plan.segments[2].labels, ["유진"]);
+  assert.equal(plan.intro.title, "11월의 3초 필름");
+  assert.deepEqual(plan.intro.lines, ["도연 ♥ 유진", "2일 · 3장면"]);
+  assert.match(plan.outro.title, /함께 남긴 장면 1번/);
+  assert.equal(plan.perClipMs, 3000);
+  assert.equal(filmCaption("2026-11-30", "pm"), "11월 30일 (월) 오후");
+});
+
+test("한 달 필름 — 많으면 고르게 솎아 월말이 남는다 · 이름이 비면 나 · 상대 · 정리된 영상은 뺀다", () => {
+  const many = Array.from({ length: 124 }, (_, i) => ({
+    id: `l${i}`, log_date: `2026-10-${String(1 + Math.floor(i / 4)).padStart(2, "0")}`, slot: (i % 4 < 2 ? "am" : "pm") as "am" | "pm",
+    created_by: i % 2 ? "her" : "me", video_path: `c/${i}.mp4`,
+  }));
+  const plan = monthFilmPlan(many, "me", { me: "", partner: "" }, "2026-10");
+  assert.equal(plan.segments.length, 48);
+  assert.equal(plan.perClipMs, 1700);
+  assert.ok(plan.segments.at(-1)!.clips[0].log_date >= "2026-10-30");
+  assert.ok(plan.segments.every((s) => s.clips.length === 2), "둘 다 남긴 달은 전부 한 화면");
+  assert.deepEqual(plan.segments[0].labels, ["나", "상대"]);
+  assert.equal(monthFilmPlan([{ ...many[0], video_path: null }], "me", { me: "", partner: "" }, "2026-10").segments.length, 0);
+});
+
+test("한 달 필름 — 매달 팝업에서도 만든다 · 그리기는 pip · 표지 · 자막", () => {
+  const pop = code("src/components/MonthlyRecapPopup.tsx");
+  assert.match(pop, /makeMonthFilm\(\{/);
+  assert.match(pop, /onFilm=\{recap\.logs > 0 \? makeFilm : undefined\}/, "로그가 없는 달엔 버튼이 없다");
+  assert.match(pop, /filmAbort\.current\?\.abort\(\);\s*markRecapPopupSeen/, "닫으면 만들기를 멈춘다");
+  const mf = code("src/lib/monthfilm.ts");
+  assert.match(mf, /layout: "pip"/);
+  assert.match(mf, /intro: plan\.intro/);
+  const mont = code("src/lib/logmontage.ts");
+  assert.match(mont, /if \(seg\.caption\) drawCaption/);
+  assert.match(mont, /if \(opts\.outro\)/);
 });

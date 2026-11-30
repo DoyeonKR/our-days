@@ -28,6 +28,7 @@ import { kstMonthRange, monthlyRecap, pastSameDays, recapFromStats, type MemoryS
 import { normalizeSharedAppearance, parseAppearanceRecord, type SharedAppearance } from "@/lib/coupleAppearance";
 import { withTimeout } from "@/lib/logreview";
 import type { Habit, HabitCheckin } from "@/lib/habits";
+import type { DatePoll } from "@/lib/datepoll";
 import { DIARY_PHOTO_TIMEOUT_MS, DIARY_SAVE_TIMEOUT_MS, alignedPhotoUrls, diaryPhotoStem, isDefiniteRejection, isDuplicateKey, retryPhotoPlan, sameDiaryContent, samePaths } from "@/lib/diarysave";
 
 export type Couple = {
@@ -1273,7 +1274,7 @@ export type ActivityEvent = {
   id: string;
   couple_id: string;
   actor_user: string;
-  kind: "poke" | "event" | "photo" | "diary" | "log" | "mood" | "answer" | "bucket" | "capsule" | "capsule_open";
+  kind: "poke" | "event" | "photo" | "diary" | "log" | "mood" | "answer" | "answer_reply" | "bucket" | "poll" | "capsule" | "capsule_open";
   entity_id: string | null;
   summary: string | null;
   metadata: { operation?: string };
@@ -2059,7 +2060,8 @@ export async function saveCoupleAppearance(coupleId:string,settings:SharedAppear
 
 /* ---------- 오늘의 질문 ---------- */
 
-export type Answer = { question_id: string; user_id: string; body: string; created_at: string };
+/** id 는 반응 · 한 줄(qa_answer_replies)이 가리키는 답 — 2026-11-30 부터 같이 받는다. */
+export type Answer = { id?: string; question_id: string; user_id: string; body: string; created_at: string };
 
 /** 해당 질문의 답 목록. RLS 상 '내 답이 있어야' 상대 답이 보인다. */
 export async function getAnswers(
@@ -2070,7 +2072,7 @@ export async function getAnswers(
   if (!sb) return [];
   const { data, error } = await sb
     .from("qa_answers")
-    .select("question_id,user_id,body,created_at")
+    .select("id,question_id,user_id,body,created_at")
     .eq("couple_id", coupleId)
     .eq("question_id", questionId);
   if (error) throw new Error(humanError(error.message));
@@ -2086,7 +2088,7 @@ export async function listAllAnswers(coupleId: string): Promise<Answer[]> {
   return fetchAllPages(async (from, to) => {
     const { data, error } = await sb
       .from("qa_answers")
-      .select("question_id,user_id,body,created_at")
+      .select("id,question_id,user_id,body,created_at")
       .eq("couple_id", coupleId)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
@@ -2104,7 +2106,7 @@ export async function listQuestionRounds(coupleId: string, index: number): Promi
   if (!Number.isInteger(index) || index < 0) return [];
   const { data, error } = await sb
     .from("qa_answers")
-    .select("question_id,user_id,body,created_at")
+    .select("id,question_id,user_id,body,created_at")
     .eq("couple_id", coupleId)
     .or(`question_id.eq.q${index},question_id.like.q${index}@*`)
     .order("created_at", { ascending: false });
@@ -2133,6 +2135,179 @@ export async function submitAnswer(
 
 export function subscribeAnswers(coupleId: string, onChange: () => void): () => void {
   return muxOn(coupleId, "qa_answers", `couple_id=eq.${coupleId}`, () => onChange());
+}
+
+/* ---------- 오늘의 질문 — 상대 답에 반응 · 한 줄 (qa_answer_replies, 2026-11-30) ----------
+ * 답 하나에 한 사람이 한 줄(이모지 하나 · 한 줄 80자). 서버가 공개 규칙을 그대로 지킨다 — 내가 그 질문에 답했어야 보이고
+ * 남길 수 있으며, 반응은 상대의 답에만. 표가 아직 없으면(migration 전 · 거부) null — 화면은 반응 칸을 숨긴다. */
+export type AnswerReply = {
+  id: string;
+  answer_id: string;
+  question_id: string;
+  user_id: string;
+  emoji: string | null;
+  body: string | null;
+  updated_at: string;
+};
+const replyTableMissing = (e: { code?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205");
+const REPLY_COLS = "id,answer_id,question_id,user_id,emoji,body,updated_at";
+
+/** questionIds 를 주면 그 질문들의 것만(오늘 카드), 없으면 커플 전부(보관함 — 1000행을 넘어 끝까지). */
+export async function listAnswerReplies(coupleId: string, questionIds?: readonly string[]): Promise<AnswerReply[] | null> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  if (questionIds && questionIds.length === 0) return [];
+  let missing = false;
+  const rows = await fetchAllPages(async (from, to) => {
+    let q = sb.from("qa_answer_replies").select(REPLY_COLS).eq("couple_id", coupleId);
+    if (questionIds) q = q.in("question_id", [...new Set(questionIds)].slice(0, 300));
+    const { data, error } = await q.order("updated_at", { ascending: true }).order("id", { ascending: true }).range(from, to);
+    if (replyTableMissing(error)) {
+      missing = true;
+      return [];
+    }
+    if (error) throw new Error(humanError(error.message));
+    return (data ?? []) as AnswerReply[];
+  });
+  return missing ? null : rows;
+}
+
+/** 내 반응 저장 — 같은 답엔 한 줄이라 고쳐 쓰기도 같은 길(upsert, 재시도해도 같다). 둘 다 비면 지운다.
+ *  돌려주는 값: 처음 남긴 것인가(푸시를 한 번만 보내려고). */
+export async function saveAnswerReply(
+  coupleId: string,
+  answer: { id: string; question_id: string },
+  emoji: string | null,
+  body: string | null,
+): Promise<{ created: boolean }> {
+  const sb = getSupabase();
+  if (!sb) return { created: false };
+  const uid = await ensureAnonAuth();
+  if (!uid) throw new Error("로그인이 필요해요.");
+  const text = body?.trim() || null;
+  if (!emoji && !text) {
+    const { error } = await sb.from("qa_answer_replies").delete().eq("answer_id", answer.id).eq("user_id", uid);
+    if (error) throw new Error(humanError(error.message));
+    return { created: false };
+  }
+  const { data: before } = await sb.from("qa_answer_replies").select("id").eq("answer_id", answer.id).eq("user_id", uid).maybeSingle();
+  const { error } = await sb.from("qa_answer_replies").upsert(
+    { couple_id: coupleId, answer_id: answer.id, question_id: answer.question_id, user_id: uid, emoji: emoji || null, body: text },
+    { onConflict: "answer_id,user_id" },
+  );
+  if (error) {
+    if (replyTableMissing(error)) throw new Error("반응 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요.");
+    throw new Error(humanError(error.message));
+  }
+  return { created: !before };
+}
+
+export function subscribeAnswerReplies(coupleId: string, onChange: () => void): () => void {
+  return muxOn(coupleId, "qa_answer_replies", `couple_id=eq.${coupleId}`, () => onChange());
+}
+
+/* ---------- 데이트 날짜 정하기 (date_polls · date_poll_picks, 2026-11-30 — README §10.31) ----------
+ * 표가 아직 없으면 null — 화면은 칸을 숨긴다(습관과 같은 길). 정한 일정은 couple_events 에 정할 일의 id 로 만든다. */
+const pollTableMissing = (e: { code?: string } | null) => !!e && (e.code === "42P01" || e.code === "PGRST205");
+const POLL_COLS = "id,couple_id,title,note,days,at_time,created_by,chosen_day,event_id,closed_at,created_at";
+
+/** 안 정한 것 전부 + 최근 7일 안에 정한 것, 고른 날까지. */
+export async function listDatePolls(coupleId: string): Promise<DatePoll[] | null> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data, error } = await sb
+    .from("date_polls")
+    .select(POLL_COLS)
+    .eq("couple_id", coupleId)
+    .or(`closed_at.is.null,closed_at.gte.${since}`)
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (pollTableMissing(error)) return null;
+  if (error) throw new Error(humanError(error.message));
+  const polls = (data ?? []) as Omit<DatePoll, "picks">[];
+  if (!polls.length) return [];
+  const { data: picks, error: pe } = await sb
+    .from("date_poll_picks")
+    .select("poll_id,user_id,days")
+    .eq("couple_id", coupleId)
+    .in("poll_id", polls.map((p) => p.id));
+  if (pe && !pollTableMissing(pe)) throw new Error(humanError(pe.message));
+  const by = new Map<string, DatePoll["picks"]>();
+  for (const r of (picks ?? []) as { poll_id: string; user_id: string; days: string[] }[]) {
+    const m = by.get(r.poll_id) ?? {};
+    m[r.user_id] = r.days ?? [];
+    by.set(r.poll_id, m);
+  }
+  return polls.map((p) => ({ ...p, days: [...(p.days ?? [])].sort(), picks: by.get(p.id) ?? {} }));
+}
+
+/** 정할 일 만들기 — 만든 사람의 되는 날은 후보 전부로 같이 적는다. id 는 화면이 만든 uuid(재시도해도 한 줄). */
+export async function createDatePoll(
+  coupleId: string,
+  poll: { id: string; title: string; note?: string | null; days: string[]; time?: string | null },
+): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) return;
+  const uid = await ensureAnonAuth();
+  if (!uid) throw new Error("로그인이 필요해요.");
+  const { error } = await sb.from("date_polls").insert({
+    id: poll.id,
+    couple_id: coupleId,
+    title: poll.title.trim(),
+    note: poll.note?.trim() || null,
+    days: poll.days,
+    at_time: normalizeEventTime(poll.time ?? undefined) ?? null,
+    created_by: uid,
+  });
+  if (error && !duplicateKey(error)) {
+    if (pollTableMissing(error)) throw new Error("날짜 정하기를 준비하고 있어요. 잠시 후 다시 시도해 주세요.");
+    if (error.code === "PT422") throw new Error("아직 안 정한 것이 너무 많아요. 지난 것을 정하거나 지운 뒤 다시 올려 주세요.");
+    throw new Error(humanError(error.message));
+  }
+  await saveDatePollPicks(coupleId, poll.id, poll.days);
+}
+
+/** 내 되는 날 — 사람마다 한 줄(upsert). 후보 밖의 날은 서버가 거절한다. */
+export async function saveDatePollPicks(coupleId: string, pollId: string, days: string[]): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) return;
+  const uid = await ensureAnonAuth();
+  if (!uid) throw new Error("로그인이 필요해요.");
+  const { error } = await sb
+    .from("date_poll_picks")
+    .upsert({ poll_id: pollId, couple_id: coupleId, user_id: uid, days }, { onConflict: "poll_id,user_id" });
+  if (error) throw new Error(humanError(error.message));
+}
+
+/** 정하기 — 아직 안 정한 것만 닫는다. 이미 정해졌으면 false(상대가 먼저 정했다). */
+export async function closeDatePoll(pollId: string, day: string, eventId: string | null): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb) return false;
+  const { data, error } = await sb
+    .from("date_polls")
+    .update({ chosen_day: day, event_id: eventId, closed_at: new Date().toISOString() })
+    .eq("id", pollId)
+    .is("closed_at", null)
+    .select("id");
+  if (error) throw new Error(humanError(error.message));
+  return (data ?? []).length > 0;
+}
+
+export async function deleteDatePoll(id: string): Promise<void> {
+  const sb = getSupabase();
+  if (!sb) return;
+  const { error } = await sb.from("date_polls").delete().eq("id", id);
+  if (error) throw new Error(humanError(error.message));
+}
+
+export function subscribeDatePolls(coupleId: string, onChange: () => void): () => void {
+  const a = muxOn(coupleId, "date_polls", `couple_id=eq.${coupleId}`, () => onChange());
+  const b = muxOn(coupleId, "date_poll_picks", `couple_id=eq.${coupleId}`, () => onChange());
+  return () => {
+    a();
+    b();
+  };
 }
 
 /* ---------- (삭제됨) 아케이드 · 순위판 · 부루마블 · 테트리스 ----------

@@ -8,9 +8,14 @@ export const ACCOUNT_EXPORT_TABLES = [
   "couple_photos",
   "mood_checkins",
   "qa_answers",
+  // 2026-11-30 오늘의 질문 반응 · 한 줄(§10.30) — 공개 규칙대로 내가 답한 질문의 것만 보인다
+  "qa_answer_replies",
   "quiz_responses",
   "deco_entries",
   "couple_bucket",
+  // 2026-11-30 같이 정할 날(§10.31) — 커플 공유 · 사람마다 되는 날
+  "date_polls",
+  "date_poll_picks",
   // 2026-11-13 같이 하는 습관(§10.27) — 습관은 커플 공유, 체크는 커플 두 사람 것이 보인다(계정 삭제 purge_account_data 도 같은 두 표를 안다)
   "couple_habits",
   "habit_checkins",

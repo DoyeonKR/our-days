@@ -8,7 +8,11 @@ const KIND_TEXT: Record<ActivityEvent["kind"], { emoji: string; action: string }
   log: { emoji: "🎥", action: "오늘의 로그를 남겼어요" },
   mood: { emoji: "😊", action: "오늘의 기분을 남겼어요" }, // 하루 한 번 고른다 — '바꿨어요'는 옛 무드 체크인 문구
   answer: { emoji: "💬", action: "오늘의 질문에 답했어요" },
+  // 상대 답에 반응 · 한 줄(2026-11-30) — 본문은 싣지 않는다(summary 없음)
+  answer_reply: { emoji: "💞", action: "오늘의 질문 답에 반응했어요" },
   bucket: { emoji: "🎯", action: "버킷리스트를 바꿨어요" },
+  // 데이트 날짜 정하기(2026-11-30) — 후보를 올리면 한 줄(summary = 이름)
+  poll: { emoji: "🗓️", action: "같이 정할 날짜를 올렸어요" },
   // 타임캡슐 편지(2026-11-13, README §10.26) — 묻을 때 한 줄, 여는 날 크론(또는 목록을 읽을 때)이 한 줄. 본문은 싣지 않는다.
   capsule: { emoji: "💌", action: "타임캡슐 편지를 묻었어요" },
   capsule_open: { emoji: "📬", action: "묻어 둔 타임캡슐 편지가 열렸어요" },
@@ -93,6 +97,7 @@ export function activityRoute(kind: ActivityEvent["kind"], entityId?: string | n
     case "mood":
       return { view: "home", focus: "today-mood" };
     case "answer":
+    case "answer_reply":
       return { view: "home", focus: "today-question" };
     case "log":
       return { view: "records", sub: "log" };
@@ -104,6 +109,9 @@ export function activityRoute(kind: ActivityEvent["kind"], entityId?: string | n
       return withFocus({ view: "plan", sub: "cal" }, entityId) ?? { view: "plan", sub: "cal" };
     case "bucket":
       return { view: "plan", sub: "bucket" };
+    case "poll":
+      // 날짜 정하기 칸은 계획 › 일정 맨 위다
+      return { view: "plan", sub: "cal" };
     case "poke":
       return { view: "home", focus: "home-poke" };
     case "capsule":

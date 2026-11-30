@@ -282,7 +282,8 @@ test("내보내기 — 표 · 편지 사진(다른 버킷이라 따로)", () => 
 
 test("rls-verify — 새 표는 옛/새 비교에서 빼고 capsuleChecks 로 봉인을 잰다", () => {
   const rv = read("scripts/rls-verify.mjs");
-  assert.match(rv, /const NEW_TABLES = \["time_capsules"\]/);
+  // 뒤에 오는 새 표(2026-11-30 질문 반응 · 날짜 정하기)도 같은 목록에 이어 붙는다
+  assert.match(rv, /const NEW_TABLES = \["time_capsules"[,\]]/);
   assert.match(rv, /async function capsuleChecks\(db\)/);
   assert.match(rv, /report\.capsule\?\.ok === false/, "봉인 검사가 실패하면 종료 코드 1");
   for (const must of ["u2 가 보는 편지", "u2 사진", "u2 가 A 고치기", "열기 2회차", "purge 뒤 남은 편지"]) assert.ok(rv.includes(must), must);

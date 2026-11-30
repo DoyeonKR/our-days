@@ -29,7 +29,7 @@ export const NOTIFY_CATEGORIES: { key: NotifyCategory; label: string; desc: stri
   { key: "event", label: "일정", desc: "상대가 새 일정을 추가할 때" },
   { key: "log", label: "3초 브이로그", desc: "상대가 로그를 올릴 때" },
   { key: "diary", label: "일기", desc: "상대가 일기를 쓸 때" },
-  { key: "interact", label: "반응·댓글", desc: "내 일기에 반응/댓글이 달릴 때" },
+  { key: "interact", label: "반응·댓글", desc: "내 일기 · 질문 답에 반응/댓글이 달릴 때" },
   { key: "bucket", label: "버킷리스트", desc: "버킷을 추가/이룰 때" },
   { key: "moodq", label: "기분·오늘의 질문", desc: "상대가 기분/답변을 남길 때" },
   { key: "remind", label: "오늘 남기기 알림", desc: "내가 로그/일기를 아직 안 남겼을 때" },

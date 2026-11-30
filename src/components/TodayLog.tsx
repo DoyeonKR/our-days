@@ -856,6 +856,8 @@ export default function TodayLog({
           coupleId={coupleId}
           myUserId={myUserId}
           todayIso={todayIso}
+          myName={myName}
+          partnerName={partnerName}
           onPick={(d) => {
             setDateIso(d);
             setShowArchive(false);

@@ -2020,6 +2020,56 @@ select {
 .home-letter-heading { margin-top: 24px; }
 .home-letter-question { margin-top: 6px; font: 800 22px/32px var(--font-prose); letter-spacing: -1px; overflow-wrap: anywhere; }
 .home-letter-input { min-height: 120px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 14px; background: repeating-linear-gradient(transparent 0 27px, var(--line) 28px 29px),var(--glass); color: var(--ink); font: 14px/29px var(--font-prose); resize: vertical; }
+/* 같이 정할 날(2026-11-30) — 계획 › 일정 맨 위 */
+.poll-empty { display: grid; gap: 4px; width: 100%; padding: 16px 18px; border: 1px dashed var(--line-strong); border-radius: 20px; background: var(--card); text-align: left; font-size: 14px; }
+.poll-card { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--shadow-sm); }
+.poll-card.is-closed { background: color-mix(in srgb, var(--card) 92%, var(--rose) 8%); }
+.poll-title { color: var(--ink); font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.poll-del { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 999px; color: var(--muted); }
+.poll-link { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin-top: 4px; color: var(--rose-deep); font-size: 13px; font-weight: 700; }
+.poll-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.poll-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; }
+.poll-dot.is-me { background: var(--rose-deep); }
+.poll-dot.is-partner { background: var(--partner, #4f8ef7); }
+.poll-dot.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.poll-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-top: 8px; }
+.poll-day { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border-radius: 14px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.poll-day:disabled { opacity: .4; }
+.poll-day.is-me { box-shadow: inset 0 0 0 2px var(--rose); }
+.poll-day.is-both { background: color-mix(in srgb, var(--rose) 18%, var(--card)); box-shadow: inset 0 0 0 2px var(--rose-deep); }
+.poll-day-md { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.poll-day-dow { color: var(--muted); font-size: 12px; font-weight: 700; }
+.poll-day.is-weekend .poll-day-dow { color: var(--rose-deep); }
+.poll-day-dots { display: flex; gap: 4px; }
+.poll-status { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.poll-decide { display: grid; gap: 6px; margin-top: 8px; }
+.poll-decide-btn { min-height: 44px; border-radius: 14px; background: var(--brand-solid); color: #fff; font-size: 14px; font-weight: 800; }
+.poll-decide-btn:disabled { opacity: .6; }
+.poll-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.poll-picker-dow { padding-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+.poll-picker-day { position: relative; display: grid; place-items: center; min-height: 40px; border-radius: 12px; color: var(--ink); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.poll-picker-day small { position: absolute; top: 1px; left: 0; right: 0; color: var(--rose-deep); font-size: 9px; line-height: 1; }
+.poll-picker-day:disabled { opacity: .3; }
+.poll-picker-day.is-today { box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.poll-picker-day.is-on { background: var(--brand-solid); color: #fff; }
+.poll-picker-day.is-on small { color: #fff; }
+
+/* 오늘의 질문 — 상대 답에 반응 · 한 줄(2026-11-30) */
+.qa-reply-bar { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.qa-reply-emojis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qa-reply-emoji { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); opacity: .82; }
+.qa-reply-emoji.is-on { background: color-mix(in srgb, var(--rose) 22%, transparent); box-shadow: inset 0 0 0 2px var(--rose); opacity: 1; }
+.qa-reply-write { min-height: 40px; margin-left: auto; padding: 0 12px; border-radius: 999px; color: var(--rose-deep); font-size: 13px; font-weight: 700; }
+.qa-reply-mine { margin-top: 6px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.qa-reply-form { display: flex; gap: 6px; margin-top: 8px; }
+.qa-reply-input { min-width: 0; flex: 1; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); font-size: 16px; }
+.qa-reply-send { min-height: 40px; padding: 0 12px; border-radius: 12px; background: var(--brand-solid); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.qa-reply-send:disabled { opacity: .5; }
+.qa-reply-cancel { min-height: 40px; padding: 0 8px; color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.qa-reply-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; color: var(--ink); font-size: 13px; }
+.qa-reply-who { color: var(--muted); font-size: 12px; font-weight: 700; }
+.qa-reply-who::after { content: " →"; }
+.qa-reply-body { overflow-wrap: anywhere; }
 .home-letter-history { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; width: 100%; margin-top: 12px; border-top: 1px dashed var(--line-strong); color: var(--rose-deep); font-size: 12px; font-weight: 700; }
 .home-next-plan { margin-top: 32px; }
 .home-next-plan > header { display: flex; justify-content: space-between; gap: 12px; align-items: center; color: var(--rose-deep); margin-bottom: 14px; }
@@ -2478,6 +2528,12 @@ main > div:not([hidden]) { animation: tab-in .22s ease; }
 .recap-pop-actions button { min-height: 44px; padding: 0 4px; border-radius: 14px; background: var(--glass2); color: var(--ink); font-size: 13px; font-weight: 700; }
 .recap-pop-actions button.is-main { background: var(--brand-solid); color: #fff; }
 .recap-pop-actions button:disabled { opacity: .6; }
+/* 지난달 3초 필름 만들기(2026-11-30) — 카드 공유 위 한 줄 */
+.recap-pop-film { display: grid; gap: 6px; margin-top: 12px; text-align: center; }
+.recap-pop-film button { min-height: 44px; border-radius: 14px; background: var(--brand-solid); color: #fff; font-size: 14px; font-weight: 800; }
+.recap-pop-film button:disabled { opacity: .6; }
+.recap-pop-film p[role="status"] { color: var(--ink); font-size: 13px; font-weight: 700; }
+.recap-pop-film-hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 /* 일기책 */
 .diary-book { display: flex; flex-direction: column; background: #2b2520; color: #33291f; }
 .diary-book-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; color: #f5ecdc; }

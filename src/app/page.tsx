@@ -90,6 +90,8 @@ const loadHabitBoard = () => import("@/components/HabitBoard");
 const HabitBoard = dynamic(loadHabitBoard, {
   loading: tabLoading,
 });
+// 같이 정할 날(2026-11-30 §10.31) — 계획 › 일정 맨 위. 계획 탭을 열 때 받는다(홈 첫 로드에 싣지 않는다).
+const DatePolls = dynamic(() => import("@/components/DatePolls"));
 const loadTodayLog = () => import("@/components/TodayLog");
 const TodayLog = dynamic(loadTodayLog, {
   loading: () => <SkeletonList rows={2} />,
@@ -1352,7 +1354,7 @@ export default function Home() {
 
   return (
     <SharedAppearanceProvider coupleId={coupleId} scope={`${myUserId??"device"}:${coupleId??"solo"}`}>
-      {coupleId && recapMonth && recapOk && <MonthlyRecapPopup coupleId={coupleId} myUserId={myUserId} month={recapMonth} onOpenMemories={() => goRecords("memories")} />}
+      {coupleId && recapMonth && recapOk && <MonthlyRecapPopup coupleId={coupleId} myUserId={myUserId} month={recapMonth} myName={me} partnerName={partnerName} onOpenMemories={() => goRecords("memories")} />}
       {/* ⚠ overflow-x-clip — 앱 컬럼 안에서 뭐가 넘쳐도 **문서 폭을 늘리지 못하게** 가둔다.
           문서가 화면보다 넓어지면 일부 모바일 엔진(삼성 인터넷)은 fixed 요소를 문서 폭 기준으로
           눕혀서 GNB 6칸이 화면 밖까지 펼쳐지고 '게임' 탭이 잘린다(제보 스크린샷 2026-08-05).
@@ -1612,6 +1614,16 @@ export default function Home() {
             {/* 일정 ↔ 버킷리스트를 오가도 둘 다 마운트해 둔다(숨김) — 예전 삼항식은 숨긴 쪽을 지워서
                 달력이 보던 달 · 고른 날을 잃고 버킷은 매번 다시 불렀다. 버킷은 처음 열 때 마운트한다. */}
             <div hidden={planView !== "cal"}>
+      {/* 같이 정할 날(2026-11-30, README §10.31) — 후보 날을 올리면 둘이 되는 날을 골라 겹친 날로 일정을 만든다.
+          상대가 없거나 표가 아직 없으면 칸이 저절로 숨는다. */}
+      <DatePolls
+        coupleId={coupleId}
+        myUserId={myUserId}
+        partnerId={coupleMembers.find((m) => m.user_id !== myUserId)?.user_id ?? null}
+        myName={me}
+        partnerName={partnerName}
+        onOpenEvent={(id) => setPlanFocus({ id, ts: Date.now() })}
+      />
       {/* 다가오는 기념일 — 목록·편집·삭제는 여기 한 곳에서만 한다 [2026-09-24 IA 개편].
           예전엔 홈에 있었고(편집·삭제 버튼까지) 캘린더에서도 고칠 수 있어서 같은 일정을 고치는 곳이 둘이었다.
           홈에는 '다음 일정' 한 줄만 남아 여기로 보낸다.

@@ -7,12 +7,17 @@ import WorldProp from "@/components/island/WorldProp";
 import { sendEventPush } from "@/lib/notify";
 import {
   type Answer,
+  type AnswerReply,
   getAnswers,
   listAllAnswers,
+  listAnswerReplies,
   listQuestionRounds,
+  saveAnswerReply,
   submitAnswer,
+  subscribeAnswerReplies,
   subscribeAnswers,
 } from "@/lib/couple";
+import { MoodGlyph } from "@/components/PixelGlyph";
 import { questionDate, questionIndex, questionText, todaysQuestion } from "@/lib/questions";
 import { splitByOwner } from "@/lib/ownerSplit";
 import { useDayTick } from "@/lib/useDayTick";
@@ -30,6 +35,108 @@ export function HomeQuestionFrame({ question, children }: {question:string; chil
       <div className="min-w-0"><p className="text-xs font-bold text-rose-deep">오늘의 질문이 도착했어요</p><h3 className="home-letter-question">{question}</h3></div>
     </div>{children}
   </section>;
+}
+
+/* ── 상대 답에 반응 · 한 줄 [2026-11-30, README §10.30] ─────────────────────────
+ * [사용자: "질문 답 반응 … 진행해"] 일기엔 반응 · 댓글이 있는데 오늘의 질문은 답이 열리면 거기서 끝이었다.
+ * 상대 답 아래에 이모지 하나와 한 줄(80자) — 답 하나에 한 사람이 한 줄이라 고쳐 쓰면 같은 줄이 바뀐다.
+ * 서버가 공개 규칙을 그대로 지킨다(내가 답해야 보이고 남길 수 있다). 표가 아직 없으면(null) 칸을 숨긴다.
+ * 이모지 다섯은 일기 반응과 같은 목록이라 픽셀 그림(MOOD_ICONS)이 이미 있다. */
+const REPLY_EMOJIS = ["❤️", "😂", "🥹", "👍", "🎉"];
+const REPLY_MAX = 80;
+
+export function ReplyLine({ who, reply }: { who: string; reply: AnswerReply }) {
+  return (
+    <p className="qa-reply-line">
+      <span className="qa-reply-who">{who}</span>
+      {reply.emoji && <MoodGlyph e={reply.emoji} size={16} />}
+      {reply.body && <span className="qa-reply-body">“{reply.body}”</span>}
+    </p>
+  );
+}
+
+export function ReplyBar({
+  mine,
+  onSave,
+}: {
+  mine: AnswerReply | undefined;
+  onSave: (emoji: string | null, body: string | null) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(emoji: string | null, body: string | null) {
+    if (busy) return;
+    setBusy(true);
+    const ok = await onSave(emoji, body);
+    setBusy(false);
+    if (ok) setEditing(false);
+  }
+  return (
+    <div className="qa-reply-bar">
+      <div className="qa-reply-emojis" role="group" aria-label="상대 답에 반응">
+        {REPLY_EMOJIS.map((e) => {
+          const on = mine?.emoji === e;
+          return (
+            <button
+              key={e}
+              type="button"
+              disabled={busy}
+              aria-pressed={on}
+              aria-label={`${e} 반응${on ? " 지우기" : ""}`}
+              onClick={() => void save(on ? null : e, mine?.body ?? null)}
+              className={`tap qa-reply-emoji ${on ? "is-on" : ""}`}
+            >
+              <MoodGlyph e={e} size={18} />
+            </button>
+          );
+        })}
+        {!editing && (
+          <button
+            type="button"
+            className="tap qa-reply-write"
+            onClick={() => {
+              setText(mine?.body ?? "");
+              setEditing(true);
+            }}
+          >
+            {mine?.body ? "한 줄 고치기" : "한 줄 남기기"}
+          </button>
+        )}
+      </div>
+      {mine?.body && !editing && <p className="qa-reply-mine">내 한 줄: “{mine.body}”</p>}
+      {editing && (
+        <form
+          className="qa-reply-form"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void save(mine?.emoji ?? null, text.trim() || null);
+          }}
+        >
+          <input
+            value={text}
+            onChange={(ev) => setText(ev.target.value)}
+            // 한글 조합 중 Enter 는 보내지 않는다(조합을 끝내는 Enter 가 두 번 보내던 것 — README §10.24)
+            onKeyDown={(ev) => {
+              if (ev.key === "Enter" && (ev.nativeEvent.isComposing || ev.keyCode === 229)) ev.preventDefault();
+            }}
+            maxLength={REPLY_MAX}
+            enterKeyHint="send"
+            aria-label="상대 답에 한 줄"
+            placeholder="상대 답에 한 줄 남기기"
+            className="qa-reply-input"
+            autoFocus
+          />
+          <button type="submit" disabled={busy || (!text.trim() && !mine?.body)} className="tap qa-reply-send">
+            {busy ? "저장 중…" : text.trim() || !mine?.body ? "남기기" : "지우기"}
+          </button>
+          <button type="button" className="tap qa-reply-cancel" onClick={() => setEditing(false)}>
+            취소
+          </button>
+        </form>
+      )}
+    </div>
+  );
 }
 
 export default function DailyQuestion({
@@ -57,6 +164,10 @@ export default function DailyQuestion({
   const [err, setErr] = useState<string | null>(null);
   const [histOpen, setHistOpen] = useState(false);
   const [hist, setHist] = useState<Answer[]>([]);
+  // 반응 · 한 줄 — null 이면 표가 아직 없다(migration 전) → 칸을 숨긴다
+  const [replies, setReplies] = useState<AnswerReply[] | null>([]);
+  const [histReplies, setHistReplies] = useState<AnswerReply[] | null>([]);
+  const [replyErr, setReplyErr] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   // 같은 질문의 **지난 회차** 답 — 2026-09-26 부터 답이 회차(질문+날짜)에 묶여서 같은 질문이 다시 와도
   // 빈 칸에서 새로 답한다. 예전 답은 지우지 않고 "지난번엔"으로 접어 둔다(겹침을 비교하는 재미로).
@@ -146,19 +257,29 @@ export default function DailyQuestion({
         if (!cancelled) setHist(a);
       })
       .catch(() => {});
+    listAnswerReplies(coupleId)
+      .then((r) => {
+        if (!cancelled) setHistReplies(r);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [histOpen, coupleId, answers]);
+  }, [histOpen, coupleId, answers, replies]);
 
   const groups = useMemo(() => {
-    const m = new Map<string, { mine?: string; partner?: string; at: string }>();
+    const m = new Map<string, { mine?: string; partner?: string; mineId?: string; partnerId?: string; at: string }>();
     // uid 미확정이면 전부 '상대'로 오귀속되므로 귀속 자체를 보류(다음 렌더에서 복구)
     if (!uid) return [];
     for (const a of hist) {
       const g = m.get(a.question_id) ?? { at: a.created_at };
-      if (a.user_id === uid) g.mine = a.body;
-      else g.partner = a.body;
+      if (a.user_id === uid) {
+        g.mine = a.body;
+        g.mineId = a.id;
+      } else {
+        g.partner = a.body;
+        g.partnerId = a.id;
+      }
       if (a.created_at > g.at) g.at = a.created_at;
       m.set(a.question_id, g);
     }
@@ -175,13 +296,51 @@ export default function DailyQuestion({
           if (!cancelled) setAnswers(a);
         })
         .catch(() => {});
+    const refreshReplies = () =>
+      listAnswerReplies(coupleId, [q.id])
+        .then((r) => {
+          if (!cancelled) setReplies(r);
+        })
+        .catch(() => {});
     refresh();
-    const unsub = subscribeAnswers(coupleId, refresh);
+    refreshReplies();
+    const unsub = subscribeAnswers(coupleId, () => {
+      refresh();
+      refreshReplies();
+    });
+    const unsubReplies = subscribeAnswerReplies(coupleId, refreshReplies);
     return () => {
       cancelled = true;
       unsub();
+      unsubReplies();
     };
   }, [coupleId, q.id]);
+
+  /** 상대 답에 내 반응 저장 — 처음 남겼거나 한 줄이 새로 생겼을 때만 상대에게 알린다(이모지만 바꿔 누를 때마다 울리지 않게).
+   *  푸시엔 한 줄 글을 싣지 않는다(잠금 화면에 그대로 뜬다). */
+  async function saveReply(answer: Answer, emoji: string | null, body: string | null): Promise<boolean> {
+    if (!answer.id) return false;
+    setReplyErr(null);
+    try {
+      const before = (replies ?? []).find((r) => r.answer_id === answer.id && r.user_id === uid);
+      const { created } = await saveAnswerReply(coupleId, { id: answer.id, question_id: answer.question_id }, emoji, body);
+      const newLine = !!body && body.trim() !== (before?.body ?? "");
+      if (created || newLine) {
+        void sendEventPush(
+          coupleId,
+          "interact",
+          "💞 내 답에 반응이 왔어요",
+          newLine ? "오늘의 질문 답에 한 줄을 남겼어요" : `${emoji ?? ""} 반응을 남겼어요`.trim(),
+          "answer_reply",
+        );
+      }
+      setReplies(await listAnswerReplies(coupleId, [q.id]));
+      return true;
+    } catch (e) {
+      setReplyErr(e instanceof Error && e.message ? e.message : "반응을 저장하지 못했어요. 다시 시도해 주세요.");
+      return false;
+    }
+  }
 
   const { mine, partner } = splitByOwner(answers, uid, (a) => a.user_id);
   const answered = !!mine;
@@ -306,11 +465,26 @@ export default function DailyQuestion({
           <div className="rounded-xl bg-rose/10 px-3 py-2">
             <p className="text-sm text-muted">나</p>
             <p className="text-sm text-ink">{mine.body}</p>
+            {/* 상대가 내 답에 남긴 반응 · 한 줄 */}
+            {replies?.filter((r) => r.answer_id === mine.id && r.user_id !== uid).map((r) => (
+              <ReplyLine key={r.id} who={partnerName || "상대"} reply={r} />
+            ))}
           </div>
           {partner ? (
             <div className="animate-pop rounded-xl bg-glass px-3 py-2 ring-1 ring-line shadow-[var(--shadow-sm)]">
               <p className="text-sm text-muted">{partnerName || "상대"}</p>
               <p className="text-sm text-ink">{partner.body}</p>
+              {replies && partner.id && (
+                <ReplyBar
+                  mine={replies.find((r) => r.answer_id === partner.id && r.user_id === uid)}
+                  onSave={(emoji, body) => saveReply(partner, emoji, body)}
+                />
+              )}
+              {replyErr && (
+                <p role="alert" className="mt-1 text-xs text-rose-deep">
+                  {replyErr}
+                </p>
+              )}
             </div>
           ) : (
             <p className="rounded-xl bg-glass2 px-3 py-2 text-center text-xs text-muted">
@@ -367,6 +541,11 @@ export default function DailyQuestion({
                   {partnerName || "상대"}:{" "}
                   <span className="text-ink">{g.partner ?? <><LockMark />아직</>}</span>
                 </p>
+                {histReplies
+                  ?.filter((r) => (r.answer_id === g.partnerId && r.user_id === uid) || (r.answer_id === g.mineId && r.user_id !== uid))
+                  .map((r) => (
+                    <ReplyLine key={r.id} who={r.user_id === uid ? "나" : partnerName || "상대"} reply={r} />
+                  ))}
               </div>
             ))
           )}

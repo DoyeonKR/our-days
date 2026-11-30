@@ -242,6 +242,75 @@ export function montagePlan(clips: readonly MontageClip[], myUid: string | null,
   const perClipMs = n <= 20 ? 3000 : n <= 40 ? 2000 : 1500;
   return { clips: picked, perClipMs };
 }
+/* ── 한 달 필름 '자동 편집' [2026-11-30] ─────────────────────────────────────
+ * [사용자: "월간 브이로그 자동 편집 … 진행해"] 한 달 필름(2026-11-06)은 클립을 그냥 이어 붙였다 — 누가 · 언제인지 화면에 없었고,
+ * 같은 때(같은 날 · 같은 오전/오후) 둘이 남긴 장면이 따로따로 지나갔다. 이제:
+ *  · 같은 때 둘 다 남긴 장면은 한 칸에 — 내 영상이 화면 가득, 상대 영상은 오른쪽 위 작은 창(pip)으로 같이 흐른다
+ *  · 칸마다 아래에 '11월 3일 (월) 오전' 자막, 작은 창 · 큰 화면에 이름표
+ *  · 맨 앞 표지(달 · 두 이름 · 장면 수)와 맨 끝 맺음 카드
+ * 순수 계획만 여기에 — 그리기는 logmontage.composeClips. */
+export type FilmSegment = { clips: MontageClip[]; caption: string; labels: string[] };
+export type FilmCard = { kicker: string; title: string; lines: string[]; ms: number };
+export type FilmPlan = { segments: FilmSegment[]; perClipMs: number; intro: FilmCard; outro: FilmCard };
+
+const WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
+/** '11월 3일 (월) 오전' — 날짜 글자만 보고 요일을 센다(기기 시간대와 무관). */
+export function filmCaption(dateIso: string, slot: LogSlot): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  const dow = WEEKDAY_KO[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? "";
+  return `${m}월 ${d}일 (${dow}) ${slot === "am" ? "오전" : "오후"}`;
+}
+
+/** 한 달 필름 계획 — 같은 때 둘의 장면을 한 칸으로 묶고(내 것이 큰 화면), 칸이 많으면 고르게 솎는다.
+ *  myUid 를 모르면 묶지 않고 앞선 것을 큰 화면으로(귀속을 지어내지 않는다). */
+export function monthFilmPlan(
+  clips: readonly MontageClip[],
+  myUid: string | null,
+  names: { me: string; partner: string },
+  monthKey: string,
+  maxSegments = 48,
+): FilmPlan {
+  const ordered = montagePlan(clips, myUid, Number.MAX_SAFE_INTEGER).clips;
+  const me = names.me.trim() || "나";
+  const partner = names.partner.trim() || "상대";
+  const who = (c: MontageClip) => (myUid && c.created_by === myUid ? me : partner);
+  const segs: FilmSegment[] = [];
+  for (const c of ordered) {
+    const last = segs.at(-1);
+    const head = last?.clips[0];
+    // 같은 날 · 같은 때 · 다른 사람이면 한 칸(최대 둘)
+    if (last && head && last.clips.length === 1 && head.log_date === c.log_date && head.slot === c.slot && head.created_by !== c.created_by) {
+      last.clips.push(c);
+      last.labels = [who(head), who(c)];
+      continue;
+    }
+    segs.push({ clips: [c], caption: filmCaption(c.log_date, c.slot), labels: [who(c)] });
+  }
+  let picked = segs;
+  if (segs.length > maxSegments) {
+    const step = segs.length / maxSegments;
+    picked = Array.from({ length: maxSegments }, (_, i) => segs[Math.floor(i * step)]);
+  }
+  const n = picked.length;
+  const perClipMs = n <= 16 ? 3000 : n <= 32 ? 2200 : 1700;
+  const [y, mo] = monthKey.split("-").map(Number);
+  const days = new Set(picked.map((s) => s.clips[0].log_date)).size;
+  const together = picked.filter((s) => s.clips.length === 2).length;
+  const intro: FilmCard = {
+    kicker: `${y}.${String(mo).padStart(2, "0")}`,
+    title: `${mo}월의 3초 필름`,
+    lines: [`${me} ♥ ${partner}`, `${days}일 · ${n}장면`],
+    ms: 2200,
+  };
+  const outro: FilmCard = {
+    kicker: "우리의 하루",
+    title: together > 0 ? `같은 때 함께 남긴 장면 ${together}번` : `${n}번의 3초`,
+    lines: ["다음 달에도 3초씩"],
+    ms: 1800,
+  };
+  return { segments: picked, perClipMs, intro, outro };
+}
+
 /** 영상을 칸에 가득 채우는 가운데 자르기(cover) — 원본 좌표 [sx, sy, sw, sh]. */
 export function coverRect(srcW: number, srcH: number, dstW: number, dstH: number): [number, number, number, number] {
   if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) return [0, 0, Math.max(0, srcW), Math.max(0, srcH)];

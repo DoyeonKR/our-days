@@ -28,7 +28,15 @@ const migration = fs.readFileSync(MIG_ARG, "utf8").replaceAll("\r\n", "\n");
 const fullSchema = readSql("supabase/schema.sql");
 const oldSchema = fullSchema.includes(migration.trim()) ? fullSchema.replace(migration.trim(), "") : fullSchema;
 
+// pg_cron 흉내 — schema.sql 이 크론을 등록한다(로그 정리 · 타임캡슐 · media-gc). 없으면 bootstrap 이 'cron.job 없음'으로 멈춘다(2026-11-30).
 const STUBS = `
+create schema cron;
+create table cron.job (jobid bigserial primary key, jobname text, schedule text, command text, active boolean default true, username text default current_user);
+create table cron.job_run_details (runid bigserial primary key, jobid bigint, status text, start_time timestamptz, end_time timestamptz, return_message text);
+create function cron.schedule(p_name text, p_schedule text, p_command text) returns bigint language sql as $$ insert into cron.job(jobname, schedule, command) values (p_name, p_schedule, p_command) returning jobid $$;
+create function cron.unschedule(p_id bigint) returns boolean language sql as $$ delete from cron.job where jobid = p_id returning true $$;
+create function cron.unschedule(p_name text) returns boolean language sql as $$ delete from cron.job where jobname = p_name returning true $$;
+create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null) returns void language sql as $$ update cron.job set command = coalesce(alter_job.command, cron.job.command) where jobid = job_id $$;
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -135,7 +143,7 @@ const TABLES = ["activity_events","activity_reads","chat_reads","couple_bucket",
   "log_reactions","photo_comments","photo_reactions","fish_catches","merge_runs","merge_scores","daily_visits","reminder_log",
   "couple_habits","habit_checkins"]; // 2026-11-13 같이 하는 습관
 // 새 migration 이 처음 만드는 표 — 옛 상태엔 없어서(42P01) 옛/새 비교에서 뺀다. 대신 아래 capsuleChecks 처럼 표마다 규칙을 직접 잰다.
-const NEW_TABLES = ["time_capsules"];
+const NEW_TABLES = ["time_capsules", "qa_answer_replies", "date_polls", "date_poll_picks"]; // 2026-11-30 질문 반응 · 같이 정할 날
 const DELETE_TABLES = ["couple_habits","habit_checkins","couple_bucket","couple_events","couple_logs","couple_members","couple_photos","deco_entries","entry_comments",
   "entry_reactions","letters","log_comments","poke_reactions","notify_prefs","push_subscriptions"];
 const UPDATES = { activity_reads: "last_read_at", chat_reads: "last_read_at", couple_bucket: "title", couple_events: "title",

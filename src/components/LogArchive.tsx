@@ -2,34 +2,30 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
-import { type CoupleLog, listLogArchive, signLogMedia } from "@/lib/couple";
+import { type CoupleLog, listLogArchive } from "@/lib/couple";
 import { shiftDateIso } from "@/lib/logslot";
 import { LOG_VIDEO_KEEP_DAYS } from "@/lib/logretention";
-import {
-  MONTAGE_SIZE,
-  archiveMonths,
-  expiryDaysLeft,
-  expirySoon,
-  exportFileName,
-  montagePlan,
-  monthDays,
-  monthLeadBlanks,
-} from "@/lib/logreview";
-import { composeClips, shareOrDownload } from "@/lib/logmontage";
+import { archiveMonths, expiryDaysLeft, expirySoon, monthDays, monthLeadBlanks } from "@/lib/logreview";
+import { makeMonthFilm } from "@/lib/monthfilm";
 
 /** 3초 필름 보관함 — 달력 한 장에 영상이 남아 있는 모든 날(90일). [2026-11-06]
  *  예전엔 날짜 화살표로 14일만 넘길 수 있었고, 그보다 오래된 76일치 영상은 지워지기 전까지 볼 길이 없었다.
  *  타일은 영상 대신 첫 장면 그림(poster)만 그린다(수십 개라). 날을 누르면 그 날의 필름으로 간다.
- *  '이 달 3초 필름'은 이 기기에서 이어 붙여(캔버스 + MediaRecorder) 내려받거나 공유한다 — 서버로 보내지 않는다. */
+ *  '이 달 3초 필름'은 이 기기에서 이어 붙여(캔버스 + MediaRecorder) 내려받거나 공유한다 — 서버로 보내지 않는다.
+ *  [2026-11-30] 표지 · 날짜 자막 · 같은 때 둘의 장면은 한 화면(작은 창) · 맺음 카드 — lib/monthfilm. */
 export default function LogArchive({
   coupleId,
   myUserId,
   todayIso,
+  myName = "",
+  partnerName = "",
   onPick,
 }: {
   coupleId: string;
   myUserId: string;
   todayIso: string;
+  myName?: string;
+  partnerName?: string;
   onPick: (dateIso: string) => void;
 }) {
   const [rows, setRows] = useState<CoupleLog[] | null>(null);
@@ -65,23 +61,21 @@ export default function LogArchive({
   const soon = monthClips.filter((r) => expirySoon(r, todayIso));
 
   async function makeFilm() {
-    if (film) return;
-    const plan = montagePlan(monthClips, myUserId);
-    if (!plan.clips.length) return;
+    if (film || !monthClips.length) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setFilmMsg(null);
-    setFilm({ done: 0, total: plan.clips.length });
+    setFilm({ done: 0, total: monthClips.length });
     try {
-      const urls = await signLogMedia(plan.clips.map((c) => c.video_path ?? ""));
-      const segments = plan.clips.map((c) => ({ sources: [urls[c.video_path ?? ""]].filter(Boolean) as string[] })).filter((s) => s.sources.length);
-      const out = await composeClips(segments, {
-        ...MONTAGE_SIZE,
-        perClipMs: plan.perClipMs,
+      const how = await makeMonthFilm({
+        month,
+        clips: monthClips,
+        myUid: myUserId,
+        myName,
+        partnerName,
         signal: controller.signal,
         onProgress: (done, total) => setFilm({ done, total }),
       });
-      const how = await shareOrDownload(out.blob, exportFileName("month", month, out.mime), `우리의 3초 필름 ${month.replace("-", ".")}`);
       setFilmMsg(how === "shared" ? "공유했어요." : how === "downloaded" ? "기기에 저장했어요." : null);
     } catch (e) {
       if ((e as { name?: string })?.name !== "AbortError") setFilmMsg(e instanceof Error ? e.message : "필름을 만들지 못했어요.");
@@ -155,7 +149,7 @@ export default function LogArchive({
               </button>
             )}
             {filmMsg && <p role="status" className="text-xs text-muted">{filmMsg}</p>}
-            <p className="text-xs text-muted">이 기기에서 이어 붙여 저장하거나 공유해요 · 화면을 켜 둔 채 기다려 주세요.</p>
+            <p className="text-xs text-muted">표지 · 날짜 자막을 넣고 같은 때 둘의 장면은 한 화면에 담아요. 이 기기에서 만들어 저장하거나 공유해요 · 화면을 켜 둔 채 기다려 주세요.</p>
           </div>
         </>
       )}
