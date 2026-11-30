@@ -59323,8 +59323,8 @@
       "family": "leatherback_turtle",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_leatherback_turtle.glb",
-      "triangles": 5868,
-      "bytes": 49796,
+      "triangles": 3310,
+      "bytes": 113384,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59345,8 +59345,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "3e90e5911a3cdd96d518948a6d67bd54fd51831017a15f47776cc870e3b8f4d0",
-      "sha256": "2159f509e1b38798b47de6496b0aa275e3f3885593d32ac95f3d3c045bb0e9c0",
+      "sourceSHA256": "dafa0b07ce79bd1f35e6814063f39bb8292fed780997ac6828878df68d395fe8",
+      "sha256": "7282ad4c3f8687473101d160e318cf332ff7a66cfb48d0ee20854e967020db4f",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -59371,17 +59371,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -64423,8 +64415,8 @@
       "family": "leatherback_turtle",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_leatherback_turtle.glb",
-      "triangles": 5868,
-      "bytes": 49796,
+      "triangles": 3310,
+      "bytes": 113384,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64445,8 +64437,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "267fc9c943a90544f2f696d95a48341fb174b1fac4629658bfcb343057d1012c",
-      "sha256": "36e5e1810b95818990eaf5d19fb74afa80a9e798c2538e748c318a6ce935d629",
+      "sourceSHA256": "f18e3a2a261d77bcae9ab54f3963e9c6b20ca86b53c95ef4be40950b5aa943cc",
+      "sha256": "7282ad4c3f8687473101d160e318cf332ff7a66cfb48d0ee20854e967020db4f",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -64471,17 +64463,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -66967,8 +66951,8 @@
       "family": "leatherback_turtle",
       "form": "adult",
       "file": "public/aqua/models/fish/leatherback_turtle.glb",
-      "triangles": 5868,
-      "bytes": 49784,
+      "triangles": 3310,
+      "bytes": 113384,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66989,8 +66973,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "58b6642c061079c092e2000fe8fa2964dd58dc949f297d7a8f73b263fc9144a1",
-      "sha256": "7b0db64a824a6a43d3d645261ac9b3137514814964dbba5c1750f64ecfdbd00f",
+      "sourceSHA256": "1f2006b04edf34a6955308a220e5cf835b6ba88e9075e13238b722f4b0dc4e5d",
+      "sha256": "7282ad4c3f8687473101d160e318cf332ff7a66cfb48d0ee20854e967020db4f",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67015,17 +66999,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",

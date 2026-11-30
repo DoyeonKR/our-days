@@ -2511,16 +2511,16 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "leatherback_turtle": {
-      "sourceHash": "58b6642c061079c092e2000fe8fa2964dd58dc949f297d7a8f73b263fc9144a1",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "1f2006b04edf34a6955308a220e5cf835b6ba88e9075e13238b722f4b0dc4e5d",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/leatherback_turtle-inspect.webp"
     },
     "juv_leatherback_turtle": {
-      "sourceHash": "267fc9c943a90544f2f696d95a48341fb174b1fac4629658bfcb343057d1012c",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "f18e3a2a261d77bcae9ab54f3963e9c6b20ca86b53c95ef4be40950b5aa943cc",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/leatherback_turtle-inspect.webp"
     },
     "fry_leatherback_turtle": {
-      "sourceHash": "3e90e5911a3cdd96d518948a6d67bd54fd51831017a15f47776cc870e3b8f4d0",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "dafa0b07ce79bd1f35e6814063f39bb8292fed780997ac6828878df68d395fe8",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/leatherback_turtle-inspect.webp"
     },
     "napoleon_wrasse": {
       "sourceHash": "47ad39bb4df01f3337ad97ad673939847495d6b3159d3b6313c543db4c261b6e",

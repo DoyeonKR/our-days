@@ -292,7 +292,7 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
     const s = extracted[name];
     const [tw, th] = target[name];
     const padL = Math.floor((1024 - tw) / 2);
-    const padT = Math.floor((1024 - th) / 2);
+    const padT = name === 'front' && frontH < sideH * 0.72 && depth > sideH * 1.15 ? sidePadT : Math.floor((1024 - th) / 2);
     const regPng = await sharp(s.png)
       .extract({ left: s.bounds.left, top: s.bounds.top, width: s.bounds.width, height: s.bounds.height })
       .resize(tw, th, { fit: 'fill', kernel: 'lanczos3' })
@@ -391,6 +391,7 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
   const field = new Uint8Array(N);
   const at = (x, y, z) => (x * NY + y) * NZ + z;
 
+  const preserveMedianFin = views.side.bounds.height >= views.top.bounds.height * 0.85;
   const medianHalfZ = Math.max(step[2] * 1.45, 0.015);
   let occupied = 0;
   for (let x = 1; x < NX - 1; x++) {
@@ -400,7 +401,7 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
       if (!maskAt(views.side, ...projection('side', X, Y, 0))) continue;
       for (let z = 1; z < NZ - 1; z++) {
         const Z = lo[2] + z * step[2];
-        const onMedianFin = Math.abs(Z) <= medianHalfZ;
+        const onMedianFin = preserveMedianFin && Math.abs(Z) <= medianHalfZ;
         if (!onMedianFin) {
           if (!maskAt(views.top, ...projection('top', X, Y, Z))) continue;
           if (!maskAt(views.bottom, ...projection('bottom', X, Y, Z))) continue;

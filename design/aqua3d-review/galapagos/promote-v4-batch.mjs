@@ -5,6 +5,7 @@ import { readFile, writeFile, copyFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
+import { GALAPAGOS_ART } from "./galapagos-prompts.mjs";
 
 const ROOT = resolve(process.cwd());
 const V4_DIR = resolve(ROOT, "design/aqua3d-review/galapagos/v4-refs");
@@ -73,7 +74,8 @@ let revSrc = await readFile(revPath, "utf8");
 
 for (const baseKey of keys) {
   const srcGlb = resolve(V4_DIR, `${baseKey}.glb`);
-  const srcSide = resolve(V4_DIR, `${baseKey}-side.png`);
+  const viewMode = GALAPAGOS_ART[baseKey]?.[3];
+  const srcCardPng = resolve(V4_DIR, `${baseKey}-${viewMode === "dorsal" || viewMode === "top" ? "top" : "side"}.png`);
   const glbBuf = await readFile(srcGlb);
   const glbSha = sha256(glbBuf);
   const glbSha12 = glbSha.slice(0, 12);
@@ -99,7 +101,7 @@ for (const baseKey of keys) {
     const dstCard = resolve(CARD_DIR, `${key}.webp`);
     const dstSm = resolve(CARD_DIR, "sm", `${key}.webp`);
     await copyFile(srcGlb, dstGlb);
-    await makeCardWebp(srcSide, dstCard, stage);
+    await makeCardWebp(srcCardPng, dstCard, stage);
     await sharp(dstCard).resize(192, 192).webp({ quality: 88, alphaQuality: 92 }).toFile(dstSm);
     const cardSha = sha256(await readFile(dstCard));
 
