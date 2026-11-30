@@ -57207,8 +57207,8 @@
       "family": "blue_marlin",
       "form": "adult",
       "file": "public/aqua/models/fish/blue_marlin.glb",
-      "triangles": 2476,
-      "bytes": 26644,
+      "triangles": 2752,
+      "bytes": 77100,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57229,8 +57229,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c08610b390ff47f3380e1fd2b570fd6f6fe03e3a58f962e92fdd6e26b646fa58",
-      "sha256": "1b81e1cc15d09b653a7c3fb71dda84729e64b3b04d5153434625f018fe92dd09",
+      "sourceSHA256": "93aaec34e0322ca9f5b71a511f6dc28020810a71891804353cbf83594279a89f",
+      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -57255,17 +57255,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -57459,8 +57451,8 @@
       "family": "bumphead_parrotfish",
       "form": "adult",
       "file": "public/aqua/models/fish/bumphead_parrotfish.glb",
-      "triangles": 1704,
-      "bytes": 62972,
+      "triangles": 2700,
+      "bytes": 84720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57481,8 +57473,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4d82bb0286e044aea71a9a0fe6c632788f52a63f06360f0b8399a58b25feab5b",
-      "sha256": "1d369506092abfa8b8af5baf86b6e7812c02889d82e9dfbbf412a1f99a8cc038",
+      "sourceSHA256": "40f86917493410350bd6e1a66a1aadabac682f12663997aa7117fe0ffb4ef09e",
+      "sha256": "b1159088375def7be581b5f7f74efde5d939035bbd16e4296a4f701c1cc5daac",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -57507,17 +57499,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -57543,8 +57527,8 @@
       "family": "clown_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/clown_triggerfish.glb",
-      "triangles": 1662,
-      "bytes": 90052,
+      "triangles": 2716,
+      "bytes": 98344,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57565,8 +57549,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "795f22f300a9be312d053f21063cf6b225669afa2194265b43387e369ea49742",
-      "sha256": "7bdc362e265b288ebe11cc2009e15d633dd1eb86dfec54fd2a139616eaf0454d",
+      "sourceSHA256": "2ca89d85366489d6ed525bc76dc23a288e74c6c919aa5137672a05386a19fee6",
+      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -57591,17 +57575,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -57795,8 +57771,8 @@
       "family": "blue_marlin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_blue_marlin.glb",
-      "triangles": 2476,
-      "bytes": 26656,
+      "triangles": 2752,
+      "bytes": 77100,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57817,8 +57793,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "776748230fc216b51169af9499c562b42ffb08c6364ccd785a81dd292b0f4215",
-      "sha256": "82da7f38cff99f267b40e48b524daf40b36b6f4419c349f209c67c7d2ee9a636",
+      "sourceSHA256": "a7fda7c8872525cc8b7ee6938144c1ca3aa3e5c80ab8d9aa3e0b28db149c1565",
+      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -57843,17 +57819,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -58047,8 +58015,8 @@
       "family": "bumphead_parrotfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_bumphead_parrotfish.glb",
-      "triangles": 1714,
-      "bytes": 59704,
+      "triangles": 2700,
+      "bytes": 84720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58069,8 +58037,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "09055e746b80b535927c36d5cb5403b6d8f884276ce49f0fbb5323b6ccf1cf03",
-      "sha256": "c2bc8af5561746be70c0ff59e0e3524b0eb7ad9a3ca95b98feb8cff84262bc1f",
+      "sourceSHA256": "300a2cecf7c85a88bdfe61f9ca14cd8aa805f7bcf75c869f99a08c3bcacc7949",
+      "sha256": "b1159088375def7be581b5f7f74efde5d939035bbd16e4296a4f701c1cc5daac",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -58095,17 +58063,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -58131,8 +58091,8 @@
       "family": "clown_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_clown_triggerfish.glb",
-      "triangles": 1646,
-      "bytes": 81440,
+      "triangles": 2716,
+      "bytes": 98344,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58153,8 +58113,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ad2f072df535f72d06094a9569f48867548961ba9e371f560136fe7c63e82a0b",
-      "sha256": "5d56826c6f73aac9cc1f1a2438186068391259fe96fbbb0238b669a3e89848d9",
+      "sourceSHA256": "382ea8d7b59f6de697d7c0b7420bb1719b4c4e1d06f91618e31b7ccfdb11d62b",
+      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -58179,17 +58139,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -58215,8 +58167,8 @@
       "family": "galapagos_damselfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_damselfish.glb",
-      "triangles": 2122,
-      "bytes": 40328,
+      "triangles": 2710,
+      "bytes": 87800,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58237,8 +58189,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c6694bd7da49318f3681204cb98324d5f073644377062e5ce6dcfee7d3a09bde",
-      "sha256": "b548d0359fd776fff3df1c19a13ac72a965f7c1c2ece4596cea8bfd48bb57963",
+      "sourceSHA256": "5afda0b786a61fb0edd7b664f6bb154fe1e57f081c92835c1a3537465797815a",
+      "sha256": "e638507e49861dc545c8f179c7aed57fb5c24ee296b9e63644a7bc7a2e8399bc",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -58263,17 +58215,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -59227,8 +59171,8 @@
       "family": "king_angelfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_king_angelfish.glb",
-      "triangles": 1888,
-      "bytes": 49960,
+      "triangles": 2940,
+      "bytes": 106044,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59249,8 +59193,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ef14cf82a919b81238c9507f4f5455d4200935ee0fe84b008bdcbcc59bdc134a",
-      "sha256": "201fdc648121a16e81a325c1a515718243f54059266c59dff6caa74bcfba8cb4",
+      "sourceSHA256": "8ff423d33a4b9396249f3820502b9902b50cb435caeca5ed0d4461937482bc29",
+      "sha256": "8d180920ece98223dd721b1613662436ad91346022a9fdc8172a1ec84bb0f7f8",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -59275,17 +59219,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -59563,8 +59499,8 @@
       "family": "mandarinfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_mandarinfish.glb",
-      "triangles": 1964,
-      "bytes": 50364,
+      "triangles": 2828,
+      "bytes": 110108,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59585,8 +59521,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "632e87d0d0bb10a281bee0e474c54ab0bff9fa189a7135b6cce61b849e00bfa1",
-      "sha256": "3c4595ac89946e365da83b8da20d0d946c4101866d8bee699297f7e8d357d9f7",
+      "sourceSHA256": "2c463ed20bdbc93354aef51e972b1e37d573ac72d4f6a4bb1b36e2dc4c4321c0",
+      "sha256": "c130185e4b1bfdca10748f9e32dfe53114bd4c4ecb604fe58ee4da61fc845237",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -59611,17 +59547,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -59903,8 +59831,8 @@
       "family": "moorish_idol",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_moorish_idol.glb",
-      "triangles": 2028,
-      "bytes": 21428,
+      "triangles": 2862,
+      "bytes": 85124,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59925,8 +59853,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "1a20a076e8e98ca50044b393cc2fc70642abd0d610af3baf463fc94f08e08c9f",
-      "sha256": "6e692576c98f66db45317f95792a88718eeda368361062792608aabeb317cd9a",
+      "sourceSHA256": "951e8c785a091e105d2db12e0a5069ac5162747aac0acb1230a8c23b588eb62f",
+      "sha256": "c57e15761dcf3ce12fa9196af9c086d1a538049a1374bd7658763bd3d3d07206",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -59951,17 +59879,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -59987,8 +59907,8 @@
       "family": "napoleon_wrasse",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_napoleon_wrasse.glb",
-      "triangles": 1546,
-      "bytes": 71956,
+      "triangles": 2696,
+      "bytes": 87960,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60009,8 +59929,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ccb90d5fe22eece7cc59af140763bdf75eaef9fb7f2e289cb656cd4c10b0877a",
-      "sha256": "94fb4c2d1c82116d258ce375ffee702365239152a369ded87933eeff60435534",
+      "sourceSHA256": "959a3f5d1a70fa80e5ee833dbb57494cfb5f2ee6cdc581e0c2b9740daf49c640",
+      "sha256": "3ec127fa5a4ec973ebd5544215f1b14a0ba1b6cd7c2053acbd37c13d4990dd02",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -60035,17 +59955,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -60155,8 +60067,8 @@
       "family": "picasso_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_picasso_triggerfish.glb",
-      "triangles": 2048,
-      "bytes": 66204,
+      "triangles": 3052,
+      "bytes": 95296,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60177,8 +60089,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f2c5be091531d2960329b0fd9db20ff74cf1832903fedb2d35a0ba4f9a182509",
-      "sha256": "b2495a8afcf679585cd42a46c90265b20fc373866913961a9d79722de88f9c0a",
+      "sourceSHA256": "4c8c81584dcd80ce9a4e03dd281e21e259fd85f93991472fed61750910dfb8b0",
+      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -60203,17 +60115,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -60323,8 +60227,8 @@
       "family": "porcupinefish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_porcupinefish.glb",
-      "triangles": 6076,
-      "bytes": 61532,
+      "triangles": 2972,
+      "bytes": 105496,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60345,8 +60249,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4516c579859b86cc8cbf9261a752ab2a983871cf8f4c190415d5377d82f3972e",
-      "sha256": "85a02a6a526fc78bf2cac95454c7e3453905a7cf21a40300a9c787d517789e93",
+      "sourceSHA256": "74fbbd2bd8587c47c36313880f0b5eb893326f02a55d9f57f199482b249b3822",
+      "sha256": "46121312a797a9229915470b012d7345c18f57f805c16f88b48aa98c375c1e6c",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -60371,17 +60275,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -60743,8 +60639,8 @@
       "family": "sailfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_sailfish.glb",
-      "triangles": 2596,
-      "bytes": 39040,
+      "triangles": 2740,
+      "bytes": 80400,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60765,8 +60661,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "03c13787d3dbe17bab717790c8aadd00b2f7c0f8b8dfa960de0e636a0031bc22",
-      "sha256": "5595eef5d851e731f58f7c6932d1881e780f56653be298653ff79015e2ca052f",
+      "sourceSHA256": "f7f847ed9cfe6184fcb7efdd24bb9b087ee35e7c8de7fa93ca45a93e30d259c4",
+      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -60791,17 +60687,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -61163,8 +61051,8 @@
       "family": "spanish_hogfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spanish_hogfish.glb",
-      "triangles": 2048,
-      "bytes": 63480,
+      "triangles": 3268,
+      "bytes": 96628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61185,8 +61073,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "df8d740c1b57776dab71feb0c9db64c8fa0f499e0d9aeff364d654d96492cf89",
-      "sha256": "5f19263d4000f01b63f0d49dd975335b31fdd08ca4eb365b7d0671ac98794d64",
+      "sourceSHA256": "81e127abf13eafd547db983bef13418a8130ca367e24abec5862e514a5c99524",
+      "sha256": "90a784fe753285ccaff4c82276d61cea045e25c0fa97c3345383ab2e5e0c1ab1",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -61211,17 +61099,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -61835,8 +61715,8 @@
       "family": "galapagos_damselfish",
       "form": "adult",
       "file": "public/aqua/models/fish/galapagos_damselfish.glb",
-      "triangles": 2162,
-      "bytes": 46504,
+      "triangles": 2710,
+      "bytes": 87800,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61857,8 +61737,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "772ad4840da71c6eeda25eb667a5a659d773636c6cdbaf4f90e59bedaf9eda91",
-      "sha256": "12a8f4cad0a5280f5cc28b7c5b2fcf7139551ddc50716489e71df69796dc8428",
+      "sourceSHA256": "330f0a2989d04ab183790e420eaa069402ff13aefad89fdf29cf385af9f0e2d6",
+      "sha256": "e638507e49861dc545c8f179c7aed57fb5c24ee296b9e63644a7bc7a2e8399bc",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -61883,17 +61763,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -63015,8 +62887,8 @@
       "family": "blue_marlin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_blue_marlin.glb",
-      "triangles": 2476,
-      "bytes": 26656,
+      "triangles": 2752,
+      "bytes": 77100,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63037,8 +62909,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "bd24367e91c34e1ad57e9d271b377540e7def5dce9d5d3f0bdad26ec92317322",
-      "sha256": "94aba8e36ed082aefa0e028107451d7585d52ea88438a32e6571e7ddd7fb16d6",
+      "sourceSHA256": "8e608a6c8e5e1e99d8adc9afdf1451fa84d0d6a276a5d058ad3da5948e372609",
+      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -63063,17 +62935,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -63267,8 +63131,8 @@
       "family": "bumphead_parrotfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_bumphead_parrotfish.glb",
-      "triangles": 1706,
-      "bytes": 60992,
+      "triangles": 2700,
+      "bytes": 84720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63289,8 +63153,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "04cdbb90f8287cd78903b7e65a7a98f59b17e46190532a51418c150a8a4e9dd7",
-      "sha256": "e29fe4407b3b18ba12610fd796d6f9d145c34fe2b7beef184ddea141acaa2c3a",
+      "sourceSHA256": "699660fc9684fbedd8992b5d00f68e981b13ed5bfc6abfe2fbfc89d3203d73f6",
+      "sha256": "b1159088375def7be581b5f7f74efde5d939035bbd16e4296a4f701c1cc5daac",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -63315,17 +63179,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -63351,8 +63207,8 @@
       "family": "clown_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_clown_triggerfish.glb",
-      "triangles": 1658,
-      "bytes": 87296,
+      "triangles": 2716,
+      "bytes": 98344,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63373,8 +63229,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "bed1353e4956e87045fbcacaa748149288e1d4c9703feb144c84db0fec51a5d7",
-      "sha256": "cabe52bbf46307d00dbd7489885d593635061bfdb30d97e2cdc19a720a06d909",
+      "sourceSHA256": "7c382a0337fa50cd3bf5b26b7ebe43c8b70885d05ecbab3a95fe0853e7113a54",
+      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -63399,17 +63255,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -63435,8 +63283,8 @@
       "family": "galapagos_damselfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_damselfish.glb",
-      "triangles": 2164,
-      "bytes": 44236,
+      "triangles": 2710,
+      "bytes": 87800,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63457,8 +63305,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c4e0cd99c513fe8c630c7726ef9f3220d2d16631d9196d302829d5c1edd8d0a0",
-      "sha256": "94356ea664ab32d60124231537ee4b79c71ec5e80f2718b6ec21589eb5b78602",
+      "sourceSHA256": "0c390f5c55c3ce2dfd19e525c71d7e87c8fb965fcaac6f11d4bd2c48522e9ef6",
+      "sha256": "e638507e49861dc545c8f179c7aed57fb5c24ee296b9e63644a7bc7a2e8399bc",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -63483,17 +63331,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -64447,8 +64287,8 @@
       "family": "king_angelfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_king_angelfish.glb",
-      "triangles": 1862,
-      "bytes": 49964,
+      "triangles": 2940,
+      "bytes": 106044,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64469,8 +64309,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0e6571e1c8f792dbf6be9e84de4fb155739d2bc9d61ff7bcd62297985c58e40f",
-      "sha256": "f0b61022794aff1d7632dba95d1b1becf431582efcbb5efd73504effb5436c80",
+      "sourceSHA256": "5571f7da9466f1bf2c6df56ac698e0345b18ca4a562989838dcc51b408486656",
+      "sha256": "8d180920ece98223dd721b1613662436ad91346022a9fdc8172a1ec84bb0f7f8",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -64495,17 +64335,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -64783,8 +64615,8 @@
       "family": "mandarinfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_mandarinfish.glb",
-      "triangles": 1964,
-      "bytes": 50364,
+      "triangles": 2828,
+      "bytes": 110108,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64805,8 +64637,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "b173b0612a47447cb938f0fe85c57b49c3018573319d9274f145147730976626",
-      "sha256": "ec9e395527dee8c8bcfc210900eaa32fc4dc9cc34c9a035d77d031ef2bba0e02",
+      "sourceSHA256": "9916f08dbaf31e3b72343297fc11ddf68dc5b8a575672b7cd0d0ca99fe84e11e",
+      "sha256": "c130185e4b1bfdca10748f9e32dfe53114bd4c4ecb604fe58ee4da61fc845237",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -64831,17 +64663,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -65123,8 +64947,8 @@
       "family": "moorish_idol",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_moorish_idol.glb",
-      "triangles": 2028,
-      "bytes": 21428,
+      "triangles": 2862,
+      "bytes": 85124,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65145,8 +64969,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "a97f3093e97f5b281cdfcea14d9ab9a9d7cc301b8dbb057dd135a487301dae90",
-      "sha256": "3c5babd083a8f95a16fcfd3dea0c3a563d2c9afb30f66fb18ee673887cb3e7e0",
+      "sourceSHA256": "e01115f6a191a1c569e69b22d6eecb82fccff3c919443394d00f0da9d7bfcc08",
+      "sha256": "c57e15761dcf3ce12fa9196af9c086d1a538049a1374bd7658763bd3d3d07206",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -65171,17 +64995,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -65207,8 +65023,8 @@
       "family": "napoleon_wrasse",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_napoleon_wrasse.glb",
-      "triangles": 1546,
-      "bytes": 76484,
+      "triangles": 2696,
+      "bytes": 87960,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65229,8 +65045,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "04c9e7e25337620457205ebe65658fd1037a2cba238321589ba2adee8a2ec11d",
-      "sha256": "f33f2f517612bfd955661b4c46f863f54786679a4995f6b917861885701230a3",
+      "sourceSHA256": "830b8bdd568c3627472398bb34688c4c85c9771301b4c336320036819093031a",
+      "sha256": "3ec127fa5a4ec973ebd5544215f1b14a0ba1b6cd7c2053acbd37c13d4990dd02",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -65255,17 +65071,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -65375,8 +65183,8 @@
       "family": "picasso_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_picasso_triggerfish.glb",
-      "triangles": 2060,
-      "bytes": 69836,
+      "triangles": 3052,
+      "bytes": 95296,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65397,8 +65205,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "920a6cc3a29d86fb135953df625c0b2753c7f1dc5a580d8174529e2f14fbad66",
-      "sha256": "92d4f54f5814614a1e2b81a4b96ec64c314834f7d0edae233729ff87bec28a3d",
+      "sourceSHA256": "5b3f72b84116acbadef7fe095fb1f7c7f1c29181703b45d0f81b93d7ffe88232",
+      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -65423,17 +65231,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -65543,8 +65343,8 @@
       "family": "porcupinefish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_porcupinefish.glb",
-      "triangles": 6076,
-      "bytes": 61532,
+      "triangles": 2972,
+      "bytes": 105496,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65565,8 +65365,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0362f5169374af547864c349397497648f79ad365665abd8081e7ad25ec59dec",
-      "sha256": "0126eb06447369b1707fd0a5e20939cd0afe504b38fd2c1ae6f1ac387efdc911",
+      "sourceSHA256": "979043db6327275785653dacf20e50fbf5a62321e61c0eef4dc9ea97f29f95b4",
+      "sha256": "46121312a797a9229915470b012d7345c18f57f805c16f88b48aa98c375c1e6c",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -65591,17 +65391,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -65963,8 +65755,8 @@
       "family": "sailfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sailfish.glb",
-      "triangles": 2596,
-      "bytes": 39040,
+      "triangles": 2740,
+      "bytes": 80400,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65985,8 +65777,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "90ede9a523ea96411c6c3054a0066dfcc2ceafc316f189b7b29d7408596d7f9c",
-      "sha256": "ced17ee13efb9d7c5fc21cdb291880a4840c229c38ecefe56fc20f5e42d5994b",
+      "sourceSHA256": "672dbfc89de9f5a332e65f07b2e15436499823e3464a287414d2243951938c94",
+      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -66011,17 +65803,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -66383,8 +66167,8 @@
       "family": "spanish_hogfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spanish_hogfish.glb",
-      "triangles": 2192,
-      "bytes": 66692,
+      "triangles": 3268,
+      "bytes": 96628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66405,8 +66189,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c29b6a67aaef74aecb529c01846b83bc1880dec27513097556967dc2d166931a",
-      "sha256": "b1dafdc5b56b4a681ca1789d550da665b7335de88200e64011850a99d0c66fc3",
+      "sourceSHA256": "394ef81a400360271e0771842b0335c8ba823176d91d2e0595e40848d2bd0612",
+      "sha256": "90a784fe753285ccaff4c82276d61cea045e25c0fa97c3345383ab2e5e0c1ab1",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -66431,17 +66215,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -67055,8 +66831,8 @@
       "family": "king_angelfish",
       "form": "adult",
       "file": "public/aqua/models/fish/king_angelfish.glb",
-      "triangles": 1856,
-      "bytes": 51064,
+      "triangles": 2940,
+      "bytes": 106044,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67077,8 +66853,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "36b71471ddd1a07800181c91e58221d7360f5a4f3f56a605a455811ff6d8b4d2",
-      "sha256": "522c6052d220b4dbab73bb2e1c2420a108dbc221df69593d4a216dfed172982e",
+      "sourceSHA256": "e5db60d314e55227c255c4da1b7ad83ba060abc741871e4d4541eb4f0bbd758f",
+      "sha256": "8d180920ece98223dd721b1613662436ad91346022a9fdc8172a1ec84bb0f7f8",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67103,17 +66879,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -67391,8 +67159,8 @@
       "family": "mandarinfish",
       "form": "adult",
       "file": "public/aqua/models/fish/mandarinfish.glb",
-      "triangles": 1964,
-      "bytes": 50352,
+      "triangles": 2828,
+      "bytes": 110108,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67413,8 +67181,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "eba90b27090c00fc6a7365fb4ff0081a7ed4c59177c94aaa379176e993eae952",
-      "sha256": "65d579a05e492cb545106a5c85c68fc679c589a8fff363583dfd33df53fa1624",
+      "sourceSHA256": "9757d922276a65f97fc2943ee88cd33836181ba8ff6052465337c122c43c5bef",
+      "sha256": "c130185e4b1bfdca10748f9e32dfe53114bd4c4ecb604fe58ee4da61fc845237",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67439,17 +67207,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -67731,8 +67491,8 @@
       "family": "moorish_idol",
       "form": "adult",
       "file": "public/aqua/models/fish/moorish_idol.glb",
-      "triangles": 2028,
-      "bytes": 21416,
+      "triangles": 2862,
+      "bytes": 85124,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67753,8 +67513,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0f68726367308b33025885e617790fbaa357af92446d40d132a6d6a43dfe492e",
-      "sha256": "820c3c37100bc726afe4eb3222781bef670293c08ef83ada52593b210bc84bfb",
+      "sourceSHA256": "3ebdb9f80f161caca5b6e4c48edb674754c9b5249b8cce5f2b35bd562abf3483",
+      "sha256": "c57e15761dcf3ce12fa9196af9c086d1a538049a1374bd7658763bd3d3d07206",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67779,17 +67539,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -67815,8 +67567,8 @@
       "family": "napoleon_wrasse",
       "form": "adult",
       "file": "public/aqua/models/fish/napoleon_wrasse.glb",
-      "triangles": 1570,
-      "bytes": 79036,
+      "triangles": 2696,
+      "bytes": 87960,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67837,8 +67589,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "739b2b857294252a259ef524bba893c0df9abad1550d658a3517916b6794831c",
-      "sha256": "b6b27fdd5b20557bb3fdd075ba9e7c4cf32265a4505fa7cbfb72a720905c9323",
+      "sourceSHA256": "47ad39bb4df01f3337ad97ad673939847495d6b3159d3b6313c543db4c261b6e",
+      "sha256": "3ec127fa5a4ec973ebd5544215f1b14a0ba1b6cd7c2053acbd37c13d4990dd02",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67863,17 +67615,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -67983,8 +67727,8 @@
       "family": "picasso_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/picasso_triggerfish.glb",
-      "triangles": 2024,
-      "bytes": 73508,
+      "triangles": 3052,
+      "bytes": 95296,
       "bones": [
         "spine_0",
         "spine_1",
@@ -68005,8 +67749,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "e7e8386df4cc677c369f886ca0aea40fa96e4a550b03de7a56e9c9766aec988a",
-      "sha256": "7dc8d9d061b9d7caa0f55e8dcf172ce7408d3defaad2106ee855f852ee6c4667",
+      "sourceSHA256": "ec1a2a2855792a6932d51e9ce8850c2ba4a72d43c8d71274c7d28071bca5cde1",
+      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -68031,17 +67775,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -68151,8 +67887,8 @@
       "family": "porcupinefish",
       "form": "adult",
       "file": "public/aqua/models/fish/porcupinefish.glb",
-      "triangles": 6076,
-      "bytes": 61520,
+      "triangles": 2972,
+      "bytes": 105496,
       "bones": [
         "spine_0",
         "spine_1",
@@ -68173,8 +67909,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "80accc4de232400861883bd2813a9b06016d549576adf6b478f9579280e77549",
-      "sha256": "b749c12b4c42de5508ef6949507fbb5ceb2ec6c580a42f03ab34979fa0321687",
+      "sourceSHA256": "3697508fbd0df30353ef49341a906a5e2c55045c1472a8f9426d676e219dac6b",
+      "sha256": "46121312a797a9229915470b012d7345c18f57f805c16f88b48aa98c375c1e6c",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -68199,17 +67935,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -68571,8 +68299,8 @@
       "family": "sailfish",
       "form": "adult",
       "file": "public/aqua/models/fish/sailfish.glb",
-      "triangles": 2596,
-      "bytes": 39028,
+      "triangles": 2740,
+      "bytes": 80400,
       "bones": [
         "spine_0",
         "spine_1",
@@ -68593,8 +68321,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "028c4d9a3b0befe0b7e1abe4c735c43f34a7861c421ded2c4d4f180d8348ae7e",
-      "sha256": "a2a4c573af5778c47ae9603e0ac9e4fd1f76b179e692946f5abb38629cea1bca",
+      "sourceSHA256": "35606820642703d975eb494bd75bc5ad24b75247c0cc99206ba1d537ec2c07cf",
+      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -68619,17 +68347,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -68991,8 +68711,8 @@
       "family": "spanish_hogfish",
       "form": "adult",
       "file": "public/aqua/models/fish/spanish_hogfish.glb",
-      "triangles": 2118,
-      "bytes": 66044,
+      "triangles": 3268,
+      "bytes": 96628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -69013,8 +68733,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "99067a93bf09f3b2867a81dadaf4d7713d7be402cb7ef3c0e39a89427d44565a",
-      "sha256": "67c2905266e1658df3c4ccd12083f5d8f67eacf0c1709a22f171c705e6fafffc",
+      "sourceSHA256": "9d3d522d2694ecada13db82f5f6d1142be2fd1e6ce654202efedf2b48471836d",
+      "sha256": "90a784fe753285ccaff4c82276d61cea045e25c0fa97c3345383ab2e5e0c1ab1",
       "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
       "coordinateSystem": {
         "up": "+Y",
@@ -69039,17 +68759,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",

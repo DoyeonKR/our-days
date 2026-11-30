@@ -56,6 +56,23 @@ function isolateBackground(data, w, h) {
       if (!visited[i] && bgDist(i)) { visited[i] = 1; isBg[i] = 1; q[tail++] = i; }
     }
   }
+  // Strip thin full-height white/neutral divider lines if the sheet generator drew panel separators
+  for (let x = 2; x < w - 2; x++) {
+    let neutralCount = 0;
+    for (let y = 0; y < h; y++) {
+      const at = (y * w + x) * 4;
+      const r = data[at], g = data[at + 1], b = data[at + 2];
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      const lum = (r + g + b) / 3;
+      if (sat < 14 && (lum > 235 || Math.hypot(r - br, g - bg, b - bb) < 34)) neutralCount++;
+    }
+    if (neutralCount / h > 0.94) {
+      for (let y = 0; y < h; y++) {
+        const i = y * w + x;
+        if (!visited[i]) { visited[i] = 1; isBg[i] = 1; q[tail++] = i; }
+      }
+    }
+  }
   while (head < tail) {
     const i = q[head++], x = i % w;
     for (const j of [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) {
@@ -130,29 +147,67 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
       start = -1;
     }
   }
-  if (groups.length !== 4) {
-    throw new Error(`${key}: expected 4 separated view columns, got ${JSON.stringify(groups)}`);
+  if (groups.length !== 4 && groups.length !== 3) {
+    throw new Error(`${key}: expected 3 or 4 separated view columns, got ${JSON.stringify(groups)}`);
   }
 
-  const viewNames = ['side', 'top', 'bottom', 'front'];
+  const colNames = groups.length === 4 ? ['side', 'top', 'bottom', 'front'] : ['side', 'top', 'front'];
   const extracted = {};
-  for (let i = 0; i < 4; i++) {
-    const name = viewNames[i];
+  for (let i = 0; i < groups.length; i++) {
+    const name = colNames[i];
     const [x0, x1] = groups[i];
-    let y0 = h, y1 = 0;
+    // Find vertically separated sprites inside this column (handles sheets that stack 2 views in col 0 or col 3)
+    const rowHasFg = new Uint8Array(h);
     for (let y = 0; y < h; y++) {
+      let c = 0;
+      for (let x = x0; x <= x1; x++) c += mask[y * w + x];
+      rowHasFg[y] = c > 3 ? 1 : 0;
+    }
+    const yBands = [];
+    let ys = -1, yl = -1;
+    for (let y = 0; y <= h + 8; y++) {
+      if (y < h && rowHasFg[y]) {
+        if (ys < 0) ys = y;
+        yl = y;
+      } else if (ys >= 0 && y - yl > 10) {
+        if (yl - ys > Math.max(40, h * 0.12)) yBands.push([ys, yl]);
+        ys = -1;
+      }
+    }
+    if (!yBands.length) throw new Error(`${key}: empty column ${name}`);
+    // If a front column has two stacked views that nearly touch, split at the narrowest row near h/2
+    if (name === 'front' && yBands.length === 1 && (yBands[0][1] - yBands[0][0]) > h * 0.72) {
+      let bestY = Math.floor(h * 0.5), bestC = Infinity;
+      for (let y = Math.floor(h * 0.36); y <= Math.floor(h * 0.64); y++) {
+        let c = 0;
+        for (let x = x0; x <= x1; x++) c += mask[y * w + x];
+        if (c < bestC) { bestC = c; bestY = y; }
+      }
+      if (bestC < (x1 - x0 + 1) * 0.18) {
+        yBands[0] = [yBands[0][0], bestY - 1];
+      }
+    }
+    // If a front column has 2 bands and the top one is shorter (e.g. cropped), prefer the taller band
+    let chosenBand = yBands[0];
+    if (name === 'front' && yBands.length >= 2 && (yBands[1][1] - yBands[1][0]) > (yBands[0][1] - yBands[0][0]) * 1.04) {
+      chosenBand = yBands[1];
+    }
+    const [y0, y1] = chosenBand;
+    // Tighten x bounds to the chosen vertical band
+    let tx0 = x1, tx1 = x0;
+    for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         if (mask[y * w + x]) {
-          if (y < y0) y0 = y;
-          if (y > y1) y1 = y;
+          if (x < tx0) tx0 = x;
+          if (x > tx1) tx1 = x;
         }
       }
     }
-    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    const cw = tx1 - tx0 + 1, ch = y1 - y0 + 1;
     const rgba = Buffer.alloc(cw * ch * 4);
     for (let y = 0; y < ch; y++) {
       for (let x = 0; x < cw; x++) {
-        const si = (y0 + y) * w + (x0 + x);
+        const si = (y0 + y) * w + (tx0 + x);
         const di = (y * cw + x) * 4;
         if (mask[si]) {
           rgba[di] = data[si * 4];
@@ -170,6 +225,51 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
     const raw = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     extracted[name] = { png, ...raw, bounds: alphaBounds(raw.data, raw.info.width, raw.info.height) };
   }
+  if (!extracted.bottom) {
+    // 3-column sheet (side, top, front): mirror top silhouette for bottom view
+    const png = await sharp(extracted.top.png).flip().png().toBuffer();
+    const raw = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    extracted.bottom = { png, ...raw, bounds: alphaBounds(raw.data, raw.info.width, raw.info.height) };
+    console.log(`[v4-prepare] ${key}: 3-column sheet — mirrored top view for bottom`);
+  }
+  const viewNames = ['side', 'top', 'bottom', 'front'];
+
+  // Auto-detect if bottom view is flipped 180° (head left instead of head right) compared to top view
+  {
+    const colProfile = (v, bins = 32) => {
+      const b = v.bounds, prof = new Float64Array(bins);
+      for (let y = b.top; y <= b.bottom; y++) {
+        for (let x = b.left; x <= b.right; x++) {
+          if (v.data[(y * v.info.width + x) * 4 + 3] >= 96) {
+            const k = Math.min(bins - 1, Math.floor(((x - b.left) / Math.max(1, b.width)) * bins));
+            prof[k]++;
+          }
+        }
+      }
+      const norm = Math.hypot(...prof) || 1;
+      return prof.map((val) => val / norm);
+    };
+    const pTop = colProfile(extracted.top);
+    const pBot = colProfile(extracted.bottom);
+    let dotSame = 0, dotFlip = 0;
+    for (let k = 0; k < pTop.length; k++) {
+      dotSame += pTop[k] * pBot[k];
+      dotFlip += pTop[k] * pBot[pTop.length - 1 - k];
+    }
+    if (dotFlip > dotSame + 0.04) {
+      const png = await sharp(extracted.bottom.png).rotate(180).png().toBuffer();
+      const raw = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      extracted.bottom = { png, ...raw, bounds: alphaBounds(raw.data, raw.info.width, raw.info.height) };
+      console.log(`[v4-prepare] ${key}: auto-flipped bottom view 180° to match top orientation`);
+    }
+    const hDiff = Math.abs(extracted.top.bounds.height - extracted.bottom.bounds.height) / Math.max(1, extracted.top.bounds.height, extracted.bottom.bounds.height);
+    if (hDiff > 0.12) {
+      const png = await sharp(extracted.top.png).flip().png().toBuffer();
+      const raw = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      extracted.bottom = { png, ...raw, bounds: alphaBounds(raw.data, raw.info.width, raw.info.height) };
+      console.log(`[v4-prepare] ${key}: bottom view asymmetric (${(hDiff * 100).toFixed(0)}% diff) — aligned to top silhouette`);
+    }
+  }
 
   const calcH = (v) => Math.round(820 * extracted[v].bounds.height / extracted[v].bounds.width);
   const sideH = Math.min(820, calcH('side'));
@@ -183,7 +283,7 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
     front: [depth, frontH],
   };
 
-  // Align front vertically with the top of the side silhouette (dorsal crown), since side's extra bottom height is the hanging fore-flipper
+  // Align front vertically with dorsal crown when front is much shorter than side (hanging flippers), else center it
   const sidePadT = Math.floor((1024 - sideH) / 2);
   const views = {};
   const composites = [];
@@ -192,7 +292,7 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
     const s = extracted[name];
     const [tw, th] = target[name];
     const padL = Math.floor((1024 - tw) / 2);
-    const padT = name === 'front' ? sidePadT : Math.floor((1024 - th) / 2);
+    const padT = Math.floor((1024 - th) / 2);
     const regPng = await sharp(s.png)
       .extract({ left: s.bounds.left, top: s.bounds.top, width: s.bounds.width, height: s.bounds.height })
       .resize(tw, th, { fit: 'fill', kernel: 'lanczos3' })
@@ -275,7 +375,8 @@ function cleanRoundSectionPrior(views) {
 async function buildCleanVisualHull(views, targetTris = 2400) {
   const NX = 256, NY = 128, NZ = 128, N = NX * NY * NZ;
   const roundPrior = cleanRoundSectionPrior(views);
-  const frontCore = openedCore(views.front, 0.45);
+  const isCompressed = views.side.bounds.height > views.top.bounds.height * 1.5;
+  const frontCore = openedCore(views.front, isCompressed ? 0.18 : 0.42);
 
   const yLimit = 0.05 + Math.max(...Array.from({ length: 1024 }, (_, y) => {
     for (let x = 0; x < 1024; x += 16) if (maskAt(views.side, x, y)) return Math.abs(y - 512) / 410;
@@ -290,6 +391,7 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
   const field = new Uint8Array(N);
   const at = (x, y, z) => (x * NY + y) * NZ + z;
 
+  const medianHalfZ = Math.max(step[2] * 1.45, 0.015);
   let occupied = 0;
   for (let x = 1; x < NX - 1; x++) {
     const X = lo[0] + x * step[0];
@@ -298,13 +400,16 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
       if (!maskAt(views.side, ...projection('side', X, Y, 0))) continue;
       for (let z = 1; z < NZ - 1; z++) {
         const Z = lo[2] + z * step[2];
-        if (!maskAt(views.top, ...projection('top', X, Y, Z))) continue;
-        if (!maskAt(views.bottom, ...projection('bottom', X, Y, Z))) continue;
-        if (!maskAt(views.front, ...projection('front', X, Y, Z))) continue;
-        const q = projection('front', X, Y, Z);
-        const px = Math.round(q[0] / 4), py = Math.round(q[1] / 4);
-        if (px < 0 || px > 255 || py < 0 || py > 255 || !frontCore.mask[py * 256 + px]) continue;
-        if (!roundPrior(X, Y, Z)) continue;
+        const onMedianFin = Math.abs(Z) <= medianHalfZ;
+        if (!onMedianFin) {
+          if (!maskAt(views.top, ...projection('top', X, Y, Z))) continue;
+          if (!maskAt(views.bottom, ...projection('bottom', X, Y, Z))) continue;
+          if (!maskAt(views.front, ...projection('front', X, Y, Z))) continue;
+          const q = projection('front', X, Y, Z);
+          const px = Math.round(q[0] / 4), py = Math.round(q[1] / 4);
+          if (px < 0 || px > 255 || py < 0 || py > 255 || !frontCore.mask[py * 256 + px]) continue;
+          if (!roundPrior(X, Y, Z)) continue;
+        }
         field[at(x, y, z)] = 1;
         occupied++;
       }
@@ -346,7 +451,7 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
 
   const clean = largestHull(I, P.length / 3);
   I = clean.indices;
-  P = taubin(P, I, 100);
+  P = taubin(P, I, 36);
   await MeshoptSimplifier.ready;
   let simplified;
   for (const tol of [0.01, 0.03, 0.07, 0.15]) {
@@ -357,7 +462,7 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
   const newP = new Float32Array(count * 3);
   for (let old = 0; old < remap.length; old++) if (remap[old] !== 0xffffffff) newP.set(P.subarray(old * 3, old * 3 + 3), remap[old] * 3);
   const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(taubin(newP, simplified, 24), 3));
+  g.setAttribute('position', new T.BufferAttribute(taubin(newP, simplified, 12), 3));
   g.setIndex(new T.BufferAttribute(simplified, 1));
   g.computeVertexNormals();
   return g;
@@ -499,14 +604,22 @@ function sampleViewColor(view, x, y, z) {
 }
 
 async function projectedTexture4ViewTight(g, views) {
-  // 512x512 atlas packed tightly to each view's actual pixel bounding box (with 6px margin)
+  // 512x512 atlas packed tightly to each view's actual pixel bounding box (with 8px margin)
   const names = ['side', 'top', 'bottom', 'front'];
-  const rects = [
-    [0,   0, 512, 134], // side   (wide, slim)
-    [0, 136, 512, 186], // top    (wide, medium)
-    [0, 324, 340, 186], // bottom (wide, medium)
-    [342, 324, 170, 186], // front (square-ish, zoomed tight onto face & chest!)
-  ];
+  const sideAspect = views.side.bounds.width / Math.max(1, views.side.bounds.height);
+  const rects = sideAspect < 1.8
+    ? [
+        [0,   0, 292, 260], // side   (tall disc/reef fish)
+        [0, 262, 255, 250], // top
+        [257, 262, 255, 250], // bottom
+        [294,   0, 218, 260], // front
+      ]
+    : [
+        [0,   0, 512, 146], // side   (wide, streamlined)
+        [0, 148, 512, 180], // top    (wide, medium)
+        [0, 330, 340, 182], // bottom (wide, medium)
+        [342, 330, 170, 182], // front  (zoomed tight onto face & chest)
+      ];
   const refs = names.map((name) => {
     const b = views[name].bounds;
     const pad = 8;
