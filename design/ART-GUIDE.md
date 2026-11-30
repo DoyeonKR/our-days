@@ -198,6 +198,14 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 
 **모델**: `volume-fish.mjs` (`body: "compressed"`, `widthRatio: 0.18`) + 돌출 분홍 입술(`kissing_lips`, `spine_0` 바인딩) + 연속 방사 512 WebP 아틀라스(2,382~2,762 tris · 54~64KB · 떠 있는 부품 0). 검수 `kissing_gourami/review-kissing_gourami.webp` · `review-head.webp`.
 
+### D10. 갈라파고스 50종 다시 만들기 — 그림 150장 + 3D 기준 시트 50장 (2026-11-30 [사용자: "갈라파고스 낚시터에서 잡히는 모델들 glb 가 너무 허접해보여"])
+
+1판은 위키미디어 야외 사진(비스듬한 각도 · 박제 · 손그림 · 다른 바다의 종)을 오려 기준으로 썼고 옆모습 한 장을 부풀려 위에서 보면 무너졌다. 예전 물고기처럼 **실사 정측면 그림**으로 되돌리고, 3D 는 **같은 개체의 4방향 시트**(옆 · 위 · 아래 · 앞)로 짓는다.
+
+- 설명 원본: `design/aqua3d-review/galapagos/galapagos-prompts.mjs` (학명 · 몸 · 무늬, 가오리 · 거북 · 게는 위에서 본 방향). 카드 그림 표는 `design/AQUARIUM-ART.md`, 시트 프롬프트 · 절차 · 원복은 `galapagos/REMAKE.md`.
+- 빌드: `node design/aqua3d-review/galapagos/remake-build.mjs <시트 폴더>` → 미리보기 검수 → 통과한 key 만 `--live`.
+- 2026-11-30 현재: 프롬프트만 준비됨. 그림 · 시트는 아직 없다(그림 세션이 그린다).
+
 ### F. 범고래 새끼 · 어린 개체 — 그림 2장 + 3D 모델 2개 (2026-11-14)
 
 > **2026-11-18 끝** — 그림 세션 없이 Claude 세션이 다 큰 모델 · 그림에서 비율만 바꿔 만들었다(`design/aqua3d-review/orca-young-build.mjs` · `orca-young-art.mjs`, 검수 `orca-young/review.webp`). 진짜 새끼 그림으로 다시 그리면 이 두 스크립트 대신 아래 규칙대로.
