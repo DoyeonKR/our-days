@@ -788,11 +788,12 @@ async function projectedTexture4ViewTight(g, views) {
   return { geometry: out, png };
 }
 
-function rigMammal(g) {
+function rigMammal(g, { hasLegs = false } = {}) {
   const P = g.attributes.position, R = g.attributes.authorRole;
   g.computeBoundingBox();
   const box = g.boundingBox, len = box.max.x - box.min.x, cy = (box.min.y + box.max.y) * 0.5;
-  const bones = BONE_NAMES.map((name) => { const b = new T.Bone(); b.name = name; return b; });
+  const names = hasLegs ? [...BONE_NAMES, 'leg_L', 'leg_R'] : BONE_NAMES;
+  const bones = names.map((name) => { const b = new T.Bone(); b.name = name; return b; });
   const world = Array.from({ length: 6 }, (_, i) => new T.Vector3(box.max.x - len * (0.08 + i * 0.17), cy, 0));
 
   const roots = { L: [], R: [] };
@@ -813,8 +814,14 @@ function rigMammal(g) {
       : root.clone().add(new T.Vector3(-0.18, -0.08, s * 0.28));
     world.push(root, tip);
   }
+  if (hasLegs) {
+    world.push(
+      new T.Vector3(box.min.x + len * 0.16, cy - 0.04, 0.09),
+      new T.Vector3(box.min.x + len * 0.16, cy - 0.04, -0.09),
+    );
+  }
 
-  const parent = [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8];
+  const parent = hasLegs ? [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8, 4, 4] : [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8];
   bones.forEach((b, i) => {
     b.position.copy(world[i]);
     if (parent[i] >= 0) { b.position.sub(world[parent[i]]); bones[parent[i]].add(b); }
@@ -833,6 +840,11 @@ function rigMammal(g) {
       const u = clamp(Math.abs(z - root.z) / Math.max(0.02, Math.abs(tip.z - root.z)));
       joints.push(base, base + 1, 0, 0);
       weights.push(1 - u, u, 0, 0);
+    } else if (hasLegs && x < box.min.x + len * 0.22 && Math.abs(z) > 0.03) {
+      const legIdx = z >= 0 ? 10 : 11;
+      const u = clamp((box.min.x + len * 0.22 - x) / Math.max(0.04, len * 0.14));
+      joints.push(4, legIdx, 0, 0);
+      weights.push(1 - u * 0.75, u * 0.75, 0, 0);
     } else {
       joints.push(a, a + 1, 0, 0);
       weights.push(1 - t, t, 0, 0);
@@ -993,7 +1005,7 @@ if (merged.index.count / 3 > budget) {
   merged.computeVertexNormals();
 }
 
-const bones = rigMammal(merged);
+const bones = rigMammal(merged, { hasLegs: key.includes('penguin') || key.includes('iguana') });
 const tex = await projectedTexture4ViewTight(merged, views);
 const mesh = mergeVertices(tex.geometry, 1e-6);
 mesh.computeBoundingBox();
