@@ -6,7 +6,6 @@ import {
   daysInMonth,
   diffDays,
   eventDaysInMonth,
-  eventRecurrence,
   eventSpanDays,
   eventTimeLabel,
   generateMilestones,
@@ -14,9 +13,11 @@ import {
   nextOccurrence,
   ongoingOccurrence,
   parseDate,
+  recurrenceLabel,
   toISODate,
   today,
 } from "@/lib/dday";
+import { lunarDateLabel, solarToLunar } from "@/lib/lunar";
 import { useLocalDayTick } from "@/lib/useDayTick";
 import Icon from "@/components/Icon";
 import type { DiaryMark } from "@/lib/couple";
@@ -205,6 +206,8 @@ export default function Calendar({
     return ta < tb ? -1 : ta > tb ? 1 : 0;
   });
   const relLabel = relativeLabel(diffDays(t, selDate));
+  // 고른 날의 음력(2026-12-01) — 음력 생신 · 제사를 달력에서 바로 찾게
+  const selLunar = solarToLunar(selIso);
 
   const authorLabel = (it: DayItem) =>
     it.kind === "diary"
@@ -346,7 +349,7 @@ export default function Calendar({
             <p className="text-xl font-extrabold tracking-tight text-ink">
               {ym.m + 1}월 {sel}일{" "}
               <span className="text-sm font-semibold text-muted">
-                ({WEEKDAYS[selDate.getDay()]})
+                ({WEEKDAYS[selDate.getDay()]}){selLunar ? ` · 음력 ${lunarDateLabel(selLunar)}` : ""}
               </span>
             </p>
           </div>
@@ -384,9 +387,7 @@ export default function Calendar({
                     <span className="block text-sm text-muted">
                       {it.event?.time ? `${eventTimeLabel(it.event.time)} · ` : ""}
                       {authorLabel(it)}
-                      {it.event && eventRecurrence(it.event) !== "none"
-                        ? ` · ${eventRecurrence(it.event) === "monthly" ? "매월" : "매년"}`
-                        : ""}
+                      {it.event && recurrenceLabel(it.event) ? ` · ${recurrenceLabel(it.event)}` : ""}
                       {it.span ? ` · ${it.span.first ? "" : "이어서 · "}~${it.span.end.getMonth() + 1}.${it.span.end.getDate()}` : ""}
                     </span>
                     {it.event?.note && (

@@ -114,7 +114,15 @@ test("#1 알림 함수 — 그날 것을 장부에 올리고(한 번에), 일시
 
 test("#1 복사본 — 알림 함수의 reminders.ts 는 앱의 것과 글자 하나까지 같다(src/ 를 못 불러온다)", () => {
   assert.equal(raw("supabase", "functions", "_shared", "reminders.ts"), raw("src", "lib", "reminders.ts"));
-  assert.doesNotMatch(code("src", "lib", "reminders.ts"), /^\s*import /m, "Deno · node 양쪽에서 돌아야 한다 — import 금지");
+  // [2026-12-01] import 는 옆의 lunar.ts 하나만 — 그 파일도 _shared 에 같은 복사본이 있어 Deno · node 양쪽에서 돈다
+  const imports = code("src", "lib", "reminders.ts").match(/^\s*import [^\n]*$/gm) ?? [];
+  assert.deepEqual(
+    imports.map((l) => l.trim()),
+    ['import { nextLunarOccurrence } from "./lunar.ts";'],
+    "Deno · node 양쪽에서 돌아야 한다 — 옆 파일(lunar.ts) 말고는 import 금지",
+  );
+  assert.equal(raw("supabase", "functions", "_shared", "lunar.ts"), raw("src", "lib", "lunar.ts"));
+  assert.doesNotMatch(code("src", "lib", "lunar.ts"), /^\s*import /m, "lunar.ts 는 import 가 없다");
   assert.match(fn, /from "\.\.\/_shared\/reminders\.ts"/);
   assert.equal(SHARED_SPAN, MAX_EVENT_SPAN_DAYS, "여러 날 상한이 화면과 알림에서 같다");
 });
@@ -370,13 +378,15 @@ test("#15 데이터 · 화면 · 마이그레이션 — 새 칸은 선택 칸이
   assert.match(add, /insert\(extrasEmpty\(extras\) \? row : \{ \.\.\.row, \.\.\.extras \}\)/);
   const upd = between(couple, "export async function updateCoupleEvent(", "export async function deleteCoupleEvent(");
   assert.match(upd, /if \(error && missingColumn\(error\)\) \{\s*if \(!extrasEmpty\(extras\)\) throw new Error\(EVENT_UPDATING\);/);
-  assert.match(fn, /if \(first\.error && missingColumn\(first\.error\)\) return await sb\.from\("couple_events"\)\.select\(EVENT_COLS_OLD\)/);
+  // [2026-12-01] 음력 칸(lunar_md)이 없으면 한 단계 옛 칸(EVENT_COLS_SPAN), 그것도 없으면 옛 칸으로
+  assert.match(fn, /if \(!\(first\.error && missingColumn\(first\.error\)\)\) return first;/);
+  assert.match(fn, /if \(second\.error && missingColumn\(second\.error\)\) return await sb\.from\("couple_events"\)\.select\(EVENT_COLS_OLD\)/);
   // 시트
   const sheet = between(page, "function AddEvent(", "function Settings(");
   assert.match(sheet, /<Field label="끝나는 날 \(선택\)">/);
   assert.match(sheet, /이번만 건너뛰기/);
   assert.match(sheet, /eventRecurrence\(existing\) !== "none"/, "반복 일정에만");
-  assert.match(sheet, /disabled=\{!title\.trim\(\) \|\| !date \|\| busy \|\| !!endError\}/);
+  assert.match(sheet, /disabled=\{!title\.trim\(\) \|\| !date \|\| busy \|\| !!endError( \|\| !!lunarError)?\}/);
   assert.match(page, /const running = ongoingOccurrence\(e, t\);/, "진행 중인 여행이 목록에서 빠지지 않는다");
 });
 

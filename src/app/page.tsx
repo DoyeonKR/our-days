@@ -16,15 +16,19 @@ import {
   eventSpanDays,
   eventTimeLabel,
   MAX_EVENT_SPAN_DAYS,
+  MAX_WEEKLY_SPAN_DAYS,
   normalizeEventTime,
   isAnniversary,
   nextOccurrence,
   ongoingOccurrence,
   parseDate,
+  recurrenceLabel,
   toISODate,
   today,
   upcomingMilestones,
 } from "@/lib/dday";
+import { lunarMdOf } from "@/lib/lunar";
+import LunarDatePick from "@/components/LunarDatePick";
 import dynamic from "next/dynamic";
 import { SkeletonList } from "@/components/Skeleton";
 import { anniversaryToday } from "@/lib/occasion";
@@ -660,13 +664,7 @@ export default function Home() {
         label: e.title,
         sub: `${anniv ? "기념일" : "일정"}${e.time ? ` · ${eventTimeLabel(e.time)}` : ""}${
           end ? ` · ~${end.getMonth() + 1}.${end.getDate()}` : ""
-        }${
-          eventRecurrence(e) === "monthly"
-            ? " · 매월"
-            : eventRecurrence(e) === "yearly"
-              ? " · 매년"
-              : ""
-        }`,
+        }${recurrenceLabel(e) ? ` · ${recurrenceLabel(e)}` : ""}`,
         date: d,
         dday: running ? "진행 중" : ddayLabel(d, t),
         days: running ? 0 : diffDays(t, d),
@@ -1931,11 +1929,13 @@ function AddEvent({
   type EventDraft = {
     title: string;
     date: string;
-    recurrence: "none" | "monthly" | "yearly";
+    recurrence: "none" | "weekly" | "monthly" | "yearly";
     emoji: string;
     category: "anniversary" | "plan";
     note: string;
     reminderOffsets: number[];
+    /** 음력 월 · 일('MM-DD'), '' = 양력. 옛 초안엔 없다(양력). */
+    lunar?: string;
     /** '' = 종일. 옛 초안엔 없다(undefined → 종일). */
     time?: string;
     /** '' = 하루짜리. 옛 초안엔 없다. */
@@ -1959,6 +1959,7 @@ function AddEvent({
         time: existing.time ?? "",
         endDate: existing.endDate ?? "",
         skipDates: existing.skipDates ?? [],
+        lunar: existing.lunar ?? "",
       }
     : {
         title: "",
@@ -1972,6 +1973,7 @@ function AddEvent({
         time: "",
         endDate: "",
         skipDates: [],
+        lunar: "",
       };
   const loaded = typeof localStorage === "undefined" ? null : loadDraft<EventDraft>(localStorage, key);
   /* 편집 초안은 만든 뒤 서버 행이 그대로일 때만 복원한다 — 예전엔 복원한 초안이 상대가 그사이 바꾼 값을 이겼다
@@ -2005,6 +2007,7 @@ function AddEvent({
   const [reminderOffsets, setReminderOffsets] = useState<number[]>(initial.reminderOffsets);
   const [endDate, setEndDate] = useState(initial.endDate ?? "");
   const [skipDates, setSkipDates] = useState<string[]>(initial.skipDates ?? existing?.skipDates ?? []);
+  const [lunar, setLunar] = useState(initial.lunar ?? "");
   const [staleNote] = useState(stale);
   // 시트 하나 = id 하나 — 저장을 다시 눌러도 같은 id 라 서버가 같은 일정으로 본다(중복 줄 방지).
   // 새 일정은 초안에 id 를 같이 적는다 — 예전엔 시트를 닫았다 다시 열면 새 id 라, 응답만 잃은 첫 저장과 두 줄이 됐다.
@@ -2039,6 +2042,7 @@ function AddEvent({
     setTime(fallback.time ?? "");
     setEndDate(fallback.endDate ?? "");
     setSkipDates(fallback.skipDates ?? []);
+    setLunar(fallback.lunar ?? "");
     setReminderOffsets(fallback.reminderOffsets);
     // 버린 초안의 id 는 이미 저장됐을 수 있다 — 새로 쓰는 일정은 새 id
     if (!existing) setEventId(newEventId());
@@ -2051,6 +2055,21 @@ function AddEvent({
     setCategory(c);
     setRecurrence(c === "anniversary" ? "yearly" : "none");
   };
+  // 매주로 바꾸면 미리 알림은 6일 안의 것만(D-7 은 지난 회차 당일과 겹친다) — 기본 묶음이었으면 당일만(한 주에 세 번 울리지 않게)
+  const pickRecurrence = (r: EventDraft["recurrence"]) => {
+    setRecurrence(r);
+    if (r === "weekly") {
+      setReminderOffsets((cur) => {
+        const near = cur.filter((o) => o < 7);
+        return [...cur].sort((a, b) => a - b).join(",") === "0,1,3,7" || near.length === 0 ? [0] : near;
+      });
+    }
+  };
+  // 음력 칸 — 날짜를 직접 고치면 음력 월 · 일도 그 날로 따라간다
+  const pickDate = (iso: string) => {
+    setDate(iso);
+    if (lunar && iso) setLunar(lunarMdOf(iso) ?? lunar);
+  };
 
   const isPristineDraft =
     title === fallback.title &&
@@ -2061,6 +2080,7 @@ function AddEvent({
     note === fallback.note &&
     time === (fallback.time ?? "") &&
     endDate === (fallback.endDate ?? "") &&
+    lunar === (fallback.lunar ?? "") &&
     [...skipDates].sort().join(",") === [...(fallback.skipDates ?? [])].sort().join(",") &&
     [...reminderOffsets].sort((a, b) => a - b).join(",") ===
       [...fallback.reminderOffsets].sort((a, b) => a - b).join(",");
@@ -2077,6 +2097,7 @@ function AddEvent({
       time,
       endDate,
       skipDates,
+      lunar,
       base: existing?.updatedAt,
       id: existing ? undefined : eventId,
     };
@@ -2091,7 +2112,7 @@ function AddEvent({
       setDraftSaved(saved);
     }, 350);
     return () => clearTimeout(timer);
-  }, [key, title, date, recurrence, emoji, category, note, reminderOffsets, time, endDate, skipDates, isPristineDraft, existing?.updatedAt, existing, eventId]);
+  }, [key, title, date, recurrence, emoji, category, note, reminderOffsets, time, endDate, skipDates, lunar, isPristineDraft, existing?.updatedAt, existing, eventId]);
 
   // 끝나는 날은 시작일 다음 날부터, 최대 MAX_EVENT_SPAN_DAYS 일 — 그 밖이면 저장 버튼이 잠기고 이유가 뜬다
   const spanDays = endDate ? diffDays(parseDate(date), parseDate(endDate)) : 0;
@@ -2100,13 +2121,18 @@ function AddEvent({
       ? "끝나는 날이 시작일보다 앞이에요."
       : spanDays > MAX_EVENT_SPAN_DAYS
         ? `여러 날 일정은 ${MAX_EVENT_SPAN_DAYS}일까지예요.`
-        : null
+        : recurrence === "weekly" && spanDays > MAX_WEEKLY_SPAN_DAYS
+          ? "매주 일정은 다음 회차 전까지(7일 안)만 이어질 수 있어요."
+          : null
     : null;
+  // 음력은 매년 반복일 때만 — 1900~2100년 밖의 날짜면 음력으로 못 바꾼다(저장은 막는다)
+  const lunarOn = recurrence === "yearly" && !!lunar;
+  const lunarError = lunarOn && !lunarMdOf(date) ? "이 날짜는 음력으로 바꿀 수 없어요." : null;
   // 건너뛰기는 저장된 반복 일정의, 실제로 있는 회차에만
   const canSkip = !!existing && !!onSkip && !!occurrence && eventRecurrence(existing) !== "none" && !(existing.skipDates ?? []).includes(occurrence);
 
   async function submit() {
-    if (!title.trim() || !date || busy || endError) return;
+    if (!title.trim() || !date || busy || endError || lunarError) return;
     setBusy(true);
     setError(null);
     // 시간 초과 뒤에 저장이 끝내 들어갔으면 — 초안을 지우고(남겨 두면 다시 열어 다른 일정을 써도 이 id 로 덮는다) 시트를 닫는다
@@ -2130,6 +2156,8 @@ function AddEvent({
         endDate: endDate && endDate > date ? endDate : undefined,
         // 반복을 없애면 건너뛸 회차도 없다
         skipDates: recurrence === "none" ? undefined : skipDates.length ? [...skipDates].sort() : undefined,
+        // 음력은 매년 반복일 때만
+        lunar: lunarOn ? lunar : undefined,
         createdBy: existing?.createdBy,
         updatedAt: existing?.updatedAt,
       };
@@ -2170,7 +2198,7 @@ function AddEvent({
             </p>
           )}
           <button
-            disabled={!title.trim() || !date || busy || !!endError}
+            disabled={!title.trim() || !date || busy || !!endError || !!lunarError}
             onClick={() => void submit()}
             aria-busy={busy}
             className="tap w-full rounded-2xl bg-brand py-3.5 font-bold text-white shadow-[var(--shadow-md)] disabled:opacity-40"
@@ -2276,7 +2304,7 @@ function AddEvent({
         <input
           type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => pickDate(e.target.value)}
           disabled={busy}
           className="w-full rounded-xl border border-line bg-glass px-3 py-2.5 outline-none focus:border-rose"
         />
@@ -2347,15 +2375,52 @@ function AddEvent({
       <Field label="반복">
         <SegmentedControl
           value={recurrence}
-          onChange={setRecurrence}
+          onChange={pickRecurrence}
           ariaLabel="일정 반복"
           options={[
-            { value: "none", label: "반복 없음" },
+            { value: "none", label: "안 함" },
+            { value: "weekly", label: "매주" },
             { value: "monthly", label: "매월" },
             { value: "yearly", label: "매년" },
           ]}
         />
+        {recurrence === "weekly" && date && (
+          <p className="mt-1.5 text-xs text-muted">
+            {recurrenceLabel({ id: "", title: "", date, repeatYearly: false, recurrence: "weekly" })}마다 — 날짜의 요일을 따라가요
+          </p>
+        )}
       </Field>
+      {/* 음력 — 부모님 생신 · 제사처럼 음력으로 해마다 돌아오는 날(2026-12-01). 매년 반복일 때만 */}
+      {recurrence === "yearly" && (
+        <Field label="달력">
+          <SegmentedControl
+            value={lunar ? "lunar" : "solar"}
+            onChange={(v) => setLunar(v === "lunar" ? lunarMdOf(date) ?? "" : "")}
+            ariaLabel="양력 · 음력"
+            options={[
+              { value: "solar", label: "양력" },
+              { value: "lunar", label: "음력" },
+            ]}
+          />
+          {lunar && (
+            <LunarDatePick
+              date={date}
+              lunar={lunar}
+              todayIso={toISODate(today())}
+              disabled={busy}
+              onChange={(next) => {
+                setDate(next.date);
+                setLunar(next.lunar);
+              }}
+            />
+          )}
+          {lunarError && (
+            <p role="alert" className="mt-1 text-xs text-rose-deep">
+              {lunarError}
+            </p>
+          )}
+        </Field>
+      )}
       {recurrence !== "none" && skipDates.length > 0 && (
         <Field label="건너뛴 날">
           <div className="flex flex-wrap gap-2">
@@ -2389,7 +2454,7 @@ function AddEvent({
       </Field>
       <Field label="미리 알림">
         <div className="flex flex-wrap gap-2">
-          {[30, 14, 7, 3, 1, 0].map((offset) => {
+          {(recurrence === "weekly" ? [3, 1, 0] : [30, 14, 7, 3, 1, 0]).map((offset) => {
             const selected = reminderOffsets.includes(offset);
             return (
               <button

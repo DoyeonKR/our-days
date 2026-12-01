@@ -67,7 +67,8 @@ function inQuietHours(hour: number, start?: number | null, end?: number | null):
   return start < end ? hour >= start && hour < end : hour >= start || hour < end;
 }
 
-const EVENT_COLS = "id,title,event_date,repeat_yearly,recurrence,reminder_offsets,category,event_time,skip_dates,end_date";
+const EVENT_COLS = "id,title,event_date,repeat_yearly,recurrence,reminder_offsets,category,event_time,skip_dates,end_date,lunar_md";
+const EVENT_COLS_SPAN = "id,title,event_date,repeat_yearly,recurrence,reminder_offsets,category,event_time,skip_dates,end_date";
 const EVENT_COLS_OLD = "id,title,event_date,repeat_yearly,recurrence,reminder_offsets,category,event_time";
 const missingColumn = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42703" || e.code === "PGRST204" || /column .* does not exist|Could not find the/i.test(e.message ?? ""));
@@ -161,11 +162,14 @@ async function sendTo(sb: Sb, userId: string, body: Notice): Promise<{ sent: num
   return { sent: sent + native.sent, failed: failed + native.failed, transient: transient + native.transient };
 }
 
-/** 커플의 일정 — 새 칸(skip_dates · end_date, 20261106050000_home_plan)이 아직 없는 DB 면 옛 칸으로 다시 읽는다. */
+/** 커플의 일정 — 새 칸(lunar_md, 20261201000000_event_weekly_lunar · skip_dates · end_date, 20261106050000_home_plan)이
+ *  아직 없는 DB 면 한 단계씩 옛 칸으로 다시 읽는다. */
 async function loadEvents(sb: Sb, coupleId: string) {
   const first = await sb.from("couple_events").select(EVENT_COLS).eq("couple_id", coupleId);
-  if (first.error && missingColumn(first.error)) return await sb.from("couple_events").select(EVENT_COLS_OLD).eq("couple_id", coupleId);
-  return first;
+  if (!(first.error && missingColumn(first.error))) return first;
+  const second = await sb.from("couple_events").select(EVENT_COLS_SPAN).eq("couple_id", coupleId);
+  if (second.error && missingColumn(second.error)) return await sb.from("couple_events").select(EVENT_COLS_OLD).eq("couple_id", coupleId);
+  return second;
 }
 
 /** 오래된 로그 영상 정리 — DB 에서 먼저 떼어 내고(expire_log_videos) 그다음 파일을 지운다.

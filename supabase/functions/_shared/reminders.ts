@@ -1,8 +1,10 @@
 // 기념일 · 일정 예약 알림의 순수 로직 — daily-reminders(엣지 함수)와 앱(로컬 알림)이 같이 쓴다.
 // ⚠ supabase/functions/_shared/reminders.ts 는 이 파일의 글자 하나까지 같은 복사본이다(엣지 함수는 src/ 를 못 불러온다).
 //   이 파일을 고치면 복사본도 고치고 daily-reminders 를 다시 배포한다(reminders.test 가 두 파일을 비교한다).
-// ⚠ import 를 두지 않는다 — Deno 와 node:test 양쪽에서 그대로 돌아야 한다.
+// ⚠ import 는 옆의 lunar.ts 하나뿐 — 그 파일도 _shared 에 글자 하나까지 같은 복사본이 있어 Deno 와 node:test 양쪽에서 그대로 돈다.
 // 날짜는 전부 UTC 자정 Date 로 다룬다(함수는 사용자 시간대의 '오늘'을 UTC 자정으로 만들어 넘긴다).
+
+import { nextLunarOccurrence } from "./lunar.ts";
 
 const MS = 86_400_000;
 export const DEFAULT_THRESHOLDS = [0, 1, 3, 7];
@@ -14,13 +16,15 @@ export type ReminderEventRow = {
   title: string;
   event_date: string;
   repeat_yearly: boolean;
-  recurrence?: "none" | "monthly" | "yearly" | string | null;
+  recurrence?: "none" | "weekly" | "monthly" | "yearly" | string | null;
   reminder_offsets?: number[] | null;
   category?: string | null;
   event_time?: string | null;
   /** 이번만 건너뛴 회차의 시작일('YYYY-MM-DD'). 옛 행에는 없다. */
   skip_dates?: string[] | null;
   end_date?: string | null;
+  /** 음력 반복('MM-DD' — 음력 월 · 일, 2026-12-01). 매년 반복일 때만 뜻이 있다. 옛 행에는 없다(양력). */
+  lunar_md?: string | null;
 };
 
 export type Reminder = {
@@ -50,8 +54,8 @@ function addDays(d: Date, n: number): Date {
   return new Date(d.getTime() + n * MS);
 }
 
-function recurrenceOf(e: ReminderEventRow): "none" | "monthly" | "yearly" {
-  if (e.recurrence === "monthly" || e.recurrence === "yearly" || e.recurrence === "none") return e.recurrence;
+function recurrenceOf(e: ReminderEventRow): "none" | "weekly" | "monthly" | "yearly" {
+  if (e.recurrence === "weekly" || e.recurrence === "monthly" || e.recurrence === "yearly" || e.recurrence === "none") return e.recurrence;
   return e.repeat_yearly ? "yearly" : "none";
 }
 
@@ -60,6 +64,11 @@ function rawOccurrence(e: ReminderEventRow, from: Date): Date {
   const base = new Date(e.event_date + "T00:00:00Z");
   const recurrence = recurrenceOf(e);
   if (recurrence === "none") return base;
+  if (recurrence === "weekly") {
+    // 시작일과 같은 요일마다 — 시작일보다 앞선 날이면 시작일
+    const gap = diffDaysUtc(base, from);
+    return gap <= 0 ? base : addDays(base, Math.ceil(gap / 7) * 7);
+  }
   if (recurrence === "monthly") {
     const make = (year: number, month: number) =>
       new Date(Date.UTC(year, month, Math.min(base.getUTCDate(), daysInMonthUtc(year, month))));
@@ -70,6 +79,9 @@ function rawOccurrence(e: ReminderEventRow, from: Date): Date {
     }
     return next.getTime() < base.getTime() ? base : next;
   }
+  // 음력 반복 — 해마다 음력 월 · 일의 양력 날(표 밖이면 아래 양력 반복으로)
+  const lunar = e.lunar_md ? nextLunarOccurrence(e.lunar_md, e.event_date, isoOf(from)) : null;
+  if (lunar) return new Date(lunar + "T00:00:00Z");
   const yearly = (year: number) =>
     new Date(Date.UTC(year, base.getUTCMonth(), Math.min(base.getUTCDate(), daysInMonthUtc(year, base.getUTCMonth()))));
   let next = yearly(from.getUTCFullYear());
@@ -130,6 +142,8 @@ export function coupleReminders(startDate: string | null, events: ReminderEventR
   }
   for (const e of events) {
     const du = diffDaysUtc(day, occurrence(e, day));
+    // 매주 일정은 7일 전 이상의 알림이 없다 — D-7 은 지난 회차 당일과 겹친다
+    if (recurrenceOf(e) === "weekly" && du >= 7) continue;
     if (!(e.reminder_offsets ?? DEFAULT_THRESHOLDS).includes(du)) continue;
     push({
       label: e.title,

@@ -1,5 +1,6 @@
-// 사진첩의 순수 규칙(임포트 0 — node --test 로 바로 읽는다). 화면(PhotoAlbum · PhotoViewer · MemoriesRecap)과
+// 사진첩의 순수 규칙(임포트는 같은 순수 모듈 lunar.ts 하나 — node --test 로 바로 읽는다). 화면(PhotoAlbum · PhotoViewer · MemoriesRecap)과
 // 데이터 계층(couple.ts)이 같은 규칙을 쓴다. [2026-11-06 사진첩 리뷰]
+import { lunarOccurrences } from "./lunar.ts";
 
 /** KST 'YYYY-MM-DD' — 사진의 '그날'은 두 사람이 같은 하루(KST)로 본다. */
 export function kstDay(iso: string): string {
@@ -51,20 +52,24 @@ export type AlbumEvent = {
   emoji?: string;
   recurrence?: string;
   repeatYearly?: boolean;
+  /** 음력 반복('MM-DD', 2026-12-01) — 매년일 때 해마다 음력 그날 */
+  lunar?: string;
 };
 
 export type EventAlbum = { key: string; eventId: string; title: string; emoji: string; date: string; count: number };
 
 /** 일정이 있던 날 찍은 사진을 '제주 여행' 같은 앨범으로. dayCounts = KST 날짜별 사진 수(전체 — 불러온 페이지만이 아니다).
- *  매년 반복(기념일)은 해마다 따로(같은 날 다른 해는 다른 추억이다), 매달 반복은 너무 잦아 뺀다. 최근 날짜부터. */
+ *  매년 반복(기념일)은 해마다 따로(같은 날 다른 해는 다른 추억이다 — 음력이면 해마다 음력 그날), 매주 · 매달 반복은 너무 잦아 뺀다. 최근 날짜부터. */
 export function eventAlbums(events: readonly AlbumEvent[], dayCounts: ReadonlyMap<string, number>, todayIso: string): EventAlbum[] {
   const out: EventAlbum[] = [];
   for (const ev of events) {
     if (!ev.date || !/^\d{4}-\d{2}-\d{2}$/.test(ev.date)) continue;
     const rec = ev.recurrence ?? (ev.repeatYearly ? "yearly" : "none");
-    if (rec === "monthly") continue;
+    if (rec === "monthly" || rec === "weekly") continue;
     const days: string[] = [];
-    if (rec === "yearly") {
+    const lunarDays = rec === "yearly" && ev.lunar && ev.date <= todayIso ? lunarOccurrences(ev.lunar, ev.date, ev.date, todayIso) : null;
+    if (lunarDays) days.push(...lunarDays);
+    else if (rec === "yearly") {
       const md = ev.date.slice(5);
       for (const day of dayCounts.keys()) if (day.slice(5) === md && day >= ev.date && day <= todayIso) days.push(day);
     } else if (ev.date <= todayIso) days.push(ev.date);

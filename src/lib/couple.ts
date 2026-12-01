@@ -22,6 +22,7 @@ import { kstDate } from "@/lib/kst";
 import { markCoupleLookup } from "@/lib/couplelookup";
 import { dupKeyDecision } from "@/lib/eventdraft";
 import { eventContentMatches, eventRecurrence, normalizeEventTime, type CoupleEvent } from "@/lib/dday";
+import { parseLunarMd } from "@/lib/lunar";
 import { PHOTO_ERRORS, preparePhoto } from "@/lib/image";
 import { keysetFilter, type StorageUsage } from "@/lib/photoalbum";
 import { kstMonthRange, monthlyRecap, pastSameDays, recapFromStats, type MemorySnapshot, type MonthlyRecap } from "@/lib/memories";
@@ -1055,6 +1056,7 @@ type EventRow = {
   event_time?: string | null;
   end_date?: string | null;
   skip_dates?: string[] | null;
+  lunar_md?: string | null;
   updated_at?: string | null;
   created_by: string;
   created_at: string;
@@ -1067,7 +1069,7 @@ function rowToEvent(r: EventRow): CoupleEvent {
     date: r.event_date,
     repeatYearly: r.repeat_yearly,
     recurrence:
-      r.recurrence === "monthly" || r.recurrence === "yearly" ? r.recurrence : "none",
+      r.recurrence === "weekly" || r.recurrence === "monthly" || r.recurrence === "yearly" ? r.recurrence : "none",
     emoji: r.emoji ?? undefined,
     category: r.category === "anniversary" ? "anniversary" : "plan",
     createdBy: r.created_by,
@@ -1076,20 +1078,29 @@ function rowToEvent(r: EventRow): CoupleEvent {
     time: normalizeEventTime(r.event_time),
     ...(r.end_date && r.end_date > r.event_date ? { endDate: r.end_date } : {}),
     ...(r.skip_dates?.length ? { skipDates: [...r.skip_dates].sort() } : {}),
+    ...(parseLunarMd(r.lunar_md) ? { lunar: r.lunar_md! } : {}),
     ...(r.updated_at ? { updatedAt: r.updated_at } : {}),
   };
 }
 
-/** 여러 날 · 건너뛰기 칸(20261106050000_home_plan.sql). 앱과 migration 이 같은 push 로 나가 적용까지 1분쯤 빈다 —
- *  그 사이 '없는 칸' 오류면 이 둘을 빼고 다시 쓴다(값이 비어 있을 때만 — 값이 있으면 조용히 버리지 않는다). */
-function eventExtras(ev: { endDate?: string; skipDates?: string[]; date: string }): { end_date: string | null; skip_dates: string[] } {
+/** 여러 날 · 건너뛰기 칸(20261106050000_home_plan.sql) · 음력 칸(20261201000000_event_weekly_lunar.sql). 앱과 migration 이 같은 push 로
+ *  나가 적용까지 1분쯤 빈다 — 그 사이 '없는 칸' 오류면 이 셋을 빼고 다시 쓴다(값이 비어 있을 때만 — 값이 있으면 조용히 버리지 않는다).
+ *  음력은 매년 반복일 때만 보낸다(반복을 바꾸면 비운다). */
+type EventExtras = { end_date: string | null; skip_dates: string[]; lunar_md: string | null };
+function eventExtras(ev: { endDate?: string; skipDates?: string[]; date: string; lunar?: string; recurrence?: string; repeatYearly?: boolean }): EventExtras {
+  const yearly = (ev.recurrence ?? (ev.repeatYearly ? "yearly" : "none")) === "yearly";
   return {
     end_date: ev.endDate && ev.endDate > ev.date ? ev.endDate : null,
     skip_dates: [...new Set(ev.skipDates ?? [])].sort(),
+    lunar_md: yearly && parseLunarMd(ev.lunar) ? ev.lunar! : null,
   };
 }
-function extrasEmpty(x: { end_date: string | null; skip_dates: string[] }): boolean {
-  return !x.end_date && x.skip_dates.length === 0;
+function extrasEmpty(x: EventExtras): boolean {
+  return !x.end_date && x.skip_dates.length === 0 && !x.lunar_md;
+}
+/** 매주 반복은 같은 migration 이 서버 CHECK(events_recurrence_valid)를 넓힌다 — 그 전 1분 동안의 거절(23514)은 '고치는 중'으로 알린다. */
+function weeklyNotReady(error: { code?: string; message?: string } | null, recurrence: string): boolean {
+  return !!error && recurrence === "weekly" && (error.code === "23514" || /events_recurrence_valid/.test(error.message ?? ""));
 }
 
 /** 편집 충돌 — 내가 시트를 연 뒤 상대가 같은 일정을 바꿨다(또는 지웠다). fresh = 지금 서버 행(지워졌으면 null). */
@@ -1155,7 +1166,7 @@ export async function addCoupleEvent(
     title: string;
     date: string;
     repeatYearly: boolean;
-    recurrence?: "none" | "monthly" | "yearly";
+    recurrence?: "none" | "weekly" | "monthly" | "yearly";
     emoji?: string;
     category?: "anniversary" | "plan";
     note?: string;
@@ -1163,6 +1174,7 @@ export async function addCoupleEvent(
     time?: string;
     endDate?: string;
     skipDates?: string[];
+    lunar?: string;
   },
   /** sent — 이 시트가 앞서 보낸 내용들(같은 시트에서 고쳐 다시 누른 경우만 같은 id 의 행을 덮는다). 되살린 초안은 비어 있다. */
   opts: { sent?: readonly CoupleEvent[] } = {},
@@ -1189,6 +1201,7 @@ export async function addCoupleEvent(
   const insert = (body: object) => sb.from("couple_events").insert(body).select("*").single();
   const { data, error } = await insert(extrasEmpty(extras) ? row : { ...row, ...extras });
   if (error && missingColumn(error) && !extrasEmpty(extras)) throw new Error(EVENT_UPDATING);
+  if (weeklyNotReady(error, row.recurrence)) throw new Error(EVENT_UPDATING);
   if (clientId && duplicateKey(error)) {
     // 재시도 — 첫 요청이 이미 저장했다. 그 행을 돌려준다(못 읽으면 저장은 된 것이라 보낸 값으로).
     const existing = await getCoupleEvent(clientId).catch(() => null);
@@ -1238,6 +1251,7 @@ export async function updateCoupleEvent(ev: CoupleEvent): Promise<CoupleEvent | 
     if (!extrasEmpty(extras)) throw new Error(EVENT_UPDATING);
     ({ data, error } = await update(row));
   }
+  if (weeklyNotReady(error, recurrence)) throw new Error(EVENT_UPDATING);
   if (error) throw new Error(humanError(error.message));
   const rows = (data ?? []) as EventRow[];
   if (rows.length === 0) {
