@@ -2223,28 +2223,28 @@
       "sheet": "design/aqua3d-review/galapagos/v4-refs/clown_triggerfish-inspect.webp"
     },
     "galapagos_penguin": {
-      "sourceHash": "b20f4cb49d5279d7fec2892758701ebf836d5979628f34ca866e64009b62cc9a",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "3d482fb5c1023ab70e1f7a96c6e11cfd85abda5307d0e03c2534ee819a28b4d9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
     },
     "juv_galapagos_penguin": {
-      "sourceHash": "2f8c4ba563977889cf46813873c501d07aab1003c496e7f415d6d758a163bda8",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "db32a592ffbc4b683fdfe31932edb1123eb26488fc2849a4cc6ade1753795d5b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
     },
     "fry_galapagos_penguin": {
-      "sourceHash": "d7874ca02cd065491d3f42068d1b8b4c008d02c8ab4a2b29eaf77a1547aa6183",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "a49ef202b8c1b5efa8f6308655c54b212ef6cc0c2084bfe60a1028b3f3585b39",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
     },
     "hawksbill_turtle": {
-      "sourceHash": "b949c91288cc5744c98c52c9d36196fc1b829cffa3a74deaf3664e24dd1c1cb6",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "54e28548308249ed214c69de95f4b0a5005e4489e0f181b76520b9bc570b94af",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/hawksbill_turtle-inspect.webp"
     },
     "juv_hawksbill_turtle": {
-      "sourceHash": "e06de21fc84f043b5ed7b246c263ca88e9adc5baa21c40cea72006ab500c144a",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "50dd09afa01a7f8ae7defc4ee4c66cdeba674b45d564e521eb11b433374f7136",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/hawksbill_turtle-inspect.webp"
     },
     "fry_hawksbill_turtle": {
-      "sourceHash": "7539fb203a2fd279fcdd774b10e07c38d4bb5cbd33b25ed9ee7c755bc79d5fe1",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "d9de4c2bf4311c332c76c9b74657799dc35241d44879c5dcdd77f4f05a4f61f4",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/hawksbill_turtle-inspect.webp"
     },
     "golden_cownose_ray": {
       "sourceHash": "cce8886d698974ee08c74da0a4ee174663b12cff8f889d131a67f63bf4969a12",
@@ -2283,16 +2283,16 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "loggerhead_turtle": {
-      "sourceHash": "c870dbab5b3258a55cfe10f2e2e10bfe265ff7ab16309bb9294a01ca30d47341",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "9576ddb95b2a299bb532e4a69da5d371079afbab18eec63b274facb84f383acf",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/loggerhead_turtle-inspect.webp"
     },
     "juv_loggerhead_turtle": {
-      "sourceHash": "d04ebfe2b3b228e9081a962b8768660f756469e840ce12e2357bb9ecd8aec67c",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "4444f42b998d28f21434c11881048ce8dabca457c164d0538b86a53e8c4fec40",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/loggerhead_turtle-inspect.webp"
     },
     "fry_loggerhead_turtle": {
-      "sourceHash": "34ddff2cb0074ac6d325db44ebf15ed588511bdbcd52ec225fb8991d9fdf1aae",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "d6466c1581edebfb94e99e01b390fd8cf4ade25c9c0a177abb1754bc78291c2b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/loggerhead_turtle-inspect.webp"
     },
     "bumphead_parrotfish": {
       "sourceHash": "40f86917493410350bd6e1a66a1aadabac682f12663997aa7117fe0ffb4ef09e",
@@ -2331,16 +2331,16 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "wahoo": {
-      "sourceHash": "192d1e7a97ad919f2b4741b94e336535234877d5aab54fca9552dc3e7bcc9f1e",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "e64d11e52917899ec9dbe6119b63de35c7d804cf0be3a204b31ad28cb43fcb1d",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
     },
     "juv_wahoo": {
-      "sourceHash": "a592c3f0f7fe56346d190967361c7f1e2f39cee711487761abd44afba7e94ce1",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "93312a6b405971a73f996a91a313b30a57e4edfbd87bc0f4dc1c2fdeed0c486f",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
     },
     "fry_wahoo": {
-      "sourceHash": "73e9f183f64882dbbdd309dbb4739fade4aa9430da03ab6862a5a7b553e80d90",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "0fe7d3c5f488005a1c6bcc3e780723c19c67df2baa6dff2eba260b1a06ce8701",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
     },
     "yellowfin_tuna": {
       "sourceHash": "4468328f7a00fb743842528a46dbfbb988a908e9db5514ab7ad82e8e3fe7d68b",
@@ -2391,40 +2391,40 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "blue_ringed_octopus": {
-      "sourceHash": "fc0ab98dc19bb61f26f1ebe678c9d7b3bb7f71ca2f91d2de2f8770497c2f6a8a",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "e102c445e1ffcc509e2794940a8b1607c9f516899a8ffe61513ad859da4c36e6",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_ringed_octopus-inspect.webp"
     },
     "juv_blue_ringed_octopus": {
-      "sourceHash": "218756df3ad665aa4410fb545de5213f5e1d4a283f946620cea3a0041208aeaa",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "685f8ba2a9d395eee1a61f7da8aa4d4795133d818018074738552fdf2afac54b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_ringed_octopus-inspect.webp"
     },
     "fry_blue_ringed_octopus": {
-      "sourceHash": "70f098876f640e7d4799f5fb43fe1850dfa29018f267032866235d423bd3e631",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "da2f40bc95eeea24f690c64a66c8c5fb97a9228c358ec8d7ff45238dcfb8f3e6",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_ringed_octopus-inspect.webp"
     },
     "nautilus": {
-      "sourceHash": "f7d92f8448243782a1056de31b2c770275ea25cd819edbcf2fec9b81fd577596",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "5f1f28c49a40f66d38648b9b9884ea908e54861156ca3e3269d617c3a547b330",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/nautilus-inspect.webp"
     },
     "juv_nautilus": {
-      "sourceHash": "dc7c67a51cd8cfdaf1480d046b1b088fea06cd7a0d591c61b134e7b7f611b92c",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "213f9298ee86a47dfb7ac45a4e16a47362f40156992cfca60be46963b4f628a3",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/nautilus-inspect.webp"
     },
     "fry_nautilus": {
-      "sourceHash": "d1f82570f9383057bbddf48540a605c70a5cac27abd1648a5ebd572940b727ac",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "ebc187d715cd50ec0b98853aa6f14f403d0c56089283dfd1990ce54ba17fbda6",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/nautilus-inspect.webp"
     },
     "marine_iguana": {
-      "sourceHash": "c6648ac341f80c2bb96f626c8dfa96e7827e6463442d4edff839c380eb22df4b",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "0b0f47f47ca5ecb0b87c8e84381184013bb22192826a8555ef527d7d6a2ed647",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
     },
     "juv_marine_iguana": {
-      "sourceHash": "fc33486864b644eef3824e41186da4e35b161aae9277ff36f4a6c06d1a8fda92",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "52b925fbb1cd2413f5f4feae0f05db75630932fd63bb1d9d59229ba45af386e0",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
     },
     "fry_marine_iguana": {
-      "sourceHash": "c62f339920d1b632f04a549b804cb94714eb220158ae8a61cbe56182120bb242",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "f34291768881895595192a963368fa2aad0e27cb91cab8d9a14902355d52c371",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
     },
     "galapagos_sea_lion": {
       "sourceHash": "6e00965c904ec76a7ce6b205215c3b9242a09cc90fc5a77019b1ce870809d1e0",
@@ -2439,28 +2439,28 @@
       "sheet": "design/aqua3d-review/galapagos/review.webp"
     },
     "goliath_grouper": {
-      "sourceHash": "ae7881e20fdee5c4d2505cc6fcef329ea17218d7675b279041d259ea67a57b02",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "98d5982d9eeb9810fdb5894e52c3fadc89fb89e08038e15f0a13a7c408bc08ba",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goliath_grouper-inspect.webp"
     },
     "juv_goliath_grouper": {
-      "sourceHash": "008ab0ebd25c04de51ee451ec70ef372f515bb13594eba4d0da8fbd0f0bf4550",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "45ce1bd188abae7dc63f4b4203a67dbf1da563700aac26067b43998cfcf2a255",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goliath_grouper-inspect.webp"
     },
     "fry_goliath_grouper": {
-      "sourceHash": "a073ea6a005133ef21cffdf79de90a908a1efa57ba008153b24fb9938923197b",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "e2decbfb044b08435043052c77e66f1947a2b58edecafb2508317871fc1bd9a5",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goliath_grouper-inspect.webp"
     },
     "spotted_eagle_ray": {
-      "sourceHash": "81c6d651e3b69a30cc266fb8c3fe38a3e6438153d29bd1507de03c19b3a0b38e",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "35e287862d2689dd31b619151e13407076107f929e18d49f0b23b3f7f3b5049f",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/spotted_eagle_ray-inspect.webp"
     },
     "juv_spotted_eagle_ray": {
-      "sourceHash": "14c6c941e825c59548ad499354a9c925ea46ed33cccfc3c36b35898b39a4a044",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "6cf7687c24f61ff1696d852d8149e2f215e8d41416458c72a9b78b57897e9baa",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/spotted_eagle_ray-inspect.webp"
     },
     "fry_spotted_eagle_ray": {
-      "sourceHash": "688df1512433b3be0422dac4471ddea2ff11a5dc1b120de7b668915d9d9a2a85",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "21dae0d4296a9e4e71e9384fcfbcbbd366e25f7078d8400c02829d9beb0ad2b1",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/spotted_eagle_ray-inspect.webp"
     },
     "sailfish": {
       "sourceHash": "35606820642703d975eb494bd75bc5ad24b75247c0cc99206ba1d537ec2c07cf",
@@ -2475,28 +2475,28 @@
       "sheet": "design/aqua3d-review/galapagos/v4-refs/sailfish-inspect.webp"
     },
     "scalloped_hammerhead": {
-      "sourceHash": "9e7ba548ffe46c5570f0796bcff629b22ba372b7d455b827b4e039a6dea4f7aa",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "d17afd508cc1eee7d987f0aab0dc43278a64b304fdf142e551ec286e6fc068a6",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
     },
     "juv_scalloped_hammerhead": {
-      "sourceHash": "3c0503de99f5c55f8d137cc619e410878dd20dbcd4dc61a2baf446c395ca9aac",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "fe1f14c0274d1f78d4493a3928a8e6ca0205b1f9cae0d8eba7260c5e508cff32",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
     },
     "fry_scalloped_hammerhead": {
-      "sourceHash": "e5968a1de36a263dd0af3d94d3b00d5e58743cb179b48eb270321735c2dc1cca",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "f16f5273811ff8c44d6e60e0207ec19916a9738d027eb4e2a31d1a70133a6469",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
     },
     "pilot_whale": {
-      "sourceHash": "b0b6c4c45d3b7a9367cc3cb0f88416f9db4401e027196812089a5caa40e94db0",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "ae68b3a8101f8381eb7d8b52204fc0bc4177af3ceeb9448097d32532a1afac81",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
     },
     "juv_pilot_whale": {
-      "sourceHash": "28473aee742beb49be8e622dfc87ce64f7ceb08667f6a7d4ed46aad69727dbda",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "295acd28ecbb340e0ad25db5f6b2d3c3457db47c29c96e5e97b9131d4e0fb8b9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
     },
     "fry_pilot_whale": {
-      "sourceHash": "09dc69ec8f6674ec048baf57e5d53b1c1f657b7837dc009fa24dab4caf9cca46",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "d48e1da07d8d87341996970a4b145f908b9bd544047d38c3af5de15f9ee1b079",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
     },
     "leafy_seadragon": {
       "sourceHash": "22d3a47c89c7610b3e4515acde001521400ffe789a20c14c898ee2f89a66b350",
@@ -2535,16 +2535,16 @@
       "sheet": "design/aqua3d-review/galapagos/v4-refs/napoleon_wrasse-inspect.webp"
     },
     "mobula_ray": {
-      "sourceHash": "ef4a7cec6d329fec208f77235b438719d065fefab9373d2c23f862d986fc32fb",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "e11d1718b36414329484b413b852a74d01465e86a05fb7c8cad6d6ee19b29e9f",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/mobula_ray-inspect.webp"
     },
     "juv_mobula_ray": {
-      "sourceHash": "a8710be9edfdb7e7ad13cbc478e8fca97f3641a952e9acb48ab73fa394b2af03",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "2b99052624ba79231376fb883df05c704513082e38a72b40f706fb2732cbbfb5",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/mobula_ray-inspect.webp"
     },
     "fry_mobula_ray": {
-      "sourceHash": "c1ac6c7d8cd9b9284ce04e078c9aaa1fd1a65106415e2d2fd4008ae0f7723425",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "fd86104e00293cbc82b72d131cdabac419e1d98507b2e1a45f1044218d303220",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/mobula_ray-inspect.webp"
     },
     "blue_marlin": {
       "sourceHash": "93aaec34e0322ca9f5b71a511f6dc28020810a71891804353cbf83594279a89f",
@@ -2559,28 +2559,28 @@
       "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_marlin-inspect.webp"
     },
     "tiger_shark": {
-      "sourceHash": "6d67e61c04c81d44d3eb40d6b53bac10d2429858918bd20badf08a10b747277a",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "275d2813728467926e611356af598570f8d0e06a8cccdae2765c9e3b69743e3b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
     },
     "juv_tiger_shark": {
-      "sourceHash": "82f31fc51f30c50c8847b2a2a72ee24fe7bafe902ef210d537145acde83c3850",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "f00237a4f9cd685d5aad18e901603810e614aad2aa65c8655dc5a3b5155e12a9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
     },
     "fry_tiger_shark": {
-      "sourceHash": "2dd1d0d5bc0932c1418ef98face9a1ef0154dce9bb0de7b34b0fc6a66be0f566",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "cd6e362c0f0c0132dc30ef16bb6668c7723653a9a984b76938c8655927ec112e",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
     },
     "brydes_whale": {
-      "sourceHash": "a2af9719b29f6e9d2022221e82f70b3a6105af1778d19c4ed94f126820d53a95",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "3fdd18432885f7b18b6a4f36e1bd17114cd163fc53ec304b21694ff03452d651",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
     },
     "juv_brydes_whale": {
-      "sourceHash": "f65c686f43630ff6e3df25b74785ac31b94e5d25d346e8e7f19ae1f9b7b5a0d3",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "ee9ccfdbf5dec1d2c9b598a45640a426406bee3690e8b4127d0a4e6566a8a1eb",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
     },
     "fry_brydes_whale": {
-      "sourceHash": "0be0792ed8341b839d2b4e24f8f4dc64b7aaa13bd3c038a91a9fab56c3ec3232",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sourceHash": "eec15a765c108e00a55304487bc4b8d0b7aeed8c2ed4d78f11baa37f2e194830",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
     },
     "fry_kissing_gourami": {
       "sourceHash": "bd6c7b1e0a8ae2a9192567a14629c43539acdc002cfa571507e51ec8298823a3",

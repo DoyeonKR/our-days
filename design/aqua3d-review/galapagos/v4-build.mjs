@@ -121,7 +121,7 @@ function alphaBounds(data, width, height, threshold = 96) {
   return { left, top, right, bottom, width: right - left + 1, height: bottom - top + 1, pixels: n };
 }
 
-async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {}) {
+async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true, forceRotateTopBottom = false } = {}) {
   await mkdir(V4_DIR, { recursive: true });
   const sheetBytes = await readFile(sheetPath);
   await writeFile(resolve(V4_DIR, `${key}-sheet.png`), await sharp(sheetBytes).png().toBuffer());
@@ -218,7 +218,7 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true } = {
       }
     }
     let img = sharp(rgba, { raw: { width: cw, height: ch, channels: 4 } });
-    if (rotateTopBottom && (name === 'top' || name === 'bottom') && ch > cw) {
+    if (rotateTopBottom && (name === 'top' || name === 'bottom') && (forceRotateTopBottom || ch > cw)) {
       img = img.rotate(90);
     }
     const png = await img.png().toBuffer();
@@ -372,11 +372,11 @@ function cleanRoundSectionPrior(views) {
   };
 }
 
-async function buildCleanVisualHull(views, targetTris = 2400) {
+async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = false, flatDisc = false } = {}) {
   const NX = 256, NY = 128, NZ = 128, N = NX * NY * NZ;
-  const roundPrior = cleanRoundSectionPrior(views);
+  const roundPrior = flatDisc ? () => true : cleanRoundSectionPrior(views);
   const isCompressed = views.side.bounds.height > views.top.bounds.height * 1.5;
-  const frontCore = openedCore(views.front, isCompressed ? 0.18 : 0.42);
+  const frontCore = flatDisc ? null : openedCore(views.front, isCompressed ? 0.18 : 0.42);
 
   const yLimit = 0.05 + Math.max(...Array.from({ length: 1024 }, (_, y) => {
     for (let x = 0; x < 1024; x += 16) if (maskAt(views.side, x, y)) return Math.abs(y - 512) / 410;
@@ -391,16 +391,47 @@ async function buildCleanVisualHull(views, targetTris = 2400) {
   const field = new Uint8Array(N);
   const at = (x, y, z) => (x * NY + y) * NZ + z;
 
-  const preserveMedianFin = views.side.bounds.height >= views.top.bounds.height * 0.85;
+  const preserveMedianFin = !flatDisc && (keepMedianFin || views.side.bounds.height >= views.top.bounds.height * 0.85);
   const medianHalfZ = Math.max(step[2] * 1.45, 0.015);
+  // Precompute max wing half-thickness envelope for flatDisc mode (thickest at spine z=0, tapering smoothly to thin wingtips)
+  let discHalfY = null;
+  if (flatDisc) {
+    discHalfY = new Float32Array(NX);
+    for (let x = 1; x < NX - 1; x++) {
+      const X = lo[0] + x * step[0];
+      let y0 = 1e9, y1 = -1e9;
+      for (let y = 1; y < NY - 1; y++) {
+        const Y = lo[1] + y * step[1];
+        if (maskAt(views.side, ...projection('side', X, Y, 0))) {
+          if (Y < y0) y0 = Y;
+          if (Y > y1) y1 = Y;
+        }
+      }
+      discHalfY[x] = y1 > y0 ? Math.min(0.16, (y1 - y0) * 0.34) : 0.016;
+    }
+  }
   let occupied = 0;
   for (let x = 1; x < NX - 1; x++) {
     const X = lo[0] + x * step[0];
-    for (let y = 1; y < NY - 1; y++) {
-      const Y = lo[1] + y * step[1];
-      if (!maskAt(views.side, ...projection('side', X, Y, 0))) continue;
-      for (let z = 1; z < NZ - 1; z++) {
-        const Z = lo[2] + z * step[2];
+    for (let z = 1; z < NZ - 1; z++) {
+      const Z = lo[2] + z * step[2];
+      if (flatDisc) {
+        if (!maskAt(views.top, ...projection('top', X, 0, Z))) continue;
+        if (!maskAt(views.bottom, ...projection('bottom', X, 0, Z))) continue;
+        const zFrac = Math.min(1, Math.abs(Z) / Math.max(0.05, zLimit * 0.92));
+        const halfThick = Math.max(step[1] * 1.35, discHalfY[x] * Math.pow(1 - zFrac * 0.88, 1.35));
+        for (let y = 1; y < NY - 1; y++) {
+          const Y = lo[1] + y * step[1];
+          if (Math.abs(Y) <= halfThick) {
+            field[at(x, y, z)] = 1;
+            occupied++;
+          }
+        }
+        continue;
+      }
+      for (let y = 1; y < NY - 1; y++) {
+        const Y = lo[1] + y * step[1];
+        if (!maskAt(views.side, ...projection('side', X, Y, 0))) continue;
         const onMedianFin = preserveMedianFin && Math.abs(Z) <= medianHalfZ;
         if (!onMedianFin) {
           if (!maskAt(views.top, ...projection('top', X, Y, Z))) continue;
@@ -924,19 +955,22 @@ if (!key || !sheetPath) {
 }
 const prepareOnly = flags.includes('--prepare-only');
 const saveLive = flags.includes('--save-live');
+const keepMedianFin = flags.includes('--keep-median-fin');
+const flatDisc = flags.includes('--flat-disc');
 
-const views = await prepareAndRegister(key, sheetPath);
+const views = await prepareAndRegister(key, sheetPath, { forceRotateTopBottom: flatDisc });
 if (prepareOnly) process.exit(0);
 
 const item = { key, family: key, category: 'mammal' };
-const hull = await buildCleanVisualHull(views, 2400);
+const hull = await buildCleanVisualHull(views, flatDisc ? 3000 : 2400, { keepMedianFin, flatDisc });
 hull.setAttribute('authorRole', new T.Float32BufferAttribute(new Float32Array(hull.attributes.position.count), 1));
 
 const parts = [hull];
-const appendages = buildSeamlessFlippers(views);
+const appendages = flatDisc ? [] : buildSeamlessFlippers(views);
 for (const g of appendages) {
-  anchorAppendage(g, hull);
   const a = g.userData.appendage;
+  if (keepMedianFin && a.role === 'hind') continue;
+  anchorAppendage(g, hull);
   const r = a.role === 'fore' ? (a.side === 'L' ? 1 : -1) : 0;
   g.setAttribute('authorRole', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(r), 1));
   parts.push(g);
