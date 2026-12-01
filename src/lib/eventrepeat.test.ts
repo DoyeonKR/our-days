@@ -30,6 +30,7 @@ import { coupleReminders, occurrence } from "./reminders.ts";
 import { LUNAR } from "./aquaevent.ts";
 import { eventAlbums } from "./photoalbum.ts";
 import { eventPushMessage } from "./eventpush.ts";
+import { eventsHeldInYear } from "./chronicle.ts";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
@@ -203,4 +204,11 @@ test("사진 앨범 · 새 일정 알림 — 매주는 앨범에서 빼고, 음�
   assert.deepEqual(al.map((a) => [a.title, a.date, a.count]), [["엄마 생신 · 2027", "2027-09-15", 3]]);
   assert.equal(eventPushMessage({ title: "헬스", date: "2026-12-01", recurrence: "weekly" }), "헬스 · 12월 1일 · 매주");
   assert.equal(eventPushMessage({ title: "엄마 생신", date: "2026-09-25", recurrence: "yearly", lunar: "08-15" }), "엄마 생신 · 9월 25일 · 매년 음력 8.15");
+  // 올해의 우리 '함께한 일정' — 매주 일정은 세지 않고(한 해 52번이 숫자를 덮는다), 음력 기념일은 음력 그날 한 번
+  const yearEvents = [
+    ev({ id: "w", recurrence: "weekly", date: "2026-01-06" }),
+    ev({ id: "m", recurrence: "yearly", repeatYearly: true, date: "2026-09-25", lunar: "08-15" }),
+  ];
+  assert.equal(eventsHeldInYear(yearEvents, 2026, "2026-12-31"), 1);
+  assert.equal(eventsHeldInYear(yearEvents, 2027, "2027-12-31"), 1, "2027 은 9/15 한 번");
 });

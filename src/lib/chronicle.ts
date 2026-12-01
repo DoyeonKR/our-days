@@ -18,7 +18,7 @@
 import type { AppRoute } from "./activity.ts";
 import type { CoupleEvent } from "./dday.ts";
 import type { MonthlyRecap } from "./memories.ts";
-import { anniversaryDate, dayCountToDate, eventDaysInMonth, isAnniversary, parseDate, toISODate } from "./dday.ts";
+import { anniversaryDate, dayCountToDate, eventDaysInMonth, eventRecurrence, isAnniversary, parseDate, toISODate } from "./dday.ts";
 import { shiftedMonthKey } from "./memories.ts";
 import { josa } from "./josa.ts";
 import { BOSS_RETURN_DAYS, addDays, bossOf, type BossRecord } from "./fishingworld.ts";
@@ -133,14 +133,15 @@ export function anniversaryItems(events: readonly CoupleEvent[], monthKey: strin
   return out;
 }
 
-/** 이 해(1~12월)에 있었던 일정 회차 수(오늘까지 · 첫날만) — 올해의 우리 카드의 '함께한 일정'. */
+/** 이 해(1~12월)에 있었던 일정 회차 수(오늘까지 · 첫날만) — 올해의 우리 카드의 '함께한 일정'.
+ *  매주 반복은 세지 않는다(2026-12-01) — 헬스 같은 매주 일정 하나가 한 해에 52번 더해 숫자를 덮는다(사진 앨범과 같은 규칙). */
 export function eventsHeldInYear(events: readonly CoupleEvent[], year: number, todayIso: string): number {
   let n = 0;
   for (let mi = 0; mi < 12; mi++) {
     const mk = `${year}-${String(mi + 1).padStart(2, "0")}`;
     if (mk > monthOf(todayIso)) break;
     for (const ev of events) {
-      if (!ISO_DAY.test(ev.date)) continue;
+      if (!ISO_DAY.test(ev.date) || eventRecurrence(ev) === "weekly") continue;
       for (const d of eventDaysInMonth(ev, year, mi)) if (d.first && `${mk}-${String(d.day).padStart(2, "0")}` <= todayIso) n++;
     }
   }
