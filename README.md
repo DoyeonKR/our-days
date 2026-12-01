@@ -1451,6 +1451,7 @@ commit;
 - `couple_events.lunar_md text`('MM-DD' = 음력 월 · 일, CHECK `events_lunar_md_valid` — 앱의 `parseLunarMd` 와 같은 모양, NOT VALID). 앱은 매년 반복일 때만 보내고 그 밖엔 비운다. `event_date` 는 그대로 양력(첫 회차).
 - 앱은 migration 이 적용되기 전 1분 동안에도 돈다 — 음력이 비었으면 칸을 안 보내고, 없는 칸 오류(음력이 있을 때) · 매주를 CHECK 가 거절(23514)하면 "일정 기능을 새로 고치는 중이에요" 로 알린다.
 - 알림 함수(daily-reminders)는 `lunar_md` 를 읽고, 칸이 없으면 한 단계씩 옛 칸으로 다시 읽는다(EVENT_COLS → EVENT_COLS_SPAN → EVENT_COLS_OLD).
+- **운영 배포(2026-12-01)**: migration 적용 확인(최신 버전 20261201000000 · `lunar_md text` · CHECK 둘 NOT VALID) → daily-reminders **v15**(verify_jwt false 그대로, `_shared` 넷 — fcm · questions · reminders · lunar). 올리기 전에 같은 내용을 스크래치에 써서 레포 파일과 글자 단위로 견줬고(다섯 다 같음), 인증 없는 POST 가 함수의 403 'forbidden'(부팅됨). ⚠ 운영본은 그때까지 **v14(2026-11-06)** 였다 — §10.20(FCM 채널 · 죽은 토큰) · §10.21(장부 한 번에 · 한 사람 20개 · 커플마다 try · 18초 예산)의 daily-reminders 몫은 README 에만 있고 운영엔 없었다. 이번 배포로 같이 올라갔다.
 
 **옛 앱과 섞일 때**(새 버전 자동 적용 전 잠깐): 옛 앱은 음력 일정을 양력 날짜로 해마다 보여 준다(틀린 날이지만 깨지지 않고, 고쳐 저장해도 `lunar_md` 는 남는다 — 안 보내는 칸이다). ⚠ 옛 앱은 '매주'를 몰라 **반복 없음**으로 보이고, 옛 앱에서 그 일정을 고쳐 저장하면 반복이 '안 함'으로 바뀐다(옛 앱은 recurrence 를 늘 보낸다). 서버에서 막을 방법이 없다(옛 앱의 의도와 구분할 수 없다).
 
