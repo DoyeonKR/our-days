@@ -203,7 +203,7 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 | 2 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하고 털 · 얼굴이 밋밋하다 | B — `sculpt/sealion-build.mjs` 의 `spec` 에 종을 더한다. 뼈 이름이 같으면 `sealionmotion` 이 그대로 움직인다 |
 | 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러지고, 모래사장이 없는 수조에선 물속 바닥에 서 있다(습성 `raft: "prone"`) | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
 | 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
-| 5 | 점박이물범 `spotted_seal` · 바다코끼리 `walrus` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리는 네 지느러미로 몸을 든다) | A |
+| 5 | 점박이물범 `spotted_seal` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리 `walrus`는 2026-12-03 22관절 조각·`walrusmotion.ts` 완료) | A |
 
 ## 8. 파일 지도
 

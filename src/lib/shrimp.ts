@@ -75,7 +75,7 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   { key: "emperor_penguin", name: "황제펭귄", grade: "영웅", price: 24500, hours: 207.5, minTank: 4, size: 26, cm: 115, fresh: false, ornamental: false,
     spots: [], habit: { lo: -2, hi: 2.4, speed: 0.34, reach: 1, depth: 2, haul: true, walk: true, breathe: 60, breathOnly: true, dart: 0.3, pace: 1, tilt: 0.45, burst: 11 } },
   { key: "walrus", name: "바다코끼리", grade: "전설", price: 53000, hours: 315, minTank: 5, size: 42, cm: 330, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -3.4, hi: 1.2, speed: 0.14, reach: 0.9, depth: 1.8, haul: true, restThick: 0.85, breathe: 80, breathOnly: true, pace: 0.5, tilt: 0.3, level: 0.7, forage: true } },
+    spots: [], habit: { lo: -3.4, hi: 1.2, speed: 0.16, reach: 0.9, depth: 1.8, haul: true, walk: true, fours: true, landStand: 0.55, restThick: 1, breathe: 80, breathOnly: true, pace: 0.65, tilt: 0.3, level: 0.7, forage: true } },
   // 벨루가(2026-11-26 [사용자: "개체 추가해줘 자신있는 개체로"]) — 부위로 지은 모델(design/aqua3d-review/polar/beluga-build.mjs), 카드 그림은 모델을 찍은 것. 때 손님(곁 칸)으로만.
   //   북쪽 찬 바다의 작은 이빨고래: 무리 짓지 않고 가운데 물을 느긋하게 돌며 목이 있어 고개를 자주 돌려 두리번거린다(방향을 조금씩 튼다 — dart),
   //   숨 쉬러 자주 오르고(55초) 몸을 크게 기울이지 않는다(level 0.42 ≈ 23°). 누르면 머리를 내밀어 살핀다(breach.ts spyhop)

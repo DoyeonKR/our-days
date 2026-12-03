@@ -11,6 +11,7 @@ import { asset } from "../base.ts";
 import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
 import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
+import { isWalrusRig, walrusMotion } from "./walrusmotion.ts";
 import { finOverlay } from "./finmotion.ts";
 import { cetaceanMotion, isCetaceanRig } from "./cetaceanmotion.ts";
 import { isPenguinRig, penguinMotion } from "./penguinmotion.ts";
@@ -472,6 +473,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (URSID.test(family) && isQuadRig(inner)) return bearMotion(inner);
   // 바다이구아나 — 벌린 네 발로 기고 꼬리로 헤엄친다(2026-12-03, iguanamotion.ts)
   if (family === "marine_iguana" && isIguanaRig(inner)) return iguanaMotion(inner);
+  // 바다코끼리 — 땅에선 뒷지느러미를 앞으로 돌려 네 지느러미로 걷고, 물속에선 뒷지느러미 좌우 교대 추진(2026-12-03, walrusmotion.ts)
+  if (family === "walrus" && isWalrusRig(inner)) return walrusMotion(inner);
   // 갈라파고스 바다사자 · 물개 — 앞지느러미로 날고, 땅에선 상체를 세워 앉고 걷는다(2026-12-04, sealionmotion.ts)
   if (isSealionRig(inner)) return sealionMotion(inner);
   // 갈라파고스 펭귄 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)

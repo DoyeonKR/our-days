@@ -51384,8 +51384,8 @@
       "family": "walrus",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_walrus.glb",
-      "triangles": 2784,
-      "bytes": 74512,
+      "triangles": 6368,
+      "bytes": 152720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51396,29 +51396,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "90d118bd8433c1b28a6ad0dfefdf4b07287ffa51614e6fa9feed0803a06d189f",
-      "sha256": "17d883edcbc4f5b74645ccf62e57c1eb04127df2e3b95cafce0d19b27600aeb5",
-      "authoringProfile": {
-        "key": "walrus",
-        "name": "바다코끼리",
-        "grade": "전설",
-        "cm": 330,
-        "water": "sea",
-        "body": "walrus",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 천천히 · 수염 주둥이로 조개를 찾고 숨 쉬러 수면 · 바위와 모래사장에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/walrus-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "732674a2eb531723a3eb33e711e2de7a3995f119549ffc6f479520e4252af30d",
+      "sha256": "3883d006284125c7d274ae8ad18df12cb9926dde45d5230ee746d6c5f62a15aa",
+      "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51435,40 +51437,27 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)"
+      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "juv_walrus": {
       "kind": "fish",
       "family": "walrus",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_walrus.glb",
-      "triangles": 2784,
-      "bytes": 88732,
+      "triangles": 6788,
+      "bytes": 148772,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51479,29 +51468,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "6f1aca9cd7fb8a5d531af7989d47b3b2d51bca88f5e76db67f91ee7e82db1283",
-      "sha256": "326d5a1f444f3c87e1df47ace8ca00062b0a4f1c932e907f5f38b2d2b951b342",
-      "authoringProfile": {
-        "key": "walrus",
-        "name": "바다코끼리",
-        "grade": "전설",
-        "cm": 330,
-        "water": "sea",
-        "body": "walrus",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 천천히 · 수염 주둥이로 조개를 찾고 숨 쉬러 수면 · 바위와 모래사장에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/walrus-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "01bbb5248d36b8befe126c6c85c779369b9ed3245807d8994e0218ddd9e58509",
+      "sha256": "2cb94fcda229145660f9305cad1ca0da428eabf54327cc21c8f30940b267a97b",
+      "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51518,40 +51509,27 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)"
+      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "walrus": {
       "kind": "fish",
       "family": "walrus",
       "form": "adult",
       "file": "public/aqua/models/fish/walrus.glb",
-      "triangles": 2784,
-      "bytes": 93284,
+      "triangles": 6788,
+      "bytes": 156116,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51562,29 +51540,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "1b6808d382072decdfe9e0ea98cb059bab9617ae373d75d613a947222a55d130",
-      "sha256": "fcce17321d2186cfcff897b28e4667eb8bc8559d84500a166e19c32cb3e2b3cc",
-      "authoringProfile": {
-        "key": "walrus",
-        "name": "바다코끼리",
-        "grade": "전설",
-        "cm": 330,
-        "water": "sea",
-        "body": "walrus",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 천천히 · 수염 주둥이로 조개를 찾고 숨 쉬러 수면 · 바위와 모래사장에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/walrus-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "7c5d0e7aaf7da299167fab8e13e3abca0d10fee90021bd6380a2acc4a14bb360",
+      "sha256": "6917f975a01980c8a5f66cd9ffdca58fd6bfc886bfafe38f8e8049554610a6c4",
+      "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51601,32 +51581,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)"
+      "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "fry_emperor_penguin": {
       "kind": "fish",
