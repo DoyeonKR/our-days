@@ -32,5 +32,13 @@
   "spotted_dolphin": { "bones": 11, "texture": 768 },
   "pilot_whale": { "bones": 11, "texture": 768 },
   "brydes_whale": { "bones": 11, "texture": 768 },
-  "galapagos_penguin": { "bones": 20, "texture": 1024 }
+  "galapagos_penguin": { "bones": 20, "texture": 1024 },
+  "wahoo": { "bones": 10, "texture": 768 },
+  "blue_marlin": { "bones": 10, "texture": 768 },
+  "scalloped_hammerhead": { "bones": 10, "texture": 768 },
+  "tiger_shark": { "bones": 10, "texture": 768 },
+  "sailfish": { "bones": 17, "texture": 768 },
+  "porcupinefish": { "bones": 18, "texture": 768 },
+  "picasso_triggerfish": { "bones": 21, "texture": 768 },
+  "clown_triggerfish": { "bones": 21, "texture": 768 }
 }

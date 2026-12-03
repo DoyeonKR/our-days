@@ -50,6 +50,8 @@ export function createFishFace(inner:T.Object3D,family:string,key:string):FishFa
  const center=new T.Vector3(box.min.x+u*L,box.max.y-clamp(p.mouth?.[1]??.55,.08,.92)*size.y,0);
  const section=points.filter(v=>Math.abs(v.x-(center.x-L*.035))<L*.045),depth=clamp(quantile(section.map(v=>Math.abs(v.z)),.70),L*.008,L*.13);
  if(a.shark)center.y=quantile(section.map(v=>v.y),.16)+L*.003;
+ // 그림에서 잰 입 자리가 몸 밖이면(입 앞에 검은 점이 떠 있었다, 2026-12-04) 그 자리 몸의 위아래 안으로
+ if(!a.shark&&!a.ventral&&!a.fantasy){const near=points.filter(v=>v.x>center.x-L*.07&&v.x<center.x-L*.015).map(v=>v.y);if(near.length){const lo=Math.min(...near),hi=Math.max(...near),m=Math.min((hi-lo)*.25,L*.01);center.y=clamp(center.y,lo+m,hi-m);}}
  if(a.ventral){center.x=box.min.x+L*.77;center.y=box.min.y+size.y*.09;}
  if(a.fantasy){center.x=box.min.x+L*.93;center.y=quantile(section.map(v=>v.y),.5)-L*.018;}
  const width=a.ventral?size.z*.065:depth*.66,jawLength=L*(a.tube?.018:a.bill?.045:a.nativeDentition?.14:.085),oralHeight=clamp((p.referenceGap??0)*size.y*.35,L*.0015,L*.014),pivot=center.clone().addScaledVector(forward,-jawLength);

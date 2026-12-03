@@ -163,3 +163,23 @@ test("갈라파고스 펭귄 — 물속에선 누워 두 날개를 같이 크게
     tr.forEach((t, f) => { const lo = Math.min(...t.map((p) => p.y)), slip: number[] = []; for (let i = 1; i < t.length; i++) if (t[i].y - lo < 0.006 && t[i - 1].y - lo < 0.006) slip.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt / (V * 2)); assert.ok(Math.max(...t.map((p) => p.y)) - lo > 0.03, `${key} ${feet[f]} 든다`); assert.ok(slip.length > 150 && med(slip) < 0.08, `${key} ${feet[f]} 미끄러짐 ${med(slip).toFixed(2)} (${slip.length})`); });
   }
 });
+
+test("사진풍 여덟 종(photo-age)도 세 나이가 서로 다른 모델이고 새끼 머리가 몸에 견줘 크다", async () => {
+  for (const f of ["galapagos_damselfish", "mandarinfish", "moorish_idol", "king_angelfish", "spanish_hogfish", "bumphead_parrotfish", "goliath_grouper", "napoleon_wrasse"]) {
+    assert.equal(new Set(ages(f).map((k) => readFileSync(`public/aqua/models/fish/${k}.glb`).toString("base64"))).size, 3, f);
+    const neck: number[] = []; for (const k of [f, "fry_" + f]) { const { scene } = await load(k); neck.push(at(scene, "spine_1").x); } assert.ok(neck[0] - neck[1] > 0.02, `${f} 목 자리 어른 ${neck[0].toFixed(2)} 새끼 ${neck[1].toFixed(2)}`);
+  }
+});
+
+test("쥐치 · 가시복 — 몸은 굳고 등 · 뒷지느러미 끝이 같은 쪽으로 물결친다(앞 살이 먼저). 돛새치는 빨리 헤엄치면 돛을 눕히고 느려지면 세운다", async () => {
+  for (const fam of ["clown_triggerfish", "picasso_triggerfish", "porcupinefish"]) for (const key of ages(fam)) {
+    const { holder, scene, mesh } = await load(key), anim = fishMotion(scene, fam, key), last = fam === "porcupinefish" ? 4 : 5, tips = ["dor_1", `dor_${last}`, "ana_1"].map((n) => tipOf(mesh, n)), z = tips.map(() => [] as number[]), tail: number[] = [], v = new T.Vector3();
+    for (let k = 0; k < 420; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.3, turn: 0 } as never); holder.updateMatrixWorld(true); mesh.skeleton.update(); if (k < 120) continue; tips.forEach((i, j) => { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); z[j].push(v.z); }); tail.push(at(scene, "spine_4").z); }
+    const span = (a: number[]) => Math.max(...a) - Math.min(...a), m = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length, corr = (a: number[], b: number[]) => { const p = m(a), q = m(b); let x = 0, y = 0, w = 0; a.forEach((c, i) => { x += (c - p) * (b[i] - q); y += (c - p) ** 2; w += (b[i] - q) ** 2; }); return x / Math.sqrt(y * w); };
+    assert.ok(span(z[0]) > 0.06 && span(z[0]) > span(tail) * 2, `${key} 지느러미 ${span(z[0]).toFixed(3)} 몸 ${span(tail).toFixed(3)}`); assert.ok(corr(z[0], z[2]) > 0.8, `${key} 등 · 뒷지느러미 같은 쪽 ${corr(z[0], z[2]).toFixed(2)}`); assert.ok(corr(z[0], z[1]) < 0.8, `${key} 물결이 흐른다 ${corr(z[0], z[1]).toFixed(2)}`);
+  }
+  for (const key of ages("sailfish")) {
+    const { holder, scene, mesh } = await load(key), anim = fishMotion(scene, "sailfish", key), tip = tipOf(mesh, "sail_4"), v = new T.Vector3(); let t = 0; const high = (speed: number) => { for (let k = 0; k < 360; k++) { t += 1 / 60; anim(t, 1, { dt: 1 / 60, effort: 1, amp: 1, speed, turn: 0 } as never); } holder.updateMatrixWorld(true); mesh.skeleton.update(); return mesh.getVertexPosition(tip, v).applyMatrix4(mesh.matrixWorld).y; };
+    const slow = high(0.15), fast = high(1.3), again = high(0.15); assert.ok(slow - fast > slow * 0.28 && again - fast > slow * 0.28, `${key} 돛 높이 느림 ${slow.toFixed(2)} 빠름 ${fast.toFixed(2)} 다시 ${again.toFixed(2)}`);
+  }
+});

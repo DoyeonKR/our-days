@@ -11,6 +11,7 @@ import { asset } from "../base.ts";
 import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
 import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
+import { finOverlay } from "./finmotion.ts";
 import { cetaceanMotion, isCetaceanRig } from "./cetaceanmotion.ts";
 import { isPenguinRig, penguinMotion } from "./penguinmotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
@@ -459,6 +460,7 @@ function attachLure(inner: T.Group, mesh: T.SkinnedMesh): T.Sprite | null {
 }
 
 type Rig = { bone: T.Object3D; base: T.Quaternion; pos: T.Vector3; scale: T.Vector3 };
+const overlaid = new WeakSet<T.Object3D>();
 /** 물고기 헤엄 — 코드 모델과 같은 박자 · 크기. 뼈의 처음 자세 위에 더한다.
  *  갈아 끼운 순간 한 번 불린다 — 그때 이 물고기의 몸 준비(막 흔들림 · 초롱 · 몸 빛 끄기)도 한다.
  *  pose 는 전부 선택이다 — 엔진이 지금처럼 course 만 넘겨도 된다(hover 는 course 에 이미 있다).
@@ -474,6 +476,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (isSealionRig(inner)) return sealionMotion(inner);
   // 갈라파고스 펭귄 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)
   if (isPenguinRig(inner)) return penguinMotion(inner);
+  // 등 · 뒷지느러미 살 관절이 있는 몸(쥐치 · 가시복 · 돛새치) — 몸은 아래의 보통 헤엄 그대로, 지느러미만 덧입힌다(2026-12-04)
+  if (!overlaid.has(inner)) { const over = finOverlay(inner); if (over) { overlaid.add(inner); const base = fishMotion(inner, family, key); return (time, effort, pose) => { base(time, effort, pose); over(time, pose); }; } }
   // 갈라파고스 고래류 셋 — 꼬리지느러미 관절로 위아래로 찬다(2026-12-04)
   if (isCetaceanRig(inner, family)) return cetaceanMotion(inner, family);
   // 가오리 네 종 — 관절 그물 날개(2026-12-04, raymotion.ts)

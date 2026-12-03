@@ -1988,11 +1988,11 @@
     },
     "juv_galapagos_damselfish": {
       "sourceHash": "0c390f5c55c3ce2dfd19e525c71d7e87c8fb965fcaac6f11d4bd2c48522e9ef6",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_damselfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_galapagos_damselfish": {
       "sourceHash": "5afda0b786a61fb0edd7b664f6bb154fe1e57f081c92835c1a3537465797815a",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_damselfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "mandarinfish": {
       "sourceHash": "9757d922276a65f97fc2943ee88cd33836181ba8ff6052465337c122c43c5bef",
@@ -2000,11 +2000,11 @@
     },
     "juv_mandarinfish": {
       "sourceHash": "9916f08dbaf31e3b72343297fc11ddf68dc5b8a575672b7cd0d0ca99fe84e11e",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/mandarinfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_mandarinfish": {
       "sourceHash": "2c463ed20bdbc93354aef51e972b1e37d573ac72d4f6a4bb1b36e2dc4c4321c0",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/mandarinfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "sally_lightfoot_crab": {
       "sourceHash": "9863acde46409431cd6bb12aced847e802929665024fe0e3f622958ca0ff5525",
@@ -2024,23 +2024,23 @@
     },
     "juv_moorish_idol": {
       "sourceHash": "e01115f6a191a1c569e69b22d6eecb82fccff3c919443394d00f0da9d7bfcc08",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/moorish_idol-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_moorish_idol": {
       "sourceHash": "951e8c785a091e105d2db12e0a5069ac5162747aac0acb1230a8c23b588eb62f",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/moorish_idol-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "picasso_triggerfish": {
       "sourceHash": "ec1a2a2855792a6932d51e9ce8850c2ba4a72d43c8d71274c7d28071bca5cde1",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/picasso_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_picasso_triggerfish": {
       "sourceHash": "5b3f72b84116acbadef7fe095fb1f7c7f1c29181703b45d0f81b93d7ffe88232",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/picasso_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_picasso_triggerfish": {
       "sourceHash": "4c8c81584dcd80ce9a4e03dd281e21e259fd85f93991472fed61750910dfb8b0",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/picasso_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "king_angelfish": {
       "sourceHash": "e5db60d314e55227c255c4da1b7ad83ba060abc741871e4d4541eb4f0bbd758f",
@@ -2048,11 +2048,11 @@
     },
     "juv_king_angelfish": {
       "sourceHash": "5571f7da9466f1bf2c6df56ac698e0345b18ca4a562989838dcc51b408486656",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/king_angelfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_king_angelfish": {
       "sourceHash": "8ff423d33a4b9396249f3820502b9902b50cb435caeca5ed0d4461937482bc29",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/king_angelfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "spanish_hogfish": {
       "sourceHash": "9d3d522d2694ecada13db82f5f6d1142be2fd1e6ce654202efedf2b48471836d",
@@ -2060,11 +2060,11 @@
     },
     "juv_spanish_hogfish": {
       "sourceHash": "394ef81a400360271e0771842b0335c8ba823176d91d2e0595e40848d2bd0612",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/spanish_hogfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_spanish_hogfish": {
       "sourceHash": "81e127abf13eafd547db983bef13418a8130ca367e24abec5862e514a5c99524",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/spanish_hogfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "garden_eel": {
       "sourceHash": "6440db51860c898c0aeb766b05f173aec69b32c18ac4f7e2d79225c9c110991b",
@@ -2080,15 +2080,15 @@
     },
     "porcupinefish": {
       "sourceHash": "473a25818cda0e65508ac074e67424400be898f09f9f4beea5730441276e91f4",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_porcupinefish": {
       "sourceHash": "86b69535d05b9ded5cdeeea1b63f0089bb906f5d4c8f0b9899e72d6e49f842ed",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_porcupinefish": {
       "sourceHash": "01e66e34ab5634f8f6e685b6ff7a6019acbbf16b8f7739881096decf26f27b37",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/porcupinefish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "spotted_trumpetfish": {
       "sourceHash": "d6b14df01fd7f091f4452148b14751a8b990a06157fc34c64539f815f32dc106",
@@ -2212,15 +2212,15 @@
     },
     "clown_triggerfish": {
       "sourceHash": "2ca89d85366489d6ed525bc76dc23a288e74c6c919aa5137672a05386a19fee6",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/clown_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_clown_triggerfish": {
       "sourceHash": "7c382a0337fa50cd3bf5b26b7ebe43c8b70885d05ecbab3a95fe0853e7113a54",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/clown_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_clown_triggerfish": {
       "sourceHash": "382ea8d7b59f6de697d7c0b7420bb1719b4c4e1d06f91618e31b7ccfdb11d62b",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/clown_triggerfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "galapagos_penguin": {
       "sourceHash": "3d482fb5c1023ab70e1f7a96c6e11cfd85abda5307d0e03c2534ee819a28b4d9",
@@ -2300,11 +2300,11 @@
     },
     "juv_bumphead_parrotfish": {
       "sourceHash": "699660fc9684fbedd8992b5d00f68e981b13ed5bfc6abfe2fbfc89d3203d73f6",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/bumphead_parrotfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_bumphead_parrotfish": {
       "sourceHash": "300a2cecf7c85a88bdfe61f9ca14cd8aa805f7bcf75c869f99a08c3bcacc7949",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/bumphead_parrotfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "galapagos_fur_seal": {
       "sourceHash": "082312516e72e4a98ab0903bea4e52478ec7b022c8591abc878b98b42fd4bb7f",
@@ -2332,15 +2332,15 @@
     },
     "wahoo": {
       "sourceHash": "e64d11e52917899ec9dbe6119b63de35c7d804cf0be3a204b31ad28cb43fcb1d",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_wahoo": {
       "sourceHash": "93312a6b405971a73f996a91a313b30a57e4edfbd87bc0f4dc1c2fdeed0c486f",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_wahoo": {
       "sourceHash": "0fe7d3c5f488005a1c6bcc3e780723c19c67df2baa6dff2eba260b1a06ce8701",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/wahoo-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "yellowfin_tuna": {
       "sourceHash": "4468328f7a00fb743842528a46dbfbb988a908e9db5514ab7ad82e8e3fe7d68b",
@@ -2444,11 +2444,11 @@
     },
     "juv_goliath_grouper": {
       "sourceHash": "45ce1bd188abae7dc63f4b4203a67dbf1da563700aac26067b43998cfcf2a255",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/goliath_grouper-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_goliath_grouper": {
       "sourceHash": "e2decbfb044b08435043052c77e66f1947a2b58edecafb2508317871fc1bd9a5",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/goliath_grouper-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "spotted_eagle_ray": {
       "sourceHash": "35e287862d2689dd31b619151e13407076107f929e18d49f0b23b3f7f3b5049f",
@@ -2464,27 +2464,27 @@
     },
     "sailfish": {
       "sourceHash": "35606820642703d975eb494bd75bc5ad24b75247c0cc99206ba1d537ec2c07cf",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/sailfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_sailfish": {
       "sourceHash": "672dbfc89de9f5a332e65f07b2e15436499823e3464a287414d2243951938c94",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/sailfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_sailfish": {
       "sourceHash": "f7f847ed9cfe6184fcb7efdd24bb9b087ee35e7c8de7fa93ca45a93e30d259c4",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/sailfish-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "scalloped_hammerhead": {
       "sourceHash": "d17afd508cc1eee7d987f0aab0dc43278a64b304fdf142e551ec286e6fc068a6",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_scalloped_hammerhead": {
       "sourceHash": "fe1f14c0274d1f78d4493a3928a8e6ca0205b1f9cae0d8eba7260c5e508cff32",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_scalloped_hammerhead": {
       "sourceHash": "f16f5273811ff8c44d6e60e0207ec19916a9738d027eb4e2a31d1a70133a6469",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/scalloped_hammerhead-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "pilot_whale": {
       "sourceHash": "ae68b3a8101f8381eb7d8b52204fc0bc4177af3ceeb9448097d32532a1afac81",
@@ -2528,11 +2528,11 @@
     },
     "juv_napoleon_wrasse": {
       "sourceHash": "830b8bdd568c3627472398bb34688c4c85c9771301b4c336320036819093031a",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/napoleon_wrasse-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "fry_napoleon_wrasse": {
       "sourceHash": "959a3f5d1a70fa80e5ee833dbb57494cfb5f2ee6cdc581e0c2b9740daf49c640",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/napoleon_wrasse-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-photoage.webp"
     },
     "mobula_ray": {
       "sourceHash": "e11d1718b36414329484b413b852a74d01465e86a05fb7c8cad6d6ee19b29e9f",
@@ -2548,27 +2548,27 @@
     },
     "blue_marlin": {
       "sourceHash": "93aaec34e0322ca9f5b71a511f6dc28020810a71891804353cbf83594279a89f",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_marlin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_blue_marlin": {
       "sourceHash": "8e608a6c8e5e1e99d8adc9afdf1451fa84d0d6a276a5d058ad3da5948e372609",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_marlin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_blue_marlin": {
       "sourceHash": "a7fda7c8872525cc8b7ee6938144c1ca3aa3e5c80ab8d9aa3e0b28db149c1565",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/blue_marlin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "tiger_shark": {
       "sourceHash": "275d2813728467926e611356af598570f8d0e06a8cccdae2765c9e3b69743e3b",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "juv_tiger_shark": {
       "sourceHash": "f00237a4f9cd685d5aad18e901603810e614aad2aa65c8655dc5a3b5155e12a9",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "fry_tiger_shark": {
       "sourceHash": "cd6e362c0f0c0132dc30ef16bb6668c7723653a9a984b76938c8655927ec112e",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/tiger_shark-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "brydes_whale": {
       "sourceHash": "3fdd18432885f7b18b6a4f36e1bd17114cd163fc53ec304b21694ff03452d651",

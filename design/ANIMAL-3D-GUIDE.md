@@ -62,15 +62,23 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 
 | 몸 | 방법 | 따라 할 예제 | 움직임 |
 |---|---|---|---|
-| 물고기 · 상어 · 가오리 · 고래 — 자세가 늘 같다 | 네 방향 그림에서 깎기(V4) | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
+| 물고기 · 상어 — 기준 그림이 좋다 | 네 방향 그림에서 깎기(V4) + 어린 것 · 새끼는 `sculpt/photo-age.mjs` 로 | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
+| 물고기 · 상어 · 고래 — **그림을 못 만들거나 그림이 나쁘다** | **spec 하나로 짓기**(`sculpt/fishkit.mjs` — 윤곽 · 눈 · 입 · 지느러미 · 무늬를 값으로, 세 나이가 한 번에) | `sculpt/fishes-build.mjs` · `cetaceans-build.mjs` · `longfish-build.mjs` | 보통 `fishMotion`. 등 · 뒷지느러미 물결 · 돛은 `rig` + `finmotion.ts`, 고래 꼬리는 `cetaceanmotion.ts` |
+| 가오리 · 해룡 · 해마처럼 얇거나 관절이 많다 | 격자로 직접(`sculpt/meshkit.mjs`) | `sculpt/rays-build.mjs` · `oddfish-build.mjs` | `raymotion.ts` · `oddmotion.ts` |
 | **땅도 걷고 물도 헤엄치는 네 발 동물** — 곰 · 이구아나 · 악어 · 개구리 · 거북 | **거리 함수로 조각 · 네 발로 선 자세로 짓기** | `polarbear/bear-build.mjs`(곧은 다리) · `marineiguana/iguana-build.mjs`(벌린 다리) | 전용 파일 + 발 먼저 정하는 IK — `bearmotion.ts` · `iguanamotion.ts` |
-| 두 발로 서는 몸 — 펭귄 · 갓파 | 부위로 짓기 | `polar/penguins-build.mjs` · `polar/kappa-build.mjs` | `fishMotion` 의 `PENGUIN_WALKERS` · `HUMAN_WALKERS` |
-| 물범 · 바다사자 · 바다코끼리 | 부위로 짓기 | `polar/walrus-build.mjs` · `seaotter/seaotter-build.mjs` | `fishMotion` 의 PHOCID · OTARIID |
-| 게 · 가재 | 위에서 본 그림 부풀리기 + 다리 번호 | `crab-build.mjs` | `crabwalk.ts` |
+| 두 발로 서는 몸 — 펭귄 | 거리 함수로 조각(헤엄 자세 · 발은 45° · 목 관절은 목구멍 쪽) | `galapagos/sculpt/penguin-build.mjs` | `penguinmotion.ts`(물속 비행 · 서기 · 발 딛는 걸음) |
+| 사람처럼 선 몸 — 갓파 | 부위로 짓기 | `polar/kappa-build.mjs` | `fishMotion` 의 `HUMAN_WALKERS` |
+| 바다사자 · 물개 | 거리 함수로 조각 | `galapagos/sculpt/sealion-build.mjs` | `sealionmotion.ts`(앉기 · 네 발 걷기 · 앞지느러미 비행) |
+| 물범 · 바다코끼리 | 부위로 짓기 | `polar/walrus-build.mjs` · `seaotter/seaotter-build.mjs` | `fishMotion` 의 PHOCID |
+| 바다거북 | 조각 + 등딱지 판 | `galapagos/sculpt/turtles-build.mjs` | `seaturtlemotion.ts` |
+| 게 · 가재 · 걷는 물고기 | 격자 · 다리마다 뼈 셋 | `galapagos/sculpt/crustaceans-build.mjs` | `legmotion.ts` 의 `Walker`(발 자리를 기억해 미끄러지지 않는다) |
+| 문어 · 앵무조개 · 조개 | 격자 · 팔마다 뼈 여섯 | `galapagos/sculpt/molluscs-build.mjs` | `molluscmotion.ts` · 한자리에 사는 종은 습성 `seat` |
 
 **헤엄치는 그림에서 네 발 동물을 깎지 않는다.** 다리가 몸에 붙은 그림이라 다리가 몸과 한 덩어리로 굳고, 관절을 아무리 넣어도 걷지 못한다. 북극곰 2판 · 바다이구아나 2판이 둘 다 이래서 실패했고, 지금은 `v4-build.mjs` 가 두 종을 거절한다.
 
 조각 도구는 `design/aqua3d-review/polar/sculpt-kit.mjs` 하나다: `profiler`(몸통 윤곽) · `roundCone` · `ellipsoid`(다리 · 살) · `smin`(이음매 없이 잇기) · `surface`(그물) · `simplify` · `unwrap` · `paintTexture`(3D 자리로 칠하기) · `writeModel`(뼈 · 압축). 새 동물은 이구아나 빌더를 복사해 `spec`(비율) · `makeSdf`(모양) · `skeleton` · `painter`(색) 넷을 바꾸면 된다.
+
+갈라파고스에서 쓴 도구는 `design/aqua3d-review/galapagos/sculpt/` 에 있다(2026-12-04): `deps.mjs`(전부 여기서 import) · `creature.mjs`(납작한 관 · 가지 가중치 · 눈 · 비늘 칸) · `fishkit.mjs` · `meshkit.mjs` · `photo-age.mjs`. 새로 지은 종은 `rigs.json` 에 관절 수 · 텍스처 한 줄을 더한다(테스트가 읽는다). 전용 움직임은 `src/lib/aqua3d/rigpose.ts`(시계 · 빠르기 · 두 뼈 IK)로 시작한다. 팔다리가 여럿이면 `skinWeights` 의 `gate` 에서 **다른 다리와의 거리도 견준다** — 안 그러면 첫 다리가 옆 다리 살까지 가져간다.
 
 ---
 
@@ -182,16 +190,18 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 ■ 바꾼 파일 — (다른 AI 가 받아야 할 것)
 ```
 
-## 7. 지금 고칠 것 (2026-12-03 훑어본 결과 — 위에서부터)
+## 7. 지금 고칠 것 (2026-12-04)
 
-실제 게임 코드로 21종의 헤엄과 8종의 땅 위 자세를 찍어 본 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
+**갈라파고스 50종은 끝났다** — 42종은 새로 짓고(sculpt/ · marineiguana/), 사진풍 8종(자리돔 · 만다린 · 깃대돔 · 킹 엔젤 · 호그피쉬 · 혹머리 비늘돔 · 골리앗 그루퍼 · 나폴레옹)은 어른 모델을 두고 어린 것 · 새끼를 만들었다. 이 여덟은 가슴지느러미 그림이 몸에도 남아 있고(작은 판이 따로 있다) 등지느러미 살 관절이 없다 — 더 올리려면 `fishkit` 으로 다시 짓는다.
+
+아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
 | 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
-| 2 | 바다사자류 `galapagos_sea_lion` `galapagos_fur_seal` `fur_seal` `steller_sea_lion` `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하다. 실제로는 앞지느러미로 상체를 세워 앉고, 뒷지느러미를 앞으로 돌려 걷는다 | A — 먼저 움직임(땅 위 자세)만. 뒷지느러미 뼈가 없으면 몸부터 |
-| 3 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 몸이 단순하고 털 · 얼굴이 밋밋하다. 강치는 이마 혹이 뾰족하다 | B |
-| 4 | 갈라파고스펭귄 `galapagos_penguin` | 서면 배가 자로 자른 듯 평평하고 발이 발톱처럼 늘어져 있다 | B — `polar/penguins-build.mjs` 를 본뜬다 |
+| 2 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하고 털 · 얼굴이 밋밋하다 | B — `sculpt/sealion-build.mjs` 의 `spec` 에 종을 더한다. 뼈 이름이 같으면 `sealionmotion` 이 그대로 움직인다 |
+| 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러진다 | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
+| 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
 | 5 | 점박이물범 `spotted_seal` · 바다코끼리 `walrus` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리는 네 지느러미로 몸을 든다) | A |
 
 ## 8. 파일 지도
@@ -199,7 +209,7 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 | 무엇 | 어디 |
 |---|---|
 | 검수 그림 · 수치 · 등록 | `design/aqua3d-review/tools/` — `shoot.mjs` · `measure.mjs` · `register.mjs`(쓰는 법은 각 파일 맨 위) |
-| 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` |
-| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `anatomy.ts`(종 목록) |
+| 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` · `galapagos/sculpt/`(물고기 · 가오리 · 거북 · 게 · 문어 · 펭귄 · 고래 …) |
+| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
 | 길 · 습성 | `src/lib/aqua3d/habits.ts`(높이 · 빠르기 · 쉬기 · 물가) · `bearcourse.ts`(전용 길) · `fishstep.ts`(한 프레임) · `src/lib/galapagos.ts` · `shrimp.ts`(종마다 값) |
 | 그림 · 나머지 규칙 | `design/ART-GUIDE.md` · 새 종 등록에 필요한 것은 AGENTS.md |

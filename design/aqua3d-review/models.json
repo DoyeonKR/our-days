@@ -57008,7 +57008,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -57110,8 +57110,8 @@
       "family": "blue_marlin",
       "form": "adult",
       "file": "public/aqua/models/fish/blue_marlin.glb",
-      "triangles": 2752,
-      "bytes": 77100,
+      "triangles": 5862,
+      "bytes": 102852,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57126,15 +57126,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "93aaec34e0322ca9f5b71a511f6dc28020810a71891804353cbf83594279a89f",
-      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "5744e7fe20f212e0665808fba82abbd677655da2658b3b6e20c78cd31ab7ecd2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57150,7 +57150,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -57158,26 +57158,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -57420,8 +57402,8 @@
       "family": "clown_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/clown_triggerfish.glb",
-      "triangles": 2716,
-      "bytes": 98344,
+      "triangles": 6112,
+      "bytes": 129368,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57432,19 +57414,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "2ca89d85366489d6ed525bc76dc23a288e74c6c919aa5137672a05386a19fee6",
-      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "7005ba18e644165ecdbd86ee085e45a97bf178e1b545a540c07bbe790870830a",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57460,7 +57453,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -57468,26 +57461,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -57510,7 +57485,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -57612,8 +57587,8 @@
       "family": "blue_marlin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_blue_marlin.glb",
-      "triangles": 2752,
-      "bytes": 77100,
+      "triangles": 5862,
+      "bytes": 100516,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57628,15 +57603,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "a7fda7c8872525cc8b7ee6938144c1ca3aa3e5c80ab8d9aa3e0b28db149c1565",
-      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "426b38b94738d725699141aa03d6c6ffa7021d5274f08a74556d77c47dffef66",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57652,7 +57627,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -57660,26 +57635,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -57847,7 +57804,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_bumphead_parrotfish.glb",
       "triangles": 2700,
-      "bytes": 84720,
+      "bytes": 84808,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57869,8 +57826,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "300a2cecf7c85a88bdfe61f9ca14cd8aa805f7bcf75c869f99a08c3bcacc7949",
-      "sha256": "b1159088375def7be581b5f7f74efde5d939035bbd16e4296a4f701c1cc5daac",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "822652ed3f5284ab8506e9fcf08802c91bc5b5827c83a07a6e6a9d75726f4b51",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57894,26 +57851,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -57922,8 +57861,8 @@
       "family": "clown_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_clown_triggerfish.glb",
-      "triangles": 2716,
-      "bytes": 98344,
+      "triangles": 6112,
+      "bytes": 125164,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57934,19 +57873,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "382ea8d7b59f6de697d7c0b7420bb1719b4c4e1d06f91618e31b7ccfdb11d62b",
-      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "ea5c9a200f5defb7ea530c56d375cb85d044092a236660a67df4d2cb493cc535",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57962,7 +57912,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -57970,26 +57920,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -57999,7 +57931,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_damselfish.glb",
       "triangles": 2710,
-      "bytes": 87800,
+      "bytes": 88280,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58021,8 +57953,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "5afda0b786a61fb0edd7b664f6bb154fe1e57f081c92835c1a3537465797815a",
-      "sha256": "e638507e49861dc545c8f179c7aed57fb5c24ee296b9e63644a7bc7a2e8399bc",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "b27f8cf50dedc42c537322e41f4972c2290cf0e77741ee5586e760da00d55369",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58046,26 +57978,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -58576,7 +58490,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -58709,7 +58623,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_goliath_grouper.glb",
       "triangles": 3020,
-      "bytes": 112592,
+      "bytes": 118624,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58731,8 +58645,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "e2decbfb044b08435043052c77e66f1947a2b58edecafb2508317871fc1bd9a5",
-      "sha256": "c535e50740f987267a50ca56f86abe9323c5ba9a1a4336f5bd68adce518c9124",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "cdb2467af864019dbab9b73b29668bdf738185e9f2ec18642345155a85d2aa31",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58756,26 +58670,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -58852,7 +58748,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_king_angelfish.glb",
       "triangles": 2940,
-      "bytes": 106044,
+      "bytes": 109752,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58874,8 +58770,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "8ff423d33a4b9396249f3820502b9902b50cb435caeca5ed0d4461937482bc29",
-      "sha256": "8d180920ece98223dd721b1613662436ad91346022a9fdc8172a1ec84bb0f7f8",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "42193a62c333be81c2a49717e2413c651c527823710fb2780edd5bc3656366f7",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58899,26 +58795,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59156,7 +59034,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_mandarinfish.glb",
       "triangles": 2828,
-      "bytes": 110108,
+      "bytes": 107568,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59178,8 +59056,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "2c463ed20bdbc93354aef51e972b1e37d573ac72d4f6a4bb1b36e2dc4c4321c0",
-      "sha256": "c130185e4b1bfdca10748f9e32dfe53114bd4c4ecb604fe58ee4da61fc845237",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "80f6e077b573655d717c59f6b27b4cde4ef047195face1e66b47186d95d5c320",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59203,26 +59081,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59480,7 +59340,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_moorish_idol.glb",
       "triangles": 2862,
-      "bytes": 85124,
+      "bytes": 84000,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59502,8 +59362,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "951e8c785a091e105d2db12e0a5069ac5162747aac0acb1230a8c23b588eb62f",
-      "sha256": "c57e15761dcf3ce12fa9196af9c086d1a538049a1374bd7658763bd3d3d07206",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "5c45338da6881ac37898cfa8912eee03a3c6fa6a40ebe3ab6c34736a179eae3d",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59527,26 +59387,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59556,7 +59398,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_napoleon_wrasse.glb",
       "triangles": 2696,
-      "bytes": 87960,
+      "bytes": 94648,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59578,8 +59420,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "959a3f5d1a70fa80e5ee833dbb57494cfb5f2ee6cdc581e0c2b9740daf49c640",
-      "sha256": "3ec127fa5a4ec973ebd5544215f1b14a0ba1b6cd7c2053acbd37c13d4990dd02",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "93c6bef9e8a802aff48db13a9199024007e88794d25aef52c713af410a57216b",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59603,26 +59445,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59702,8 +59526,8 @@
       "family": "picasso_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_picasso_triggerfish.glb",
-      "triangles": 3052,
-      "bytes": 95296,
+      "triangles": 6112,
+      "bytes": 128500,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59714,19 +59538,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "4c8c81584dcd80ce9a4e03dd281e21e259fd85f93991472fed61750910dfb8b0",
-      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "d5a95c7ea5d390f8f2476af62a9a33c16222b5346484fa0d639688a82bd4ddf4",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59742,7 +59577,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -59750,26 +59585,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59837,8 +59654,8 @@
       "family": "porcupinefish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_porcupinefish.glb",
-      "triangles": 2772,
-      "bytes": 99760,
+      "triangles": 6373,
+      "bytes": 114656,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59849,19 +59666,27 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "01e66e34ab5634f8f6e685b6ff7a6019acbbf16b8f7739881096decf26f27b37",
-      "sha256": "87fd06f250166162f956a7835869ae28d45480dce36a9f22b1edcdad877bad6e",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "a060fe3b6789fec1166fcd7438eb6cce93428c12850ca16dd2fdfce1538ff234",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59877,7 +59702,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -59885,26 +59710,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60056,7 +59863,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -60166,8 +59973,8 @@
       "family": "sailfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_sailfish.glb",
-      "triangles": 2740,
-      "bytes": 80400,
+      "triangles": 6144,
+      "bytes": 108996,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60178,19 +59985,26 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "sail_1",
+        "sail_2",
+        "sail_3",
+        "sail_4",
+        "sail_5",
+        "sail_6",
+        "sail_7"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f7f847ed9cfe6184fcb7efdd24bb9b087ee35e7c8de7fa93ca45a93e30d259c4",
-      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "391bae03c495f7c1b7cd53a0a3a6a94567e30badac5040fd9fa57e7fbeee9a5f",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60206,7 +60020,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60214,26 +60028,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60323,8 +60119,8 @@
       "family": "scalloped_hammerhead",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_scalloped_hammerhead.glb",
-      "triangles": 2960,
-      "bytes": 76540,
+      "triangles": 5902,
+      "bytes": 103176,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60339,15 +60135,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f16f5273811ff8c44d6e60e0207ec19916a9738d027eb4e2a31d1a70133a6469",
-      "sha256": "e4c3e78efbc665362c1a5bc2826081bed4f0c9bd8ffd63d4cbd069bf6d50731a",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "3494ab627b4836534ca873867b352066b9db90f237934e6b052575b32654ce11",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60363,7 +60159,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60371,26 +60167,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60516,7 +60294,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spanish_hogfish.glb",
       "triangles": 3268,
-      "bytes": 96628,
+      "bytes": 94736,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60538,8 +60316,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "81e127abf13eafd547db983bef13418a8130ca367e24abec5862e514a5c99524",
-      "sha256": "90a784fe753285ccaff4c82276d61cea045e25c0fa97c3345383ab2e5e0c1ab1",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "5943c25db9b87dcda018cea1560befb0ca268b119b718e1bcc890094e99f1f9c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60563,26 +60341,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60806,8 +60566,8 @@
       "family": "tiger_shark",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_tiger_shark.glb",
-      "triangles": 2972,
-      "bytes": 78120,
+      "triangles": 5902,
+      "bytes": 100588,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60822,15 +60582,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "cd6e362c0f0c0132dc30ef16bb6668c7723653a9a984b76938c8655927ec112e",
-      "sha256": "1e37e29d2b5ef37b52993dff2fb96e57aface688323da7db75159c84e9daaa42",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "e3da603c47b85536cb8826deb3fd8193cba45aa860745947224ae1f17ff5f297",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60846,7 +60606,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60854,26 +60614,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60882,8 +60624,8 @@
       "family": "wahoo",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_wahoo.glb",
-      "triangles": 3048,
-      "bytes": 93584,
+      "triangles": 5562,
+      "bytes": 116600,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60896,17 +60638,17 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0fe7d3c5f488005a1c6bcc3e780723c19c67df2baa6dff2eba260b1a06ce8701",
-      "sha256": "34ac7be547d06c604557f8955565ab1e68cb7b4bf923dc1d28b9c2d0bcd973ae",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "6c4d625d8092b3f369385c9090d42f4a2c50dccb4a927da1b812a1e7f2330cca",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60922,7 +60664,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60930,26 +60672,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -61652,7 +61376,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -61941,7 +61665,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -62043,8 +61767,8 @@
       "family": "blue_marlin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_blue_marlin.glb",
-      "triangles": 2752,
-      "bytes": 77100,
+      "triangles": 5862,
+      "bytes": 99776,
       "bones": [
         "spine_0",
         "spine_1",
@@ -62059,15 +61783,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "8e608a6c8e5e1e99d8adc9afdf1451fa84d0d6a276a5d058ad3da5948e372609",
-      "sha256": "563c3cf7cb48979f4ec89fce9e4fefe1a61633540d862d83de0cdd3b7e2e6c83",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "153546607058eb24fc8c55726a1f74e68ab1f0a6f00128f3b167cdcac73bfb95",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -62083,7 +61807,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -62091,26 +61815,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -62278,7 +61984,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_bumphead_parrotfish.glb",
       "triangles": 2700,
-      "bytes": 84720,
+      "bytes": 82504,
       "bones": [
         "spine_0",
         "spine_1",
@@ -62300,8 +62006,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "699660fc9684fbedd8992b5d00f68e981b13ed5bfc6abfe2fbfc89d3203d73f6",
-      "sha256": "b1159088375def7be581b5f7f74efde5d939035bbd16e4296a4f701c1cc5daac",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "604c4a847ef99e421c83caa884603f18225170f2797725e1ab65070bd2e674a0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -62325,26 +62031,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -62353,8 +62041,8 @@
       "family": "clown_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_clown_triggerfish.glb",
-      "triangles": 2716,
-      "bytes": 98344,
+      "triangles": 6112,
+      "bytes": 127760,
       "bones": [
         "spine_0",
         "spine_1",
@@ -62365,19 +62053,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "7c382a0337fa50cd3bf5b26b7ebe43c8b70885d05ecbab3a95fe0853e7113a54",
-      "sha256": "49b29f10431547d7108f4bf19db81df73ac1a1c5dc3fe83188e8fae9e94bec3e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "f7abca66bd66cd1259a180fd52446e2eb4e59ba6f4345e7750ec012391984704",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -62393,7 +62092,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -62401,26 +62100,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -62430,7 +62111,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_damselfish.glb",
       "triangles": 2710,
-      "bytes": 87800,
+      "bytes": 85780,
       "bones": [
         "spine_0",
         "spine_1",
@@ -62452,8 +62133,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0c390f5c55c3ce2dfd19e525c71d7e87c8fb965fcaac6f11d4bd2c48522e9ef6",
-      "sha256": "e638507e49861dc545c8f179c7aed57fb5c24ee296b9e63644a7bc7a2e8399bc",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "481153a179d3341998ea6c89a5c638eb1c44d029e68babde2dd894a57bec0658",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -62477,26 +62158,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63007,7 +62670,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -63140,7 +62803,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_goliath_grouper.glb",
       "triangles": 3020,
-      "bytes": 112592,
+      "bytes": 113172,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63162,8 +62825,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "45ce1bd188abae7dc63f4b4203a67dbf1da563700aac26067b43998cfcf2a255",
-      "sha256": "c535e50740f987267a50ca56f86abe9323c5ba9a1a4336f5bd68adce518c9124",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "8e099cb90e0150b8a41b0aae9db8767e15213da6e378e19062492ee57bc08b00",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63187,26 +62850,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63283,7 +62928,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_king_angelfish.glb",
       "triangles": 2940,
-      "bytes": 106044,
+      "bytes": 107668,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63305,8 +62950,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "5571f7da9466f1bf2c6df56ac698e0345b18ca4a562989838dcc51b408486656",
-      "sha256": "8d180920ece98223dd721b1613662436ad91346022a9fdc8172a1ec84bb0f7f8",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "3ae1b1860560836414e60f92b4a2e4c353869920c7b715bfdcef1a2a1a6305a0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63330,26 +62975,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63587,7 +63214,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_mandarinfish.glb",
       "triangles": 2828,
-      "bytes": 110108,
+      "bytes": 107484,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63609,8 +63236,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9916f08dbaf31e3b72343297fc11ddf68dc5b8a575672b7cd0d0ca99fe84e11e",
-      "sha256": "c130185e4b1bfdca10748f9e32dfe53114bd4c4ecb604fe58ee4da61fc845237",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "96deb1024b3716dd3d2b4cd759f0659ca0a7fb3249a30b43ed889655f4d346ad",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63634,26 +63261,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63911,7 +63520,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_moorish_idol.glb",
       "triangles": 2862,
-      "bytes": 85124,
+      "bytes": 83872,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63933,8 +63542,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "e01115f6a191a1c569e69b22d6eecb82fccff3c919443394d00f0da9d7bfcc08",
-      "sha256": "c57e15761dcf3ce12fa9196af9c086d1a538049a1374bd7658763bd3d3d07206",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "817380646df4f9ddf2a6cec8d9ef53447add67b0dda7ad03d5b300018eb73628",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63958,26 +63567,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63987,7 +63578,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_napoleon_wrasse.glb",
       "triangles": 2696,
-      "bytes": 87960,
+      "bytes": 88028,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64009,8 +63600,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "830b8bdd568c3627472398bb34688c4c85c9771301b4c336320036819093031a",
-      "sha256": "3ec127fa5a4ec973ebd5544215f1b14a0ba1b6cd7c2053acbd37c13d4990dd02",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "ad5571cce8d48f13593625715ae9f4d760b726c2590d1a3b1db9a358f7685cb8",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64034,26 +63625,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64133,8 +63706,8 @@
       "family": "picasso_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_picasso_triggerfish.glb",
-      "triangles": 3052,
-      "bytes": 95296,
+      "triangles": 6112,
+      "bytes": 128620,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64145,19 +63718,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "5b3f72b84116acbadef7fe095fb1f7c7f1c29181703b45d0f81b93d7ffe88232",
-      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "b0ea442150b3c94f909aa3ea7ff705b8a0886072e80a0a986c988da3849034cf",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64173,7 +63757,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64181,26 +63765,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64268,8 +63834,8 @@
       "family": "porcupinefish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_porcupinefish.glb",
-      "triangles": 2772,
-      "bytes": 99760,
+      "triangles": 6373,
+      "bytes": 114412,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64280,19 +63846,27 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "86b69535d05b9ded5cdeeea1b63f0089bb906f5d4c8f0b9899e72d6e49f842ed",
-      "sha256": "87fd06f250166162f956a7835869ae28d45480dce36a9f22b1edcdad877bad6e",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "f450f096e6d9314e1bd5a3e7a92c1eab2ea261f11780a3e2427c55a8c1d84680",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64308,7 +63882,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64316,26 +63890,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64487,7 +64043,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -64597,8 +64153,8 @@
       "family": "sailfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sailfish.glb",
-      "triangles": 2740,
-      "bytes": 80400,
+      "triangles": 6144,
+      "bytes": 108076,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64609,19 +64165,26 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "sail_1",
+        "sail_2",
+        "sail_3",
+        "sail_4",
+        "sail_5",
+        "sail_6",
+        "sail_7"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "672dbfc89de9f5a332e65f07b2e15436499823e3464a287414d2243951938c94",
-      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "dd7497e488ffac86fc8c1b06fcefd6d82d4fb38b17fa24a169221f79da02d50e",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64637,7 +64200,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64645,26 +64208,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64754,8 +64299,8 @@
       "family": "scalloped_hammerhead",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_scalloped_hammerhead.glb",
-      "triangles": 2960,
-      "bytes": 76540,
+      "triangles": 5902,
+      "bytes": 102612,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64770,15 +64315,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fe1f14c0274d1f78d4493a3928a8e6ca0205b1f9cae0d8eba7260c5e508cff32",
-      "sha256": "e4c3e78efbc665362c1a5bc2826081bed4f0c9bd8ffd63d4cbd069bf6d50731a",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "430bd3f7211878ec1399a5ae3dff889e40fbce689db4031abc1f6892de5e8788",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64794,7 +64339,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64802,26 +64347,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64947,7 +64474,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spanish_hogfish.glb",
       "triangles": 3268,
-      "bytes": 96628,
+      "bytes": 94640,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64969,8 +64496,8 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "394ef81a400360271e0771842b0335c8ba823176d91d2e0595e40848d2bd0612",
-      "sha256": "90a784fe753285ccaff4c82276d61cea045e25c0fa97c3345383ab2e5e0c1ab1",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "1d437783372859837d5bbcc1e38b7200f6db32a0a559d99e4297970de9b73dda",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64994,26 +64521,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -65237,8 +64746,8 @@
       "family": "tiger_shark",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_tiger_shark.glb",
-      "triangles": 2972,
-      "bytes": 78120,
+      "triangles": 5902,
+      "bytes": 101124,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65253,15 +64762,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f00237a4f9cd685d5aad18e901603810e614aad2aa65c8655dc5a3b5155e12a9",
-      "sha256": "1e37e29d2b5ef37b52993dff2fb96e57aface688323da7db75159c84e9daaa42",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "3d41082fae244d5f39346b6e3b0d9170e0744ba08d8a7a884b20176db5f696af",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -65277,7 +64786,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -65285,26 +64794,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -65313,8 +64804,8 @@
       "family": "wahoo",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_wahoo.glb",
-      "triangles": 3048,
-      "bytes": 93584,
+      "triangles": 5562,
+      "bytes": 117756,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65327,17 +64818,17 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "93312a6b405971a73f996a91a313b30a57e4edfbd87bc0f4dc1c2fdeed0c486f",
-      "sha256": "34ac7be547d06c604557f8955565ab1e68cb7b4bf923dc1d28b9c2d0bcd973ae",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "a2e420aa4719afc8d52d5d6d55a419c0008f8e4093aad8e332169f4cbee208eb",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -65353,7 +64844,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -65361,26 +64852,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -66356,8 +65829,8 @@
       "family": "picasso_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/picasso_triggerfish.glb",
-      "triangles": 3052,
-      "bytes": 95296,
+      "triangles": 6112,
+      "bytes": 126904,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66368,19 +65841,30 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "trig_1",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "dor_5",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4",
+        "ana_5"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "ec1a2a2855792a6932d51e9ce8850c2ba4a72d43c8d71274c7d28071bca5cde1",
-      "sha256": "1c1bf86e84d8efaf56aa684f5867e0869e804d2a35b8cbc62fb3564fbe2d4b0e",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "3388e55085db68da1487c15f6b7c18d7635e603ce5337e735640fa82d0974fd8",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66396,7 +65880,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66404,26 +65888,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -66491,8 +65957,8 @@
       "family": "porcupinefish",
       "form": "adult",
       "file": "public/aqua/models/fish/porcupinefish.glb",
-      "triangles": 2772,
-      "bytes": 99760,
+      "triangles": 6373,
+      "bytes": 113136,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66503,19 +65969,27 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "dor_1",
+        "dor_2",
+        "dor_3",
+        "dor_4",
+        "ana_1",
+        "ana_2",
+        "ana_3",
+        "ana_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "473a25818cda0e65508ac074e67424400be898f09f9f4beea5730441276e91f4",
-      "sha256": "87fd06f250166162f956a7835869ae28d45480dce36a9f22b1edcdad877bad6e",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "c557b5ae193d3b1ef1c93e3b2898ca557a892fdef3b8c02d62c6fabf6ddc25e5",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66531,7 +66005,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66539,26 +66013,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -66710,7 +66166,7 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
         768,
         768
@@ -66820,8 +66276,8 @@
       "family": "sailfish",
       "form": "adult",
       "file": "public/aqua/models/fish/sailfish.glb",
-      "triangles": 2740,
-      "bytes": 80400,
+      "triangles": 6144,
+      "bytes": 106716,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66832,19 +66288,26 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "sail_1",
+        "sail_2",
+        "sail_3",
+        "sail_4",
+        "sail_5",
+        "sail_6",
+        "sail_7"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "35606820642703d975eb494bd75bc5ad24b75247c0cc99206ba1d537ec2c07cf",
-      "sha256": "723f1b992e3a73dd022fdb846b019393ebd2d3567bc28cb8b70349bca9a06336",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "83fcb48bdf1ddc2e29010986876bc978ad32e20b34a2c8f701269dcd80226e43",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66860,7 +66323,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66868,26 +66331,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -66977,8 +66422,8 @@
       "family": "scalloped_hammerhead",
       "form": "adult",
       "file": "public/aqua/models/fish/scalloped_hammerhead.glb",
-      "triangles": 2960,
-      "bytes": 76540,
+      "triangles": 5902,
+      "bytes": 102400,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66993,15 +66438,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d17afd508cc1eee7d987f0aab0dc43278a64b304fdf142e551ec286e6fc068a6",
-      "sha256": "e4c3e78efbc665362c1a5bc2826081bed4f0c9bd8ffd63d4cbd069bf6d50731a",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "00965be58b4a2d9a05170b940b0b841e123bc8a7b0d88807e3ba2b9609520d35",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67017,7 +66462,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67025,26 +66470,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67460,8 +66887,8 @@
       "family": "tiger_shark",
       "form": "adult",
       "file": "public/aqua/models/fish/tiger_shark.glb",
-      "triangles": 2972,
-      "bytes": 78120,
+      "triangles": 5902,
+      "bytes": 101768,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67476,15 +66903,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "275d2813728467926e611356af598570f8d0e06a8cccdae2765c9e3b69743e3b",
-      "sha256": "1e37e29d2b5ef37b52993dff2fb96e57aface688323da7db75159c84e9daaa42",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "34e2304cc1c29f7399c23efb6b7879b1283997fbcb3ff8f17d0467e3dac17021",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67500,7 +66927,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67508,26 +66935,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67536,8 +66945,8 @@
       "family": "wahoo",
       "form": "adult",
       "file": "public/aqua/models/fish/wahoo.glb",
-      "triangles": 3048,
-      "bytes": 93584,
+      "triangles": 5562,
+      "bytes": 120524,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67550,17 +66959,17 @@
         "fin_R",
         "fin_R_tip"
       ],
-      "anatomyKind": "fish",
+      "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "e64d11e52917899ec9dbe6119b63de35c7d804cf0be3a204b31ad28cb43fcb1d",
-      "sha256": "34ac7be547d06c604557f8955565ab1e68cb7b4bf923dc1d28b9c2d0bcd973ae",
-      "geometryAuthoring": "closed-volume-v3 (design/aqua3d-review/galapagos/volume-fish.mjs)",
+      "sha256": "8d1c8dac8734d3deb60f4a9c2617136aad9634d4e3ecbbdf1b9bfff130c11f5b",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67576,7 +66985,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67584,26 +66993,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
