@@ -57,7 +57,14 @@ export function surface(f, h, lo, hi) {
   }
   // 면 위로 당기기
   for (let it = 0; it < 2; it++) for (let v = 0; v < pos.length; v += 3) { const p = [pos[v], pos[v + 1], pos[v + 2]], d = f(p), n = grad(f, p); for (let c = 0; c < 3; c++) pos[v + c] -= n[c] * clamp(d, -h, h) * .8; }
-  return {pos: new Float32Array(pos), idx: new Uint32Array(idx)};
+  return dropIslands(pos, idx);
+}
+/** 몸 안에 갇힌 거품 · 떨어진 조각(가장 큰 덩어리의 3% 미만)을 버린다 — 입 고랑처럼 깊이 판 자리에서 거리 함수가 만든다 */
+function dropIslands(pos, idx) {
+  const n = pos.length / 3, par = new Int32Array(n).map((_, i) => i), f = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }; for (let t = 0; t < idx.length; t += 3) for (const k of [1, 2]) { const a = f(idx[t]), b = f(idx[t + k]); if (a !== b) par[a] = b; }
+  const c = new Map(); for (let t = 0; t < idx.length; t += 3) { const r = f(idx[t]); c.set(r, (c.get(r) ?? 0) + 1); } const big = Math.max(...c.values()); if (c.size < 2) return {pos: new Float32Array(pos), idx: new Uint32Array(idx)};
+  const map = new Int32Array(n).fill(-1), P = [], I = []; for (let t = 0; t < idx.length; t += 3) { if (c.get(f(idx[t])) < big * .03) continue; for (let k = 0; k < 3; k++) { const v = idx[t + k]; if (map[v] < 0) { map[v] = P.length / 3; P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); } I.push(map[v]); } }
+  return {pos: new Float32Array(P), idx: new Uint32Array(I)};
 }
 
 /** 텍스처 칸 — 삼각형을 보는 방향(±x ±y ±z)으로 나눠 이어진 조각마다 네모 칸에 편다. 머리 · 발은 촘촘하게 */
@@ -106,13 +113,13 @@ export async function simplify(raw, f, target, eps = .02, ne = .007) {
   return {pos, idx, nor, err};
 }
 /** 길이 2 · 가운데 0(세로는 맨 아래 ~ 맨 위의 가운데)으로 맞춰 뼈와 함께 GLB 로 */
-export async function writeModel({key, mesh, wts, bones, png, OUT, extras, roughness = .82, webpQuality = 88}) {
+export async function writeModel({key, mesh, wts, bones, png, OUT, extras, roughness = .82, webpQuality = 88, textureSize = 1024}) {
   const bi = Object.fromEntries(bones.map((b, i) => [b.name, i])); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let v = 0; v < mesh.P.length; v += 3) { x0 = Math.min(x0, mesh.P[v]); x1 = Math.max(x1, mesh.P[v]); y0 = Math.min(y0, mesh.P[v + 1]); y1 = Math.max(y1, mesh.P[v + 1]); }
   const sc = 2 / (x1 - x0), C = [(x0 + x1) / 2, (y0 + y1) / 2, 0], G = (v) => v.map((c, i) => (c - C[i]) * sc), J = [], Wt = [], pp = []; for (let v = 0; v < mesh.P.length; v += 3) pp.push(...G([mesh.P[v], mesh.P[v + 1], mesh.P[v + 2]]));
   for (const w of wts) { const s = w.reduce((a, b) => a + b[1], 0) || 1; for (let i = 0; i < 4; i++) { J.push(w[i]?.[0] ?? 0); Wt.push((w[i]?.[1] ?? 0) / s); } }
   const B = bones.map((b) => { const o = new T.Bone(); o.name = b.name; return o; }); bones.forEach((b, i) => { const p = G(b.at); if (b.parent) { const q = G(bones[bi[b.parent]].at); B[bi[b.parent]].add(B[i]); B[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); } else B[i].position.set(...p); }); B[0].updateMatrixWorld(true);
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(mesh.N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(mesh.UV, 2)); geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(J, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(Wt, 4)); geo.setIndex(mesh.I);
-  const glb = await compressGLB(material(packAsset(key, [{name: key, geometry: geo, extras}], png, B), (m) => { m.name = 'painted_PBR_atlas'; m.doubleSided = true; m.pbrMetallicRoughness.metallicFactor = 0; m.pbrMetallicRoughness.roughnessFactor = roughness; }), {webpQuality, textureSize: 1024});
+  const glb = await compressGLB(material(packAsset(key, [{name: key, geometry: geo, extras}], png, B), (m) => { m.name = 'painted_PBR_atlas'; m.doubleSided = true; m.pbrMetallicRoughness.metallicFactor = 0; m.pbrMetallicRoughness.roughnessFactor = roughness; }), {webpQuality, textureSize});
   mkdirSync(OUT, {recursive: true}); writeFileSync(`${OUT}/${key}.glb`, glb); if (process.env.TEX) await sharp(png).toFile(`${process.env.TEX}/${key}-atlas.png`);
   return {bytes: glb.length, sole: -(C[1] - y0) * sc, scale: sc};
 }
