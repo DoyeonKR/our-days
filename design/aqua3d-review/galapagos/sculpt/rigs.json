@@ -22,5 +22,11 @@
   "galapagos_lobster": { "bones": 46, "texture": 1024 },
   "blue_ringed_octopus": { "bones": 51, "texture": 1024 },
   "nautilus": { "bones": 23, "texture": 1024 },
-  "giant_clam": { "bones": 17, "texture": 1024 }
+  "giant_clam": { "bones": 17, "texture": 1024 },
+  "garden_eel": { "bones": 15, "texture": 1024 },
+  "ribbon_eel": { "bones": 18, "texture": 1024 },
+  "spotted_trumpetfish": { "bones": 20, "texture": 1024 },
+  "red_lipped_batfish": { "bones": 17, "texture": 1024 },
+  "pygmy_seahorse": { "bones": 16, "texture": 1024 },
+  "leafy_seadragon": { "bones": 46, "texture": 1024 }
 }

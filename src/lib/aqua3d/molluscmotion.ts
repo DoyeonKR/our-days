@@ -12,7 +12,7 @@ export const isOctoRig = (inner: T.Object3D) => hasBones(inner, ["mantle_2", "ar
 export const isNautilusRig = (inner: T.Object3D) => hasBones(inner, ["hood", "tent_L5_2", "funnel"]);
 export const isClamRig = (inner: T.Object3D) => hasBones(inner, ["valve_L", "lip_L5", "siphon"]);
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
-export const unitOf = (inner: T.Object3D, family: string) => { const box = new T.Box3(), v = new T.Vector3(); inner.traverse((o) => { if (o instanceof T.SkinnedMesh) for (let i = 0; i < o.geometry.attributes.position.count; i++) box.expandByPoint(o.getVertexPosition(i, v)); }); return { unit: bodyMeasure(family, family, box.getSize(new T.Vector3())), box }; };
+const unitOf = (inner: T.Object3D, family: string) => { const box = new T.Box3(), v = new T.Vector3(); inner.traverse((o) => { if (o instanceof T.SkinnedMesh) for (let i = 0; i < o.geometry.attributes.position.count; i++) box.expandByPoint(o.getVertexPosition(i, v)); }); return { unit: bodyMeasure(family, family, box.getSize(new T.Vector3())), box }; };
 const SEG = 6, NC = 22;
 type Arm = { b: T.Object3D[]; side: 1 | -1; j: T.Vector3; len: number[]; total: number; r: T.Quaternion[]; azi: number; home: T.Vector3; at: T.Vector3; from: T.Vector3; phase: number; swing: boolean; seed: number };
 

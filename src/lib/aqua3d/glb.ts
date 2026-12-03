@@ -14,6 +14,8 @@ import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
 import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
+import { gardenEelMotion, isGardenEelRig, isRibbonEelRig, isTrumpetRig, ribbonEelMotion, trumpetMotion } from "./longmotion.ts";
+import { batfishMotion, isBatfishRig, isSeadragonRig, isSeahorseRig, seadragonMotion, seahorseMotion } from "./oddmotion.ts";
 import { crabMotion, isCrabRig, isLobsterRig, lobsterMotion } from "./legmotion.ts";
 import { habitOf } from "./habits.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
@@ -478,6 +480,14 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   // 파란고리문어 · 앵무조개 · 대왕조개(2026-12-04, molluscmotion.ts)
   if (isOctoRig(inner)) return octopusMotion(inner, family, habitOf(family).hug ?? 0.08);
   if (isNautilusRig(inner)) return nautilusMotion(inner);
+  // 긴 물고기 셋(2026-12-04, longmotion.ts)
+  if (isGardenEelRig(inner, family)) return gardenEelMotion(inner);
+  if (isRibbonEelRig(inner)) return ribbonEelMotion(inner);
+  if (isTrumpetRig(inner)) return trumpetMotion(inner);
+  // 레드립 배트피시 · 피그미해마 · 나뭇잎해룡(2026-12-04, oddmotion.ts)
+  if (isBatfishRig(inner)) return batfishMotion(inner, family, habitOf(family).hug ?? 0.08);
+  if (isSeahorseRig(inner)) return seahorseMotion(inner);
+  if (isSeadragonRig(inner)) return seadragonMotion(inner);
   if (isClamRig(inner)) return clamMotion(inner, family, habitOf(family).hug ?? 0.06);
   const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {

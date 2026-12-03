@@ -58480,31 +58480,36 @@
       "family": "garden_eel",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_garden_eel.glb",
-      "triangles": 1344,
-      "bytes": 25420,
+      "triangles": 2836,
+      "bytes": 56420,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "jaw"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "23c33a76ea939edd5dbacfbd87a769a8a2b1a9dc736844bf10782798a0aaaab5",
-      "sha256": "06a429d32acccc14f44388e73bd5c052aa2532f48434ecb28a3b610ff5450ca8",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "59eb956fe8a74e2f345d49944492290b1629857ccc643605bace8835e4b87e90",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58520,7 +58525,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -58528,34 +58533,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -58994,31 +58973,67 @@
       "family": "leafy_seadragon",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_leafy_seadragon.glb",
-      "triangles": 2448,
-      "bytes": 26368,
+      "triangles": 6852,
+      "bytes": 112684,
       "bones": [
         "spine_0",
-        "spine_1",
         "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "spine_1",
+        "neck_1",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "leaf_1_1",
+        "leaf_1_2",
+        "leaf_2_1",
+        "leaf_2_2",
+        "leaf_3_1",
+        "leaf_3_2",
+        "leaf_4_1",
+        "leaf_4_2",
+        "leaf_5_1",
+        "leaf_5_2",
+        "leaf_6_1",
+        "leaf_6_2",
+        "leaf_7_1",
+        "leaf_7_2",
+        "leaf_8_1",
+        "leaf_8_2",
+        "leaf_9_1",
+        "leaf_9_2",
+        "leaf_10_1",
+        "leaf_10_2",
+        "leaf_11_1",
+        "leaf_11_2",
+        "leaf_12_1",
+        "leaf_12_2",
+        "leaf_13_1",
+        "leaf_13_2",
+        "leaf_14_1",
+        "leaf_14_2",
+        "leaf_15_1",
+        "leaf_15_2",
+        "leaf_16_1",
+        "leaf_16_2",
+        "df_1",
+        "df_2",
+        "df_3",
         "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "fin_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "bfe4d4db355f1249da5178e66bd805fb9d3121db831cd331851596e2af523d47",
-      "sha256": "526cdd073172b87e7ffeaf50d97f9628b17bb3abb092c2fe0e89bff50b05f8a6",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "64620921cafdb03f6696452ee9f377d5c6a80a5d2a9c72b38390632c9cdb6722",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59034,7 +59049,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -59042,34 +59057,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -59987,31 +59976,37 @@
       "family": "pygmy_seahorse",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_pygmy_seahorse.glb",
-      "triangles": 1640,
-      "bytes": 41000,
+      "triangles": 6008,
+      "bytes": 187056,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "neck_1",
+        "head",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "tail_6",
+        "tail_7",
+        "tail_8",
         "fin_L",
-        "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "df_1",
+        "df_2",
+        "df_3"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "91274b67e8c944edf5cc090293b77aabbe10cc50c846b5c22709f44e84aa79fe",
-      "sha256": "58e765fe306ae6f12879b610fa5dc10dc035af0b2a265165c2216a65ea1e8c30",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "f0d9bfceb4143a99bcb6e0695bb67fd203a27606f434e65041d7a8076cf4f88c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60027,7 +60022,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60035,34 +60030,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60071,31 +60040,38 @@
       "family": "red_lipped_batfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_red_lipped_batfish.glb",
-      "triangles": 2388,
-      "bytes": 26484,
+      "triangles": 6400,
+      "bytes": 147736,
       "bones": [
         "spine_0",
         "spine_1",
         "spine_2",
         "spine_3",
         "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "hip_L1",
+        "knee_L1",
+        "foot_L1",
+        "hip_R1",
+        "knee_R1",
+        "foot_R1",
+        "hip_L2",
+        "knee_L2",
+        "foot_L2",
+        "hip_R2",
+        "knee_R2",
+        "foot_R2"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "c506d83bdeef2982105d183f065f41e03199e77d6457dcc2e18e5cde4bbd3151",
-      "sha256": "fcbb19db7089ce7cba471c90d4e2eed75cbf5c9f7cbdc8800ad0a842fbf701fb",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "4314855ff7eec1a0937679e092cc75f98088bfa9a9de9970c236606b37ae960d",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60111,7 +60087,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60119,34 +60095,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60213,31 +60163,39 @@
       "family": "ribbon_eel",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_ribbon_eel.glb",
-      "triangles": 1716,
-      "bytes": 18388,
+      "triangles": 4418,
+      "bytes": 54064,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "body_14",
+        "body_15",
+        "jaw",
+        "leaf"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "cb122acac4e87027d65575f949a83d2fb1bdcd4914d07018ace7e50b6d80c7cf",
-      "sha256": "85ae3929bfd46161566eef36bf6cb0d524239442183bb083325c58df6cf1d248",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "a7f054458d36bceb477b289ad2bae21c450c90903d6328719822bf487bea3b4a",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60253,7 +60211,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60261,34 +60219,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -60894,8 +60826,8 @@
       "family": "spotted_trumpetfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spotted_trumpetfish.glb",
-      "triangles": 1464,
-      "bytes": 16700,
+      "triangles": 4298,
+      "bytes": 74848,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60906,19 +60838,29 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "jaw",
+        "df_1",
+        "df_2",
+        "df_3",
+        "df_4",
+        "af_1",
+        "af_2",
+        "af_3",
+        "af_4",
+        "tail"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "8f144f12ab3f93721c9290e68cb1a09113f996db1669449f5cc2fb70ca62bb1a",
-      "sha256": "7f99285a41ea3a293da1c9fc7cca162d459411728c20442cfe56dd40bd92a82b",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "6ceb88bad2dfce948b24938f77d663b86f03b9463fb3942c6ee55a8c3a42cbb6",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60934,7 +60876,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60942,34 +60884,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -61694,31 +61610,36 @@
       "family": "garden_eel",
       "form": "adult",
       "file": "public/aqua/models/fish/garden_eel.glb",
-      "triangles": 1344,
-      "bytes": 25408,
+      "triangles": 2836,
+      "bytes": 51848,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "jaw"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "6440db51860c898c0aeb766b05f173aec69b32c18ac4f7e2d79225c9c110991b",
-      "sha256": "2e45060a818804bad02d4e45cff75288cae59d9b94fcd2eaaed75fb7d09a1c59",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "c038c6f9c92660862d3c5af25b41a0d4027fd46278973cf365635f98eafc1da9",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -61734,7 +61655,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -61742,34 +61663,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63099,31 +62994,36 @@
       "family": "garden_eel",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_garden_eel.glb",
-      "triangles": 1344,
-      "bytes": 25420,
+      "triangles": 2836,
+      "bytes": 54168,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "jaw"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "73800cc5ee06d278b7a52e6819ac60dde70ce0c6bc8ecfd8a8cd0b00a1483115",
-      "sha256": "97a7c344329ed3ce0d44fefcdd1b07d5eedf60e285855a5ed7a14be3f68da92c",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "2fdc122beaf4236b70b9e179d4ef0ded9bb503accea59be9ff51ce976a7f36a3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63139,7 +63039,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -63147,34 +63047,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63613,31 +63487,67 @@
       "family": "leafy_seadragon",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_leafy_seadragon.glb",
-      "triangles": 2448,
-      "bytes": 26368,
+      "triangles": 7492,
+      "bytes": 120480,
       "bones": [
         "spine_0",
-        "spine_1",
         "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "spine_1",
+        "neck_1",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "leaf_1_1",
+        "leaf_1_2",
+        "leaf_2_1",
+        "leaf_2_2",
+        "leaf_3_1",
+        "leaf_3_2",
+        "leaf_4_1",
+        "leaf_4_2",
+        "leaf_5_1",
+        "leaf_5_2",
+        "leaf_6_1",
+        "leaf_6_2",
+        "leaf_7_1",
+        "leaf_7_2",
+        "leaf_8_1",
+        "leaf_8_2",
+        "leaf_9_1",
+        "leaf_9_2",
+        "leaf_10_1",
+        "leaf_10_2",
+        "leaf_11_1",
+        "leaf_11_2",
+        "leaf_12_1",
+        "leaf_12_2",
+        "leaf_13_1",
+        "leaf_13_2",
+        "leaf_14_1",
+        "leaf_14_2",
+        "leaf_15_1",
+        "leaf_15_2",
+        "leaf_16_1",
+        "leaf_16_2",
+        "df_1",
+        "df_2",
+        "df_3",
         "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "fin_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "98c0cfcf2d0a9638f1073cc73529869749a4e7935a04d8eae95bd295f5d3e121",
-      "sha256": "16bc2da0fa4fcbf3642ee089ed9dd826eceed0f9689851319d37d10be52a3e66",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "80029c4327299a441e35b1528c5e54915173d27e0ad8892cbf7e3a6b576baaf8",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63653,7 +63563,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -63661,34 +63571,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64606,31 +64490,37 @@
       "family": "pygmy_seahorse",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_pygmy_seahorse.glb",
-      "triangles": 1640,
-      "bytes": 41000,
+      "triangles": 6008,
+      "bytes": 186768,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "neck_1",
+        "head",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "tail_6",
+        "tail_7",
+        "tail_8",
         "fin_L",
-        "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "df_1",
+        "df_2",
+        "df_3"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "a24f4d43f1cecd7a8dd74e9d8bb163747aa1577cc7397b4ac49b0f85e346797c",
-      "sha256": "8963d8338aa1b37187b1ee61ab9cd419b809155097a606e48063310284bfe621",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "2c9bcbb5ac8831479d41d931ae6f5210ea6eef4309ca7a8f8f357f302be47e67",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64646,7 +64536,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64654,34 +64544,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64690,31 +64554,38 @@
       "family": "red_lipped_batfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_red_lipped_batfish.glb",
-      "triangles": 2388,
-      "bytes": 26484,
+      "triangles": 6400,
+      "bytes": 146120,
       "bones": [
         "spine_0",
         "spine_1",
         "spine_2",
         "spine_3",
         "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "hip_L1",
+        "knee_L1",
+        "foot_L1",
+        "hip_R1",
+        "knee_R1",
+        "foot_R1",
+        "hip_L2",
+        "knee_L2",
+        "foot_L2",
+        "hip_R2",
+        "knee_R2",
+        "foot_R2"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "aa4324530a89043f8266375981662360e3e2b886ac5c342578f0c8e18df0d1c0",
-      "sha256": "d3d870afbd2592b03dca1a00a91f2cf5ccb1339bfe06f2fc62064ad472ad01ac",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "b925ce0ab7767d7295845291aaf416982529348b06dd6013b3521c4ea56e767e",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64730,7 +64601,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64738,34 +64609,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64832,31 +64677,39 @@
       "family": "ribbon_eel",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_ribbon_eel.glb",
-      "triangles": 1716,
-      "bytes": 18388,
+      "triangles": 4418,
+      "bytes": 57616,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "body_14",
+        "body_15",
+        "jaw",
+        "leaf"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fe0093f93e21d2d00233e9ffaaf66a4b03cd53b13fdd73f6e28a033c0faa2ff8",
-      "sha256": "9b98f82b1507b2222656129d1737052624ee21778a29125d4a970d6cb74fa873",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "e99fd2f41df20a355dfe27c04c7a5365d5ac127e19cde9fe8fec506abbb9af73",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64872,7 +64725,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64880,34 +64733,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -65513,8 +65340,8 @@
       "family": "spotted_trumpetfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spotted_trumpetfish.glb",
-      "triangles": 1464,
-      "bytes": 16700,
+      "triangles": 4298,
+      "bytes": 74508,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65525,19 +65352,29 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "jaw",
+        "df_1",
+        "df_2",
+        "df_3",
+        "df_4",
+        "af_1",
+        "af_2",
+        "af_3",
+        "af_4",
+        "tail"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "7b613bee82846c34b47dd3f46bdd413af9eb41c62a91e4dea417ed04c44fc9fb",
-      "sha256": "b7b7ff9c23c6e82084dbbf6f7303cca5965840855482179747a75087ef768baa",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "1cff3a425ca9aac6314385768fb48f44d2422628a7518d3aaf672e9b089e1479",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -65553,7 +65390,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -65561,34 +65398,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -65941,31 +65752,67 @@
       "family": "leafy_seadragon",
       "form": "adult",
       "file": "public/aqua/models/fish/leafy_seadragon.glb",
-      "triangles": 2448,
-      "bytes": 26356,
+      "triangles": 7812,
+      "bytes": 122048,
       "bones": [
         "spine_0",
-        "spine_1",
         "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "spine_1",
+        "neck_1",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "leaf_1_1",
+        "leaf_1_2",
+        "leaf_2_1",
+        "leaf_2_2",
+        "leaf_3_1",
+        "leaf_3_2",
+        "leaf_4_1",
+        "leaf_4_2",
+        "leaf_5_1",
+        "leaf_5_2",
+        "leaf_6_1",
+        "leaf_6_2",
+        "leaf_7_1",
+        "leaf_7_2",
+        "leaf_8_1",
+        "leaf_8_2",
+        "leaf_9_1",
+        "leaf_9_2",
+        "leaf_10_1",
+        "leaf_10_2",
+        "leaf_11_1",
+        "leaf_11_2",
+        "leaf_12_1",
+        "leaf_12_2",
+        "leaf_13_1",
+        "leaf_13_2",
+        "leaf_14_1",
+        "leaf_14_2",
+        "leaf_15_1",
+        "leaf_15_2",
+        "leaf_16_1",
+        "leaf_16_2",
+        "df_1",
+        "df_2",
+        "df_3",
         "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "fin_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "22d3a47c89c7610b3e4515acde001521400ffe789a20c14c898ee2f89a66b350",
-      "sha256": "5d7eb1e9d050f63a83e6484bac31439b72516e57f94cc9735943519bc99c8455",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "1fd397a2a9f2af926080551280140c6d1ed9faf5cb5f92ff5535a4cee655b7ca",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -65981,7 +65828,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -65989,34 +65836,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -66934,31 +66755,37 @@
       "family": "pygmy_seahorse",
       "form": "adult",
       "file": "public/aqua/models/fish/pygmy_seahorse.glb",
-      "triangles": 1640,
-      "bytes": 40988,
+      "triangles": 6008,
+      "bytes": 185792,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
+        "neck_1",
+        "head",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "tail_5",
+        "tail_6",
+        "tail_7",
+        "tail_8",
         "fin_L",
-        "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "df_1",
+        "df_2",
+        "df_3"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "76be4ef69980c62d2d59b271e764ae3213fdf1288dc03364371d029d3debeffa",
-      "sha256": "f4427e1c9a7e682be536753532bddee9f4f02c8eac8f68f53bdcd989f0628b87",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "1f61383c03fa8cf9b3e591e41b3901d3735ae5d443e89c03595a1f6c225f17c3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66974,7 +66801,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66982,34 +66809,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67018,31 +66819,38 @@
       "family": "red_lipped_batfish",
       "form": "adult",
       "file": "public/aqua/models/fish/red_lipped_batfish.glb",
-      "triangles": 2388,
-      "bytes": 26472,
+      "triangles": 6400,
+      "bytes": 142148,
       "bones": [
         "spine_0",
         "spine_1",
         "spine_2",
         "spine_3",
         "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "hip_L1",
+        "knee_L1",
+        "foot_L1",
+        "hip_R1",
+        "knee_R1",
+        "foot_R1",
+        "hip_L2",
+        "knee_L2",
+        "foot_L2",
+        "hip_R2",
+        "knee_R2",
+        "foot_R2"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0ab8651f6df58a12c220b5529c49ea6cf3cf508cf56f692b78e11c8add0156ce",
-      "sha256": "11e472e7c98d1f3bf5b0052dcf145b3039974ea50025e5e34cb9e6b042dd2b57",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "4c8c74cbb5d64664bb55606e5a2affce7a3c0b5218cc54221c539acb45b3b1eb",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67058,7 +66866,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67066,34 +66874,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67160,31 +66942,39 @@
       "family": "ribbon_eel",
       "form": "adult",
       "file": "public/aqua/models/fish/ribbon_eel.glb",
-      "triangles": 1716,
-      "bytes": 18376,
+      "triangles": 4418,
+      "bytes": 60412,
       "bones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "body_0",
+        "body_1",
+        "body_2",
+        "body_3",
+        "body_4",
+        "body_5",
+        "body_6",
+        "body_7",
+        "body_8",
+        "body_9",
+        "body_10",
+        "body_11",
+        "body_12",
+        "body_13",
+        "body_14",
+        "body_15",
+        "jaw",
+        "leaf"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0ad5651624d3bd2655ccf3b6c2bbd518d98fb5c898ef412889fd777a208ba41d",
-      "sha256": "5dc27bdf56575b9ef2fe64873f3d89a68d53a4670e03349f00098b0cedfd1c5f",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "eaf97d6076b053ba51f6f8c9f400e71671adc7015dad30be50b7533e705fc445",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67200,7 +66990,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67208,34 +66998,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67841,8 +67605,8 @@
       "family": "spotted_trumpetfish",
       "form": "adult",
       "file": "public/aqua/models/fish/spotted_trumpetfish.glb",
-      "triangles": 1464,
-      "bytes": 16688,
+      "triangles": 4298,
+      "bytes": 73812,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67853,19 +67617,29 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "jaw",
+        "df_1",
+        "df_2",
+        "df_3",
+        "df_4",
+        "af_1",
+        "af_2",
+        "af_3",
+        "af_4",
+        "tail"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d6b14df01fd7f091f4452148b14751a8b990a06157fc34c64539f815f32dc106",
-      "sha256": "a8cd847b85a51cc4522eabee5d98483722b4482f9bdfd5ace6e5b6c130bf4b55",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "d4e14359378b05af492b3ff2d738e3a14eb346d4b6effed6587235da3c7b4ec7",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67881,7 +67655,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67889,34 +67663,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },

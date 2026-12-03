@@ -7,13 +7,13 @@ import * as T from "three";
 import { bodyMeasure, type SwimPose } from "./anatomy.ts";
 import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
 
-type Leg = { b: [T.Object3D, T.Object3D, T.Object3D]; side: 1 | -1; hip: T.Vector3; l1: number; l2: number; l3: number; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; home: T.Vector3; /** 지금 발 자리(몸 틀) */ at: T.Vector3; from: T.Vector3; phase: number; swing: boolean; /** 발목에서 발끝까지 */ toe: T.Vector3 };
+export type Leg = { b: [T.Object3D, T.Object3D, T.Object3D]; side: 1 | -1; hip: T.Vector3; l1: number; l2: number; l3: number; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; home: T.Vector3; /** 지금 발 자리(몸 틀) */ at: T.Vector3; from: T.Vector3; phase: number; swing: boolean; /** 발목에서 발끝까지 */ toe: T.Vector3 };
 export const isCrabRig = (inner: T.Object3D) => hasBones(inner, ["hip_L4", "palm_L", "pinch_L"]);
 export const isLobsterRig = (inner: T.Object3D) => hasBones(inner, ["hip_L5", "abd_6", "whip_L3"]);
 /** 딛고 있는 몫 */
 export const LEG_DUTY = 0.58;
 
-function legsOf(inner: T.Object3D, n: number, far: (name: string, from: T.Vector3) => T.Vector3): Leg[] {
+export function legsOf(inner: T.Object3D, n: number, far: (name: string, from: T.Vector3) => T.Vector3): Leg[] {
   const root = inner.getObjectByName("spine_0")!.position.clone(), out: Leg[] = [];
   for (let i = 1; i <= n; i++) for (const [s, side] of [["L", 1], ["R", -1]] as const) {
     const b = ["hip", "knee", "foot"].map((k) => inner.getObjectByName(`${k}_${s}${i}`)!) as Leg["b"], hip = b[0].position.clone(), K = hip.clone().add(b[1].position), A = K.clone().add(b[2].position), F = far(b[2].name, A.clone().add(root)).sub(root), d1 = K.clone().sub(hip), d2 = A.clone().sub(K), d3 = F.clone().sub(A), nn = d1.clone().cross(d2);
@@ -22,16 +22,16 @@ function legsOf(inner: T.Object3D, n: number, far: (name: string, from: T.Vector
   return out;
 }
 /** 뼈에 묶인 가장 먼 정점(발끝) — 다리 끝에는 관절이 없다 */
-const farOf = (inner: T.Object3D) => { let mesh: T.SkinnedMesh | null = null; inner.traverse((o) => { if (o instanceof T.SkinnedMesh) mesh = o; }); return (name: string, from: T.Vector3) => { const o = mesh!, k = o.skeleton.bones.findIndex((b) => b.name === name), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, v = new T.Vector3(), out = from.clone(); let best = 0; for (let i = 0; i < si.count; i++) { if (si.getX(i) !== k || sw.getX(i) < 0.6) continue; o.getVertexPosition(i, v); const d = v.distanceToSquared(from); if (d > best) { best = d; out.copy(v); } } return out; }; };
+export const farOf = (inner: T.Object3D) => { let mesh: T.SkinnedMesh | null = null; inner.traverse((o) => { if (o instanceof T.SkinnedMesh) mesh = o; }); return (name: string, from: T.Vector3) => { const o = mesh!, k = o.skeleton.bones.findIndex((b) => b.name === name), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, v = new T.Vector3(), out = from.clone(); let best = 0; for (let i = 0; i < si.count; i++) { if (si.getX(i) !== k || sw.getX(i) < 0.6) continue; o.getVertexPosition(i, v); const d = v.distanceToSquared(from); if (d > best) { best = d; out.copy(v); } } return out; }; };
 
 /** 몸길이 1 이 모델에서 얼마인가 — 게는 다리 폭이 더 길어 2 가 아니다 */
-const unitOf = (inner: T.Object3D, family: string) => { const box = new T.Box3(); inner.traverse((o) => { if (o instanceof T.SkinnedMesh) { const v = new T.Vector3(); for (let i = 0; i < o.geometry.attributes.position.count; i++) box.expandByPoint(o.getVertexPosition(i, v)); } }); return bodyMeasure(family, family, box.getSize(new T.Vector3())); };
+export const unitOf = (inner: T.Object3D, family: string) => { const box = new T.Box3(); inner.traverse((o) => { if (o instanceof T.SkinnedMesh) { const v = new T.Vector3(); for (let i = 0; i < o.geometry.attributes.position.count; i++) box.expandByPoint(o.getVertexPosition(i, v)); } }); return bodyMeasure(family, family, box.getSize(new T.Vector3())); };
 
 /** 짓는 자리(빌더)에 견준 크기 — 저장할 때 길이 2 로 늘고 줄었다 */
-const sizeOf = (l: Leg, built: number) => (l.l1 + l.l2 + l.l3) / built;
+export const sizeOf = (l: Leg, built: number) => (l.l1 + l.l2 + l.l3) / built;
 
 /** 발을 옮기고 다리를 맞춘다. body: 몸 자세(모델 틀), vx · vz: 몸 틀에서의 빠르기(모델 단위/초), om: 도는 빠르기 */
-class Walker {
+export class Walker {
   walk = 0; private t = new T.Vector3(); private d1 = new T.Vector3(); private d2 = new T.Vector3(); private d3 = new T.Vector3(); private n = new T.Vector3(); private pole = new T.Vector3(); private q = new T.Quaternion(); private g1 = new T.Quaternion(); private g2 = new T.Quaternion(); private g3 = new T.Quaternion(); private iq = new T.Quaternion(); private J = new T.Vector3();
   private legs: Leg[]; private G: number; private lift: number; private reach: number;
   constructor(legs: Leg[], G: number, lift: number, reach: number) { this.legs = legs; this.G = G; this.lift = lift; this.reach = reach; }
