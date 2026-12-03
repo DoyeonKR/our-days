@@ -11,6 +11,8 @@ import { asset } from "../base.ts";
 import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
 import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
+import { cetaceanMotion, isCetaceanRig } from "./cetaceanmotion.ts";
+import { isPenguinRig, penguinMotion } from "./penguinmotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
 import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
@@ -470,6 +472,10 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (family === "marine_iguana" && isIguanaRig(inner)) return iguanaMotion(inner);
   // 갈라파고스 바다사자 · 물개 — 앞지느러미로 날고, 땅에선 상체를 세워 앉고 걷는다(2026-12-04, sealionmotion.ts)
   if (isSealionRig(inner)) return sealionMotion(inner);
+  // 갈라파고스 펭귄 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)
+  if (isPenguinRig(inner)) return penguinMotion(inner);
+  // 갈라파고스 고래류 셋 — 꼬리지느러미 관절로 위아래로 찬다(2026-12-04)
+  if (isCetaceanRig(inner, family)) return cetaceanMotion(inner, family);
   // 가오리 네 종 — 관절 그물 날개(2026-12-04, raymotion.ts)
   if (isRayRig(inner)) return rayMotion(inner, family);
   // 바다거북 셋 — 앞지느러미 날갯짓(2026-12-04, seaturtlemotion.ts)

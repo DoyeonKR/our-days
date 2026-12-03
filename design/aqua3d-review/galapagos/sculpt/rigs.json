@@ -28,5 +28,9 @@
   "spotted_trumpetfish": { "bones": 20, "texture": 1024 },
   "red_lipped_batfish": { "bones": 17, "texture": 1024 },
   "pygmy_seahorse": { "bones": 16, "texture": 1024 },
-  "leafy_seadragon": { "bones": 46, "texture": 1024 }
+  "leafy_seadragon": { "bones": 46, "texture": 1024 },
+  "spotted_dolphin": { "bones": 11, "texture": 768 },
+  "pilot_whale": { "bones": 11, "texture": 768 },
+  "brydes_whale": { "bones": 11, "texture": 768 },
+  "galapagos_penguin": { "bones": 20, "texture": 1024 }
 }

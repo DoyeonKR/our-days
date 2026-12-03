@@ -140,3 +140,26 @@ test("피그미해마는 서서 떠다니고 꼬리를 감았다 푼다 · 나�
   for (const key of ages("pygmy_seahorse")) { const { holder, scene } = await load(key), anim = fishMotion(scene, "pygmy_seahorse", key), curl: number[] = []; for (let k = 0; k < 3000; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 0.6, speed: k % 1500 < 750 ? 0 : 0.15, hover: 0 } as never); if (k < 100 || k % 5) continue; holder.updateMatrixWorld(true); const h = at(scene, "head"), m = at(scene, "spine_0"), t = at(scene, "tail_4"); assert.ok(h.y - m.y > 0.35 && m.y - t.y > 0.3, `${key} 안 섰다`); curl.push(at(scene, "tail_8").distanceTo(at(scene, "tail_3"))); } assert.ok(Math.max(...curl) - Math.min(...curl) > 0.05, `${key} 꼬리 ${(Math.max(...curl) - Math.min(...curl)).toFixed(2)}`); }
   const { holder, scene } = await load("leafy_seadragon"), anim = fishMotion(scene, "leafy_seadragon", "leafy_seadragon"), run = (v: number) => { const s: number[] = []; for (let k = 0; k < 1500; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: v } as never); if (k > 300) { holder.updateMatrixWorld(true); s.push(at(scene, "leaf_8_2").x - at(scene, "leaf_8_1").x); } } return s.reduce((a, b) => a + b, 0) / s.length; }; assert.ok(run(0) - run(0.5) > 0.03);
 });
+
+test("고래류 셋 — 꼬리가 위아래로 크게 차고(머리의 세 배 넘게, 좌우로는 안 흔들린다) 꼬리지느러미는 올라갈 때 앞을 든다", async () => {
+  for (const fam of ["spotted_dolphin", "pilot_whale", "brydes_whale"]) for (const key of ages(fam)) {
+    const { holder, scene } = await load(key), anim = fishMotion(scene, fam, key), tail: number[] = [], head: number[] = [], side: number[] = []; let up = 0, n = 0, prev = NaN; const f = new T.Vector3(), q = new T.Quaternion();
+    for (let k = 0; k < 1500; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.9, turn: 0 } as never); holder.updateMatrixWorld(true); if (k < 200) continue; const t = at(scene, "tail_1"), vy = t.y - prev; prev = t.y; tail.push(t.y); side.push(Math.abs(t.z)); head.push(at(scene, "spine_0").y); scene.getObjectByName("tail_1")!.getWorldQuaternion(q); f.set(1, 0, 0).applyQuaternion(q); if (Math.abs(vy) > 0.002) { n++; if (Math.sign(f.y) === Math.sign(vy)) up++; } }
+    const span = (a: number[]) => Math.max(...a) - Math.min(...a); if (fam !== "spotted_dolphin") assert.ok(Math.max(...side) < 0.08, `${key} 꼬리가 옆으로 ${Math.max(...side).toFixed(2)}`);
+    assert.ok(span(tail) > 0.22 && span(tail) < 0.6, `${key} 꼬리 폭 ${span(tail).toFixed(2)}`); if (fam !== "spotted_dolphin") assert.ok(span(tail) > span(head) * 3, `${key} 머리 폭 ${span(head).toFixed(2)}`); assert.ok(up / n > 0.75, `${key} 꼬리지느러미가 물을 미는 몫 ${(up / n).toFixed(2)}`);
+  }
+});
+
+test("갈라파고스 펭귄 — 물속에선 누워 두 날개를 같이 크게 젓고, 땅에선 꼿꼿이 서서 부리를 앞으로 들고 딛은 발이 안 미끄러진다", async () => {
+  for (const key of ages("galapagos_penguin")) {
+    const A = await load(key), swim = fishMotion(A.scene, "galapagos_penguin", key), L: number[] = [], R: number[] = [];
+    for (let k = 0; k < 600; k++) { swim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.45, turn: 0, upright: 0 } as never); A.holder.updateMatrixWorld(true); if (k > 100) { const r = at(A.scene, "fin_L"); L.push(at(A.scene, "hand_L").y - r.y); R.push(at(A.scene, "hand_R").y - at(A.scene, "fin_R").y); } }
+    const sp = Math.max(...L) - Math.min(...L); assert.ok(sp > 0.2, `${key} 날개 폭 ${sp.toFixed(2)}`); assert.ok(L.every((v, i) => Math.abs(v - R[i]) < 0.05), `${key} 좌우 날개가 같이`); assert.ok(Math.abs(at(A.scene, "spine_0").y - at(A.scene, "spine_5").y) < 0.35, `${key} 누워 헤엄친다`);
+    const { holder, scene, mesh } = await load(key), V = 0.1, W = 0.25, dt = 1 / 60; holder.updateMatrixWorld(true); const feet = ["sole_L", "sole_R"], tips = feet.map((n) => tipOf(mesh, n)), tr = feet.map(() => [] as T.Vector3[]), anim = fishMotion(scene, "galapagos_penguin", key), v = new T.Vector3(), q = new T.Quaternion(); let low = 9;
+    for (let k = 0; k < 1100; k++) { holder.rotation.y += W * dt; holder.position.add(new T.Vector3(V * 2 * dt, 0, 0).applyQuaternion(holder.quaternion)); anim(k * dt, 1, { dt, effort: 1, amp: 0.4, speed: V, turn: W, upright: 1, land: 1 } as never); holder.updateMatrixWorld(true); mesh.skeleton.update(); if (k > 300) tips.forEach((i, f) => { mesh.getVertexPosition(i, v); tr[f].push(v.clone().applyMatrix4(mesh.matrixWorld)); }); }
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i += 3) low = Math.min(low, mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).y);
+    assert.ok(low > -0.3 && low < -0.2, `${key} 발바닥 높이 ${low.toFixed(3)} (모래 −0.24)`); assert.ok(at(scene, "spine_0").y - at(scene, "spine_4").y > 0.85, `${key} 서 있다`);
+    scene.getObjectByName("spine_0")!.getWorldQuaternion(q); const beak = new T.Vector3(1, 0, 0).applyQuaternion(q); assert.ok(Math.abs(beak.y) < 0.35, `${key} 부리가 앞을 본다 ${beak.y.toFixed(2)}`);
+    tr.forEach((t, f) => { const lo = Math.min(...t.map((p) => p.y)), slip: number[] = []; for (let i = 1; i < t.length; i++) if (t[i].y - lo < 0.006 && t[i - 1].y - lo < 0.006) slip.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt / (V * 2)); assert.ok(Math.max(...t.map((p) => p.y)) - lo > 0.03, `${key} ${feet[f]} 든다`); assert.ok(slip.length > 150 && med(slip) < 0.08, `${key} ${feet[f]} 미끄러짐 ${med(slip).toFixed(2)} (${slip.length})`); });
+  }
+});

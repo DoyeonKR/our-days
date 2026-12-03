@@ -2224,15 +2224,15 @@
     },
     "galapagos_penguin": {
       "sourceHash": "3d482fb5c1023ab70e1f7a96c6e11cfd85abda5307d0e03c2534ee819a28b4d9",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguin.webp"
     },
     "juv_galapagos_penguin": {
       "sourceHash": "db32a592ffbc4b683fdfe31932edb1123eb26488fc2849a4cc6ade1753795d5b",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguin.webp"
     },
     "fry_galapagos_penguin": {
       "sourceHash": "a49ef202b8c1b5efa8f6308655c54b212ef6cc0c2084bfe60a1028b3f3585b39",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/galapagos_penguin-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguin.webp"
     },
     "hawksbill_turtle": {
       "sourceHash": "54e28548308249ed214c69de95f4b0a5005e4489e0f181b76520b9bc570b94af",
@@ -2356,15 +2356,15 @@
     },
     "spotted_dolphin": {
       "sourceHash": "13643be1c4d81b1ab30277b569caa538441af7bceaa3cccb2285ac258b7bfbe3",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "juv_spotted_dolphin": {
       "sourceHash": "bd0d3293a9a423eba273ad70a601b39643002ae9aa96407cfbb2e184d5d6ac19",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "fry_spotted_dolphin": {
       "sourceHash": "aa89865c27dbf925ac275f51797f432fc79e13fa156f36a8bbf2349a4b299071",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "silky_shark": {
       "sourceHash": "1ece88cde3b516f41fb3c2502cca1f956ffc06d589ebb2a167444419e9b5e7f3",
@@ -2488,15 +2488,15 @@
     },
     "pilot_whale": {
       "sourceHash": "ae68b3a8101f8381eb7d8b52204fc0bc4177af3ceeb9448097d32532a1afac81",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "juv_pilot_whale": {
       "sourceHash": "295acd28ecbb340e0ad25db5f6b2d3c3457db47c29c96e5e97b9131d4e0fb8b9",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "fry_pilot_whale": {
       "sourceHash": "d48e1da07d8d87341996970a4b145f908b9bd544047d38c3af5de15f9ee1b079",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/pilot_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "leafy_seadragon": {
       "sourceHash": "22d3a47c89c7610b3e4515acde001521400ffe789a20c14c898ee2f89a66b350",
@@ -2572,15 +2572,15 @@
     },
     "brydes_whale": {
       "sourceHash": "3fdd18432885f7b18b6a4f36e1bd17114cd163fc53ec304b21694ff03452d651",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "juv_brydes_whale": {
       "sourceHash": "ee9ccfdbf5dec1d2c9b598a45640a426406bee3690e8b4127d0a4e6566a8a1eb",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "fry_brydes_whale": {
       "sourceHash": "eec15a765c108e00a55304487bc4b8d0b7aeed8c2ed4d78f11baa37f2e194830",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/brydes_whale-inspect.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-cetaceans.webp"
     },
     "fry_kissing_gourami": {
       "sourceHash": "bd6c7b1e0a8ae2a9192567a14629c43539acdc002cfa571507e51ec8298823a3",

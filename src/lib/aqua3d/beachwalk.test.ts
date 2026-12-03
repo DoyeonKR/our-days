@@ -56,7 +56,7 @@ test("해변 보행 GLB 비동기 교체(swapBody → fishMotion) 시 자리 · 
   const { bodyMeasure } = await import("./anatomy.ts");
   await MeshoptDecoder.ready;
   const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) };
-  for (const fam of ["emperor_penguin", "gentoo_penguin", "kappa", "yujin", "galapagos_penguin"]) { // 바다이구아나는 이제 서지 않는다(iguana.test)
+  for (const fam of ["emperor_penguin", "gentoo_penguin", "kappa", "yujin"]) { // 바다이구아나는 서지 않고(iguana.test), 갈라파고스 펭귄은 들어 올리지 않고 발로 선다 — 발바닥 높이는 galapagosmotion.test
     const buf = readFileSync(`public/aqua/models/fish/${fam}.glb`);
     const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, "");
     const ys: number[] = [];
