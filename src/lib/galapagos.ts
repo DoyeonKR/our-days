@@ -57,7 +57,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "spanish_hogfish", name: "스패니시 호그피쉬", grade: "희귀", price: 16050, hours: 172.2, minTank: 2, size: 21, cm: 38, fresh: false, ornamental: false, spots: [], poolWeight: 3.2,
     habit: reefSwim({ speed: 0.23, rest: 0.2, dart: 0.35 }), anatomy: { frequency: 4.1, flex: 0.1 } },
   { key: "garden_eel", name: "정원장어", grade: "희귀", price: 16200, hours: 172.8, minTank: 2, size: 18, cm: 40, fresh: false, ornamental: false, spots: [], poolWeight: 3.0,
-    habit: crawl({ lo: -5, hi: -3.2, speed: 0.08, hug: 0.14, rest: 0.65, school: true, lane: 0.56 }), anatomy: { frequency: 2.8, flex: 0.2 } },
+    habit: crawl({ lo: -5, hi: -3.2, speed: 0.08, hug: 0, rest: 0.65, lane: 0.56, seat: "colony", feeds: false }), anatomy: { frequency: 2.8, flex: 0.2 } },
   { key: "porcupinefish", name: "가시복", grade: "희귀", price: 16350, hours: 173.4, minTank: 2, size: 23, cm: 60, fresh: false, ornamental: false, spots: [], poolWeight: 3.0,
     habit: reefSwim({ speed: 0.14, rest: 0.45, dart: 0.12, bob: 0.08 }), anatomy: { frequency: 2.9, flex: 0.08 } },
   { key: "spotted_trumpetfish", name: "점박이 트럼펫피쉬", grade: "희귀", price: 16500, hours: 174.0, minTank: 3, size: 24, cm: 75, fresh: false, ornamental: false, spots: [], poolWeight: 2.8,
@@ -88,7 +88,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "galapagos_penguin", name: "갈라파고스 펭귄", grade: "영웅", price: 27200, hours: 217.0, minTank: 4, size: 22, cm: 53, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: mammalSwim({ speed: 0.36, haul: true, walk: true, breathe: 50, burst: 9, dart: 0.35, pace: 1.1, tilt: 0.45 }), anatomy: { frequency: 2.8, flex: 0.08 } },
   { key: "hawksbill_turtle", name: "대모거북", grade: "영웅", price: 27500, hours: 218.0, minTank: 4, size: 28, cm: 90, fresh: false, ornamental: false, spots: [], poolWeight: 1.7,
-    habit: mammalSwim({ lo: -2.6, hi: 2.2, speed: 0.17, breathe: 75, pace: 0.65, tilt: 0.25 }), anatomy: { kind: "ray", frequency: 1.7, flex: 0.07 } },
+    habit: mammalSwim({ lo: -2.6, hi: 2.2, speed: 0.17, breathe: 75, breathOnly: false, pace: 0.65, tilt: 0.25 }), anatomy: { kind: "ray", frequency: 1.7, flex: 0.07 } },
 
   // 구간 B: arowana(32000/240) ~ redtail_catfish(33500/245)
   { key: "golden_cownose_ray", name: "황금매가오리", grade: "영웅", price: 32250, hours: 240.8, minTank: 4, size: 28, cm: 100, fresh: false, ornamental: false, spots: [], poolWeight: 1.7,
@@ -96,7 +96,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "ribbon_eel", name: "리본 장어", grade: "영웅", price: 32550, hours: 241.8, minTank: 4, size: 26, cm: 110, fresh: false, ornamental: true, spots: [], poolWeight: 1.6,
     habit: { lo: -2.8, hi: -0.6, speed: 0.14, reach: 0.85, depth: 1.4, rest: 0.25, pace: 0.9, tilt: 0.2 }, anatomy: { frequency: 2.6, flex: 0.22 } },
   { key: "giant_clam", name: "대왕조개", grade: "영웅", price: 32850, hours: 242.8, minTank: 4, size: 28, cm: 110, fresh: false, ornamental: false, spots: [], poolWeight: 1.5,
-    habit: crawl({ speed: 0.04, rest: 0.55, hop: 0.5, dart: 0, hug: 0.06, idle: 0.85, lane: 0.45 }), anatomy: { frequency: 0.8, flex: 0.03 } },
+    habit: crawl({ speed: 0.04, rest: 0.55, hop: 0.5, dart: 0, hug: 0.06, idle: 0.85, lane: 0.45, seat: "alone", feeds: false }), anatomy: { frequency: 0.8, flex: 0.03 } },
   { key: "loggerhead_turtle", name: "붉은바다거북", grade: "영웅", price: 33150, hours: 243.8, minTank: 4, size: 30, cm: 110, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: mammalSwim({ lo: -3.0, hi: 1.8, speed: 0.16, breathe: 85, forage: true, pace: 0.6, tilt: 0.24 }), anatomy: { kind: "ray", frequency: 1.5, flex: 0.06 } },
 
@@ -123,7 +123,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   /* ── 전설 9종 (때 손님으로 출현 — fishinglegend.test 6% 규칙 준수) ── */
   // 구간 E: great_white(54000/318) ~ manta(56000/324)
   { key: "blue_ringed_octopus", name: "파란고리문어", grade: "전설", price: 54300, hours: 319.0, minTank: 5, size: 22, cm: 18, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { time: "night" }, habit: crawl({ speed: 0.075, rest: 0.5, dart: 0.25, hug: 0.08, lane: 0.6 }), anatomy: { frequency: 2.2, flex: 0.19 } },
+    timed: { time: "night" }, habit: crawl({ speed: 0.06, rest: 0.5, hop: 1.1, dart: 0, hug: 0.08, pace: 0.8, idle: 0.5, lane: 0.6, ceph: "crawl" }), anatomy: { frequency: 2.2, flex: 0.19 } },
   { key: "nautilus", name: "앵무조개", grade: "전설", price: 54700, hours: 320.2, minTank: 5, size: 23, cm: 22, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { time: "night" }, habit: { lo: -2.6, hi: 0.6, speed: 0.09, reach: 0.8, depth: 1.6, rest: 0.45, bob: 0.14, pace: 0.7, tilt: 0.1 }, anatomy: { frequency: 1.9, flex: 0.09 } },
   { key: "marine_iguana", name: "바다이구아나", grade: "전설", price: 55100, hours: 321.4, minTank: 5, size: 32, cm: 130, fresh: false, ornamental: false, spots: [], poolWeight: 0,

@@ -30,8 +30,10 @@ try {
     const kinds = pose === 'land' ? [] : pose === 'all' ? ['walk', 'swim'] : [pose];
     for (const k of kinds) {
       const p = k === 'walk' ? {land: 1, upright: 1, amp: .4, speed: +(qs.get('speed') ?? .35), hover: 0} : {land: 0, amp: 1, speed: +(qs.get('speed') ?? .45), hover: 0};
-      run(3, p); const N = +(qs.get('n') ?? 8), per = +(qs.get('per') ?? (k === 'walk' ? 1.8 : 1.4));
-      for (const [vn, vd] of k === 'walk' ? [['옆', V['옆']], ['뒤 3/4', V['뒤 3/4']]] : [['옆', V['옆']], ['아래 3/4', [.8, -.7, 1]]]) for (let i = 0; i < N; i++) { run(per / N, p); m.updateMatrixWorld(true); const b = box(m); add(shot(new T.Vector3(c0.x, b.min.y + HALF * .62, 0), vd, HALF), `${k === 'walk' ? '걷기' : '헤엄'} ${vn} ${i + 1}/${N}`); }
+      for (const kv of (qs.get('set') ?? '').split(',').filter(Boolean)) { const [a, b] = kv.split(':'); p[a] = +b; } // set=jet:1,ground:1 — 길이 넘기는 값을 직접 준다
+      const W = {옆: V['옆'], 앞: V['앞'], 위: V['위'], '3/4': V['3/4'], '뒤 3/4': V['뒤 3/4'], '아래 3/4': [.8, -.7, 1]}, want = (qs.get('view') ?? '').split('|').filter((x) => W[x]);
+      run(+(qs.get('warm') ?? 3), p); const N = +(qs.get('n') ?? 8), per = +(qs.get('per') ?? (k === 'walk' ? 1.8 : 1.4));
+      for (const [vn, vd] of want.length ? want.map((x) => [x, W[x]]) : k === 'walk' ? [['옆', V['옆']], ['뒤 3/4', V['뒤 3/4']]] : [['옆', V['옆']], ['아래 3/4', [.8, -.7, 1]]]) for (let i = 0; i < N; i++) { run(per / N, p); m.updateMatrixWorld(true); const b = box(m); add(shot(new T.Vector3(c0.x, b.min.y + HALF * .62, 0), vd, HALF), `${k === 'walk' ? '걷기' : '헤엄'} ${vn} ${i + 1}/${N}`); }
     }
   }
   const cv = document.createElement('canvas'); cv.width = COLS * CELL; cv.height = Math.ceil(cells.length / COLS) * CELL; const x = cv.getContext('2d'); cells.forEach((c, i) => x.drawImage(c, (i % COLS) * CELL, Math.floor(i / COLS) * CELL)); out.append(cv);

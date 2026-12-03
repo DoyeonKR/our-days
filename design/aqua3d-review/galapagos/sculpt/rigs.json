@@ -14,5 +14,13 @@
   "marble_ray": { "bones": 40, "texture": 1024 },
   "golden_cownose_ray": { "bones": 40, "texture": 1024 },
   "spotted_eagle_ray": { "bones": 40, "texture": 1024 },
-  "mobula_ray": { "bones": 42, "texture": 1024 }
+  "mobula_ray": { "bones": 42, "texture": 1024 },
+  "hawksbill_turtle": { "bones": 19, "texture": 1024 },
+  "loggerhead_turtle": { "bones": 19, "texture": 1024 },
+  "leatherback_turtle": { "bones": 19, "texture": 1024 },
+  "sally_lightfoot_crab": { "bones": 33, "texture": 1024 },
+  "galapagos_lobster": { "bones": 46, "texture": 1024 },
+  "blue_ringed_octopus": { "bones": 51, "texture": 1024 },
+  "nautilus": { "bones": 23, "texture": 1024 },
+  "giant_clam": { "bones": 17, "texture": 1024 }
 }

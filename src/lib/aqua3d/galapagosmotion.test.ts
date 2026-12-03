@@ -8,7 +8,11 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { fishMotion } from "./glb.ts";
 import { isRayRig } from "./raymotion.ts";
 import { isSealionRig } from "./sealionmotion.ts";
-import { habitOf } from "./habits.ts";
+import { isTurtleRig } from "./seaturtlemotion.ts";
+import { habitOf, type Course } from "./habits.ts";
+import { bodyMeasure } from "./anatomy.ts";
+import { WATER_LIGHT } from "./waterlight.ts";
+import { stepFish, type StepFish } from "./fishstep.ts";
 
 await MeshoptDecoder.ready;
 const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) }, ages = (f: string) => [f, "juv_" + f, "fry_" + f];
@@ -56,4 +60,57 @@ test("가오리 — 날개 끝이 크게 · 뿌리보다 늦게 움직인다(예
     if (fam === "marble_ray") { assert.ok(range(lead) > 0.06 && range(trail) > 0.06, `${key} 물결 ${range(lead).toFixed(2)} ${range(trail).toFixed(2)}`); assert.ok(lagOf(lead, trail, 30) > 3, `${key} 물결 방향 ${lagOf(lead, trail, 30)}`); }
     else { assert.ok(range(tip) > 0.3, `${key} 날개 끝 ${range(tip).toFixed(2)}`); assert.ok(range(tip) > 4 * range(root), key); assert.ok(lagOf(root, tip, 40) > 2, `${key} 끝이 안 늦다 ${lagOf(root, tip, 40)}`); }
   }
+});
+
+test("바다거북 — 앞지느러미 둘을 같이 위아래로 크게 젓고(내려칠 때 앞날을 숙인다) 끝이 늦게 따라온다. 등딱지는 휘지 않는다", async () => {
+  for (const fam of ["hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle"]) for (const key of ages(fam)) {
+    const { holder, scene } = await load(key); assert.ok(isTurtleRig(scene) && !isSealionRig(scene), key); const anim = fishMotion(scene, fam, key), L: number[] = [], R: number[] = [], el: number[] = [], feather: number[] = [], q = new T.Quaternion(), shell = new T.Quaternion(), e = new T.Vector3();
+    const edge0 = (() => { scene.updateMatrixWorld(true); const b = scene.getObjectByName("paw_L")!; return new T.Vector3(0.95, 0.05, 0.42).normalize().applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert()); })();
+    for (let k = 0; k < 900; k++) {
+      anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.6, hover: 0, feed: 1 } as never); if (k < 120) continue; holder.updateMatrixWorld(true); scene.getObjectByName("spine_2")!.getWorldQuaternion(shell).invert();
+      const rel = (n: string, o: string) => at(scene, n).sub(at(scene, o)).applyQuaternion(shell); L.push(rel("blade_L", "fin_L").y); R.push(rel("blade_R", "fin_R").y); el.push(rel("paw_L", "fin_L").y); scene.getObjectByName("paw_L")!.getWorldQuaternion(q); feather.push(e.copy(edge0).applyQuaternion(q).applyQuaternion(shell).y);
+      for (const n of ["spine_3", "spine_4"]) assert.ok(scene.getObjectByName(n)!.quaternion.angleTo(new T.Quaternion()) < 1e-3, `${key} 등딱지가 휜다`);
+    }
+    const hi = Math.max(...L), lo = Math.min(...L); assert.ok(hi > 0.14 && lo < -0.14, `${key} 젓기 ${lo.toFixed(2)} ~ ${hi.toFixed(2)}`); assert.ok(Math.max(...L.map((v, i) => Math.abs(v - R[i]))) < 0.02, `${key} 좌우가 따로 젓는다`);
+    const down: number[] = [], up: number[] = []; for (let i = 1; i < L.length; i++) { const v = (L[i] - L[i - 1]) * 60; if (v < -0.3) down.push(feather[i]); else if (v > 0.3) up.push(feather[i]); } assert.ok(med(down) < -0.15 && med(up) > 0.1, `${key} 앞날 — 내려칠 때 ${med(down).toFixed(2)} · 올릴 때 ${med(up).toFixed(2)}`);
+  }
+});
+
+const stepBuffers = (n: number) => ({ positions: new Float32Array(n * 3), heading: new Float32Array(n * 3), lengths: new Float32Array(n), pinned: new Float32Array(n), offsets: new Float32Array(n * 3), rolls: new Float32Array(n), courses: [] as Course[], count: 0 });
+/** 발끝 — 그 뼈에 묶인 가장 먼 정점 */
+const tipOf = (mesh: T.SkinnedMesh, name: string) => { const k = mesh.skeleton.bones.findIndex((b) => b.name === name), si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, o = mesh.skeleton.bones[k].getWorldPosition(new T.Vector3()), v = new T.Vector3(); let best = 0, r = 0; for (let i = 0; i < si.count; i++) if (si.getX(i) === k && sw.getX(i) > 0.6) { mesh.getVertexPosition(i, v); const d = v.distanceTo(o); if (d > best) { best = d; r = i; } } return r; };
+const sizeOf = (mesh: T.SkinnedMesh) => { const b = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < mesh.geometry.attributes.position.count; i++) b.expandByPoint(mesh.getVertexPosition(i, v)); return b.getSize(new T.Vector3()); };
+
+test("게 · 가재 — 딛은 발은 땅에 붙어 있고(도는 동안에도) 번갈아 든다. 게는 옆으로, 가재는 앞으로 걷는다", async () => {
+  for (const [fam, V, W] of [["sally_lightfoot_crab", 0.2, -0.4], ["galapagos_lobster", 0.12, 0.3]] as const) for (const key of ages(fam)) {
+    const { holder, scene, mesh } = await load(key); holder.updateMatrixWorld(true); const U = bodyMeasure(fam, key, sizeOf(mesh)), feet = mesh.skeleton.bones.map((b) => b.name).filter((n) => n.startsWith("foot_")), tips = feet.map((n) => tipOf(mesh, n)), tr = feet.map(() => [] as T.Vector3[]), anim = fishMotion(scene, fam, key), v = new T.Vector3(), dt = 1 / 60; assert.equal(feet.length, fam === "galapagos_lobster" ? 10 : 8); let up = 0, cnt = 0;
+    for (let k = 0; k < 1100; k++) { holder.rotation.y += W * dt; holder.position.add(new T.Vector3(V * U * dt, 0, 0).applyQuaternion(holder.quaternion)); anim(k * dt, 1, { dt, effort: 1, amp: 0.4, speed: V, turn: W, ground: 1 } as never); holder.updateMatrixWorld(true); mesh.skeleton.update(); if (k < 400) continue; tips.forEach((i, f) => { mesh.getVertexPosition(i, v); tr[f].push(v.clone().applyMatrix4(mesh.matrixWorld)); }) }
+    const lo = tr.map((t) => [...t.map((p) => p.y)].sort((a, b) => a - b)[Math.floor(t.length * 0.03)]), hi = tr.map((t) => Math.max(...t.map((p) => p.y))); assert.ok(Math.max(...lo) - Math.min(...lo) < 0.02, `${key} 발 높이가 다르다`);
+    tr.forEach((t, f) => { const slip: number[] = []; for (let i = 1; i < t.length; i++) if (t[i].y - lo[f] < 0.005 && t[i - 1].y - lo[f] < 0.005) slip.push(Math.hypot(t[i].x - t[i - 1].x, t[i].z - t[i - 1].z) / dt / (V * U)); assert.ok(hi[f] - lo[f] > 0.035, `${key} ${feet[f]} 안 든다`); assert.ok(slip.length > 150 && med(slip) < 0.06, `${key} ${feet[f]} 미끄러짐 ${med(slip).toFixed(2)}`); });
+    for (let i = 0; i < tr[0].length; i++) { const n = tr.filter((t, f) => t[i].y - lo[f] > 0.012).length; up = Math.max(up, n); cnt += n; } assert.ok(up < feet.length * 0.8 && cnt / tr[0].length > 1, `${key} 한꺼번에 든 발 ${up}`);
+    // 몸이 보는 쪽 — 게는 가는 쪽과 직각, 가재는 나란히
+    const q = scene.getObjectByName("spine_0")!.getWorldQuaternion(new T.Quaternion()), f = new T.Vector3(1, 0, 0).applyQuaternion(q), g = new T.Vector3(1, 0, 0).applyQuaternion(holder.quaternion), c = Math.abs(f.dot(g)); if (fam === "galapagos_lobster") assert.ok(c > 0.95, `${key} ${c}`); else assert.ok(c < 0.45, `${key} 게가 앞으로 걷는다 ${c.toFixed(2)}`);
+  }
+});
+
+test("파란고리문어 — 팔 여덟이 따로 움직이고 쉴 때도 끝이 꿈틀댄다. 뿜을 땐 외투막을 앞세워 팔을 한 다발로 끈다", async () => {
+  for (const key of ages("blue_ringed_octopus")) {
+    const { holder, scene } = await load(key); const anim = fishMotion(scene, "blue_ringed_octopus", key), names = ["L", "R"].flatMap((s) => [1, 2, 3, 4].map((i) => `arm_${s}${i}_6`)), run = (n: number, p: object, f?: () => void) => { for (let k = 0; k < n; k++) { anim(0, 1, { dt: 1 / 60, effort: 1, amp: 0.5, ...p } as never); holder.updateMatrixWorld(true); f?.(); } }; WATER_LIGHT.aquaTime.value = 0; let t = 0; const tick = (n: number, p: object, f?: () => void) => run(n, p, () => { WATER_LIGHT.aquaTime.value = (t += 1 / 60); f?.(); });
+    tick(120, { speed: 0, ground: 1 }); const tr = names.map(() => [] as number[]); tick(900, { speed: 0, ground: 1 }, () => names.forEach((n, i) => tr[i].push(at(scene, n).z))); tr.forEach((v, i) => assert.ok(Math.max(...v) - Math.min(...v) > 0.03, `${key} ${names[i]} 가만히 굳어 있다`));
+    const cor = (a: number[], b: number[]) => { const m = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length, A = m(a), B = m(b); let s = 0, p = 0, q = 0; for (let i = 0; i < a.length; i++) { s += (a[i] - A) * (b[i] - B); p += (a[i] - A) ** 2; q += (b[i] - B) ** 2; } return Math.abs(s / Math.sqrt(p * q || 1)); }; let sum = 0, n = 0; for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { sum += cor(tr[i], tr[j]); n++; } assert.ok(sum / n < 0.6, `${key} 팔이 같이 움직인다 ${(sum / n).toFixed(2)}`);
+    tick(150, { speed: 0.6, jet: 0.7, rev: 1, ground: 0 }); const root = at(scene, "spine_0"), tips = names.map((x) => at(scene, x).sub(root)); assert.ok(at(scene, "mantle_2").x < root.x - 0.1, key); for (const v of tips) assert.ok(v.x > 0.2 && Math.hypot(v.y, v.z) < 0.45, `${key} 팔이 안 모였다 ${v.toArray().map((x) => x.toFixed(2))}`); WATER_LIGHT.aquaTime.value = 0;
+  }
+});
+
+test("앵무조개 — 껍데기를 앞세워 헤엄치고, 먹이 때는 돌아서서 촉수를 앞으로 편다", async () => {
+  const { holder, scene } = await load("nautilus"), anim = fishMotion(scene, "nautilus", "nautilus"), run = (n: number, p: object) => { for (let k = 0; k < n; k++) anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, ...p } as never); holder.updateMatrixWorld(true); return at(scene, "tent_L3_2").x; };
+  assert.ok(run(300, { speed: 0.1 }) < -0.2); assert.ok(run(400, { speed: 0.1, feed: 1 }) > 0.2);
+});
+
+test("대왕조개 — 한자리에 박혀 있고(장식 · 터널 · 돔을 피한 자리, 여러 마리는 떨어져서) 껍데기를 벌렸다 가끔 닫는다", async () => {
+  const h = habitOf("giant_clam"); assert.equal(h.seat, "alone"); assert.equal(habitOf("garden_eel").seat, "colony");
+  const swim = (ids: [number, string][], obstacles: { x: number; z: number; r: number; h: number }[], sec = 20) => { const L = 1.2, bodies: [number, StepFish][] = ids.map(([id, family]) => [id, { family, key: family, length: L, phase: 0, course: {} } as unknown as StepFish]), b = stepBuffers(ids.length), tr = ids.map(() => [] as T.Vector3[]); for (let k = 0; k < sec * 30; k++) { stepFish(bodies, new Map(), () => L, k / 30, k ? 1 / 30 : 0, { wide: 1.6, tall: 1, deep: 1, heightAt: () => -5.3, obstacles, feed: k > 200 ? { t: 200 / 30, x: 0 } : null, hall: null } as never, b); ids.forEach((_, i) => tr[i].push(new T.Vector3(b.positions[i * 3], b.positions[i * 3 + 1], b.positions[i * 3 + 2]))); } return tr; };
+  const rocks = [{ x: 0.4, z: 0.2, r: 1.1, h: 1 }, { x: -2.5, z: 0.6, r: 0.9, h: 1 }], tr = swim([[3, "giant_clam"], [9, "giant_clam"], [14, "carp"]], rocks); for (const i of [0, 1]) { assert.ok(Math.max(...tr[i].map((p) => p.distanceTo(tr[i][0]))) < 1e-3, "움직인다"); for (const r of rocks) assert.ok(Math.hypot(tr[i][0].x - r.x, tr[i][0].z - r.z) > r.r + 0.4, "장식 속"); } assert.ok(tr[0][0].distanceTo(tr[1][0]) > 1, "포개졌다");
+  const eels = swim([1, 2, 3, 4, 5].map((i) => [i, "garden_eel"] as [number, string]), rocks, 2); for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const d = eels[i][0].distanceTo(eels[j][0]); assert.ok(d > 0.25 && d < 3.5, `정원장어 사이 ${d.toFixed(2)}`); }
+  const { scene } = await load("giant_clam"), anim = fishMotion(scene, "giant_clam", "giant_clam"), a: number[] = []; for (let k = 0; k < 60 * 70; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 0.3, amp: 0.3, speed: 0, ground: 1 } as never); a.push(2 * Math.asin(scene.getObjectByName("valve_L")!.quaternion.x)); } assert.ok(Math.max(...a) > 0.05 && Math.min(...a) < -0.04, `벌림 ${Math.min(...a).toFixed(2)} ~ ${Math.max(...a).toFixed(2)}`); assert.ok(a.filter((x) => x < 0).length / a.length < 0.3);
 });

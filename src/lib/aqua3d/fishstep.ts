@@ -1,7 +1,7 @@
 /** 수조 한 프레임의 물고기 자리(2026-11-11) — scene.ts 의 draw 가 부르던 길 → 늘리기 → 겹침 밀기 → 모래에 앉히기를 한 함수로 뺐다.
  *  화면과 테스트(motion.test · aquamotion.test)가 같은 식을 쓰게 하려고(예전엔 테스트가 화면 식을 흉내 내다 깊이 · 높이 변환이 어긋난 채 통과했다).
  *  three 를 쓰지 않는다. 결과는 buffers 에 쓴다(할당 없음). 같은 입력 = 같은 자리(겹침 밀기 보정값만 프레임마다 이어진다). */
-import { FLOAT_Y, denAssign, denCourse, haulAssign, haulBlend, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
+import { FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
 import { anatomy, bendProfile } from "./anatomy.ts";
 import { starCourse } from "./invertebrates.ts";
 import { bearCourse, bearNear, type BearWorld } from "./bearcourse.ts";
@@ -25,6 +25,8 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   lap: boolean;
   /** 굴에 산다(habits.den — 곰치) */
   den: boolean;
+  /** 바닥 한자리에 박혀 산다(habits.seat — 대왕조개 · 정원장어). 곰치처럼 밀리지도 따라가지도 않는다(den 도 참) */
+  seat: boolean;
   /** 네발로 걷고 헤엄치는 몸(habits.quad — 북극곰) — 길을 bearcourse 가 통째로 정한다. 겹침 밀기 · 모래에 앉히기 · 몸 따라가기를 안 거친다(다른 물고기가 비킨다) */
   quad: boolean;
   /** 바위 위에서 쉰다(habits.haul — 해양 포유류) · 지금 쉬는 정도(0~1, 겹침 밀기를 그만큼 덜 받는다) */
@@ -50,7 +52,8 @@ const swimStateOf = (m: StepFish): SwimState => {
     idlePace: h.idle ? (h.pace ?? 1) * h.idle * 1.2 : 0,
     disc: m.family === "starfish",
     lap: !!h.lap,
-    den: !!h.den,
+    den: !!h.den || !!h.seat,
+    seat: !!h.seat,
     quad: !!h.quad,
     haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
     lvl: h.level ?? 0.7,
@@ -111,7 +114,7 @@ const DEN_FISH: { id: number; length: number }[] = [];
 let DEN_KEY = "", DEN_OBS: readonly Obstacle[] | undefined, DEN_MAP: ReturnType<typeof denAssign> = new Map();
 function denPlan(swimmers: Iterable<[number, StepFish]>, obstacles: readonly Obstacle[]) {
   DEN_FISH.length = 0;
-  for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).den) DEN_FISH.push({ id, length: m.length });
+  for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).den && !m.swim!.seat) DEN_FISH.push({ id, length: m.length });
   if (DEN_FISH.length < 2) { DEN_KEY = ""; return null; } // 혼자면 예전 그대로(hash 로 고른 바위)
   const key = DEN_FISH.map((f) => `${f.id}:${f.length}`).join(",");
   if (key !== DEN_KEY || obstacles !== DEN_OBS) { DEN_KEY = key; DEN_OBS = obstacles; DEN_MAP = denAssign(DEN_FISH, obstacles); }
@@ -261,6 +264,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     const sc = schools.get(id), c = m.course, prevTurn = c.turn;
     // 길 — 장식 · 바위 · 터널 · 돔을 피하고(obstacles · hall) 먹이에 모인다(feed). 무리는 대장 몸으로 길을 계산해야 같은 길을 따라간다
     if (m.family === 'starfish') { const s = starCourse(id, elapsed, m.length, wide, { obstacles: w.obstacles, deep, tall, hall }); c.x = s.x; c.y = s.y; c.z = s.z; c.dx = s.dx; c.dy = s.dy; c.dz = s.dz; c.effort = s.effort; c.turn = 0; c.amp = 1; c.pulse = 0; c.ground = 1; c.puff = -1; c.hover = 0; c.feed = 0; }
+    else if ((m.swim ??= swimStateOf(m)).seat) { let nth = 0; for (const [o, q] of swimmers) if (o < id && q.family === m.family) nth++; seatCourse(m.family, nth, m.length, wide, WORLD.floor, habitOf(habitKey(m.family, m.key)), { obstacles: w.obstacles, deep }, c); }
     else if ((m.swim ??= swimStateOf(m)).den) { const d = dens?.get(id); denCourse(id, elapsed, m.length, wide, WORLD.floor, { obstacles: w.obstacles, deep, ...(d ? { rock: d.rock, share: d.share } : {}) }, c); }
     else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed, m.length, BEAR_W, share, bears, c); }
     else {
@@ -316,7 +320,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   if (off) {
     SEP.n = n; SEP.pinned = b.pinned; SEP.scale = wide; SEP.deep = deep; SEP.heading = b.heading; SEP.disc = DISC; separate(b.positions, b.lengths, off, dt, SEP);
     // 굴에 사는 물고기(곰치)는 겹침 밀기로 굴 밖에 끌려 나오지 않는다 — 비키는 건 다른 물고기 몫
-    for (let k = 0; k < n; k++) if (habitOf(habitKey(fishes[k].family, fishes[k].key)).den) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
+    for (let k = 0; k < n; k++) if (fishes[k].swim!.den) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     for (let k = 0; k < n; k++) if (fishes[k].swim!.quad) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     // 행사 손님도 — 유리 밖에서 들어오고 나가는 길이 겹침 밀기로 흐트러지지 않게(비키는 건 수조 물고기 몫)
     for (let k = 0; k < n; k++) if (fishes[k].visit) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;

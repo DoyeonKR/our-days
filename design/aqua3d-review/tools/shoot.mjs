@@ -3,6 +3,7 @@
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=head hh=.3 hy=.1  머리 확대(hh 넓이 · hy 높이)
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=walk speed=.3 per=1 n=8   걷기 한 바퀴(per 초)를 n 칸
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=swim speed=.45 n=8
+//     set=jet:1,ground:1 길이 넘기는 값을 직접 · view='옆|위|앞|3/4|뒤 3/4|아래 3/4' 보는 방향 · warm=20 그 초만큼 먼저 돌린다
 //   node design/aqua3d-review/tools/shoot.mjs survey keys=otter,sea_otter,walrus [land=1] [top=1]     여러 종을 한 줄씩
 // 그 밖에: dir=/design/…/폴더(아직 게임에 안 넣은 GLB) · cell=칸 크기 · cols=줄마다 칸 · half=보이는 반폭 · out=파일 이름
 // 결과는 design/aqua3d-review/out/<이름>.jpg(깃에 안 올라간다). 크롬이나 엣지가 있어야 한다(CHROME 환경 변수로 경로를 줄 수 있다).

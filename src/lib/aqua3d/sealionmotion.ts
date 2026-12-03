@@ -13,7 +13,7 @@ import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } fro
 export const SEALION_DUTY = 0.64, SEALION_HEIGHT = 0.12;
 export const sealionStride = (v: number) => clampN(0.16 + 0.34 * v, 0.16, 0.32);
 const SPINE = ["spine_0", "neck_1", "neck_2", "spine_1", "spine_2", "spine_3", "spine_4", "spine_5"] as const;
-export const isSealionRig = (inner: T.Object3D) => hasBones(inner, ["neck_1", "blade_L", "toe_L"]);
+export const isSealionRig = (inner: T.Object3D) => hasBones(inner, ["neck_1", "blade_L", "toe_L", "ankle_L"]);
 /** 짓는 자세에서 지느러미 면의 앞날 방향(왼쪽) — 빌더의 blade · hb 틀과 같다 */
 const FORE_EDGE = new T.Vector3(0.85, -0.08, 0.5), HIND_EDGE = new T.Vector3(0.3, 0.55, 0.5);
 

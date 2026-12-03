@@ -59,6 +59,8 @@ export type FishHabit = {
   stand?: boolean;
   /** 굴에 산다(곰치) — 바위 · 장식 속에 몸 뒤쪽을 넣고 머리만 내민다. 거의 안 나오고, 가끔 반쯤 튀어나왔다 곧바로 돌아간다(denCourse) */
   den?: boolean;
+  /** 바닥 한자리에 박혀 산다(대왕조개 · 정원장어, 2026-12-04) — 장식 · 터널 · 돔을 피한 자리 하나를 정하고 거기서 안 움직인다(seatCourse). "colony" 면 같은 계열끼리 한 무더기로 모여 산다 */
+  seat?: "alone" | "colony";
   /** 네발로 걷고 수면을 헤엄친다(북극곰, 2026-12-03) — 이 표의 높이 · 빠르기 대신 bearcourse 가 길을 통째로 정한다(수면 헤엄 · 잠수 · 뭍에서 걷기) */
   quad?: boolean;
   /** 바위 위에서 쉰다(해양 포유류, 2026-11-14) — 시간의 절반(HAUL_REST, 2026-11-15 90% → 50%)은 바위 · 장식 위에 올라가 쉬고 절반은 헤엄친다(haulBlend) */
@@ -1405,6 +1407,20 @@ export function denCourse(id: number, seconds: number, length: number, scale: nu
   out.ground = 1; out.puff = -1; out.hover = strike > 0 ? 0 : 1; out.feed = 0;
   return out;
 }
+
+/** 한자리에 박혀 사는 몸(habit.seat, 2026-12-04) — 예전 대왕조개는 바닥을 돌아다니고 정원장어는 모래 위를 헤엄쳤다. n 은 같은 계열에서 몇 번째인가(id 순 — fishstep 이 정한다).
+ *  자리는 계열 · n · 장애물만으로 정해진다(두 기기 같은 결과). 앞유리 쪽 가운데 바닥에 고르게 흩어진 후보를 차례로 보며 장애물에서 몸길이 반 넘게 떨어진 첫 자리. 무리(colony)는 첫 자리를 가운데로 소용돌이 모양으로 둘러선다 */
+export function seatCourse(key: string, n: number, length: number, scale: number, floorY: number, habit: FishHabit, opts: { obstacles?: readonly Obstacle[]; deep?: number }, out: Course): Course {
+  const D = Math.max(1, opts.deep ?? 1), colony = habit.seat === "colony", obs = opts.obstacles ?? [], W = Math.max(0.6, 3.5 * scale - length * 0.5), start = keyHash(key) % 7; let x = 0, z = 0, bx = 0, bz = 0, best = -1e9;
+  const fit = (px: number, pz: number) => { let m = 1e9; for (const o of obs) m = Math.min(m, hyp2(px - o.x, (pz - o.z) * D) - o.r); return m; };
+  for (let k = 0; k < 28; k++) { const i = start + (colony ? 0 : n * 3) + k + 1; x = (((i * 0.7548777) % 1) * 2 - 1) * W; z = -0.7 + ((i * 0.5698403) % 1) * 2.2; const m = fit(x, z); if (m > best) { best = m; bx = x; bz = z; } if (m > length * 0.55 + 0.15) break; }
+  if (colony && n > 0) { const r = length * 0.34 * Math.sqrt(n + 0.35), a = n * 2.39996 + start; for (let k = 0; k < 6; k++) { x = Math.max(-W - length * 0.3, Math.min(W + length * 0.3, bx + r * Math.cos(a + k * 1.05))); z = Math.max(-2.2, Math.min(2.4, bz + (r * Math.sin(a + k * 1.05)) / D)); if (fit(x, z) > length * 0.12) break; } bx = x; bz = z; }
+  const yaw = colony ? 0.35 + 0.18 * Math.sin(n * 2.1) : (unit(denHash(n + start + 3), 41) - 0.5) * 1.1 + (n % 2 ? Math.PI : 0);
+  out.x = bx; out.z = bz; out.y = floorY + (habit.hug ?? 0) * length; out.dx = Math.cos(yaw); out.dy = 0; out.dz = -Math.sin(yaw) / D;
+  out.effort = 0.3; out.turn = 0; out.amp = 0.35; out.pulse = 0; out.ground = 1; out.puff = -1; out.hover = 1; out.feed = 0; out.jet = 0; out.rev = 0;
+  return out;
+}
+const keyHash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
 /* ── 해양 포유류의 바위 쉼터(2026-11-14) ─────────────────────────
  * [사용자: "표유류는 90프로는 바위 위에서 쉬고있는다 · 10프로는 수영한다"]

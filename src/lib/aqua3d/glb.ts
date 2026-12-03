@@ -12,6 +12,10 @@ import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
 import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
+import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
+import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
+import { crabMotion, isCrabRig, isLobsterRig, lobsterMotion } from "./legmotion.ts";
+import { habitOf } from "./habits.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
 import { crabFamilyOf, crabGlsl, crabLegData, walkOf } from "./crabwalk.ts";
@@ -466,6 +470,15 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (isSealionRig(inner)) return sealionMotion(inner);
   // 가오리 네 종 — 관절 그물 날개(2026-12-04, raymotion.ts)
   if (isRayRig(inner)) return rayMotion(inner, family);
+  // 바다거북 셋 — 앞지느러미 날갯짓(2026-12-04, seaturtlemotion.ts)
+  if (isTurtleRig(inner)) return turtleMotion(inner, family);
+  // 샐리라이트풋크랩 · 갈라파고스 가재 — 발을 먼저 놓는 걸음(2026-12-04, legmotion.ts)
+  if (isCrabRig(inner)) return crabMotion(inner, family, habitOf(family).hug ?? 0.06);
+  if (isLobsterRig(inner)) return lobsterMotion(inner, family, habitOf(family).hug ?? 0.07);
+  // 파란고리문어 · 앵무조개 · 대왕조개(2026-12-04, molluscmotion.ts)
+  if (isOctoRig(inner)) return octopusMotion(inner, family, habitOf(family).hug ?? 0.08);
+  if (isNautilusRig(inner)) return nautilusMotion(inner);
+  if (isClamRig(inner)) return clamMotion(inner, family, habitOf(family).hug ?? 0.06);
   const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {
     const bone = inner.getObjectByName(name);
