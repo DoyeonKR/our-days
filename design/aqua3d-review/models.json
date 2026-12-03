@@ -54576,8 +54576,8 @@
       "family": "polar_bear",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_polar_bear.glb",
-      "triangles": 7512,
-      "bytes": 63016,
+      "triangles": 3200,
+      "bytes": 108648,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54598,8 +54598,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "bdbf9848818ed824eaab47d95b6df1de5bda5f5703989e9b9aa9a2388a06a8c4",
-      "sha256": "63524aef4c4eed5523d2f69d943496305372762e0a404542408aa3503bc641b0",
+      "sourceSHA256": "2ee486c6abd1ae6802f81e3dd3a2987e80ace158564ffe710dfee3724726f4b6",
+      "sha256": "40cfd303e1586b3c8a42a931bd030bfc83c530c3a66792db046716cdf68e77f3",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -54652,15 +54652,20 @@
         "maximumDisplacement": 0.24656352168275972
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 새로 지음"
+      "remodel": "2026-11-25 새로 지음",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      }
     },
     "juv_polar_bear": {
       "kind": "fish",
       "family": "polar_bear",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_polar_bear.glb",
-      "triangles": 7512,
-      "bytes": 64576,
+      "triangles": 3200,
+      "bytes": 108648,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54681,8 +54686,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "fb91cb4bb265b1a6ff9d8cce9583c8a9123a60ecc51dd5c956ce26c183d97cbf",
-      "sha256": "de3eea9c83d1538c3588e5957c31830596d42f4057f5551d43717b394f3ace5b",
+      "sourceSHA256": "d6dc949edc5cb178a1cbbdba4cf2e64d7836ad89303b8431ba7e44a4f26286f5",
+      "sha256": "40cfd303e1586b3c8a42a931bd030bfc83c530c3a66792db046716cdf68e77f3",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -54735,15 +54740,20 @@
         "maximumDisplacement": 0.24656352168275972
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 새로 지음"
+      "remodel": "2026-11-25 새로 지음",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      }
     },
     "polar_bear": {
       "kind": "fish",
       "family": "polar_bear",
       "form": "adult",
       "file": "public/aqua/models/fish/polar_bear.glb",
-      "triangles": 7512,
-      "bytes": 66292,
+      "triangles": 3200,
+      "bytes": 108648,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54764,8 +54774,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "243c38fc7e6e0041bb145c55d2530028826d68caa2a12e9f2049ef503b93c45c",
-      "sha256": "e32032893767e0ac2a2d0a32e9e0db4df28bc78f5fd5795beb9fd1f8cc7023c9",
+      "sourceSHA256": "fec195b03b98b71cd5e9f2fbe8b64a48dd9b215cceee2000accd65af1261c93b",
+      "sha256": "40cfd303e1586b3c8a42a931bd030bfc83c530c3a66792db046716cdf68e77f3",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -54818,7 +54828,12 @@
         "maximumDisplacement": 0.24656352168275972
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 새로 지음"
+      "remodel": "2026-11-25 새로 지음",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
+      }
     },
     "beluga": {
       "kind": "fish",

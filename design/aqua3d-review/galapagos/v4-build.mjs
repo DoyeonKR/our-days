@@ -372,11 +372,14 @@ function cleanRoundSectionPrior(views) {
   };
 }
 
-async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = false, flatDisc = false } = {}) {
+async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = false, flatDisc = false, quadruped = false } = {}) {
   const NX = 256, NY = 128, NZ = 128, N = NX * NY * NZ;
-  const roundPrior = flatDisc ? () => true : cleanRoundSectionPrior(views);
+  const basePrior = flatDisc ? () => true : cleanRoundSectionPrior(views);
+  const roundPrior = quadruped
+    ? (X, Y, Z) => (Y <= 0.04 ? true : basePrior(X, Y, Z))
+    : basePrior;
   const isCompressed = views.side.bounds.height > views.top.bounds.height * 1.5;
-  const frontCore = flatDisc ? null : openedCore(views.front, isCompressed ? 0.18 : 0.42);
+  const frontCore = (flatDisc || quadruped) ? null : openedCore(views.front, isCompressed ? 0.18 : 0.42);
 
   const yLimit = 0.05 + Math.max(...Array.from({ length: 1024 }, (_, y) => {
     for (let x = 0; x < 1024; x += 16) if (maskAt(views.side, x, y)) return Math.abs(y - 512) / 410;
@@ -391,7 +394,7 @@ async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = 
   const field = new Uint8Array(N);
   const at = (x, y, z) => (x * NY + y) * NZ + z;
 
-  const preserveMedianFin = !flatDisc && (keepMedianFin || views.side.bounds.height >= views.top.bounds.height * 0.85);
+  const preserveMedianFin = !flatDisc && !quadruped && (keepMedianFin || views.side.bounds.height >= views.top.bounds.height * 0.85);
   const medianHalfZ = Math.max(step[2] * 1.45, 0.015);
   // Precompute max wing half-thickness envelope for flatDisc mode (thickest at spine z=0, tapering smoothly to thin wingtips)
   let discHalfY = null;
@@ -437,9 +440,11 @@ async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = 
           if (!maskAt(views.top, ...projection('top', X, Y, Z))) continue;
           if (!maskAt(views.bottom, ...projection('bottom', X, Y, Z))) continue;
           if (!maskAt(views.front, ...projection('front', X, Y, Z))) continue;
-          const q = projection('front', X, Y, Z);
-          const px = Math.round(q[0] / 4), py = Math.round(q[1] / 4);
-          if (px < 0 || px > 255 || py < 0 || py > 255 || !frontCore.mask[py * 256 + px]) continue;
+          if (frontCore) {
+            const q = projection('front', X, Y, Z);
+            const px = Math.round(q[0] / 4), py = Math.round(q[1] / 4);
+            if (px < 0 || px > 255 || py < 0 || py > 255 || !frontCore.mask[py * 256 + px]) continue;
+          }
           if (!roundPrior(X, Y, Z)) continue;
         }
         field[at(x, y, z)] = 1;
@@ -788,31 +793,48 @@ async function projectedTexture4ViewTight(g, views) {
   return { geometry: out, png };
 }
 
-function rigMammal(g, { hasLegs = false } = {}) {
+function rigMammal(g, { hasLegs = false, quadruped = false } = {}) {
   const P = g.attributes.position, R = g.attributes.authorRole;
   g.computeBoundingBox();
-  const box = g.boundingBox, len = box.max.x - box.min.x, cy = (box.min.y + box.max.y) * 0.5;
+  const box = g.boundingBox, len = box.max.x - box.min.x, height = box.max.y - box.min.y, cy = (box.min.y + box.max.y) * 0.5;
   const names = hasLegs ? [...BONE_NAMES, 'leg_L', 'leg_R'] : BONE_NAMES;
   const bones = names.map((name) => { const b = new T.Bone(); b.name = name; return b; });
   const world = Array.from({ length: 6 }, (_, i) => new T.Vector3(box.max.x - len * (0.08 + i * 0.17), cy, 0));
 
   const roots = { L: [], R: [] };
+  const foreXMin = box.min.x + len * 0.42, foreXMax = box.max.x - len * 0.22;
+  const foreYCut = cy - height * 0.02;
   for (let i = 0; i < P.count; i++) {
     const r = R.getX(i);
     if (r === 1) roots.L.push(new T.Vector3().fromBufferAttribute(P, i));
     if (r === -1) roots.R.push(new T.Vector3().fromBufferAttribute(P, i));
+    if (quadruped && r === 0) {
+      const vx = P.getX(i), vy = P.getY(i), vz = P.getZ(i);
+      if (vx >= foreXMin && vx <= foreXMax && vy <= foreYCut && Math.abs(vz) > 0.015) {
+        (vz > 0 ? roots.L : roots.R).push(new T.Vector3(vx, vy, vz));
+      }
+    }
   }
   for (const side of ['L', 'R']) {
     const all = roots[side], s = side === 'L' ? 1 : -1;
-    const sorted = all.sort((a, b) => Math.abs(a.z) - Math.abs(b.z));
-    const nSlice = Math.max(1, Math.floor(sorted.length * 0.12));
-    const root = sorted.length
-      ? sorted.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice)
-      : new T.Vector3(box.max.x - len * 0.34, cy - 0.05, s * 0.12);
-    const tip = sorted.length
-      ? sorted.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice)
-      : root.clone().add(new T.Vector3(-0.18, -0.08, s * 0.28));
-    world.push(root, tip);
+    if (quadruped && all.length) {
+      // Quadruped front legs hang downward: shoulder = highest y, paw = lowest y
+      const byY = all.sort((a, b) => b.y - a.y);
+      const nSlice = Math.max(1, Math.floor(byY.length * 0.14));
+      const root = byY.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+      const tip = byY.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+      world.push(root, tip);
+    } else {
+      const sorted = all.sort((a, b) => Math.abs(a.z) - Math.abs(b.z));
+      const nSlice = Math.max(1, Math.floor(sorted.length * 0.12));
+      const root = sorted.length
+        ? sorted.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice)
+        : new T.Vector3(box.max.x - len * 0.34, cy - 0.05, s * 0.12);
+      const tip = sorted.length
+        ? sorted.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice)
+        : root.clone().add(new T.Vector3(-0.18, -0.08, s * 0.28));
+      world.push(root, tip);
+    }
   }
   if (hasLegs) {
     world.push(
@@ -830,7 +852,7 @@ function rigMammal(g, { hasLegs = false } = {}) {
 
   const joints = [], weights = [];
   for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), z = P.getZ(i);
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const f = clamp((world[0].x - x) / (len * 0.17), 0, 4.999999);
     const a = Math.floor(f), t = f - a;
     const role = R.getX(i);
@@ -840,6 +862,15 @@ function rigMammal(g, { hasLegs = false } = {}) {
       const u = clamp(Math.abs(z - root.z) / Math.max(0.02, Math.abs(tip.z - root.z)));
       joints.push(base, base + 1, 0, 0);
       weights.push(1 - u, u, 0, 0);
+    } else if (quadruped && x >= foreXMin && x <= foreXMax && y < foreYCut + height * 0.06 && Math.abs(z) > 0.015) {
+      const base = z > 0 ? 6 : 8;
+      const root = world[base], tip = world[base + 1];
+      const drop = clamp((root.y - y) / Math.max(0.04, root.y - tip.y), 0, 1);
+      const blendIn = clamp((foreYCut + height * 0.06 - y) / (height * 0.12), 0, 1);
+      const k = blendIn * blendIn * (3 - 2 * blendIn);
+      const wSpine = 1 - k, wUpper = k * (1 - drop * 0.72), wLower = k * (drop * 0.72);
+      joints.push(1, base, base + 1, 0);
+      weights.push(wSpine, wUpper, wLower, 0);
     } else if (hasLegs && x < box.min.x + len * 0.22 && Math.abs(z) > 0.03) {
       const legIdx = z >= 0 ? 10 : 11;
       const u = clamp((box.min.x + len * 0.22 - x) / Math.max(0.04, len * 0.14));
@@ -969,16 +1000,17 @@ const prepareOnly = flags.includes('--prepare-only');
 const saveLive = flags.includes('--save-live');
 const keepMedianFin = flags.includes('--keep-median-fin');
 const flatDisc = flags.includes('--flat-disc');
+const quadruped = flags.includes('--quadruped');
 
 const views = await prepareAndRegister(key, sheetPath, { forceRotateTopBottom: flatDisc });
 if (prepareOnly) process.exit(0);
 
 const item = { key, family: key, category: 'mammal' };
-const hull = await buildCleanVisualHull(views, flatDisc ? 3000 : 2400, { keepMedianFin, flatDisc });
+const hull = await buildCleanVisualHull(views, (flatDisc || quadruped) ? 3200 : 2400, { keepMedianFin, flatDisc, quadruped });
 hull.setAttribute('authorRole', new T.Float32BufferAttribute(new Float32Array(hull.attributes.position.count), 1));
 
 const parts = [hull];
-const appendages = flatDisc ? [] : buildSeamlessFlippers(views);
+const appendages = (flatDisc || quadruped) ? [] : buildSeamlessFlippers(views);
 for (const g of appendages) {
   const a = g.userData.appendage;
   if (keepMedianFin && a.role === 'hind') continue;
@@ -1005,7 +1037,7 @@ if (merged.index.count / 3 > budget) {
   merged.computeVertexNormals();
 }
 
-const bones = rigMammal(merged, { hasLegs: key.includes('penguin') || key.includes('iguana') });
+const bones = rigMammal(merged, { hasLegs: key.includes('penguin') || key.includes('iguana'), quadruped });
 const tex = await projectedTexture4ViewTight(merged, views);
 const mesh = mergeVertices(tex.geometry, 1e-6);
 mesh.computeBoundingBox();

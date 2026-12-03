@@ -131,3 +131,31 @@ test("해변 쉼터는 나눠 써도 그 앞뒤 자리의 모래 턱 위 — 허
     }
   }
 });
+
+// 2026-12-02 [사용자: "해변 뒤로 개체들이 자꾸 넘어가는 버그가 있어 확인하고 같이 수정해야해"] —
+//   stepFish 의 보정 고르기(6단계) · bodyFollow(7단계)에서 물가(shore)를 넘긴 잔여 보정과, scene 의 huntPass · startles 가 해변 뒤로 밀어내던 문제를 막는다
+test("해변이 있는 모든 단계(8~11)에서 수영 개체는 stepFish · huntPass 뒤에도 해변 경계 뒤로 넘어가지 않는다", () => {
+  const mix = ["guppy", "tetra", "koi", "sea_bream", "flounder", "great_white", "bluefin", "whale_shark", "polar_bear", "galapagos_fur_seal", "emperor_penguin", "sailfish", "moorish_idol", "tiger_shark", "wahoo"];
+  for (const tier of [8, 9, 10, 11]) {
+    const ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), wide = wideScale(0) * ax.x, tall = ax.tall, deep = ax.deep, beach = hasBeach(tier);
+    const heightAt = (x: number, z: number) => WORLD.floor + (substrateHeight(x / wide, z / deep, Math.min(tier, 6), beach) - WORLD.floor) * tall;
+    const shore = (y: number, z = 0) => shoreLocal(WORLD.floor + (y - WORLD.floor) / tall, z / deep, beach) * wide;
+    const obstacles = rockObstacles(tier, wide, deep);
+    const beachObs = { x: 4.65 * wide, z: -1.5 * deep, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" as const };
+    const fish = mix.map((family, i) => ({ id: 200 + i * 7, family, length: adult(family) }));
+    const n = fish.length, schools = schoolsOf(fish), byId = new Map(fish.map((f) => [f.id, f]));
+    const bodies = fish.map((f) => [f.id, { family: f.family, key: f.family, length: f.length, phase: 0, course: {} as Course }] as [number, StepFish]);
+    const b = { positions: new Float32Array(n * 3), heading: new Float32Array(n * 3), lengths: new Float32Array(n), pinned: new Float32Array(n), offsets: new Float32Array(n * 3), rolls: new Float32Array(n), courses: [] as Course[], count: 0, shore, beach: beachObs };
+    for (let k = 0; k < 900; k++) {
+      stepFish(bodies, schools, (id) => byId.get(id)?.length, k / 15, k ? 1 / 15 : 0, { wide, tall, deep, heightAt, obstacles, feed: null, hall: null }, b);
+      for (let i = 0; i < n; i++) {
+        const m = bodies[i][1] as unknown as { swim?: { haul: boolean; float: boolean; rest: number }; course: Course };
+        if (m.swim?.haul && !m.swim.float && (m.swim.rest > 0.01 || (m.course.land ?? 0) > 0.01)) continue;
+        const x = b.positions[i * 3], y = b.positions[i * 3 + 1], z = b.positions[i * 3 + 2], L = b.lengths[i];
+        const lim = shore(y - L * 0.2, z) - L * 0.45;
+        assert.ok(x <= lim + 1e-4, `T${tier} ${mix[i]} k=${k}: x=${x.toFixed(2)} > lim=${lim.toFixed(2)} (z=${z.toFixed(2)}, y=${y.toFixed(2)})`);
+      }
+    }
+  }
+});
+

@@ -410,6 +410,12 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     st.cy = c.ground > 0.3 ? (st.haul ? st.cy + (ty - st.cy) * (big ? 1 : ty > st.cy ? Math.min(1, Math.max(g, f * 3)) : g) : ty) : st.cy + (ty - st.cy) * g;
     st.corr = true;
     P[k * 3] = c.x + st.cx; P[k * 3 + 1] = c.y + st.cy; P[k * 3 + 2] = c.z + st.cz;
+    // 보정 고르기 · 몸 닿기(resolveContacts)가 해변 경사 뒤로 밀지 않게 물가(shore) 안쪽을 다시 지킨다(2026-12-02)
+    if (b.shore) {
+      const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0) : 0;
+      const lim = b.shore(P[k * 3 + 1] - Lk * 0.2, P[k * 3 + 2]) - Lk * 0.45;
+      if (P[k * 3] > lim) { P[k * 3] = lim + (P[k * 3] - lim) * give; st.cx = P[k * 3] - c.x; }
+    }
   }
   // 7) 몸 — 위 단계들이 정한 자리는 '가고 싶은 자리'(목표)이고, 화면에 그리는 몸은 종마다 정한 최고 빠르기 · 가속 안에서만 그 자리를 따라간다(bodyFollow)
   if (bodyOn) bodyFollow(n, fishes, b, dt, w, hall ? hallTop : 0, span);
@@ -485,8 +491,8 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
       bx = Math.max(-mx, Math.min(mx, bx)); bz = Math.max(-mz, Math.min(mz, bz));
       // 수면 — 쉼터(모래사장 · 바위 위)로 오르는 포유류가 아니면 물 위로 안 나간다(목표가 이미 그 위면 거기까지)
       if (!(st.haul && st.rest > 0)) { const top = Math.max(tallY(4.7, tall) - L * 0.2, ty); if (by > top) by = top; }
-      // 물가 — 목표와 같은 식(쉬러 오르는 포유류는 쉬는 만큼 풀어 준다), 목표가 이미 그 너머면 거기까지
-      if (b.shore) { const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0) : 0, lim = b.shore(by - L * 0.2, bz) - L * 0.45; if (bx > lim) bx = Math.max(lim + (bx - lim) * give, Math.min(bx, tx)); }
+      // 물가 — 목표와 같은 식(쉬러 오르는 포유류는 쉬는 만큼 풀어 준다), 수영 개체(give=0)는 해변 뒤로 절대 못 넘어간다
+      if (b.shore) { const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0) : 0, lim = b.shore(by - L * 0.2, bz) - L * 0.45; if (bx > lim) bx = give > 0 ? Math.max(lim + (bx - lim) * give, Math.min(bx, tx)) : lim; }
       // 터널 · 돔 — 몸이 지난 프레임에 그 위에 있었으면 위에 남기고(옆으로 밀면 한 번에 둘레를 건너뛴다), 옆에 있었으면 지난 몸 쪽으로 둘레를 따라 민다.
       //   목표 쪽(가운데 — 방향이 뒤집힌다)이 아니라 몸 쪽으로 정해서 이어진다. 9 · 11단계 바닥 물고기의 길이 돔 한가운데를 지나 목표가 돔 둘레를 건너뛰어도 몸은 둘레를 돌아간다
       if (hall && by - L * 0.16 < hallTop) {

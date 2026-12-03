@@ -427,7 +427,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const p=m.root.position,L=shownLength(m),h=motion.hall,hallTop=h?WORLD.floor+h.h*tall+.4+L*.3:-Infinity;
     const kind=trickOf(m.family);if(!kind)return false;
     // 모래사장 단계 — 재주는 물가 안쪽에서(뛰어올라 모래 경사를 뚫지 않게)
-    const halfW=Math.min(5*wide-L*.55,habitat?.shoreX?habitat.shoreX(waterTop()-L*1.2)-L*.6:Infinity);
+    const halfW=Math.min(5*wide-L*.55,habitat?.shoreX?habitat.shoreX(waterTop()-L*1.2,m.root.position.z)-L*.6:Infinity);
     const plan=planTrick(kind,{x:p.x,y:p.y,z:p.z,hx:m.course.dx},waterTop(),Math.max(heightAt(Math.min(p.x,halfW),p.z),hallTop),halfW,L,3*deep-L*.5,trickSlow(m.family));
     breaches.set(id,{plan,t0:elapsed,fired:0,trailAt:0,holdPhase:m.phase});startles.delete(id);
     if(!active)draw(0);return true;
@@ -962,7 +962,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 장면이 벌어지는 자리 둘레의 다른 물고기는 비켜난다(물기 전엔 먹이 자리, 문 뒤엔 입 자리 — 지난 프레임 값)
     let scare:{x:number;y:number;z:number;r:number}|undefined;
     if(meal&&meal.t0>=0){const pr=swimmers.get(meal.predId),bit=meal.bitesDone>0;if(pr){huntScare.x=bit?meal.mx:meal.bx;huntScare.y=bit?meal.my:meal.by;huntScare.z=bit?meal.mz:meal.bz;huntScare.r=pr.length*1.2+1.5;scare=huntScare;}}
-    if(motion.count>1&&motion.preds.length>=motion.count)huntPass(motion.positions,motion.lengths,motion.preds,motion.flee,motion.count,dt,motion.pinned,motion.fear,motion.busy,scare);
+    if(motion.count>1&&motion.preds.length>=motion.count){
+      huntPass(motion.positions,motion.lengths,motion.preds,motion.flee,motion.count,dt,motion.pinned,motion.fear,motion.busy,scare);
+      // 사냥/도주 보정(huntPass)이 물고기를 해변 경사 뒤로 밀지 않게 물가(shoreX)와 바닥 위로 지킨다(2026-12-02)
+      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],mx=5*wide-.1-L/2,mz=3*deep-.1-L/2;const x0=motion.positions[k],y0=motion.positions[k+1],z0=clamp(motion.positions[k+2],-mz,mz);const lim=Math.min(mx,habitat.shoreX(y0-L*.2,z0)-L*.45);const x1=clamp(x0,-mx,lim),y1=Math.max(y0,heightAt(x1,z0)+L*.06);if(x1!==x0){motion.flee[k]+=x1-x0;motion.positions[k]=x1;}if(y1!==y0){motion.flee[k+1]+=y1-y0;motion.positions[k+1]=y1;}if(z0!==motion.positions[k+2]){motion.flee[k+2]+=z0-motion.positions[k+2];motion.positions[k+2]=z0;}}j++;}}
+    }
     // 겁에 질린 먹잇감은 꼬리를 빨리 치고, 먹잇감에 다가가는 사냥꾼은 꼬리를 거의 안 흔들고 미끄러진다
     if(motion.fear.length>=motion.count&&dt>0&&!reduced.matches){let j=0;for(const m of swimmers.values()){const f=motion.fear[j++];if(f)m.phase+=dt*m.course.effort*(tailBeat(f)-1);}}
     // 만지면 놀란다 — 길 위의 자리에 달아난 만큼을 더하고(유리 · 모래 · 수면 안), 머리를 달아나는 쪽으로, 꼬리를 세게
@@ -974,14 +978,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         const mx=5*wide-L*.5,mz=3*deep-L*.4;x=clamp(x,-mx,mx);z=clamp(z,-mz,mz);
         // 땅에서 — 쉬던 높이(땅에서 뜬 만큼)를 지키며 모래 위를 따라가고 통통 튄다. 물가 밖(뭍)에 남는다
         if(st.kind==="galumph"){const lift=P[k+1]-heightAt(P[k],P[k+2]);if(habitat?.shoreX)x=Math.max(x,habitat.shoreX(waterTop(),z)+L*.5);y=heightAt(x,z)+Math.max(0,lift)+pose.hop*L;}
-        else y=clamp(y,heightAt(x,z)+L*.06,tallY(4.6,tall));
+        else{if(habitat?.shoreX)x=Math.min(x,habitat.shoreX(y-L*.2,z)-L*.45);y=clamp(y,heightAt(x,z)+L*.06,tallY(4.6,tall));}
         P[k]=x;P[k+1]=y;P[k+2]=z;
         if(st.kind!=="ink"&&st.kind!=="pulse"&&pose.rush>0){const w=pose.rush*.85;H[k]=H[k]*(1-w)+st.dir.x*w;H[k+1]=H[k+1]*(1-w)+st.dir.y*w*.5;H[k+2]=H[k+2]*(1-w)+st.dir.z*w;}
         if(dt>0)m.phase+=dt*Math.max(.6,m.course.effort)*(pose.beat-1);
         if(pose.roll)motion.rolls[j]=(motion.rolls[j]??0)+pose.roll;
         startleNow.set(m,pose);}}j++;}
       // 놀라 튀어 나간 몸도 다른 물고기와 닿지 않게(사냥 장면의 둘은 빼고)
-      resolveContacts(motion.positions,motion.lengths,motion.count,{heading:motion.heading,pinned:motion.pinned,skip:motion.busy,scale:wide,deep,top:tallY(4.7,tall),iters:2,rocks:motion.obstacles,tall,ground:heightAt});}
+      resolveContacts(motion.positions,motion.lengths,motion.count,{heading:motion.heading,pinned:motion.pinned,skip:motion.busy,scale:wide,deep,top:tallY(4.7,tall),iters:2,rocks:motion.obstacles,tall,ground:heightAt});
+      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],lim=habitat.shoreX(motion.positions[k+1]-L*.2,motion.positions[k+2])-L*.45;if(motion.positions[k]>lim)motion.positions[k]=lim;}j++;}}}
     // 범고래 뛰어오르기 — 길 위의 자리와 섞는다(처음 0.25초 · 끝 1.4초), 공중에선 꼬리를 멈추고 몸을 비튼다
     if(breaches.size){let j=0;for(const[id,m]of swimmers){const br=breaches.get(id);if(br&&j<motion.count){const t=elapsed-br.t0,pl=br.plan;
       // 원래 길로 돌아가기(2026-11-20) — 재주 동안에도 길은 계속 갔다(쉼터로 오르는 중일 수도 있다). 예전엔 정해진 시간(약 2초)에 섞어 멀리 간 길로 미끄러져 날아갔다.

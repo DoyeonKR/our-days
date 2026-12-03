@@ -142,7 +142,8 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 | `polar_bear` | 북극곰 | 태초 | 2.5m | 남극 세종기지 밤(때 손님 · 뽑혀도 30%) |
 
 **3D**: `polarbear/polarbear-build.mjs` — 부위로 짓는다(몸통 · 목 · 머리 한 줄 관 + 다리 넷 · 귀 · 눈 · 코 · 발톱 · 꼬리). 단면은 원이 아니다(몸통은 옆이 납작한 깊은 통, 머리는 이마가 평평하고 뺨이 넓은 쐐기 — `hr(x, θ)`). 비율은 USFWS 옆모습 사진, 헤엄 자세는 Ltshears 물속 사진, 얼굴은 Unsplash(CC0) 사진(`polarbear/reference/SOURCES.md`). 털은 흐르는 방향으로 늘인 가닥 · 다발 무늬를 계산으로 칠한다(사진 조각을 깔면 반복 무늬가 생긴다). 앞다리는 fin 뼈 — 게임이 좌우 엇갈려 앞뒤로 젓는다(`anatomy` 의 URSID · `glb` 의 개헤엄). 등록은 `polarbear/register.mjs`.
-**그림**: 모델을 찍었다(`ceph-v3/review.html?card=` → `polar/cards-to-art.mjs`). 헤엄 사진을 오려 쓰려 했지만 바닥과 붙어 깔끔하게 안 오려졌다. 검수 `polarbear/review.webp`.
+**3D(2판 V4 — 2026-12-02)**: 실사 4방향 기준 시트(옆 · 위 · 아래 · 앞) + `galapagos/v4-build.mjs --quadruped`로 재제작(3,200 tris · 108.6 KB, 사지 분리 + 둥근 등/어깨 + 10본 앞다리 리깅)하고 `glb.ts`에 비대칭 파워 스트로크 · 팔꿈치 접기 회수 · 어깨 롤 · 해변 휴식/사족 보행 모션을 반영했다.
+**그림**: 4방향 시트 실사 정측면에서 추출한 투명 2D 카드(`promote-v4-batch.mjs polar_bear`). 검수 `galapagos/v4-refs/polar_bear-inspect.webp`.
 
 ### D5. 벨루가 — 그림 3장 + 3D 모델 3개 (2026-11-26, Claude 세션이 만들었다 — 다시 그릴 때의 기록)
 

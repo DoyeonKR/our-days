@@ -607,8 +607,6 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       // 가슴지느러미 — 떠 있으면 작게 빨리 젓고(노 젓기), 급히 돌거나 먹이에 몰리면 활짝
       const g = finGain(clock, sp);
       for (let s = 0; s < 2; s++) { const sign = s && wave.pect !== "alt" ? 1 : -1; angles[6 + s * 2] = sign * Math.sin(clock.fin) * wave.fin * g; angles[7 + s * 2] = sign * Math.sin(clock.fin - 0.7) * wave.fin * 1.3 * g; }
-      // 북극곰 개헤엄(2026-11-25) — 앞발을 좌우 번갈아(반 바퀴 어긋나게) 앞뒤로 젓는다(몸 옆 축 Z 로 돈다). 뒤로 밀 때는 팔을 펴고, 앞으로 되돌릴 때는 팔꿈치를 굽혀 발을 당긴다
-      if (ursid) for (let s = 0; s < 2; s++) { const ph = clock.fin + s * Math.PI, A = wave.fin * g; angles[6 + s * 2] = A * Math.sin(ph); angles[7 + s * 2] = -A * 0.9 * Math.max(0, Math.cos(ph)) ** 1.5; }
     }
     if (crab) {
       // 몸통은 굽히지 않고(마디 물결 · 지느러미 뼈 0) 다리만 걷는다 — 박자(clock.beat)는 엔진이 실제 빠르기 ÷ 보폭으로 쌓은 것이라 다리가 바닥을 미끄러지지 않는다
@@ -738,11 +736,70 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
             .multiply(q2.setFromAxisAngle(tx.y, side * tSweep));
         }
       }
+    } else if (ursid) {
+      // 북극곰(2026-12-02) — 실제 수중 개헤엄(비대칭 파워 스트로크 → 팔꿈치 접어 회수) + 묵직한 어깨 롤 + 뒷다리 방향타 + 해변 휴식(앞발 내려놓기 · 호흡 · 두리번거림)
+      const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
+      const land = Math.max(0, Math.min(1, (pose as { land?: number } | undefined)?.land ?? 0));
+      const onShore = Math.max(ground, land > 0.55 ? (land - 0.55) / 0.45 : 0);
+      const swimGain = Math.max(0, Math.min(1, ((sp.amp ?? 1) - 0.14) / 0.45)) * (1 - onShore);
+      const restGain = Math.max(0, 1 - swimGain - onShore * 0.5);
+      const wt = WATER_LIGHT.aquaTime.value || time;
+      const g = finGain(clock, sp), A = wave.fin * g;
+      const ursidStroke = (ph: number) => {
+        const u = ((ph / (Math.PI * 2)) % 1 + 1) % 1;
+        if (u < 0.44) {
+          // 1) 파워 스트로크: 팔을 쭉 편 채 넓적한 앞발로 물을 앞(+Z회전)에서 뒤(-Z회전)로 묵직하게 밀어냄
+          const p = u / 0.44, sm = p * p * (3 - 2 * p);
+          return { shoulder: 1.0 - 1.92 * sm, elbow: 0.08 * Math.sin(p * Math.PI) };
+        }
+        if (u < 0.58) {
+          // 2) 팔꿈치 접기: 뒤 끝에서 물 저항을 줄이기 위해 앞발을 안쪽으로 접음
+          const p = (u - 0.44) / 0.14, sm = p * p * (3 - 2 * p);
+          return { shoulder: -0.92 + 0.14 * sm, elbow: -0.88 * sm };
+        }
+        // 3) 리커버리: 팔꿈치를 굽힌 채 부드럽게 앞으로 끌어올려 다음 스트로크 준비
+        const p = (u - 0.58) / 0.42, sm = p * p * (3 - 2 * p);
+        return { shoulder: -0.78 + 1.78 * sm, elbow: -0.88 * (1 - sm) - 0.22 * Math.sin(p * Math.PI) };
+      };
+      const stL = ursidStroke(clock.fin), stR = ursidStroke(clock.fin + Math.PI);
+      // 왼/오른 앞발이 번갈아 물을 밀 때 어깨가 미세하게 롤링(머리 안정화는 유지)
+      const strokeRoll = (stL.shoulder - stR.shoulder) * 0.032 * swimGain;
+      const bank = Math.max(-0.24, Math.min(0.24, -turnS * 0.22)) * swimGain;
+      const breath = Math.sin(wt * 1.15 + breathPh);
+      const lookYaw = Math.sin(wt * 0.52 + breathPh) * 0.16 * (restGain + onShore * 0.7);
+      const breathPitch = breath * 0.024 * (restGain + onShore * 0.7);
+      const swimBob = Math.sin(clock.fin * 2) * 0.018 * swimGain;
+      for (let i = 0; i < 6; i++) {
+        const r = spine[i];
+        if (!r) continue;
+        // 머리는 헤엄칠 때 거의 흔들리지 않고 앞을 주시, 휴식 중에는 머리(spine_0)만 천천히 두리번거리고 spine_1 에서 상쇄
+        const yaw = angles[i] * (i <= 1 ? 0.55 : i >= 4 ? 1.25 : 0.9) * (1 - onShore * 0.65) + (i === 0 ? lookYaw : i === 1 ? -lookYaw : 0);
+        const pitch = i === 0
+          ? hoverPitch(clock, sp) * (1 - onShore) + breathPitch + swimBob * 0.4
+          : i === 1
+            ? -breathPitch + swimBob
+            : i >= 4
+              ? -swimBob * 1.3 + breath * 0.012 * onShore
+              : swimBob * 0.4;
+        turn(r, Y, yaw, Z, pitch);
+        if (i === 1 && Math.abs(strokeRoll + bank) > 0.001) r.bone.quaternion.multiply(q3.setFromAxisAngle(X, strokeRoll + bank));
+      }
+      // 해변 위 보행 시에는 실제 속도에 맞춘 묵직한 사족 걸음, 멈춰 쉴 때는 앞발을 자연스럽게 내려놓음
+      const shoreMove = onShore * Math.max(0, Math.min(1, ((speed ?? 0) - 0.03) / 0.18));
+      const shoreStride = Math.sin(clock.fin * 0.75) * 0.28 * shoreMove;
+      const restPose = -0.14 * (1 - swimGain) * (1 - shoreMove);
+      for (let s = 0; s < 2; s++) {
+        const st = s === 0 ? stL : stR, sign = s === 0 ? 1 : -1;
+        const shAng = st.shoulder * A * swimGain + sign * shoreStride + restPose;
+        const elAng = st.elbow * A * swimGain - Math.max(0, sign * shoreStride) * 0.45;
+        turn(fins[s * 2], Z, shAng);
+        turn(fins[s * 2 + 1], Z, elAng);
+      }
     } else {
       if (sweepPh >= 0) { const sw = 0.13 * Math.sin((WATER_LIGHT.aquaTime.value || time) * 0.8 + sweepPh); angles[0] += sw; angles[1] -= sw * 0.6; }
       spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
     }
-    if (!otariidSeal) {
+    if (!otariidSeal && !ursid) {
       if (stiff) {
         // 굳은 날개 — 꼬리 박자에 맞춰 젓지 않는다. 펴 둔 채(상어는 조금 아래로) 오를 땐 앞쪽을 들고 내려갈 땐 숙이고, 돌 땐 안쪽 지느러미를 내려 몸을 기울인다.
         // 바닥에 앉은 상어(수염상어)는 지느러미를 모래에 짚는다. 다랑어 · 새치는 빨리 갈수록 몸 옆에 접어 붙이고, 급히 돌 땐 다시 편다
@@ -759,7 +816,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
           // 끝은 뿌리를 조금 더 따라 휜다(굳은 날개라 조금만)
           if (tip && tx) tip.bone.quaternion.copy(tip.base).multiply(q.setFromAxisAngle(tx.x, side * 0.25 * (droop + jiggle) + 0.2 * bank));
         }
-      } else fins.forEach((r, i) => turn(r, ursid ? Z : X, angles[6 + i]));
+      } else fins.forEach((r, i) => turn(r, X, angles[6 + i]));
     }
     if (finData && body) {
       if (body.skeleton.boneMatrices !== finData) { finAt = finSlot(body.skeleton); finData = finAt >= 0 ? (body.skeleton.boneMatrices as Float32Array) : null; }
