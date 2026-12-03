@@ -30,6 +30,15 @@ export function faceJaw(root:T.Object3D):{set:(v:number)=>void;restore:()=>void;
 }
 export function disposeFishFace(root:T.Object3D):void{const found=new Set<FishFace>();root.traverse(o=>{const f=faces.get(o);if(f)found.add(f);});found.forEach(f=>f.dispose());}
 
+/** 입속 타원(옆에서 본)이 몸의 옆모습 안에 다 들어가나 — 자리마다 그물이 지나는 위아래 끝과 견준다 */
+function insideOutline(points:T.Vector3[],index:ArrayLike<number>|null,px:number,y:number,len:number,h:number,eps:number):boolean{
+ const n=index?index.length:points.length,at=(i:number)=>points[index?index[i]:i];
+ for(const t of [.02,.2,.49,.75,.95]){const x=px+len*t,hh=h*Math.sqrt(Math.max(0,1-((t-.49)/.55)**2));let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<n;i+=3)for(let e=0;e<3;e++){const p=at(i+e),q=at(i+(e+1)%3);if((p.x-x)*(q.x-x)>0||p.x===q.x)continue;const v=p.y+(q.y-p.y)*(x-p.x)/(q.x-p.x);if(v<lo)lo=v;if(v>hi)hi=v;}
+  if(!(y-hh>lo-eps&&y+hh<hi+eps))return false;}
+ return true;
+}
+
 /** Sculpt the existing head, not floating eye/lip overlays. Per-instance skin
  * and material preserve the shared GLB. This changes no visual-approval record,
  * game species, inventory or spawn rules. */
@@ -51,7 +60,7 @@ export function createFishFace(inner:T.Object3D,family:string,key:string):FishFa
  const section=points.filter(v=>Math.abs(v.x-(center.x-L*.035))<L*.045),depth=clamp(quantile(section.map(v=>Math.abs(v.z)),.70),L*.008,L*.13);
  if(a.shark)center.y=quantile(section.map(v=>v.y),.16)+L*.003;
  // 그림에서 잰 입 자리가 몸 밖이면(입 앞에 검은 점이 떠 있었다, 2026-12-04) 그 자리 몸의 위아래 안으로
- if(!a.shark&&!a.ventral&&!a.fantasy){const near=points.filter(v=>v.x>center.x-L*.07&&v.x<center.x-L*.015).map(v=>v.y);if(near.length){const lo=Math.min(...near),hi=Math.max(...near),m=Math.min((hi-lo)*.25,L*.01);center.y=clamp(center.y,lo+m,hi-m);}}
+ if(!a.shark&&!a.ventral&&!a.fantasy){const near=points.filter(v=>v.x>center.x-L*.07&&v.x<center.x-L*.015).map(v=>v.y);if(near.length){const lo=Math.min(...near),hi=Math.max(...near),m=Math.min((hi-lo)*.25,L*.01);if(center.y<lo||center.y>hi)center.y=clamp(center.y,lo+m,hi-m);}}
  if(a.ventral){center.x=box.min.x+L*.77;center.y=box.min.y+size.y*.09;}
  if(a.fantasy){center.x=box.min.x+L*.93;center.y=quantile(section.map(v=>v.y),.5)-L*.018;}
  const width=a.ventral?size.z*.065:depth*.66,jawLength=L*(a.tube?.018:a.bill?.045:a.nativeDentition?.14:.085),oralHeight=clamp((p.referenceGap??0)*size.y*.35,L*.0015,L*.014),pivot=center.clone().addScaledVector(forward,-jawLength);
@@ -85,8 +94,10 @@ export function createFishFace(inner:T.Object3D,family:string,key:string):FishFa
  const geometries:T.BufferGeometry[]=[];let triangles=0;
  const cavityMaterial=new T.MeshStandardMaterial({color:0x160c0d,roughness:.94,side:T.BackSide});waterLit(cavityMaterial,false);
  // Recessed closed interior. It never extends beyond the native snout.
- if(!a.tube&&!a.ventral&&!a.bill&&!a.fantasy&&!a.nativeDentition){const g=new T.SphereGeometry(1,10,6);g.scale(jawLength*.55,oralHeight,width*.88);g.translate(jawLength*.49,0,0);geometries.push(g);const cavity=new T.Mesh(g,cavityMaterial);cavity.userData.glbShared=true;upper.add(cavity);triangles+=(g.index?.count??g.attributes.position.count)/3;}
- if(!a.nativeDentition&&!a.ventral&&!a.tube&&!a.bill&&!a.fantasy&&['fang','triangular','fine','beak'].includes(p.teeth??'')){
+ // 그림에서 잰 입 자리가 몸과 어긋나면 검은 입속이 옆에서 삐져나와 떠 있는 점 · 줄로 보였다(2026-12-04) — 옆모습 안에 다 들어갈 때만 그린다
+ const hidden=a.shark||insideOutline(points,originalGeometry.index?.array??null,pivot.x,center.y,jawLength,oralHeight,L*.002);
+ if(hidden&&!a.tube&&!a.ventral&&!a.bill&&!a.fantasy&&!a.nativeDentition){const g=new T.SphereGeometry(1,10,6);g.scale(jawLength*.55,oralHeight,width*.88);g.translate(jawLength*.49,0,0);geometries.push(g);const cavity=new T.Mesh(g,cavityMaterial);cavity.userData.glbShared=true;upper.add(cavity);triangles+=(g.index?.count??g.attributes.position.count)/3;}
+ if(hidden&&!a.nativeDentition&&!a.ventral&&!a.tube&&!a.bill&&!a.fantasy&&['fang','triangular','fine','beak'].includes(p.teeth??'')){
   for(const top of [true,false]){const parts:T.BufferGeometry[]=[],count=p.teeth==='beak'?2:p.teeth==='fine'?10:8;
    for(let i=0;i<count;i++){const angle=(i+.5)/count*Math.PI,h=Math.min(oralHeight*.65,L*(p.teeth==='fang'?.006:p.teeth==='triangular'?.005:p.teeth==='beak'?.004:.002)),g=p.teeth==='beak'?new T.SphereGeometry(1,6,3):new T.ConeGeometry(1,1,p.teeth==='triangular'?3:4,1);
     g.scale(h*.25,h,h*.18);if(top)g.rotateZ(Math.PI);g.translate(jawLength*(.18+.67*Math.sin(angle)),(top?1:-1)*(oralHeight-h*.45),Math.cos(angle)*width*.70);parts.push(g);}

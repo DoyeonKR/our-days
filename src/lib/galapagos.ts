@@ -86,7 +86,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "clown_triggerfish", name: "광대쥐치", grade: "영웅", price: 26950, hours: 216.2, minTank: 3, size: 22, cm: 45, fresh: false, ornamental: true, spots: [], poolWeight: 2.0,
     habit: reefSwim({ speed: 0.19, rest: 0.35, dart: 0.3 }), anatomy: { frequency: 3.4, flex: 0.09 } },
   { key: "galapagos_penguin", name: "갈라파고스 펭귄", grade: "영웅", price: 27200, hours: 217.0, minTank: 4, size: 22, cm: 53, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
-    habit: mammalSwim({ speed: 0.36, haul: true, walk: true, breathe: 50, burst: 9, dart: 0.35, pace: 1.1, tilt: 0.45 }), anatomy: { frequency: 2.8, flex: 0.08 } },
+    habit: mammalSwim({ speed: 0.36, haul: true, raft: "prone", walk: true, breathe: 50, burst: 9, dart: 0.35, pace: 1.1, tilt: 0.45 }), anatomy: { frequency: 2.8, flex: 0.08 } },
   { key: "hawksbill_turtle", name: "대모거북", grade: "영웅", price: 27500, hours: 218.0, minTank: 4, size: 28, cm: 90, fresh: false, ornamental: false, spots: [], poolWeight: 1.7,
     habit: mammalSwim({ lo: -2.6, hi: 2.2, speed: 0.17, breathe: 75, breathOnly: false, pace: 0.65, tilt: 0.25 }), anatomy: { kind: "ray", frequency: 1.7, flex: 0.07 } },
 

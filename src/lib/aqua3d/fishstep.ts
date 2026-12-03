@@ -31,7 +31,7 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   quad: boolean;
   /** 바위 위에서 쉰다(habits.haul — 해양 포유류) · 지금 쉬는 정도(0~1, 겹침 밀기를 그만큼 덜 받는다) */
   /** 기울기 상한(habits.level — 큰 고래). 없으면 0.7(35°) */ lvl: number;
-  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
+  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 떠서 쉴 때 배를 위로 굴리지 않고 엎드린다(habits.raft "prone" — 펭귄) */ prone: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
   /** 실제로 간 빠르기(부드럽게 거른 값, 월드/초)와 지난 자리 — 머리를 실제로 가는 쪽으로 돌린다(faceTravel) */
   fvx: number; fvy: number; fvz: number; fpx: number; fpy: number; fpz: number; fok: boolean; ceph: boolean; /** 지난 프레임에 그린 머리의 좌우(ohx) · 위아래(ohy) 각 — 큰 몸이 홱 돌지 않게 */ ohx: number; ohy: number; ohz: number; oh: boolean;
   /** 모래 위로 올린 높이(부드럽게 — 한 프레임에 확 들리지 않게) */ lift: number;
@@ -55,7 +55,7 @@ const swimStateOf = (m: StepFish): SwimState => {
     den: !!h.den || !!h.seat,
     seat: !!h.seat,
     quad: !!h.quad,
-    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
+    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, prone: h.raft === "prone", walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
     lvl: h.level ?? 0.7,
   };
 };
@@ -376,7 +376,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       if (st2.lift > 0) y += st2.lift;
     } else fishes[k].swim!.lift = 0;
     if (fishes[k].swim!.lap) { const hh = hyp2(c.dx, c.dz); if (hh > 1e-4 && Math.abs(dy) > 1.2 * hh) dy = Math.sign(dy) * 1.2 * hh; }
-    b.positions[k * 3] = x; b.positions[k * 3 + 1] = y; b.positions[k * 3 + 2] = z; b.heading[k * 3 + 1] = dy; b.rolls[k] = FP.roll + (c.belly ?? 0) * Math.PI;
+    b.positions[k * 3] = x; b.positions[k * 3 + 1] = y; b.positions[k * 3 + 2] = z; b.heading[k * 3 + 1] = dy; b.rolls[k] = FP.roll + (fishes[k].swim?.prone ? 0 : (c.belly ?? 0) * Math.PI);
     // 4) 꼬리 박자 — 화면에 실제로 그린 자리가 움직인 빠르기(몸길이/초)를 골라 박자로(beatEffort). 처음 · 순간 이동(수조가 바뀜)은 잇기만 한다
     //    몸 단계(BODY)가 켜져 있으면 박자는 몸이 실제로 움직인 빠르기로 — 아래 7) 에서
     if (!bodyOn) {

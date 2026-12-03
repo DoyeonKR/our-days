@@ -198,9 +198,10 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
+| 0 | 어린 망둑어 `juv_goby` · 어린 모래무지 `juv_gudgeon` · 새끼 아로와나 `fry_arowana` | **머리가 없다** — 머리 자리에 막대만 있다(옛 닫힌 몸통 방식이 그림의 머리를 못 읽었다) | B — `sculpt/fishkit.mjs` 로 spec 하나(어른 · 어린 것 · 새끼를 같이 짓는 편이 빠르다) |
 | 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
 | 2 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하고 털 · 얼굴이 밋밋하다 | B — `sculpt/sealion-build.mjs` 의 `spec` 에 종을 더한다. 뼈 이름이 같으면 `sealionmotion` 이 그대로 움직인다 |
-| 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러진다 | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
+| 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러지고, 모래사장이 없는 수조에선 물속 바닥에 서 있다(습성 `raft: "prone"`) | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
 | 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
 | 5 | 점박이물범 `spotted_seal` · 바다코끼리 `walrus` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리는 네 지느러미로 몸을 든다) | A |
 

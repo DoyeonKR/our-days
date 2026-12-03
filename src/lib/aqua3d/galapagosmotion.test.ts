@@ -9,7 +9,12 @@ import { fishMotion } from "./glb.ts";
 import { isRayRig } from "./raymotion.ts";
 import { isSealionRig } from "./sealionmotion.ts";
 import { isTurtleRig } from "./seaturtlemotion.ts";
-import { habitOf, type Course } from "./habits.ts";
+import { FLOAT_Y, habitOf, type Course } from "./habits.ts";
+import { BEACH_TOP, hasBeach, rockObstacles, shoreLocal, substrateHeight } from "./habitat.ts";
+import { tankAxes } from "./tiers.ts";
+import { tankDeep } from "./tunnel.ts";
+import { fishLength, tankTall, wideScale, WORLD } from "./world.ts";
+import { FISH_BASE_CM } from "../aquarium.ts";
 import { bodyMeasure } from "./anatomy.ts";
 import { WATER_LIGHT } from "./waterlight.ts";
 import { stepFish, type StepFish } from "./fishstep.ts";
@@ -22,6 +27,8 @@ async function load(key: string) {
 }
 const at = (s: T.Object3D, n: string) => s.getObjectByName(n)!.getWorldPosition(new T.Vector3());
 const med = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
+
+const stepBuffers = (n: number) => ({ positions: new Float32Array(n * 3), heading: new Float32Array(n * 3), lengths: new Float32Array(n), pinned: new Float32Array(n), offsets: new Float32Array(n * 3), rolls: new Float32Array(n), courses: [] as Course[], count: 0 });
 
 test("새로 지은 종은 세 나이가 서로 다른 모델이다", () => {
   const rigs = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, unknown>;
@@ -49,6 +56,14 @@ test("바다사자 · 물개 헤엄 — 앞지느러미를 옆으로 벌렸다 �
 
 test("모래사장이 없으면 바닥에 앉지 않고 수면에 떠서 쉰다 — 있으면 올라가 걷는다(raft)", () => {
   for (const f of ["galapagos_sea_lion", "galapagos_fur_seal"]) { const h = habitOf(f); assert.ok(h.raft && h.fours && h.walk && h.haul, f); }
+  assert.equal(habitOf("galapagos_penguin").raft, "prone");
+  // 펭귄(2026-12-04) — 모래사장이 없는 4 · 6단계에선 물속 바닥에 서지 않고(upright 0) 수면에 엎드려 뜬다. 9단계에선 모래사장에 서서 걷는다
+  for (const tier of [4, 6, 9]) {
+    const ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), beach = hasBeach(tier), wide = wideScale(0) * ax.x, { tall, deep } = ax, L = fishLength(FISH_BASE_CM.galapagos_penguin, "adult" as never), b = { ...stepBuffers(1), shore: beach ? (y: number, z = 0) => shoreLocal(WORLD.floor + (y - WORLD.floor) / tall, z / deep, true) * wide : undefined, beach: beach ? { x: 4.65 * wide, z: -0.5, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" } : undefined } as never as { positions: Float32Array; rolls: Float32Array; courses: { upright?: number; belly?: number }[] };
+    const heightAt = (x: number, z: number) => WORLD.floor + (substrateHeight(x / wide, z / deep, Math.min(tier, 6), beach) - WORLD.floor) * tall, m = [[7, { family: "galapagos_penguin", key: "galapagos_penguin", length: L, phase: 0, course: {} }]] as never, water = WORLD.floor + (FLOAT_Y - WORLD.floor) * tall; let up = 0, float = 0, worst = 0, rolled = 0, n = 0;
+    for (let k = 0; k < 400 * 15; k++) { stepFish(m, new Map(), () => L, k / 15, k ? 1 / 15 : 0, { wide, tall, deep, heightAt, obstacles: rockObstacles(tier, wide, deep), feed: null, hall: null } as never, b as never); const c = b.courses[0]; n++; if ((c.upright ?? 0) > 0.5) up++; if ((c.belly ?? 0) > 0.98) { float++; worst = Math.max(worst, Math.abs(water - b.positions[1]) / L); rolled = Math.max(rolled, Math.abs(b.rolls[0])); } }
+    if (beach) assert.ok(up / n > 0.3 && float === 0, `${tier}단계 선 몫 ${(up / n).toFixed(2)} 뜬 몫 ${(float / n).toFixed(2)}`); else assert.ok(up === 0 && float / n > 0.3 && worst < 0.25 && rolled < 0.6, `${tier}단계 선 몫 ${(up / n).toFixed(2)} 뜬 몫 ${(float / n).toFixed(2)} 수면에서 ${worst.toFixed(2)} 구름 ${rolled.toFixed(2)}`);
+  }
 });
 
 test("가오리 — 날개 끝이 크게 · 뿌리보다 늦게 움직인다(예전 악마가오리 · 매가오리 날개는 굳어 있었다). 대리석가오리는 가장자리 물결이 머리에서 꼬리로 흐른다", async () => {
@@ -76,7 +91,6 @@ test("바다거북 — 앞지느러미 둘을 같이 위아래로 크게 젓고(
   }
 });
 
-const stepBuffers = (n: number) => ({ positions: new Float32Array(n * 3), heading: new Float32Array(n * 3), lengths: new Float32Array(n), pinned: new Float32Array(n), offsets: new Float32Array(n * 3), rolls: new Float32Array(n), courses: [] as Course[], count: 0 });
 /** 발끝 — 그 뼈에 묶인 가장 먼 정점 */
 const tipOf = (mesh: T.SkinnedMesh, name: string) => { const k = mesh.skeleton.bones.findIndex((b) => b.name === name), si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, o = mesh.skeleton.bones[k].getWorldPosition(new T.Vector3()), v = new T.Vector3(); let best = 0, r = 0; for (let i = 0; i < si.count; i++) if (si.getX(i) === k && sw.getX(i) > 0.6) { mesh.getVertexPosition(i, v); const d = v.distanceTo(o); if (d > best) { best = d; r = i; } } return r; };
 const sizeOf = (mesh: T.SkinnedMesh) => { const b = new T.Box3(), v = new T.Vector3(); for (let i = 0; i < mesh.geometry.attributes.position.count; i++) b.expandByPoint(mesh.getVertexPosition(i, v)); return b.getSize(new T.Vector3()); };
