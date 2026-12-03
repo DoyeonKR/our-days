@@ -92,7 +92,7 @@ export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName
   return (
     <section className="aqua-card" aria-label={`${nick ?? fishName(f)} 자세히`}>
       <div className="aqua-row">
-        <span className="aqua-thumb is-big"><FishArt artKey={fishArtKey(f)} morph={morph} /></span>
+        <span className="aqua-thumb is-big"><FishArt hiRes artKey={fishArtKey(f)} morph={morph} /></span>
         <span className="min-w-0 flex-1">
           {nick && <strong className="aqua-fish-nick block truncate">{nick}</strong>}
           <strong className="block truncate">{fishName(f)} · {fmtCm(fishCm(f))}</strong>

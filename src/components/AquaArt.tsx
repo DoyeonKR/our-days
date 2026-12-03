@@ -50,13 +50,14 @@ export function preloadFishArt(keys: readonly string[]): Promise<void> {
 }
 
 /** morph — 색 변이 품종(2026-11-13). 그림 파일은 그대로 두고 CSS filter 로 색을 바꾼다(games.css 의 .aqua-morph-*, DOM 이라 캔버스 규칙과 무관) */
-export function FishArt({ artKey, size, animate = false, sync = false, morph = null }: { artKey: string; size?: number; animate?: boolean; sync?: boolean; morph?: Morph | null }) {
-  if (morph) return <span className={`aqua-morph aqua-morph-${morph}`} style={size ? { width: size, height: size } : undefined}><FishArt artKey={artKey} size={size} animate={animate} sync={sync} /></span>;
+export function FishArt({ artKey, size, animate = false, sync = false, morph = null, hiRes = false }: { artKey: string; size?: number; animate?: boolean; sync?: boolean; morph?: Morph | null; hiRes?: boolean }) {
+  if (morph) return <span className={`aqua-morph aqua-morph-${morph}`} style={size ? { width: size, height: size } : undefined}><FishArt artKey={artKey} size={size} animate={animate} sync={sync} hiRes={hiRes} /></span>;
   if (animate && aquaSwimSheet(artKey)) return <SwimArt key={artKey} artKey={artKey} size={size} />;
   const style = size ? undefined : { width: "100%", height: "100%", objectFit: "contain" as const };
   if (FISH_IMAGE_KEYS.has(artKey) || BOSS_IMAGE_KEYS.has(artKey)) {
+    const full = hiRes || (size !== undefined && size >= 96);
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={asset(`/aqua/fish/sm/${artKey}.webp`)} alt="" width={size} height={size} style={style} draggable={false} decoding={sync ? "sync" : "async"} loading={sync ? undefined : "lazy"} className="aqua-img" />;
+    return <img src={asset(full ? `/aqua/fish/${artKey}.webp` : `/aqua/fish/sm/${artKey}.webp`)} alt="" width={size} height={size} style={style} draggable={false} decoding={sync ? "sync" : "async"} loading={sync ? undefined : "lazy"} className="aqua-img" />;
   }
   const h = hue(artKey);
   return (

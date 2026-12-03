@@ -11,7 +11,7 @@ import { asset } from "../base.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
 import { crabFamilyOf, crabGlsl, crabLegData, walkOf } from "./crabwalk.ts";
-import { HUMAN_SWIMMERS, HUMAN_WALKERS, MAMMAL, PENGUIN_WALKERS, URSID, RIBBON_FIN, RIGID, SHARKS, anatomy, verticalWave, bendProfile, finGain, flatBody, flutterGain, hoverPitch, jellyPulse, stepSwim, swimAngles, swimClock, turnCurl, type SwimPose } from "./anatomy.ts";
+import { CETACEAN, HUMAN_SWIMMERS, HUMAN_WALKERS, MAMMAL, MUSTELID, PENGUIN_WALKERS, PHOCID, URSID, RIBBON_FIN, RIGID, SHARKS, anatomy, verticalWave, bendProfile, finGain, flatBody, flutterGain, hoverPitch, jellyPulse, stepSwim, swimAngles, swimClock, turnCurl, type SwimPose } from "./anatomy.ts";
 import { materialTweak } from "./appearance.ts";
 import { FLUTTER_AMP, lurePoint, membraneWeights } from "./fins.ts";
 import { topViewWidths } from "./topview.ts";
@@ -510,9 +510,12 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   // 굳은 가슴지느러미(상어 · 다랑어 · 새치, bendProfile.pect) 및 바다사자과(물개 · 바다사자 — 3축 8자 수중 비행 스트로크) — 몸 기준 세 축(앞 X · 위 Y · 옆 Z)을 지느러미 뼈마다 그 뼈의 쉬는 자세 좌표로 바꿔 둔다.
   // 몸 X 축으로 + 돌리면 왼쪽(+Z) 끝이 내려가고 오른쪽(−Z) 끝이 오른다(같은 각 = 몸을 기울이기, 반대 각 = 둘 다 오르내리기), Z 축 + 는 앞쪽을 들기, Y 축은 앞뒤로 접기
   const otariidSeal = /^(galapagos_fur_seal|galapagos_sea_lion|fur_seal|steller_sea_lion|japanese_sea_lion)$/.test(family);
+  const seaTurtle = /^(leatherback_turtle|hawksbill_turtle|loggerhead_turtle|sea_turtle)$/.test(family);
+  const cetacean = CETACEAN.test(family);
+  const phocidMustelid = PHOCID.test(family) || MUSTELID.test(family);
   const stiff = wave.pect === "stiff" || wave.pect === "fold";
   const finAxes = fins.map((r) => {
-    if (!r || (!stiff && !otariidSeal)) return null;
+    if (!r || (!stiff && !otariidSeal && !seaTurtle)) return null;
     inner.updateMatrixWorld(true);
     const rel = inner.getWorldQuaternion(new T.Quaternion()).invert().multiply(r.bone.getWorldQuaternion(new T.Quaternion())).invert();
     return { x: X.clone().applyQuaternion(rel), y: Y.clone().applyQuaternion(rel), z: Z.clone().applyQuaternion(rel) };
@@ -521,8 +524,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   let pitchS = 0, turnS = 0, lastY = 0, rollS = 0;
   // 해달(2026-11-13) — 쉬는 동안 수면에서 배를 위로 하고 떠 있다(몸 축으로 뒤집는다). 뿌리 뼈 좌표의 몸 축(모델 X)
   const otterRoll = family === "sea_otter" && spine[0] ? (() => { inner.updateMatrixWorld(true); const rel = inner.getWorldQuaternion(new T.Quaternion()).invert().multiply(spine[0]!.bone.getWorldQuaternion(new T.Quaternion())).invert(); return X.clone().applyQuaternion(rel); })() : null;
-  // 귀상어 — 헤엄치며 머리를 좌우로 천천히 휘저어 바닥을 살핀다(머리 마디만, 몸은 그대로)
-  const sweepPh = family === "hammerhead" ? (inner.id % 17) * 0.7 : -1;
+  // 귀상어 · 홍살귀상어 — 헤엄치며 머리를 좌우로 천천히 휘저어 바닥을 살핀다(머리 마디만, 몸은 그대로)
+  const sweepPh = family === "hammerhead" || family === "scalloped_hammerhead" ? (inner.id % 17) * 0.7 : -1;
   // 펭귄 땅 위(2026-11-26 [사용자: "펭귄은 해변에서도 헤엄치는 모션이야 해변에서는 이족보행으로 다녀야해"]) — 모래사장 · 바위에서 쉬는 동안(course.upright)
   //   몸을 세워(모델 Z 축 +90° — 머리 위 · 배 앞) 두 발로 선다. 헤엄 물결 · 날개 젓기는 거두고, 머리는 앞으로 숙여 부리가 앞을 보게(spine_0 을 숙이고 spine_1 로 되돌린다 — 뿌리 뼈가 머리라 머리만 숙는다),
   //   날개는 몸 옆에 조금 벌려 들고, 움직이는 동안은 뒤뚱뒤뚱 좌우로 기울며(걸음마다 한 번) 걸음에 맞춰 조금 오르내린다. 발 높이는 모델 아래 · 뒤 끝으로 맞춘다
@@ -665,9 +668,23 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
         mantle.bone.scale.set(mantle.scale.x * (1 + 0.05 * j + 0.1 * jj), mantle.scale.y * (1 - 0.08 * j - 0.18 * jj), mantle.scale.z * (1 - 0.08 * j - 0.18 * jj));
       }
     } else if (flat || vert) {
-      // 누운 광어 · 수달 · 해달 — 물결은 Z 축(위아래), 도는 C 자는 Y 축
-      // 누운 몸 — 물결은 Z 축(위아래), 도는 C 자는 Y 축(모래 평면)
-      spine.forEach((r, i) => turn(r, Z, angles[i], Y, turnCurl(wave, sp, i)));
+      // 누운 광어 · 고래/돌고래(CETACEAN) · 물범/바다코끼리(PHOCID) · 수달/해달(MUSTELID) — 물결은 Z 축(위아래), 도는 C 자는 Y 축
+      const wt = WATER_LIGHT.aquaTime.value || time;
+      const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
+      const swimGain = Math.max(0, Math.min(1, ((sp.amp ?? 1) - 0.16) / 0.48)) * (1 - ground);
+      const restGain = 1 - swimGain;
+      // 고래/돌고래(2026-12-03): 파워 다운스트로크 → 부드러운 활공 리듬 + 선회 시 자연스러운 뱅크(몸 기울임)
+      const cetGlide = cetacean ? (0.72 + 0.28 * Math.pow(Math.max(0, Math.sin(clock.beat * 0.5)), 1.5)) : 1;
+      const cetBank = cetacean ? Math.max(-0.34, Math.min(0.34, -(sp.turn ?? turnS) * 0.30)) * swimGain : 0;
+      // 물범/바다코끼리/수달/해달 휴식 시 천천히 호흡하며 두리번거림(spine_0 만 돌리고 spine_1 에서 상쇄)
+      const lookYaw = phocidMustelid ? Math.sin(wt * 0.58 + breathPh) * 0.17 * restGain : 0;
+      const breathPitch = phocidMustelid ? Math.sin(wt * 1.3 + breathPh) * 0.028 * restGain : 0;
+      spine.forEach((r, i) => {
+        const pitch = angles[i] * cetGlide + (i === 0 ? breathPitch : i === 1 ? -breathPitch : 0);
+        const yaw = turnCurl(wave, sp, i) + (i === 0 ? lookYaw : i === 1 ? -lookYaw : 0);
+        turn(r, Z, pitch, Y, yaw);
+        if (i === 0 && Math.abs(cetBank) > 0.001 && r) r.bone.quaternion.multiply(q3.setFromAxisAngle(X, cetBank));
+      });
       if (otterRoll && spine[0]) {
         // 쉬는 동안(amp 가 낮다) 0.8초에 걸쳐 뒤집고, 다시 헤엄치면 바로 선다
         const target = Math.max(0, Math.min(1, 1 - ((sp.amp ?? 1) - 0.25) / 0.4)), k = dt > 0 && dt < 0.5 ? 1 - Math.exp(-dt / 0.8) : 0;
@@ -795,11 +812,69 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
         turn(fins[s * 2], Z, shAng);
         turn(fins[s * 2 + 1], Z, elAng);
       }
+    } else if (seaTurtle) {
+      // 바다거북 3종(2026-12-03) — 단단한 등껍질(척추 최소 굽힘) + 앞지느러미발 8자 수중 비행(파워 다운스트로크 → 긴 활공 → 페더링 리커버리) + 호흡 시 고개 들기
+      const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
+      const swimGain = Math.max(0, Math.min(1, ((sp.amp ?? 1) - 0.14) / 0.45)) * (1 - ground);
+      const restGain = 1 - swimGain;
+      const wt = WATER_LIGHT.aquaTime.value || time;
+      const strokePh = clock.beat * 0.54; // 바다거북 특유의 느긋하고 우아한 날갯짓 박자
+      const turtleStroke = (ph: number) => {
+        const u = ((ph / (Math.PI * 2)) % 1 + 1) % 1;
+        if (u < 0.34) {
+          // 1) 파워 다운스트로크: 위·앞에서 아래·뒤로 힘차게 쓸어내림
+          const p = u / 0.34, sm = p * p * (3 - 2 * p);
+          return { flap: 0.52 - 1.10 * sm, sweep: 0.36 - 0.80 * sm, feather: -0.32 * Math.sin(p * Math.PI) };
+        }
+        if (u < 0.72) {
+          // 2) 긴 활공(Glide): 지느러미발을 펴고 우아하게 미끄러짐
+          const p = (u - 0.34) / 0.38, sm = p * p * (3 - 2 * p);
+          return { flap: -0.58 + 0.34 * sm, sweep: -0.44 + 0.22 * sm, feather: 0 };
+        }
+        // 3) 페더링 리커버리: 앞날을 세워 저항을 줄이며 앞·위로 되돌림
+        const p = (u - 0.72) / 0.28, sm = p * p * (3 - 2 * p);
+        return { flap: -0.24 + 0.76 * sm, sweep: -0.22 + 0.58 * sm, feather: 0.36 * Math.sin(p * Math.PI) };
+      };
+      const st0 = turtleStroke(strokePh), stTip = turtleStroke(strokePh - 0.62);
+      const turnNow = sp.turn ?? turnS;
+      const bank = Math.max(-0.26, Math.min(0.26, -turnNow * 0.24)) * swimGain;
+      const headPitch = hoverPitch(clock, sp) * 0.65 + Math.sin(wt * 0.9 + breathPh) * 0.045;
+      const headYaw = Math.sin(wt * 0.45 + breathPh) * 0.14 * restGain + (turnNow * 0.12) * swimGain;
+      for (let i = 0; i < 6; i++) {
+        const r = spine[i];
+        if (!r) continue;
+        // 등껍질(spine_1..4)은 단단하게 고정하고 머리(spine_0)와 꼬리 끝(spine_5)만 부드럽게 움직인다
+        const yaw = i === 0 ? headYaw : i === 1 ? -headYaw * 0.85 : i === 5 ? angles[i] * 0.5 : angles[i] * 0.15;
+        const pitch = i === 0 ? headPitch : i === 1 ? -headPitch * 0.7 : 0;
+        turn(r, Y, yaw, Z, pitch);
+        if (i === 0 && Math.abs(bank) > 0.001) r.bone.quaternion.multiply(q3.setFromAxisAngle(X, bank));
+      }
+      for (let s = 0; s < 2; s++) {
+        const side = s ? 1 : -1;
+        const root = fins[s * 2], tip = fins[s * 2 + 1], ax = finAxes[s * 2], tx = finAxes[s * 2 + 1];
+        const outerBoost = Math.max(0.65, Math.min(1.22, 1 + side * turnNow * 0.28));
+        const flap = st0.flap * outerBoost * swimGain + (-0.22) * restGain;
+        const sweep = st0.sweep * outerBoost * swimGain + (-0.15) * restGain;
+        const feather = st0.feather * swimGain;
+        if (root && ax) {
+          root.bone.quaternion.copy(root.base)
+            .multiply(q.setFromAxisAngle(ax.x, side * flap + bank * 0.2))
+            .multiply(q2.setFromAxisAngle(ax.y, side * sweep))
+            .multiply(q3.setFromAxisAngle(ax.z, feather));
+        }
+        if (tip && tx) {
+          const tFlap = (stTip.flap - st0.flap) * 0.7 * swimGain;
+          const tSweep = (stTip.sweep - st0.sweep) * 0.45 * swimGain;
+          tip.bone.quaternion.copy(tip.base)
+            .multiply(q.setFromAxisAngle(tx.x, side * tFlap))
+            .multiply(q2.setFromAxisAngle(tx.y, side * tSweep));
+        }
+      }
     } else {
       if (sweepPh >= 0) { const sw = 0.13 * Math.sin((WATER_LIGHT.aquaTime.value || time) * 0.8 + sweepPh); angles[0] += sw; angles[1] -= sw * 0.6; }
       spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
     }
-    if (!otariidSeal && !ursid) {
+    if (!otariidSeal && !ursid && !seaTurtle) {
       if (stiff) {
         // 굳은 날개 — 꼬리 박자에 맞춰 젓지 않는다. 펴 둔 채(상어는 조금 아래로) 오를 땐 앞쪽을 들고 내려갈 땐 숙이고, 돌 땐 안쪽 지느러미를 내려 몸을 기울인다.
         // 바닥에 앉은 상어(수염상어)는 지느러미를 모래에 짚는다. 다랑어 · 새치는 빨리 갈수록 몸 옆에 접어 붙이고, 급히 돌 땐 다시 편다

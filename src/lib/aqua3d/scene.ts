@@ -421,7 +421,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         warmBursts();lingeringBursts.push(makeBurst(p.x+plankFwd.x*L*.48,p.y+plankFwd.y*L*.48-L*.03,p.z+plankFwd.z*L*.48,Math.max(.5,L*.3),"suck",plankTint,elapsed,{x:plankFwd.x,y:plankFwd.y,z:plankFwd.z},L*.55));}
     }
   }
-  const SPOUTERS=/^(orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale)$/,spouted=new Map<number,number>(),spoutFwd=new T.Vector3(),burstAt=new Map<number,number>();
+  const SPOUTERS=/^(orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|pilot_whale|brydes_whale)$/,spouted=new Map<number,number>(),spoutFwd=new T.Vector3(),burstAt=new Map<number,number>();
   function startBreach(id:number,m:Swimmer){
     if(breaches.has(id))return true;
     const p=m.root.position,L=shownLength(m),h=motion.hall,hallTop=h?WORLD.floor+h.h*tall+.4+L*.3:-Infinity;
@@ -847,7 +847,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const selBreach=sel?breaches.get(sel.root.userData.id):undefined;
     // 2026-11-17 — 바위 · 모래사장(수면 위)에서 쉬는 포유류를 고르면 예전엔 4.6 까지만 봐서 그 아래 물속을 봤다
     if(sel){focusGoal.copy(sel.root.position);const standUp=(sel.course.upright??0)*shownLength(sel)*.38;focusGoal.x=clamp(focusGoal.x,-4.7*wide,4.7*wide);focusGoal.y=clamp(focusGoal.y+standUp,WORLD.floor+.8,selBreach?(selBreach.plan.surface+selBreach.plan.peak)/2:Math.max(tallY(4.6,tall),Math.min(sel.root.position.y+.15+standUp,tallY(5.56,tall)+1.6*tall)));focusGoal.z=clamp(focusGoal.z,-zReach,zReach);focusLen=shownLength(sel);}
-    if(beachOn&&habitat?.beachRest){const bz=3*deep*BEACH_REST_FRONT*.75,sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),bz):4*wide,rx=habitat.beachRest.x*wide;focusGoal.set(Math.min(4.6*wide,(sx+rx)/2),tallY(5.8,tall),bz);focusLen=closeD*.55/3.4;}
+    if(beachOn&&habitat?.beachRest){const bz=3*deep*BEACH_REST_FRONT*.65,sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),bz):3.6*wide,rx=habitat.beachRest.x*wide;focusGoal.set(Math.min(4.5*wide,(sx+rx)/2),tallY(5.8,tall),bz);focusLen=closeD*.68/3.4;}
     beachK=dt>0?beachK+((beachOn?1:0)-beachK)*Math.min(1,dt*1.8):beachOn?1:0;
     focusLook.lerp(focusGoal,dt>0?Math.min(1,dt*3.5):1);
     {const up=(sel&&!state.editing&&sel.root.position.y>tallY(4.4,tall))||beachOn?1:0;aboveK=dt>0?aboveK+(up-aboveK)*Math.min(1,dt*1.8):up;}
@@ -1308,6 +1308,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const px=e.clientX-r.left,py=e.clientY-r.top;let best=-1,bestD=24;
     for(const[id,m]of swimmers){if(!pickable(id,m))continue;projected.copy(m.root.position).project(camera);if(projected.z>1)continue;const d=Math.hypot((projected.x+1)/2*r.width-px,(1-projected.y)/2*r.height-py);if(d<bestD){bestD=d;best=id;}}
     if(best>=0){startleFish(best);events.fish(best);}
+    else if(state.selectedFish!=null){events.fish(-1);}
   };
   on(canvas,"pointerdown",down);on(canvas,"pointermove",move);on(canvas,"pointerup",end);on(canvas,"pointercancel",cancel);on(canvas,"wheel",wheel,{passive:false});
   update(initial);

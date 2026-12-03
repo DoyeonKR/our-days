@@ -424,7 +424,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
           )}
           <div ref={stageRef} className="aqua-stage">
             <Aquarium3D feedSignal={feedN} feedX={feedSpot(feedN, a.wide)} view={{ aquarium: a, editing, placing: !!placing || moving, selectedFish: selFish, selectedDecor: selDecor, preview: draft, season: { keys: events.map((e) => e.def.key), tints, clock: gameNow, seed: coupleId ?? "" }, light: lights.on }}
-              onFish={id => setSelFish(selFish === id ? null : id)}
+              onFish={id => { if (id < 0) setSelFish(null); else if (selFish !== id) setSelFish(id); }}
               onDecor={id => { if (!placing && !moving) setSelDecor(id); }} onPlace={onPlaceAt} replaySignal={replay} onReplay={onReplay} replaying={replaying} replayNote={replayNote}
               people={[myName, partnerName]} onPhoto={setPhotoOpen} />
           </div>
@@ -796,7 +796,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
                       const idx = form.species ? fam.finals.findIndex((x) => x.key === form.species) : -1;
                       return (
                         <div key={form.key} className={seen ? "" : "is-hidden"}>
-                          <span className="aqua-dex-pic">{seen ? <FishArt artKey={form.key} /> : <b aria-hidden>?</b>}</span>
+                          <span className="aqua-dex-pic">{seen ? <FishArt hiRes artKey={form.key} /> : <b aria-hidden>?</b>}</span>
                           <small>{seen ? fishName(form) : "???"}</small>
                           <span className={gradeClass(form.grade)}>{form.grade}</span>
                           {isEventFamily(fam.key) && <span className="aqua-grade is-event">이벤트</span>}
@@ -851,7 +851,7 @@ function EatenCard({ g, onNext, onReplay }: { g: AquaNews; onNext: () => void; o
     <div className="aqua-grown is-eaten" role="dialog" aria-modal="true" aria-label="물고기가 잡아먹혔어요" ref={ref} tabIndex={-1}>
       <div>
         <p className="aqua-grown-kicker">잡아먹혔어요…</p>
-        <span className="aqua-eaten-pics"><span className="aqua-grown-pic"><FishArt artKey={fishArtKey(pred)} /></span><i aria-hidden>▶</i><span className="aqua-grown-pic is-gone"><FishArt artKey={fishArtKey(prey)} /></span></span>
+        <span className="aqua-eaten-pics"><span className="aqua-grown-pic"><FishArt hiRes artKey={fishArtKey(pred)} /></span><i aria-hidden>▶</i><span className="aqua-grown-pic is-gone"><FishArt hiRes artKey={fishArtKey(prey)} /></span></span>
         <strong>{josa(fishName(pred), "이/가")} {josa(fishName(prey), "을/를")} 잡아먹었어요</strong>
         <small className="aqua-note">상성이 안 맞는 물고기는 배가 고프면 사냥해요. 포만을 {HUNGRY_BELOW} 위로 두면 안전해요</small>
         <ActionButton main wide data-dialog-initial onClick={onNext}>확인</ActionButton>
@@ -869,7 +869,7 @@ function GrownCardInner({ g, morph, onNext }: { g: AquaNews; morph: Morph | null
     <div className="aqua-grown" role="dialog" aria-modal="true" aria-label={g.egg ? "알에서 치어가 나왔어요" : "물고기가 자랐어요"} ref={ref} tabIndex={-1}>
       <div>
         <p className="aqua-grown-kicker">{g.egg ? (morph ? `${MORPH_INFO[morph].name} 변이 치어가 나왔어요!` : "알에서 치어가 나왔어요!") : g.stage === 2 ? "최종 형태!" : "쑥쑥 자랐어요"}</p>
-        <span className="aqua-grown-pic"><FishArt artKey={fishArtKey(look)} morph={morph} /></span>
+        <span className="aqua-grown-pic"><FishArt hiRes artKey={fishArtKey(look)} morph={morph} /></span>
         <strong>{fishName(look)}</strong>
         {morph && <small className="aqua-note">{MORPH_INFO[morph].desc} · 변이 도감에 남아요</small>}
         {sp && <span className={gradeClass(sp.grade)}>{sp.grade}</span>}

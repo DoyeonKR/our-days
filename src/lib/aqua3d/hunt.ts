@@ -147,6 +147,20 @@ export const HUNT: Readonly<Record<string, HuntProfile>> = {
   steller_sea_lion: { style: "charge", jaw: J("fang", 20, 0.34, 1, 0.2) },
   japanese_sea_lion: { style: "charge", jaw: J("fang", 20, 0.34, 1, 0.2) },
   otter: { style: "strike", jaw: J("fang", 24, 0.3, 1, 0.16) },
+  // 갈라파고스 포식자(2026-12-03)
+  tiger_shark: { style: "charge", jaw: J("saw", 44, 0.3, 1, 0.24) },
+  scalloped_hammerhead: { style: "charge", jaw: J("saw", 40, 0.24, 0.85, 0.2) },
+  galapagos_shark: { style: "charge", jaw: J("saw", 42, 0.26, 0.92, 0.22) },
+  blacktip_reef_shark: { style: "charge", jaw: J("saw", 44, 0.22, 0.88, 0.2) },
+  whitetip_reef_shark: { style: "ambush", jaw: J("saw", 38, 0.2, 0.82, 0.2) },
+  silky_shark: { style: "charge", jaw: J("saw", 46, 0.24, 0.9, 0.22) },
+  goliath_grouper: { style: "gulp", jaw: J("rasp", 64, 0.1, 1.25, 0.32) },
+  wahoo: { style: "strike", jaw: J("fang", 32, 0.2, 0.95, 0.22) },
+  sailfish: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.18) },
+  blue_marlin: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.2) },
+  galapagos_fur_seal: { style: "charge", jaw: J("fang", 22, 0.32, 1, 0.18) },
+  galapagos_sea_lion: { style: "charge", jaw: J("fang", 20, 0.34, 1, 0.2) },
+  blue_ringed_octopus: { style: "wrap", jaw: J("none", 0, 0, 0, 0) },
 };
 const FALLBACK: HuntProfile = { style: "charge", jaw: J("saw", 40, 0.24, 0.9, 0.24) };
 export const huntOf = (family: string): HuntProfile => HUNT[family] ?? FALLBACK;

@@ -128,6 +128,8 @@ export function breachAt(p: BreachPlan, t: number): BreachState {
 export type TrickKind = "breach" | "hop" | "spyhop" | "float" | "twirl";
 const TRICK_OF: Record<string, TrickKind> = {
   orca: "breach", bottlenose_dolphin: "breach", manatee: "spyhop", polar_bear: "spyhop", humpback_whale: "breach", minke_whale: "breach", gray_whale: "spyhop", sperm_whale: "spyhop", fur_seal: "hop", emperor_penguin: "hop", gentoo_penguin: "hop", chinstrap_penguin: "hop", adelie_penguin: "hop", walrus: "spyhop", beluga: "spyhop", kappa: "twirl", yujin: "twirl", steller_sea_lion: "hop", japanese_sea_lion: "hop", spotted_seal: "spyhop", sea_otter: "float", otter: "twirl",
+  // 갈라파고스 대형종 · 포유류 · 가오리 · 새치류(2026-12-03)
+  galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop", spotted_dolphin: "breach", pilot_whale: "breach", brydes_whale: "breach", mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
 };
 export const trickOf = (family: string): TrickKind | null => TRICK_OF[family] ?? null;
 export type TrickSplash = { t: number; x: number; z: number; enter: boolean; scale: number; amount: number };
