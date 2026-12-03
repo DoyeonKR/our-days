@@ -1,0 +1,205 @@
+# 수조 동물 3D · 움직임 지침서 — 어떤 AI 든 이대로 하면 된다 (2026-12-03)
+
+[사용자: "너가하는 것 만큼 다른 ai 도 잘할 수 있게 지침서나 프롬프트를 알려줘"]
+
+북극곰(`design/aqua3d-review/polarbear/`)과 바다이구아나(`design/aqua3d-review/marineiguana/`)를 이 순서로 고쳤다. 둘 다 앞 판은 "실제 생체역학 기반 18관절 사족보행"이라고 적혀 있었지만, 실제로 찍어 보면 곰은 앞다리가 셋이고 이구아나는 꼬리 끝으로 서서 걸었다. **적은 말이 아니라 찍은 그림과 잰 숫자로 일한다 — 이 문서의 전부다.**
+
+---
+
+## 1. 복사해서 붙여 넣는 프롬프트
+
+`〈 〉` 안만 바꿔서 쓴다. 이 저장소를 열 수 있는 AI(Codex · Gemini · Claude 등)용이다.
+
+### A. 이미 있는 동물을 고칠 때
+
+```text
+이 저장소의 수조 동물 〈갈라파고스 바다사자 / galapagos_sea_lion〉 를 고쳐 줘. 불만: 〈모래사장에서도 헤엄치는 자세 그대로 누워 있어. 실제처럼 앞지느러미로 상체를 세우고 걸어야 해〉
+
+먼저 design/ANIMAL-3D-GUIDE.md 를 처음부터 끝까지 읽고 그 순서(3절)대로 해. 특히:
+1. 고치기 전에 tools/shoot.mjs 로 찍은 그림을 네 눈으로 열어 보고, tools/measure.mjs 숫자를 적어. 무엇이 왜 틀렸는지 그림의 어느 칸인지 짚어서 먼저 말해.
+2. 몸이 틀렸으면 움직임으로 가리지 말고 몸부터 다시 지어. 어떤 방법으로 지을지는 2절 표에서 골라.
+3. 고친 뒤 같은 명령으로 다시 찍고 다시 재서, 전 · 후를 나란히 보여 줘.
+4. 4절의 합격 기준을 하나라도 못 넘으면 게임에 넣지 말고 다시 해. 기준이나 테스트 숫자를 낮춰서 통과시키지 마.
+5. 안 해 본 것은 "확인 안 함"이라고 써. 찍어 보지 않은 것을 됐다고 하지 마.
+끝나면 6절 양식으로 한국어로 보고해.
+```
+
+### B. 새로 지을 때 (이미 게임에 등록된 종의 모델)
+
+```text
+이 저장소의 수조 동물 〈수달 / otter〉 의 3D 모델과 움직임을 새로 만들어 줘.
+
+design/ANIMAL-3D-GUIDE.md 를 다 읽고 그대로 해.
+- 2절 표에서 이 동물에 맞는 방법을 골라. 가장 가까운 예제 빌더를 열어 구조를 따라 해.
+- 시작 전에 실제 동물의 몸 비율 · 쉬는 자세 · 걷는 법 · 헤엄치는 법 · 하루에 무엇을 얼마나 하는지를 5줄로 적어. 모르면 모른다고 써.
+- 새끼 · 어린 것 · 어른은 서로 다른 몸이어야 해(같은 파일 복사 금지).
+- 한 번에 완성하려 하지 마. 짓기 → 일곱 방향 보기 → 고치기를 적어도 세 번 해.
+- 3절의 단계마다 찍은 그림을 열어 본 뒤에 다음으로 가.
+6절 양식으로 한국어로 보고해.
+```
+
+### C. 검수만 시킬 때 (다른 AI 가 만든 것을 확인)
+
+```text
+design/ANIMAL-3D-GUIDE.md 의 4절(합격 기준)과 5절(실제로 있었던 실패)만 읽고, 〈marine_iguana〉 를 검수해 줘. 코드는 고치지 마.
+
+node design/aqua3d-review/tools/shoot.mjs motion key=〈marine_iguana〉 pose=rest cols=4
+node design/aqua3d-review/tools/shoot.mjs motion key=〈marine_iguana〉 pose=head cols=3
+node design/aqua3d-review/tools/shoot.mjs motion key=〈marine_iguana〉 pose=walk
+node design/aqua3d-review/tools/shoot.mjs motion key=〈marine_iguana〉 pose=swim
+node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
+
+그림을 하나씩 열어 보고, 합격 기준마다 "통과 / 실패 / 확인 못 함"과 근거(몇 번째 칸 · 숫자)를 표로 적어. 만든 사람의 설명이나 커밋 메시지는 믿지 마.
+```
+
+> 사용자가 "○○ 다시 만들어줘"라고만 해도 AI 는 A 나 B 를 스스로 적용한다.
+
+---
+
+## 2. 무엇으로 지을까 — 먼저 고른다
+
+가장 큰 실패 원인은 **방법을 잘못 고른 것**이었다. 자세가 하나뿐인 몸(물고기)과 자세가 바뀌는 몸(네 발 동물)은 방법이 다르다.
+
+| 몸 | 방법 | 따라 할 예제 | 움직임 |
+|---|---|---|---|
+| 물고기 · 상어 · 가오리 · 고래 — 자세가 늘 같다 | 네 방향 그림에서 깎기(V4) | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
+| **땅도 걷고 물도 헤엄치는 네 발 동물** — 곰 · 이구아나 · 악어 · 개구리 · 거북 | **거리 함수로 조각 · 네 발로 선 자세로 짓기** | `polarbear/bear-build.mjs`(곧은 다리) · `marineiguana/iguana-build.mjs`(벌린 다리) | 전용 파일 + 발 먼저 정하는 IK — `bearmotion.ts` · `iguanamotion.ts` |
+| 두 발로 서는 몸 — 펭귄 · 갓파 | 부위로 짓기 | `polar/penguins-build.mjs` · `polar/kappa-build.mjs` | `fishMotion` 의 `PENGUIN_WALKERS` · `HUMAN_WALKERS` |
+| 물범 · 바다사자 · 바다코끼리 | 부위로 짓기 | `polar/walrus-build.mjs` · `seaotter/seaotter-build.mjs` | `fishMotion` 의 PHOCID · OTARIID |
+| 게 · 가재 | 위에서 본 그림 부풀리기 + 다리 번호 | `crab-build.mjs` | `crabwalk.ts` |
+
+**헤엄치는 그림에서 네 발 동물을 깎지 않는다.** 다리가 몸에 붙은 그림이라 다리가 몸과 한 덩어리로 굳고, 관절을 아무리 넣어도 걷지 못한다. 북극곰 2판 · 바다이구아나 2판이 둘 다 이래서 실패했고, 지금은 `v4-build.mjs` 가 두 종을 거절한다.
+
+조각 도구는 `design/aqua3d-review/polar/sculpt-kit.mjs` 하나다: `profiler`(몸통 윤곽) · `roundCone` · `ellipsoid`(다리 · 살) · `smin`(이음매 없이 잇기) · `surface`(그물) · `simplify` · `unwrap` · `paintTexture`(3D 자리로 칠하기) · `writeModel`(뼈 · 압축). 새 동물은 이구아나 빌더를 복사해 `spec`(비율) · `makeSdf`(모양) · `skeleton` · `painter`(색) 넷을 바꾸면 된다.
+
+---
+
+## 3. 순서
+
+Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC 의 기본 `node` 는 20 이라 안 되고, `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe`(24)를 쓴다. 아래 `node` 는 전부 그것이다. 크롬이나 엣지가 있으면 그림 도구가 창 없이 돈다.
+
+1. **받는다** — `git pull --rebase --autostash`. 여러 AI 가 같은 파일(`glb.ts` · `habits.ts` · `fishstep.ts` · GLB)을 고친다. 오래 들고 있지 말고 종 하나가 끝나면 바로 올린다.
+2. **지금 상태를 찍고 잰다** — 고치기 전에 반드시.
+   ```
+   node design/aqua3d-review/tools/shoot.mjs motion key=<종> pose=rest cols=4 cell=420
+   node design/aqua3d-review/tools/shoot.mjs motion key=<종> pose=head cols=3 cell=420 hh=.3 hy=.1
+   node design/aqua3d-review/tools/shoot.mjs motion key=<종> pose=walk n=8
+   node design/aqua3d-review/tools/shoot.mjs motion key=<종> pose=swim n=8
+   node design/aqua3d-review/tools/measure.mjs <종>
+   ```
+   그림은 `design/aqua3d-review/out/*.jpg`. **파일이 생겼다고 넘어가지 말고 열어서 본다.** 무엇이 틀렸는지 칸 번호로 적는다("걷기 옆 3/8 — 뒷발이 공중에 있다").
+3. **원인을 나눈다** — 몸(모델) · 움직임(관절) · 길(어디서 무엇을 얼마나 하나) 셋 중 어디인가. 몸이 틀렸으면 몸부터다.
+   - 몸: 쉬는 자세 그림이 이미 이상하다.
+   - 움직임: 쉬는 자세는 괜찮은데 걷기 · 헤엄 칸이 이상하다.
+   - 길: 칸은 괜찮은데 게임에서 이상하다 — `measure.mjs` 의 헤엄 몫 · 빠르기 · 수면 몫 · 꼿꼿이 선 몫을 본다.
+4. **실제 동물을 적는다** — 비율(머리 · 몸통 · 꼬리 · 다리 길이의 비), 쉬는 자세, 걸음 순서, 헤엄칠 때 무엇으로 나아가고 나머지 다리는 어떻게 두는지, 하루의 몫. 사진은 **퍼블릭 도메인 · CC0 만** 픽셀로 쓰고, 그 밖은 눈으로 비율만 본다(출처를 `SOURCES.md` 에).
+5. **짓는다 → 본다 → 고친다, 세 번 이상.** 게임 폴더에 넣기 전에 `--out design/aqua3d-review/out/<종>` 으로 짓고 `shoot.mjs … dir=/design/aqua3d-review/out/<종>` 으로 본다. 첫 판에서 멈추지 않는다.
+6. **움직임** — 아래 4절의 규칙. 걷기 · 헤엄 칸을 다시 찍고 `measure.mjs` 로 미끄러짐을 잰다.
+7. **등록** — 한 명령이다. 빼먹으면 휴대폰이 옛 모델을 계속 보여 준다.
+   ```
+   node design/aqua3d-review/tools/register.mjs --sheet <검수 그림.webp> --by "<빌더 경로>" <종> juv_<종> fry_<종>
+   ```
+8. **게임에서 본다** — `npm run dev` 로 로컬 수조를 열고(로그인 없이 보려면 Supabase 환경 변수를 비운다) 그 동물을 눌러 따라가며 헤엄 · 물가 · 뭍을 각각 본다. 개발 빌드에선 수조 칸의 `__aquaStep(초)` 로 시간을 흘릴 수 있다. 검수 그림에선 멀쩡한데 게임에서만 이상한 일이 있다(다른 갈래가 몸을 세운다 · 바닥에 묻힌다).
+9. **테스트로 잠근다** — `polarbear.test.ts` · `iguana.test.ts` 를 본떠, 사용자가 불만을 말한 그것을 숫자로 잠근다. 그다음 전부:
+   ```
+   TZ=Asia/Seoul node --test "src/**/*.test.ts"
+   node node_modules/typescript/bin/tsc --noEmit -p .
+   node node_modules/eslint/bin/eslint.js <고친 파일>
+   node design/aqua3d-review/floating-parts-node.mjs <종>      # 아무것도 안 나와야 한다
+   ```
+10. **적고 올린다** — `README.md`(전 · 후 숫자 · 파일 · 못 본 것 · 되돌리는 법)와 `design/ART-GUIDE.md`. 커밋은 **고친 파일만 이름으로** 더한다(`git add .` 금지 — 다른 작업의 파일이 섞여 있다). main 에 올린 뒤 `https://doyeonkr.github.io/our-days/version.json` 이 내 커밋으로 바뀐 것까지 본다.
+
+---
+
+## 4. 합격 기준 — 하나라도 실패면 게임에 넣지 않는다
+
+### 몸
+
+| 본다 | 합격 |
+|---|---|
+| 일곱 방향(옆 · 3/4 · 앞 · 뒤 3/4 · 위 · 아래 · 뒤) | 어느 쪽에서도 그 동물로 보인다. 다리 수가 맞고, 다리 사이에 틈이 있고, 몸에 붙은 덩어리가 없다 |
+| 뼈를 입힌 걷기 · 헤엄 칸 | 관절에서 살이 찢어지거나 흰 조각이 안 보인다. 어깨 · 엉덩이가 접히지 않는다 |
+| 세 나이 | 파일이 서로 다르다. 새끼는 머리가 크고 주둥이 · 다리가 짧다 |
+| 얼굴 확대 | 눈 · 코 · 입이 제자리. 눈에 흰 점(반짝임)이 있다 |
+| 규격 | 머리 +X · 길이 2 · 삼각형 8,000 안 · 300KB 안 · 떠 있는 부품 0 |
+| 텍스처 | 기본 512. 1024 는 가까이서 보는 큰 몸만(`assets-compress.test.ts` 에 이름을 더한다). ⚠ `compressGLB` 에 `textureSize` 를 안 주면 1024 로 그려도 **512 로 줄어 나간다** |
+
+### 움직임
+
+| 잰다(`measure.mjs`) | 합격 |
+|---|---|
+| 딛은 발 미끄러짐(가운데값) | 몸 빠르기의 0.1배 아래(곰 0.08 · 이구아나 0.03) |
+| 몸 맨 아래 높이 | 위아래 차이가 몸길이 0.02 안, 값이 길의 몸 높이와 같다 |
+| 발 들린 높이 | 네 발 모두 들렸다 놓인다 |
+| 꼿꼿이 선 몫 | 네 발 동물은 0% |
+
+걸음 숫자는 네발 뼈(`paw_L/R` · `ankle_L/R`)가 있는 모델에서만 나온다 — 새 네발 동물은 두 예제와 같은 뼈 이름을 쓴다.
+
+지키는 법:
+
+- **발이 먼저다.** 관절 각도를 sin 곡선으로 돌리면 발이 반드시 미끄러진다. 발이 놓일 자리를 정하고 → 몸이 나아간 만큼만 뒤로 보내고 → 관절은 거기에 맞춰 푼다(두 뼈 IK).
+- **걸음 박자는 시간이 아니라 나아간 거리로** 센다(`walk += 빠르기 / 보폭 × dt`). 멈추면 발도 멈춘다.
+- **척추도 걷는다.** 골반과 어깨가 서로 반대로 돌고, 꼬리는 그 물결을 늦게 이어받는다. 몸통이 막대기면 다리를 아무리 잘 움직여도 로봇이다.
+- **뿌리 뼈가 머리다**(`spine_0`). 머리를 돌리면 몸 전체가 돈다 — 어깨 · 골반이 제자리에 오게 뿌리를 옮긴다(두 예제 파일의 `P` 계산).
+- **헤엄칠 때 안 쓰는 다리는 쉬게 한다.** 북극곰은 앞발만 젓고 뒷다리는 끈다. 이구아나는 네 다리를 몸에 붙이고 꼬리로만 간다. 네 다리를 다 젓는 건 대개 틀렸다.
+- **다른 갈래가 덮지 않는지 본다.** `glb.ts` 는 종 이름 정규식(`PENGUIN_WALKERS` · `MAMMAL` …)으로 갈라진다. 전용 움직임은 `fishMotion` 맨 앞에서 돌려주고, 겹치는 목록에서 그 종을 뺀다.
+
+### 길(무엇을 얼마나 하나)
+
+- 실제 동물이 하는 몫과 맞춘다. 북극곰: 헤엄 71 ~ 82% · 그중 수면 64 ~ 74% · 몸길이 0.3배/초. 바다이구아나: 뭍 절반 남짓, 그중 걷는 시간 40%, 나머지는 햇볕 쬐기.
+- 길은 **시각만의 함수**다(`Math.random` 금지 — 두 사람 폰에서 같은 때 같은 자리여야 한다).
+- 한 프레임에 튀지 않는다. 물가를 넘을 때 날아가거나 모래에 묻히지 않는다.
+
+---
+
+## 5. 실제로 있었던 실패 — 같은 실수를 하지 않는다
+
+| 실패 | 왜 | 막는 법 |
+|---|---|---|
+| 북극곰 앞다리가 셋 · 엉덩이에 조각 덩어리 | 헤엄치는 그림에서 깎았다 | 2절 표대로 고른다 · 아래 · 뒤 방향을 본다 |
+| 이구아나가 꼬리 끝으로 서서 걷는다 | 네발 걸음 코드를 넣었지만 펭귄 목록에 남아 있어 그 위에서 몸을 세웠다 | 검수 그림에 `upright: 1` 을 넣고 찍는다(도구가 그렇게 한다) · 게임에서 본다 |
+| 새끼 · 어린 · 어른이 같은 파일 | 하나 짓고 복사 | 테스트가 세 파일이 다른지 본다 |
+| "1024 고해상도"라고 적었는데 나간 건 512 | 압축이 줄였다 | `register.mjs` 가 실제 파일의 크기를 적는다 |
+| 옆에서는 완벽, 위에서 보면 납작한 판 | 옆모습만 봤다 | 일곱 방향을 다 연다 |
+| 수영을 거의 안 한다 | 움직임만 고치고 길은 안 쟀다 | `measure.mjs` 의 헤엄 몫 |
+| 고쳤는데 휴대폰에서 그대로 | `model-revisions.ts` 해시를 안 바꿨다 | `register.mjs` |
+| 테스트가 실패하자 기준 숫자를 낮췄다 | 통과가 목표가 됐다 | 실패하면 움직임을 고친다. 기준이 정말 틀렸을 때만 이유를 적고 바꾼다 |
+| 검증기를 안 돌리고 "Khronos 오류 0" | 옛 값을 복사했다 | 안 돌린 것은 "안 돌림"이라고 적는다 |
+| 남의 작업 파일까지 커밋 | `git add .` | 파일 이름으로 더한다 |
+
+---
+
+## 6. 보고 양식
+
+```text
+■ 무엇이 틀렸었나 — (그림 칸 · 숫자로 2~4줄)
+■ 무엇을 바꿨나 — 몸 / 움직임 / 길 (각 1~2줄)
+■ 전 → 후
+  발 미끄러짐 0.00 → 0.00배 · 헤엄 몫 00% → 00% · …
+■ 그림 — 전 / 후 검수 시트 경로
+■ 확인한 것 — 테스트 수 · 게임 화면에서 본 장면 · 배포된 커밋
+■ 확인 안 한 것 — 진짜 휴대폰 · Khronos 검증 · …
+■ 바꾼 파일 — (다른 AI 가 받아야 할 것)
+```
+
+## 7. 지금 고칠 것 (2026-12-03 훑어본 결과 — 위에서부터)
+
+실제 게임 코드로 21종의 헤엄과 8종의 땅 위 자세를 찍어 본 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
+
+| 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
+|---|---|---|---|
+| 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
+| 2 | 바다사자류 `galapagos_sea_lion` `galapagos_fur_seal` `fur_seal` `steller_sea_lion` `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하다. 실제로는 앞지느러미로 상체를 세워 앉고, 뒷지느러미를 앞으로 돌려 걷는다 | A — 먼저 움직임(땅 위 자세)만. 뒷지느러미 뼈가 없으면 몸부터 |
+| 3 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 몸이 단순하고 털 · 얼굴이 밋밋하다. 강치는 이마 혹이 뾰족하다 | B |
+| 4 | 갈라파고스펭귄 `galapagos_penguin` | 서면 배가 자로 자른 듯 평평하고 발이 발톱처럼 늘어져 있다 | B — `polar/penguins-build.mjs` 를 본뜬다 |
+| 5 | 점박이물범 `spotted_seal` · 바다코끼리 `walrus` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리는 네 지느러미로 몸을 든다) | A |
+
+## 8. 파일 지도
+
+| 무엇 | 어디 |
+|---|---|
+| 검수 그림 · 수치 · 등록 | `design/aqua3d-review/tools/` — `shoot.mjs` · `measure.mjs` · `register.mjs`(쓰는 법은 각 파일 맨 위) |
+| 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` |
+| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `anatomy.ts`(종 목록) |
+| 길 · 습성 | `src/lib/aqua3d/habits.ts`(높이 · 빠르기 · 쉬기 · 물가) · `bearcourse.ts`(전용 길) · `fishstep.ts`(한 프레임) · `src/lib/galapagos.ts` · `shrimp.ts`(종마다 값) |
+| 그림 · 나머지 규칙 | `design/ART-GUIDE.md` · 새 종 등록에 필요한 것은 AGENTS.md |

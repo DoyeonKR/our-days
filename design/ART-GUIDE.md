@@ -3,6 +3,7 @@
 > **이 문서 하나만 본다.** 1 ~ 4차 물고기 확장 · 토종 · 때 손님 지침서(`FISH-EXPANSION-*` · `FISH-NATIVE-ART` · `FISHING-TIMED-ART`)는 전부 게임에 켜져 끝났으므로 지웠다 — 필요하면 git 이력(2026-11-13 이전)에서 본다.
 > 목록 원본: 수조 그림 `design/AQUARIUM-ART.md`(← `scripts/aqua-art-prompts.mjs`) · 낚시 그림 `design/FISHING-ART.md`(← `scripts/fishing-art.mjs`) · 펫 원화 `design/HERO-ART-V3.md`.
 > 그리는 쪽은 그림 세션(Codex), 게임에 켜는 쪽은 Claude 세션이다.
+> **3D 동물을 짓거나 움직임을 고칠 때는 `design/ANIMAL-3D-GUIDE.md` 부터**(2026-12-03 — 복사해서 쓰는 프롬프트 · 찍고 재는 명령 · 합격 기준).
 
 ## 3D 모델 검수 규칙 (2026-11-17 — 누가 만들든 이걸 다 통과해야 게임에 넣는다)
 
@@ -142,9 +143,13 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 | `polar_bear` | 북극곰 | 태초 | 2.5m | 남극 세종기지 밤(때 손님 · 뽑혀도 30%) |
 
 **3D**: `polarbear/polarbear-build.mjs` — 부위로 짓는다(몸통 · 목 · 머리 한 줄 관 + 다리 넷 · 귀 · 눈 · 코 · 발톱 · 꼬리). 단면은 원이 아니다(몸통은 옆이 납작한 깊은 통, 머리는 이마가 평평하고 뺨이 넓은 쐐기 — `hr(x, θ)`). 비율은 USFWS 옆모습 사진, 헤엄 자세는 Ltshears 물속 사진, 얼굴은 Unsplash(CC0) 사진(`polarbear/reference/SOURCES.md`). 털은 흐르는 방향으로 늘인 가닥 · 다발 무늬를 계산으로 칠한다(사진 조각을 깔면 반복 무늬가 생긴다). 앞다리는 fin 뼈 — 게임이 좌우 엇갈려 앞뒤로 젓는다(`anatomy` 의 URSID · `glb` 의 개헤엄). 등록은 `polarbear/register.mjs`.
-**3D(3판 — 2026-12-03, 지금 쓰는 것)**: `polarbear/bear-build.mjs`. ⚠ **북극곰은 V4(`galapagos/v4-build.mjs`)로 다시 짓지 않는다** — 네 방향 시트가 헤엄치는 자세라 뒷다리가 뒤로 뻗은 채 굳고, 깎아 낸 몸에 앞다리가 세 개 · 엉덩이에 조각 덩어리가 붙었다(빌더가 거절한다). 몸 하나를 거리 함수로 조각해(몸통 · 목 · 머리는 윤곽 · 폭을 정한 관, 다리는 굵기가 변하는 기둥을 부드럽게 이음) **네 발로 선 자세**로 짓는다. 관절 18(척추 6 · 다리마다 셋), 털은 결을 따라 평균한 잡음(LIC)으로 칠하고 얼굴 · 발바닥 · 발가락 골도 그린다. 텍스처 1024(이 모델만). 새끼 · 어린 · 어른이 서로 다른 몸이다(2판은 셋이 같은 파일). 움직임은 `src/lib/aqua3d/bearmotion.ts`(발을 딛는 IK), 길은 `bearcourse.ts`. 검수 `polarbear/review-1203.webp`, 보는 곳 `polarbear/motion.html`(ceph-v3/serve.mjs). 등록은 `register-v3.mjs` → `polar/sync-hashes.mjs`.
+**3D(3판 — 2026-12-03, 지금 쓰는 것)**: `polarbear/bear-build.mjs`. ⚠ **북극곰은 V4(`galapagos/v4-build.mjs`)로 다시 짓지 않는다** — 네 방향 시트가 헤엄치는 자세라 뒷다리가 뒤로 뻗은 채 굳고, 깎아 낸 몸에 앞다리가 세 개 · 엉덩이에 조각 덩어리가 붙었다(빌더가 거절한다). 몸 하나를 거리 함수로 조각해(몸통 · 목 · 머리는 윤곽 · 폭을 정한 관, 다리는 굵기가 변하는 기둥을 부드럽게 이음) **네 발로 선 자세**로 짓는다. 관절 18(척추 6 · 다리마다 셋), 털은 결을 따라 평균한 잡음(LIC)으로 칠하고 얼굴 · 발바닥 · 발가락 골도 그린다. 텍스처 1024(이 모델만). 새끼 · 어린 · 어른이 서로 다른 몸이다(2판은 셋이 같은 파일). 움직임은 `src/lib/aqua3d/bearmotion.ts`(발을 딛는 IK), 길은 `bearcourse.ts`. 검수 `polarbear/review-1203.webp`, 찍는 법 · 등록은 `design/ANIMAL-3D-GUIDE.md`(`tools/shoot.mjs` · `tools/register.mjs`).
 **3D(2판 V4 — 2026-12-03, 같은 날 3판으로 바꿨다 · 지금은 안 쓴다)**: 실사 4방향 기준 시트(옆 · 위 · 아래 · 앞) + `galapagos/v4-build.mjs --quadruped`로 재제작(4,200 tris · 127.7 KB · `1024×1024` 고해상도 얼굴 아틀라스 · 사족보행 **18관절** 리깅: 척추 6 + 앞다리 어깨·팔꿈치·손목 6 + 뒷다리 고관절·무릎·발목 6 — 바다이구아나에도 동일 적용). `glb.ts`에 실제 영상·생체역학 기반 측면 순차 사족보행(LH→LF→RH→RF, 지지율 68%, 엉덩이 흔들림 · 기둥 지지)과 수중 개헤엄(느리고 묵직한 앞발 교대 젓기 + 뒷다리 방향타)을 반영했다.
 **그림(지금도 이것)**: 4방향 시트 실사 정측면에서 추출한 투명 2D 카드(`promote-v4-batch.mjs polar_bear`). 검수 `galapagos/v4-refs/polar_bear-inspect.webp`.
+
+### D5-2. 바다이구아나 — 3D 모델 3개 다시 (2026-12-03)
+
+`marineiguana/iguana-build.mjs`(조각 · 벌린 네 발로 선 자세 · 관절 22 — 척추 6 + 꼬리 4 + 다리 12 · 텍스처 1024 · 어른 6,664 삼각형 238KB). 등가시 · 발톱은 따로 된 삼각형, 비늘은 칸 잡음으로 칠한다(꼬리는 고리, 머리는 굵은 혹 비늘 + 소금). 새끼는 큰 머리 · 낮은 가시 · 등의 옅은 띠. ⚠ V4 로 다시 짓지 않는다(빌더가 거절한다). 2D 카드는 그대로. 검수 `marineiguana/review-1203.webp`.
 
 ### D5. 벨루가 — 그림 3장 + 3D 모델 3개 (2026-11-26, Claude 세션이 만들었다 — 다시 그릴 때의 기록)
 

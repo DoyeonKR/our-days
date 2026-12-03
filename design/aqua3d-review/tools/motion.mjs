@@ -1,4 +1,4 @@
-// 네발 동물 검수(2026-12-03) — 쉬는 자세 여섯 방향 · 걷기 8칸 · 헤엄 8칸을 실제 게임 코드로. ceph-v3/serve.mjs 로 연다.
+// 한 종을 자세히(2026-12-03) — 쉬는 자세 일곱 방향 · 머리 확대 · 걷기 · 헤엄 칸칸이를 실제 게임 코드(glb.ts fishMotion)로. tools/shoot.mjs 가 연다
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -12,7 +12,8 @@ const V = {'옆': [0, .03, 1], '3/4': [1, .35, 1.1], '앞': [1, .12, .001], '뒤
 function shot(c, d, half) { const cam = new T.OrthographicCamera(-half, half, half, -half, .01, 100); if (Math.abs(d[1]) > .9) cam.up.set(0, 0, -1); cam.position.copy(c).add(new T.Vector3(...d).normalize().multiplyScalar(10)); cam.lookAt(c); renderer.render(sc, cam); return renderer.domElement; }
 const v3 = new T.Vector3();
 function box(root) { root.updateMatrixWorld(true); const b = new T.Box3(); root.traverse((o) => { if (o.isSkinnedMesh) for (let i = 0; i < o.geometry.attributes.position.count; i++) b.expandByPoint(o.getVertexPosition(i, v3)); }); return b; }
-const bytes = await (await fetch(`${dir}/${key}.glb`, {cache: 'no-store'})).arrayBuffer(), m = (await loader.parseAsync(bytes, '/')).scene; sc.add(m);
+const res = await fetch(`${dir}/${key}.glb`, {cache: 'no-store'}); if (!res.ok) throw Error(`${dir}/${key}.glb 가 없다`);
+const bytes = await res.arrayBuffer(), m = (await loader.parseAsync(bytes, '/')).scene; sc.add(m);
 m.traverse((o) => { if (o.material?.map) { o.material.map.anisotropy = 8; } if (qs.get('wire') && o.material) o.material.wireframe = true; if (qs.get('clay') && o.material) { o.material.map = null; o.material.color.set(0xcfc8bb); } });
 const cells = []; const add = (img, t) => { const c = document.createElement('canvas'); c.width = c.height = CELL; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.font = '13px system-ui'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(4, 4, x.measureText(t).width + 10, 20); x.fillStyle = '#fff'; x.fillText(t, 9, 19); cells.push(c); };
 const COLS = +(qs.get('cols') ?? 4), HALF = +(qs.get('half') ?? 1.15);
@@ -36,4 +37,4 @@ try {
   const cv = document.createElement('canvas'); cv.width = COLS * CELL; cv.height = Math.ceil(cells.length / COLS) * CELL; const x = cv.getContext('2d'); cells.forEach((c, i) => x.drawImage(c, (i % COLS) * CELL, Math.floor(i / COLS) * CELL)); out.append(cv);
   if (qs.get('save')) { const blob = await new Promise((r) => cv.toBlob(r, 'image/webp', .9)); await fetch('/save/' + qs.get('save'), {method: 'PUT', body: blob}); }
   status.textContent = 'done';
-} catch (e) { status.textContent = 'FAIL ' + (e.stack ?? e); }
+} catch (e) { status.textContent = 'FAIL ' + (e.stack ?? e); if (qs.get('save')) fetch('/fail', {method: 'PUT', body: status.textContent}); }

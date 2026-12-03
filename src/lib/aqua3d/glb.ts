@@ -9,6 +9,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "../base.ts";
 import { bearMotion, isQuadRig } from "./bearmotion.ts";
+import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
 import { crabFamilyOf, crabGlsl, crabLegData, walkOf } from "./crabwalk.ts";
@@ -457,6 +458,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (a.kind === "star") return invertebrateMotion(inner, family, key);
   // 북극곰 — 발을 땅에 딛는 네발 움직임(2026-12-03, bearmotion.ts)
   if (URSID.test(family) && isQuadRig(inner)) return bearMotion(inner);
+  // 바다이구아나 — 벌린 네 발로 기고 꼬리로 헤엄친다(2026-12-03, iguanamotion.ts)
+  if (family === "marine_iguana" && isIguanaRig(inner)) return iguanaMotion(inner);
   const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {
     const bone = inner.getObjectByName(name);
@@ -464,13 +467,6 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   };
   const spine = [0, 1, 2, 3, 4, 5].map((i) => rig(`spine_${i}`));
   const fins = ["fin_L", "fin_L_tip", "fin_R", "fin_R_tip"].map(rig);
-  const quad = rig("paw_L") || rig("knee_L") ? {
-    paw: [rig("paw_L"), rig("paw_R")],
-    hip: [rig("leg_L"), rig("leg_R")],
-    knee: [rig("knee_L"), rig("knee_R")],
-    ankle: [rig("ankle_L"), rig("ankle_R")],
-  } : null;
-  let quadWalkPh = (inner.id % 11) * 0.17;
   const q = new T.Quaternion(), q2 = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
   const turn = (r: Rig | null, axis: T.Vector3, angle: number, axis2?: T.Vector3, angle2 = 0) => {
     if (!r) return;
@@ -521,7 +517,6 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   // 몸 X 축으로 + 돌리면 왼쪽(+Z) 끝이 내려가고 오른쪽(−Z) 끝이 오른다(같은 각 = 몸을 기울이기, 반대 각 = 둘 다 오르내리기), Z 축 + 는 앞쪽을 들기, Y 축은 앞뒤로 접기
   const otariidSeal = /^(galapagos_fur_seal|galapagos_sea_lion|fur_seal|steller_sea_lion|japanese_sea_lion)$/.test(family);
   const seaTurtle = /^(leatherback_turtle|hawksbill_turtle|loggerhead_turtle|sea_turtle)$/.test(family);
-  const quadReptile = family === "marine_iguana";
   const cetacean = CETACEAN.test(family);
   const phocidMustelid = PHOCID.test(family) || MUSTELID.test(family);
   const stiff = wave.pect === "stiff" || wave.pect === "fold";
@@ -822,63 +817,11 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
             .multiply(q2.setFromAxisAngle(tx.y, side * tSweep));
         }
       }
-    } else if (quadReptile) {
-      // 바다이구아나(2026-12-03) — 18관절 사족 파충류: 물속에서는 사지를 몸에 밀착하고 꼬리 S자 파동 추진, 해변에서는 옆으로 벌린 사족 보행(LH→LF→RH→RF) + 몸통 좌우 굴곡 + 햇볕 쬐기(고개 들기)
-      const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
-      const land = Math.max(0, Math.min(1, (pose as { land?: number } | undefined)?.land ?? 0));
-      const onShore = Math.max(ground, land > 0.55 ? (land - 0.55) / 0.45 : 0);
-      const swimGain = Math.max(0, Math.min(1, ((sp.amp ?? 1) - 0.14) / 0.45)) * (1 - onShore);
-      const wt = WATER_LIGHT.aquaTime.value || time;
-      const stepDt = dt > 0 && dt < 0.25 ? dt : 0;
-      const moveSpd = Math.max(0, speed ?? 0);
-      const shoreMove = onShore * Math.max(0, Math.min(1, (moveSpd - 0.02) / 0.10));
-      const idleShore = onShore * (1 - shoreMove);
-      if (stepDt > 0 && onShore > 0.05) quadWalkPh = (quadWalkPh + stepDt * Math.max(0.05, moveSpd) * 1.45 * shoreMove) % 1;
-      const wTau = quadWalkPh * Math.PI * 2;
-      const crawlWave = Math.sin(wTau) * 0.14 * shoreMove;
-      const baskHead = 0.14 * onShore + Math.sin(wt * 0.9 + breathPh) * 0.025 * idleShore;
-      const lookYaw = Math.sin(wt * 0.42 + breathPh) * 0.16 * idleShore;
-      for (let i = 0; i < 6; i++) {
-        const r = spine[i];
-        if (!r) continue;
-        const swimYaw = angles[i] * (i === 0 ? 0.35 : i === 1 ? 0.65 : i >= 3 ? 1.25 : 0.95) * (1 - onShore);
-        const walkYaw = (i === 1 ? crawlWave : i === 2 ? -crawlWave : i === 3 ? -crawlWave * 0.8 : i >= 4 ? crawlWave * 0.9 : 0) + (i === 0 ? lookYaw : i === 1 ? -lookYaw * 0.6 : 0);
-        const pitch = i === 0 ? hoverPitch(clock, sp) * (1 - onShore) + baskHead : i === 1 ? -baskHead * 0.55 : 0;
-        turn(r, Y, swimYaw + walkYaw, Z, pitch);
-      }
-      const crawlStep = (uRaw: number) => {
-        const u = ((uRaw % 1) + 1) % 1;
-        if (u < 0.70) {
-          const p = u / 0.70;
-          return { sweep: 0.42 - 0.84 * p, lift: -0.04 * Math.sin(p * Math.PI), bend: -0.18 - 0.10 * Math.sin(p * Math.PI), foot: 0.18 };
-        }
-        const p = (u - 0.70) / 0.30, sm = p * p * (3 - 2 * p);
-        return { sweep: -0.42 + 0.84 * sm, lift: 0.34 * Math.sin(p * Math.PI), bend: -0.58 * Math.sin(p * Math.PI), foot: -0.22 * Math.sin(p * Math.PI) };
-      };
-      const fStep = [crawlStep(quadWalkPh + 0.25), crawlStep(quadWalkPh + 0.75)];
-      const hStep = [crawlStep(quadWalkPh), crawlStep(quadWalkPh + 0.50)];
-      for (let s = 0; s < 2; s++) {
-        const sign = s === 0 ? 1 : -1;
-        const fs = fStep[s]!, hs = hStep[s]!;
-        // 물속: 사지를 몸통 뒤로 밀착(저항 최소화), 해변: 바깥으로 벌려 기어감
-        const fShZ = (0.35 * onShore + fs.lift * shoreMove) + (-0.18 * swimGain);
-        const fShY = sign * (0.28 * onShore + fs.sweep * shoreMove) + sign * (-0.12 * swimGain);
-        turn(fins[s * 2], Z, fShZ, Y, fShY);
-        turn(fins[s * 2 + 1], Z, fs.bend * onShore);
-        if (quad?.paw[s]) turn(quad.paw[s], Z, fs.foot * onShore);
-        if (quad) {
-          const hHipZ = (0.42 * onShore + hs.lift * shoreMove);
-          const hHipY = sign * (0.24 * onShore + hs.sweep * shoreMove);
-          turn(quad.hip[s], Z, hHipZ, Y, hHipY);
-          turn(quad.knee[s], Z, hs.bend * onShore);
-          turn(quad.ankle[s], Z, hs.foot * onShore);
-        }
-      }
     } else {
       if (sweepPh >= 0) { const sw = 0.13 * Math.sin((WATER_LIGHT.aquaTime.value || time) * 0.8 + sweepPh); angles[0] += sw; angles[1] -= sw * 0.6; }
       spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
     }
-    if (!otariidSeal && !seaTurtle && !quadReptile) {
+    if (!otariidSeal && !seaTurtle) {
       if (stiff) {
         // 굳은 날개 — 꼬리 박자에 맞춰 젓지 않는다. 펴 둔 채(상어는 조금 아래로) 오를 땐 앞쪽을 들고 내려갈 땐 숙이고, 돌 땐 안쪽 지느러미를 내려 몸을 기울인다.
         // 바닥에 앉은 상어(수염상어)는 지느러미를 모래에 짚는다. 다랑어 · 새치는 빨리 갈수록 몸 옆에 접어 붙이고, 급히 돌 땐 다시 편다

@@ -1,8 +1,8 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>북극곰 움직임 검수</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>모델 움직임 검수</title>
 <style>body{background:#23333e;color:#eef4ef;font:14px system-ui;margin:16px}canvas{max-width:100%;height:auto}output{display:block;white-space:pre-wrap;margin:8px 0}</style>
-<script>window.process = {env: {}};</script>
+<script>window.process = {env: {}}; const bad = (m) => { document.querySelector('#status').textContent = 'FAIL ' + m; if (new URLSearchParams(location.search).get('save') === 'shot.webp') fetch('/fail', {method: 'PUT', body: String(m)}); }; addEventListener('unhandledrejection', (e) => bad(e.reason?.stack ?? e.reason)); addEventListener('error', (e) => bad(e.message));</script>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","three/examples/jsm/":"/node_modules/three/examples/jsm/"}}</script>
-<h1>네발 동물 움직임 — 실제 게임 코드(glb.ts fishMotion)로 자세를 잡아 찍는다</h1>
+<h1>모델 움직임 — 실제 게임 코드(glb.ts fishMotion)로 자세를 잡아 찍는다</h1>
 <p>?key=polar_bear&amp;pose=rest|walk|swim|all&amp;dir=/public/aqua/models/fish&amp;save=이름 — 걷기는 한 바퀴를 고르게 8칸, 헤엄도 8칸. 땅 선(발이 닿는 높이)을 그린다</p>
 <output id="status">불러오는 중</output><div id="out"></div>
 <script type="module" src="./motion.mjs"></script></html>

@@ -67,6 +67,8 @@ export type FishHabit = {
   float?: boolean;
   /** 땅 위에선 두 발로 서서 걷는다(펭귄, 2026-11-26) — haulBlend 가 course.upright 와 쉼터 둘레 오가기를 준다 */
   walk?: boolean;
+  /** walk 로 오가되 몸을 세우지 않는다 — 네 발로 기는 몸(바다이구아나, 2026-12-03) */
+  fours?: boolean;
   /** 땅 위에서 오가다 양 끝에서 서 있는 몫(0 ~ 0.8, 유진 2026-11-27 — 서서 하트 · 손 흔들기 · 둘러보기를 할 틈). 걷는 빠르기는 그대로(한 바퀴가 길어진다) */
   landStand?: number;
   /** 바위 · 모래사장에서 쉬는 몸 두께 배율(기본 1 — 몸길이 0.12). 다리가 몸 아래로 늘어진 북극곰은 크게(모래에 묻혔다), 납작하게 엎드리는 바다코끼리는 작게(2026-11-26) */
@@ -330,6 +332,8 @@ export type Course = {
   belly?: number;
   /** 0~1 — 땅 위에 두 발로 선 정도(펭귄, 2026-11-26). 엔진(glb.fishMotion)이 몸을 그만큼 세우고 뒤뚱 걷는다 */
   upright?: number;
+  /** 네 발로 딛고 있는 몫(0 ~ 1) — 모래사장 · 바위 위의 바다이구아나(habits.fours) */
+  fours?: number;
   /** 0~1 — 모래사장 쉼터로 오르는 길에서 물을 나와 모래 위를 기는 몫(2026-11-26). 이 몫만큼은 물가 줄이기 · 물가 막기를 풀어 준다 */
   land?: number;
   /** 0~1 — 주둥이를 모래에 박은 정도(habit.forage). 엔진이 머리를 아래로 돌린다(1 이면 약 29°) */
@@ -1465,13 +1469,13 @@ export function standPhase(base: number, st: number): number {
   return (k + y) * Math.PI;
 }
 export const BEACH_DRY_X = 3.2, BEACH_Z0 = 0.45, BEACH_ZK = 1.25;
-export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number }, out: Course): number {
+export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; fours?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number }, out: Course): number {
   const restAt = opts.away && !opts.float ? (s: number) => haulRest(id, s) * (1 - opts.away!(s)) : (s: number) => haulRest(id, s);
   let R = restAt(seconds);
   out.land = 0;
   // 먹이를 주면 쉬다가도 먹으러 간다
   R *= 1 - clamp01((out.feed ?? 0) * 1.5);
-  if (R <= 0) { out.upright = 0; return 0; }
+  if (R <= 0) { out.upright = 0; out.fours = 0; return 0; }
   const h = denHash(id + 7), o = opts.rock;
   let rx: number, ry: number, rz: number, ground = 0;
   // 몸이 보는 쪽 — 앞유리 쪽으로 비스듬히, 20초마다 천천히 고개를 돌린다(좌우 0.35 rad)
@@ -1638,6 +1642,6 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
   if (out.nose) out.nose *= 1 - R; if (out.burst) out.burst *= 1 - R;
   // 누워 쉬는 해달 — 수면에 거의 닿은 끝(R 0.75 ~ 1)에 배를 위로 굴리고, 떠날 때 다시 엎드린다
   out.belly = opts.float ? smooth01((R - 0.75) / 0.25) : 0;
-  out.upright = walkUp;
+  out.upright = opts.fours ? 0 : walkUp; out.fours = opts.fours ? walkUp : 0;
   return R;
 }

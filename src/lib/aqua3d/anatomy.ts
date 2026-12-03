@@ -162,7 +162,7 @@ export const MUSTELID = /^(sea_otter|otter)$/;
 /** 북극곰(2026-11-25) — 앞발을 좌우 번갈아 앞뒤로 크게 저어(개헤엄) 나아간다. 몸은 거의 곧고 뒷다리는 키처럼 뒤로 끌린다. 머리는 수면 쪽으로 든다 */
 export const URSID = /^(polar_bear)$/;
 /** 땅 위에서 두 발로 서서 걷는 몸(2026-11-26) — 펭귄. 모래사장 · 바위에서 쉬는 동안(course.upright) 몸을 세우고 뒤뚱뒤뚱 걷는다(glb.fishMotion) */
-export const PENGUIN_WALKERS = /^(emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|galapagos_penguin|marine_iguana)$/;
+export const PENGUIN_WALKERS = /^(emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|galapagos_penguin)$/;
 /** 땅 위에서 사람처럼 두 발로 걷는 몸(2026-11-26 [사용자: "갓파 는 해변에서 이족보행 해야해 사람처럼"]) — 갓파. 몸을 곧게 세우고 고개는 앞을 보고,
  *  팔은 내려 걸음과 반대로 흔들고 다리(leg_L · leg_R 뼈)는 곧게 내려 번갈아 내딛는다(glb.fishMotion) */
 export const HUMAN_WALKERS = /^(kappa|yujin)$/;

@@ -127,7 +127,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "nautilus", name: "앵무조개", grade: "전설", price: 54700, hours: 320.2, minTank: 5, size: 23, cm: 22, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { time: "night" }, habit: { lo: -2.6, hi: 0.6, speed: 0.09, reach: 0.8, depth: 1.6, rest: 0.45, bob: 0.14, pace: 0.7, tilt: 0.1 }, anatomy: { frequency: 1.9, flex: 0.09 } },
   { key: "marine_iguana", name: "바다이구아나", grade: "전설", price: 55100, hours: 321.4, minTank: 5, size: 32, cm: 130, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { wx: "clear" }, habit: mammalSwim({ lo: -3.2, hi: 1.8, speed: 0.2, haul: true, walk: true, breathe: 55, forage: true, pace: 0.9, tilt: 0.25 }), anatomy: { frequency: 2.7, flex: 0.16 } },
+    timed: { wx: "clear" }, habit: mammalSwim({ lo: -3.2, hi: 1.8, speed: 0.2, haul: true, walk: true, fours: true, landStand: 0.5, breathe: 55, forage: true, pace: 0.9, tilt: 0.25 }), anatomy: { frequency: 2.7, flex: 0.16 } },
   { key: "galapagos_sea_lion", name: "갈라파고스 바다사자", grade: "전설", price: 55500, hours: 322.6, minTank: 5, size: 38, cm: 200, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { time: "day" }, habit: mammalSwim({ speed: 0.31, haul: true, breathe: 58, dart: 0.32, pace: 0.88, tilt: 0.38 }), anatomy: { frequency: 1.7, flex: 0.1 } },
 

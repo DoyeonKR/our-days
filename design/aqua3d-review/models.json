@@ -54600,25 +54600,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "2ee486c6abd1ae6802f81e3dd3a2987e80ace158564ffe710dfee3724726f4b6",
-      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
-      "authoringProfile": {
-        "key": "polar_bear",
-        "name": "북극곰",
-        "grade": "태초",
-        "cm": 250,
-        "water": "sea",
-        "body": "polar_bear",
-        "widthRatio": 0.42,
-        "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
+      "sha256": "f1724b25a062bcdf5f7a29d94b4d11b2c7d27f28dc966f9765c7bff2afddbc89",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54635,36 +54625,18 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 새로 지음",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "juv_polar_bear": {
@@ -54696,25 +54668,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d6dc949edc5cb178a1cbbdba4cf2e64d7836ad89303b8431ba7e44a4f26286f5",
-      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
-      "authoringProfile": {
-        "key": "polar_bear",
-        "name": "북극곰",
-        "grade": "태초",
-        "cm": 250,
-        "water": "sea",
-        "body": "polar_bear",
-        "widthRatio": 0.42,
-        "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
+      "sha256": "bc4dbdf2461ef12d353d4ad18be0ec4dee943b8c8aa7425c8326f01cd049ed09",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54731,36 +54693,18 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 새로 지음",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "polar_bear": {
@@ -54792,25 +54736,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fec195b03b98b71cd5e9f2fbe8b64a48dd9b215cceee2000accd65af1261c93b",
-      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
-      "authoringProfile": {
-        "key": "polar_bear",
-        "name": "북극곰",
-        "grade": "태초",
-        "cm": 250,
-        "water": "sea",
-        "body": "polar_bear",
-        "widthRatio": 0.42,
-        "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
+      "sha256": "96851cec31068c3513ec268178b6e31ab3a2b8adcb776d47d882a0630b4bf8d0",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54827,36 +54761,18 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 새로 지음",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "beluga": {
@@ -59618,8 +59534,8 @@
       "family": "marine_iguana",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_marine_iguana.glb",
-      "triangles": 4200,
-      "bytes": 130932,
+      "triangles": 5172,
+      "bytes": 210640,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59631,20 +59547,30 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
+        "paw_L",
+        "paw_R",
         "leg_L",
-        "leg_R"
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f34291768881895595192a963368fa2aad0e27cb91cab8d9a14902355d52c371",
-      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "07ae350b8f65c7e1fa399310c46506c608e77bf6db5eddd957016641713e1d61",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/marineiguana/iguana-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59660,7 +59586,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -59668,28 +59594,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -64574,8 +64480,8 @@
       "family": "marine_iguana",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_marine_iguana.glb",
-      "triangles": 4200,
-      "bytes": 130932,
+      "triangles": 6708,
+      "bytes": 236584,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64587,20 +64493,30 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
+        "paw_L",
+        "paw_R",
         "leg_L",
-        "leg_R"
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "52b925fbb1cd2413f5f4feae0f05db75630932fd63bb1d9d59229ba45af386e0",
-      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "0c1e71cc7dd4179d82dec550fdcb4f87c0200cf706af001427f3733f6338635f",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/marineiguana/iguana-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64616,7 +64532,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64624,28 +64540,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -67038,8 +66934,8 @@
       "family": "marine_iguana",
       "form": "adult",
       "file": "public/aqua/models/fish/marine_iguana.glb",
-      "triangles": 4200,
-      "bytes": 130932,
+      "triangles": 6664,
+      "bytes": 243556,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67051,20 +66947,30 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
+        "paw_L",
+        "paw_R",
         "leg_L",
-        "leg_R"
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R",
+        "tail_1",
+        "tail_2",
+        "tail_3",
+        "tail_4"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0b0f47f47ca5ecb0b87c8e84381184013bb22192826a8555ef527d7d6a2ed647",
-      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "ac04b3ed070b56422b37b9a64f47205445906bf68b5a4285813949ddd8d79e21",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/marineiguana/iguana-build.mjs)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -67080,7 +66986,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -67088,28 +66994,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },

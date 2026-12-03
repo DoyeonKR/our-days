@@ -18,8 +18,8 @@ import { finishPacked } from '../remodel-material.mjs';
 import { compressGLB } from '../glb-compress.mjs';
 
 const ROOT = resolve(process.cwd());
-// 북극곰은 여기서 짓지 않는다(2026-12-03) — 헤엄치는 시트에서 깎으면 뒷다리가 뒤로 굳어 네 발로 설 수 없다. design/aqua3d-review/polarbear/bear-build.mjs
-if (/polar_bear$/.test(process.argv[2] ?? '')) throw new Error('북극곰은 design/aqua3d-review/polarbear/bear-build.mjs 로 짓는다(ART-GUIDE D5)');
+// 북극곰 · 바다이구아나는 여기서 짓지 않는다(2026-12-03) — 헤엄치는 시트에서 깎으면 뒷다리가 뒤로 굳어 네 발로 설 수 없다. design/aqua3d-review/polarbear/bear-build.mjs
+if (/(polar_bear|marine_iguana)$/.test(process.argv[2] ?? '')) throw new Error('네 발로 서는 동물은 여기서 짓지 않는다 — polarbear/bear-build.mjs · marineiguana/iguana-build.mjs(design/ANIMAL-3D-GUIDE.md)');
 const V4_DIR = resolve(ROOT, 'design/aqua3d-review/galapagos/v4-refs');
 const BONE_NAMES = ['spine_0', 'spine_1', 'spine_2', 'spine_3', 'spine_4', 'spine_5', 'fin_L', 'fin_L_tip', 'fin_R', 'fin_R_tip'];
 

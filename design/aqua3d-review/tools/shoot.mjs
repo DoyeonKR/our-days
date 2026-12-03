@@ -1,0 +1,41 @@
+// 검수 그림 한 장을 명령 한 줄로(2026-12-03) — 브라우저 창 없이, 실제 게임 코드(glb.ts 의 fishMotion)로 자세를 잡아 찍는다.
+//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=rest            쉬는 자세 일곱 방향(옆 · 3/4 · 앞 · 뒤 3/4 · 위 · 아래 · 뒤)
+//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=head hh=.3 hy=.1  머리 확대(hh 넓이 · hy 높이)
+//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=walk speed=.3 per=1 n=8   걷기 한 바퀴(per 초)를 n 칸
+//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=swim speed=.45 n=8
+//   node design/aqua3d-review/tools/shoot.mjs survey keys=otter,sea_otter,walrus [land=1] [top=1]     여러 종을 한 줄씩
+// 그 밖에: dir=/design/…/폴더(아직 게임에 안 넣은 GLB) · cell=칸 크기 · cols=줄마다 칸 · half=보이는 반폭 · out=파일 이름
+// 결과는 design/aqua3d-review/out/<이름>.jpg(깃에 안 올라간다). 크롬이나 엣지가 있어야 한다(CHROME 환경 변수로 경로를 줄 수 있다).
+import http from 'node:http';
+import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {existsSync, mkdtempSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+import {stripTypeScriptTypes} from 'node:module';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import sharp from 'sharp';
+
+const root = process.cwd(), OUT = path.join(root, 'design/aqua3d-review/out'), [page, ...rest] = process.argv.slice(2);
+if (!['motion', 'survey'].includes(page)) throw Error('첫 인자는 motion 또는 survey');
+const q = Object.fromEntries(rest.map((a) => { const i = a.indexOf('='); return [a.slice(0, i), a.slice(i + 1)]; }));
+const name = q.out ?? `${(q.key ?? q.keys ?? 'x').split(',')[0]}-${page === 'survey' ? 'survey' + (q.land ? '-land' : '') : q.pose ?? 'all'}`; delete q.out;
+const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.ts': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm'};
+let done; const saved = new Promise((r) => { done = r; });
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
+  try {
+    if (p === '/save/shot.webp') { const ch = []; for await (const c of req) ch.push(c); res.end('ok'); done(Buffer.concat(ch)); return; }
+    if (p === '/fail') { const ch = []; for await (const c of req) ch.push(c); res.end('ok'); done(Error(Buffer.concat(ch).toString())); return; }
+    const file = path.join(root, p); if (!file.startsWith(root)) throw Error('path'); let body = await readFile(file); const ext = path.extname(file);
+    if (ext === '.ts') body = Buffer.from(stripTypeScriptTypes(body.toString('utf8'))); res.writeHead(200, {'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store'}); res.end(body);
+  } catch (e) { res.writeHead(404); res.end(String(e)); }
+});
+await new Promise((r) => server.listen(0, r));
+const exe = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && existsSync(f));
+if (!exe) throw Error('크롬 · 엣지를 못 찾았다 — CHROME=경로 로 알려 준다');
+const link = `http://localhost:${server.address().port}/design/aqua3d-review/tools/${page}.html?${new URLSearchParams({...q, save: 'shot.webp'})}`;
+const ch = spawn(exe, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${mkdtempSync(path.join(tmpdir(), 'shoot-'))}`, link], {stdio: 'ignore'});
+const t = setTimeout(() => done(Error('120초 안에 그림이 안 왔다 — 모델 경로 · 뼈 이름을 본다')), 120000), r = await saved; clearTimeout(t); ch.kill(); server.close(); server.closeAllConnections?.();
+if (r instanceof Error) { console.error(r.message); process.exit(1); }
+await mkdir(OUT, {recursive: true}); const file = path.join(OUT, `${name}.jpg`), im = sharp(r), m = await im.metadata(); await writeFile(file, await im.flatten({background: '#8fa9b4'}).jpeg({quality: 90}).toBuffer());
+console.log(`design/aqua3d-review/out/${name}.jpg  ${m.width}×${m.height}`); process.exit(0);

@@ -2416,15 +2416,15 @@
     },
     "marine_iguana": {
       "sourceHash": "0b0f47f47ca5ecb0b87c8e84381184013bb22192826a8555ef527d7d6a2ed647",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
+      "sheet": "design/aqua3d-review/marineiguana/review-1203.webp"
     },
     "juv_marine_iguana": {
       "sourceHash": "52b925fbb1cd2413f5f4feae0f05db75630932fd63bb1d9d59229ba45af386e0",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
+      "sheet": "design/aqua3d-review/marineiguana/review-1203.webp"
     },
     "fry_marine_iguana": {
       "sourceHash": "f34291768881895595192a963368fa2aad0e27cb91cab8d9a14902355d52c371",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/marine_iguana-inspect.webp"
+      "sheet": "design/aqua3d-review/marineiguana/review-1203.webp"
     },
     "galapagos_sea_lion": {
       "sourceHash": "6e00965c904ec76a7ce6b205215c3b9242a09cc90fc5a77019b1ce870809d1e0",
