@@ -469,6 +469,13 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const left=(win.end-now)/1000;if(left<VISIT_MIN_S*.6)return;
     startGuest(key,left);
   }
+  // 북극곰(2026-12-03) — 수면을 헤엄치면 가슴 앞에 잔물결, 뭍에 올라 몸을 털면 물방울. 누르면 4초 동안 이쪽을 본다
+  const glances=new Map<number,number>(),rippleAt=new Map<number,number>();
+  function bearWater(id:number,m:Swimmer){const g=m.course.gait;if(!g||breaches.has(id))return;const L=shownLength(m),c=m.course,top=waterTop();
+    if(elapsed>=(rippleAt.get(id)??0)){
+      if(g.shake>.03&&g.shake<.9){splash.shed(c.x,c.y,c.z,L,elapsed,heightAt(c.x,c.z));rippleAt.set(id,elapsed+.07);}
+      else if(Math.min(g.f,g.h)<.5&&Math.abs(c.y-top)<L*.34){const d=L*.3;splash.ripple(c.x+c.dx*d,c.z+c.dz*d,top,L*.42,elapsed);rippleAt.set(id,elapsed+.85);}}
+    const t0=glances.get(id);if(t0!==undefined){const t=elapsed-t0;if(t>4.2||t<0)glances.delete(id);else{const a=Math.atan2(-(camera.position.z-c.z),camera.position.x-c.x)-Math.atan2(-c.dz,c.dx),r=a-Math.round(a/(2*Math.PI))*2*Math.PI,e=Math.min(1,t/.7)*Math.min(1,(4.2-t)/.8);g.look=g.look*(1-e)+clamp(r/.58,-1.75,1.75)*e;g.sniff=Math.max(g.sniff,.5*e);}}}
   function startleFish(id:number){
     const m=swimmers.get(id);if(!m||reduced.matches)return;
     // 행사 손님은 눌러도 반응하지 않는다(고를 수 없는 그림)
@@ -478,6 +485,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 모래사장 · 바위에서 쉬는 중이면(2026-11-18) 물속 재주 대신 땅에서 통통 튀며 몇 걸음 옮겨 간다(galumph)
     const sw=(m as unknown as StepFish).swim,onLand=!!sw?.haul&&!sw.float&&sw.rest>.5; // 수면에 누워 쉬는 해달은 물 위다(2026-11-20) — 눌러도 땅에서 튀지 않고 물속 재주(누워 조개 깨기)
     if(!onLand&&trickOf(m.family)&&!inTunnel&&!inDome&&startBreach(id,m))return;
+    // 뭍의 북극곰은 달아나지 않는다 — 고개를 돌려 이쪽을 본다(2026-12-03)
+    if(sw?.quad){glances.set(id,elapsed);if(!active)draw(0);return;}
     const kind=startleKind(m.family,m.key,onLand),side=Math.random()<.5?-1:1,p=m.root.position;
     const dir=kind==="galumph"?{x:0,y:0,z:side}:startleDir(kind,p.x-camera.position.x,p.z-camera.position.z,m.course.dx,m.course.dz,side);
     startles.set(id,{t0:elapsed,kind,side,dir});
@@ -958,14 +967,14 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 행사 손님은 쫓지도 쫓기지도 않는다(huntPass 가 busy 를 건너뛴다 — 사냥꾼이 다가가지 않고, 손님 곁 물고기도 달아나지 않는다)
     if(guest){let j=0;for(const id of swimmers.keys()){if(id===GUEST_ID)motion.busy[j]=1;j++;}}
     // 해변 · 바위 위에 올라와 있는 개체는 물속 사냥꾼/먹잇감 회피(huntPass)로 허공에 뜨지 않게 건너뛴다
-    {let j=0;for(const m of swimmers.values()){const sw=(m as unknown as StepFish).swim;if(sw?.haul&&!sw.float&&(sw.rest>.35||(m.course.land??0)>.3)&&j<motion.count)motion.busy[j]=1;j++;}}
+    {let j=0;for(const m of swimmers.values()){const sw=(m as unknown as StepFish).swim;if((sw?.quad||sw?.haul&&!sw.float&&(sw.rest>.35||(m.course.land??0)>.3))&&j<motion.count)motion.busy[j]=1;j++;}}
     // 장면이 벌어지는 자리 둘레의 다른 물고기는 비켜난다(물기 전엔 먹이 자리, 문 뒤엔 입 자리 — 지난 프레임 값)
     let scare:{x:number;y:number;z:number;r:number}|undefined;
     if(meal&&meal.t0>=0){const pr=swimmers.get(meal.predId),bit=meal.bitesDone>0;if(pr){huntScare.x=bit?meal.mx:meal.bx;huntScare.y=bit?meal.my:meal.by;huntScare.z=bit?meal.mz:meal.bz;huntScare.r=pr.length*1.2+1.5;scare=huntScare;}}
     if(motion.count>1&&motion.preds.length>=motion.count){
       huntPass(motion.positions,motion.lengths,motion.preds,motion.flee,motion.count,dt,motion.pinned,motion.fear,motion.busy,scare);
       // 사냥/도주 보정(huntPass)이 물고기를 해변 경사 뒤로 밀지 않게 물가(shoreX)와 바닥 위로 지킨다(2026-12-02)
-      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],mx=5*wide-.1-L/2,mz=3*deep-.1-L/2;const x0=motion.positions[k],y0=motion.positions[k+1],z0=clamp(motion.positions[k+2],-mz,mz);const lim=Math.min(mx,habitat.shoreX(y0-L*.2,z0)-L*.45);const x1=clamp(x0,-mx,lim),y1=Math.max(y0,heightAt(x1,z0)+L*.06);if(x1!==x0){motion.flee[k]+=x1-x0;motion.positions[k]=x1;}if(y1!==y0){motion.flee[k+1]+=y1-y0;motion.positions[k+1]=y1;}if(z0!==motion.positions[k+2]){motion.flee[k+2]+=z0-motion.positions[k+2];motion.positions[k+2]=z0;}}j++;}}
+      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!sw?.quad&&!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],mx=5*wide-.1-L/2,mz=3*deep-.1-L/2;const x0=motion.positions[k],y0=motion.positions[k+1],z0=clamp(motion.positions[k+2],-mz,mz);const lim=Math.min(mx,habitat.shoreX(y0-L*.2,z0)-L*.45);const x1=clamp(x0,-mx,lim),y1=Math.max(y0,heightAt(x1,z0)+L*.06);if(x1!==x0){motion.flee[k]+=x1-x0;motion.positions[k]=x1;}if(y1!==y0){motion.flee[k+1]+=y1-y0;motion.positions[k+1]=y1;}if(z0!==motion.positions[k+2]){motion.flee[k+2]+=z0-motion.positions[k+2];motion.positions[k+2]=z0;}}j++;}}
     }
     // 겁에 질린 먹잇감은 꼬리를 빨리 치고, 먹잇감에 다가가는 사냥꾼은 꼬리를 거의 안 흔들고 미끄러진다
     if(motion.fear.length>=motion.count&&dt>0&&!reduced.matches){let j=0;for(const m of swimmers.values()){const f=motion.fear[j++];if(f)m.phase+=dt*m.course.effort*(tailBeat(f)-1);}}
@@ -986,7 +995,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         startleNow.set(m,pose);}}j++;}
       // 놀라 튀어 나간 몸도 다른 물고기와 닿지 않게(사냥 장면의 둘은 빼고)
       resolveContacts(motion.positions,motion.lengths,motion.count,{heading:motion.heading,pinned:motion.pinned,skip:motion.busy,scale:wide,deep,top:tallY(4.7,tall),iters:2,rocks:motion.obstacles,tall,ground:heightAt});
-      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],lim=habitat.shoreX(motion.positions[k+1]-L*.2,motion.positions[k+2])-L*.45;if(motion.positions[k]>lim)motion.positions[k]=lim;}j++;}}}
+      if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!sw?.quad&&!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],lim=habitat.shoreX(motion.positions[k+1]-L*.2,motion.positions[k+2])-L*.45;if(motion.positions[k]>lim)motion.positions[k]=lim;}j++;}}}
     // 범고래 뛰어오르기 — 길 위의 자리와 섞는다(처음 0.25초 · 끝 1.4초), 공중에선 꼬리를 멈추고 몸을 비튼다
     if(breaches.size){let j=0;for(const[id,m]of swimmers){const br=breaches.get(id);if(br&&j<motion.count){const t=elapsed-br.t0,pl=br.plan;
       // 원래 길로 돌아가기(2026-11-20) — 재주 동안에도 길은 계속 갔다(쉼터로 오르는 중일 수도 있다). 예전엔 정해진 시간(약 2초)에 섞어 멀리 간 길로 미끄러져 날아갔다.
@@ -1115,6 +1124,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     let i=0;
     // 수평 시선 — 몸을 카메라 쪽으로 덜 돌려 옆모습을 보인다(sideon.ts)
     camera.getWorldDirection(viewTmp);{const l=Math.hypot(viewTmp.x,viewTmp.z)||1;viewH.x=viewTmp.x/l;viewH.z=viewTmp.z/l;}
+    if(dt>0&&!reduced.matches)for(const[id,m]of swimmers)if((m as unknown as StepFish).swim?.quad)bearWater(id,m);
     for(const m of swimmers.values()){const x=motion.positions[i*3],y=motion.positions[i*3+1],z=motion.positions[i*3+2];m.root.position.set(x,y,z);
       direction.set(motion.heading[i*3],motion.heading[i*3+1],motion.heading[i*3+2]).normalize();{const inMeal=m===mealGhost||m===mealPredS,so=inMeal?0:sideOnOf(m.family)*(breaches.has(m.root.userData.id)?0:1);if(so>0){faceSide(direction,viewH,so,m,dt,SIDE_HOLD_OF[m.family]??SIDE_HOLD,SIDE_SWITCH_OF[m.family]??SIDE_SWITCH_S);limitPitch(direction,viewH);}}side.crossVectors(direction,up).normalize();vertical.crossVectors(side,direction).normalize();basis.makeBasis(direction,vertical,side);targetQuat.setFromRotationMatrix(basis);
       // 새로 들어온 물고기만 바로 맞춘다 — 다른 물고기까지 맞추면 모양이 바뀔 때마다 전부 방향이 튀었다
@@ -1125,7 +1135,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(m.course.nose)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,-m.course.nose*.5));
       targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,bankAngle(m.course.turn)+(motion.rolls[i]??0)));
       // 사냥 장면의 둘은 계산한 몸 방향 그대로 — 옆모습 돌리기(sideon)와 느린 따라 돌기(초당 2.8)가 머리 흔들기를 10% 로 죽이고 입 자리를 옮겨, 먹이가 입 옆에 떠 있었다
-      const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*2.8;
+      const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*((m as unknown as StepFish).swim?.quad?12:2.8); // 북극곰은 길 방향 그대로(늦게 돌면 발이 옆으로 미끄러진다)
       if(dt===0||m.fresh||qk>=1){m.root.quaternion.copy(targetQuat);m.fresh=false;}else m.root.quaternion.slerp(targetQuat,Math.min(1,qk));
       // 뛰어오르는 범고래는 몸이 가는 쪽을 빨리 따른다(솟구침 · 포물선)
       if(dt>0&&breaches.has(m.root.userData.id))m.root.quaternion.slerp(targetQuat,Math.min(1,dt*7));

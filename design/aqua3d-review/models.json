@@ -54576,8 +54576,8 @@
       "family": "polar_bear",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_polar_bear.glb",
-      "triangles": 4200,
-      "bytes": 127660,
+      "triangles": 5300,
+      "bytes": 170152,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54588,7 +54588,15 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
@@ -54610,7 +54618,7 @@
         "widthRatio": 0.42,
         "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
       },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polarbear/polarbear-build.mjs) · 비율 · 털빛은 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md) — 2D 카드는 이 모델을 찍은 그림",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54664,8 +54672,8 @@
       "family": "polar_bear",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_polar_bear.glb",
-      "triangles": 4200,
-      "bytes": 127660,
+      "triangles": 7400,
+      "bytes": 194656,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54676,7 +54684,15 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
@@ -54698,7 +54714,7 @@
         "widthRatio": 0.42,
         "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
       },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polarbear/polarbear-build.mjs) · 비율 · 털빛은 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md) — 2D 카드는 이 모델을 찍은 그림",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54752,8 +54768,8 @@
       "family": "polar_bear",
       "form": "adult",
       "file": "public/aqua/models/fish/polar_bear.glb",
-      "triangles": 4200,
-      "bytes": 127660,
+      "triangles": 7400,
+      "bytes": 202712,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54764,7 +54780,15 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "knee_L",
+        "ankle_L",
+        "leg_R",
+        "knee_R",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
@@ -54786,7 +54810,7 @@
         "widthRatio": 0.42,
         "life": "수면 가까이 머리를 내밀고 앞발을 번갈아 저어 나아간다(개헤엄) · 뒷다리는 키처럼 끌린다 · 숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다"
       },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polarbear/polarbear-build.mjs) · 비율 · 털빛은 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md) — 2D 카드는 이 모델을 찍은 그림",
+      "geometryAuthoring": "sculpted SDF, one skin (design/aqua3d-review/polarbear/bear-build.mjs) · 비율 · 생김새는 USFWS · Ltshears · Unsplash(CC0) 사진(polarbear/reference/SOURCES.md)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",

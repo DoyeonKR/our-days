@@ -212,7 +212,7 @@ test("해달 — 쉬는 동안 수면 바로 아래에 배를 위로 하고 떠 
   const step = readFileSync(new URL("./fishstep.ts", import.meta.url), "utf8"), scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8"), habits = readFileSync(new URL("./habits.ts", import.meta.url), "utf8");
   assert.match(habits, /sea_otter: swim\([^)]*float: true/);
   assert.doesNotMatch(habits.match(/ {2}otter: swim\([^\n]*/)?.[0] ?? "", /float/, "수달은 땅에서 쉰다");
-  assert.ok(step.includes("if (sw.haul && !sw.float) HAUL_FISH.push"), "바위 · 모래사장 자리를 안 차지한다");
+  assert.ok(step.includes("if (sw.haul && !sw.float && !sw.quad) HAUL_FISH.push"), "바위 · 모래사장 자리를 안 차지한다");
   assert.ok(step.includes("b.rolls[k] = FP.roll + (c.belly ?? 0) * Math.PI"), "배를 위로 굴린다");
   assert.ok(scene.includes("onLand=!!sw?.haul&&!sw.float&&sw.rest>.5"), "눌러도 땅에서 튀지 않는다");
 });

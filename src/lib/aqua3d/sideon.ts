@@ -11,6 +11,8 @@ export const SIDE_ON: Readonly<Record<string, number>> = {
   whale_shark: 0,
   // 대왕고래도 같은 경기장 고리를 돈다(2026-11-25 — habits.lap)
   blue_whale: 0,
+  // 북극곰은 발로 땅을 딛는다(2026-12-03) — 몸을 카메라 쪽으로 돌리면 가는 쪽과 어긋나 발이 옆으로 미끄러진다
+  polar_bear: 0,
 };
 export const SIDE_ON_DEFAULT = 0.3;
 export const sideOnOf = (family: string) => SIDE_ON[family] ?? SIDE_ON_DEFAULT;

@@ -10,3 +10,5 @@
 | `unsplash-swimming-bear-head.jpg` | "Swimming Bear (Unsplash).jpg" — T MG (tekniq) | CC0 | 머리 · 얼굴 — 길고 좁은 머리, 곧은 콧등, 작은 둥근 귀, 작은 눈, 검은 코 · 입술 |
 | `usfws-polar-bear-cubs.jpg` | "Polar Bear cubs, Alaska (8247653540).jpg" — U.S. Fish and Wildlife Service | 퍼블릭 도메인(미국 연방 정부 저작물) | 새끼 비율 — 큰 머리 · 짧은 주둥이 · 큰 귀 · 짧은 다리 |
 | `noaa-polar-bear-top.jpg` | "Noaa-polar28.jpg" — NOAA Photo Library | 퍼블릭 도메인(미국 연방 정부 저작물) | 위에서 본 헤엄 모습 — 수면에 머리를 내밀고 몸은 물속 |
+
+2026-12-03 3판(`bear-build.mjs`)도 같다 — 사진은 비율 · 자세 · 생김새를 눈으로 본 것뿐이고, 털 · 얼굴은 전부 계산으로 칠했다.

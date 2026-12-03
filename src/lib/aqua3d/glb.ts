@@ -8,6 +8,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "../base.ts";
+import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
 import { crabFamilyOf, crabGlsl, crabLegData, walkOf } from "./crabwalk.ts";
@@ -454,7 +455,9 @@ type Rig = { bone: T.Object3D; base: T.Quaternion; pos: T.Vector3; scale: T.Vect
 export function fishMotion(inner: T.Group, family: string, key: string): (time: number, effort: number, pose?: SwimPose) => void {
   const a = anatomy(family, key);
   if (a.kind === "star") return invertebrateMotion(inner, family, key);
-  const ursid = URSID.test(family), jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
+  // 북극곰 — 발을 땅에 딛는 네발 움직임(2026-12-03, bearmotion.ts)
+  if (URSID.test(family) && isQuadRig(inner)) return bearMotion(inner);
+  const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {
     const bone = inner.getObjectByName(name);
     return bone ? { bone, base: bone.quaternion.clone(), pos: bone.position.clone(), scale: bone.scale.clone() } : null;
@@ -467,7 +470,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
     knee: [rig("knee_L"), rig("knee_R")],
     ankle: [rig("ankle_L"), rig("ankle_R")],
   } : null;
-  let quadWalkPh = (inner.id % 11) * 0.17, bearSwimPh = (inner.id % 13) * 0.45;
+  let quadWalkPh = (inner.id % 11) * 0.17;
   const q = new T.Quaternion(), q2 = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
   const turn = (r: Rig | null, axis: T.Vector3, angle: number, axis2?: T.Vector3, angle2 = 0) => {
     if (!r) return;
@@ -761,118 +764,6 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
             .multiply(q2.setFromAxisAngle(tx.y, side * tSweep));
         }
       }
-    } else if (ursid) {
-      // 북극곰(2026-12-03) — 실제 영상·생체역학 기반 18관절 사족보행(Renous 1998; Shine 2015) + 수중 개헤엄(Fish 2000)
-      //  · 육지 보행: 측면 순차 사족보행(LH 0.00 → LF 0.20 → RH 0.50 → RF 0.70, 지지율 68%) — 지면 속도와 보폭 동기화, 앞다리 기둥 지지+팔꿈치·손목 굽힘 스윙,
-      //    뒷다리 수직 하강(+0.86 rad)·무릎 펴짐 지지→큰 엉덩이 좌우 흔들림(swaying hips)·발목 밀기, 낮고 묵직한 머리 보행 리듬
-      //  · 수중 개헤엄: 느리고 묵직한 앞발 교대 젓기(50% 팔꿈치 편 파워 스트로크+손목 오목 / 50% 팔꿈치·손목 깊게 접은 회수), 뒷다리는 뒤로 쭉 뻗은 채 방향타 역할만
-      const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
-      const land = Math.max(0, Math.min(1, (pose as { land?: number } | undefined)?.land ?? 0));
-      const onShore = Math.max(ground, land > 0.55 ? (land - 0.55) / 0.45 : 0);
-      const swimGain = Math.max(0, Math.min(1, ((sp.amp ?? 1) - 0.14) / 0.45)) * (1 - onShore);
-      const restGain = Math.max(0, 1 - swimGain - onShore);
-      const wt = WATER_LIGHT.aquaTime.value || time;
-      const stepDt = dt > 0 && dt < 0.25 ? dt : 0;
-      const moveSpd = Math.max(0, speed ?? 0);
-      const shoreMove = onShore * Math.max(0, Math.min(1, (moveSpd - 0.025) / 0.12));
-      if (stepDt > 0) {
-        if (onShore > 0.05) quadWalkPh = (quadWalkPh + stepDt * Math.max(0.06, moveSpd) * 1.15 * shoreMove) % 1;
-        if (swimGain > 0.02) bearSwimPh += stepDt * (0.44 + Math.min(0.62, moveSpd * 1.05)) * Math.PI * 2;
-      }
-      const g = finGain(clock, sp), A = wave.fin * g;
-      // 1) 수중 개헤엄 앞발 사이클(50% 파워 스트로크 / 50% 팔꿈치·손목 접어 회수)
-      const ursidSwim = (ph: number) => {
-        const u = ((ph / (Math.PI * 2)) % 1 + 1) % 1;
-        if (u < 0.50) {
-          const p = u / 0.50, sm = p * p * (3 - 2 * p);
-          return { sh: 0.96 - 1.84 * sm, el: 0.06 * Math.sin(p * Math.PI), wr: 0.18 * Math.sin(p * Math.PI) };
-        }
-        const p = (u - 0.50) / 0.50, sm = p * p * (3 - 2 * p);
-        return { sh: -0.88 + 1.84 * sm, el: -0.92 * Math.sin(p * Math.PI), wr: -0.55 * Math.sin(p * Math.PI) };
-      };
-      // 2) 육지 사족보행 앞다리 사이클(지지율 D=0.68: 편 채 기둥 지지 + 척행 손목 수평 유지 / 스윙: 팔꿈치·손목 굽혀 발 들기)
-      const foreWalk = (uRaw: number) => {
-        const u = ((uRaw % 1) + 1) % 1;
-        if (u < 0.68) {
-          const p = u / 0.68;
-          const sh = 0.38 - 0.74 * p;
-          const el = -0.05 * Math.sin(p * Math.PI);
-          const wr = -(sh + el) * 0.72 - (p > 0.78 ? ((p - 0.78) / 0.22) * 0.16 : 0);
-          return { sh, el, wr };
-        }
-        const p = (u - 0.68) / 0.32, sm = p * p * (3 - 2 * p);
-        return { sh: -0.36 + 0.74 * sm, el: -0.64 * Math.sin(p * Math.PI), wr: -0.44 * Math.sin(p * Math.PI) };
-      };
-      // 3) 육지 사족보행 뒷다리 사이클(지지율 D=0.68: 무릎 거의 편 채 엉덩이 지지 + 발목 밀기 / 스윙: 무릎 크게 굽혀 발 들기)
-      const hindWalk = (uRaw: number) => {
-        const u = ((uRaw % 1) + 1) % 1;
-        if (u < 0.68) {
-          const p = u / 0.68;
-          return { hip: 0.34 - 0.68 * p, knee: -0.08 * Math.sin(p * Math.PI), ankle: 0.14 * (1 - p) - 0.24 * p * p };
-        }
-        const p = (u - 0.68) / 0.32, sm = p * p * (3 - 2 * p);
-        return { hip: -0.34 + 0.68 * sm, knee: -0.68 * Math.sin(p * Math.PI), ankle: 0.28 * Math.sin(p * Math.PI) };
-      };
-      const stL = ursidSwim(bearSwimPh), stR = ursidSwim(bearSwimPh + Math.PI);
-      const turnNow = sp.turn ?? turnS;
-      const strokeRoll = (stL.sh - stR.sh) * 0.032 * swimGain;
-      const bank = Math.max(-0.22, Math.min(0.22, -turnNow * 0.20)) * swimGain;
-      const breath = Math.sin(wt * 1.15 + breathPh);
-      const idleShore = onShore * (1 - shoreMove);
-      const lookYaw = Math.sin(wt * 0.48 + breathPh) * 0.18 * (restGain + idleShore * 0.85);
-      const sniffPitch = Math.sin(wt * 1.35 + breathPh * 1.7) * 0.035 * idleShore;
-      const breathPitch = breath * 0.022 * (restGain + idleShore * 0.8);
-      const swimBob = Math.sin(bearSwimPh * 2) * 0.016 * swimGain;
-      // 사족보행 몸통 리듬: 뒷다리(LH=0, RH=0.5)에 맞춘 엉덩이 좌우 흔들림 + 앞다리(LF=0.2, RF=0.7) 어깨 반롤 + 낮은 머리 상하 보행 리듬
-      const wTau = quadWalkPh * Math.PI * 2;
-      const hipSwayYaw = Math.sin(wTau) * 0.085 * shoreMove;
-      const hipRoll = Math.sin(wTau) * 0.062 * shoreMove;
-      const shRoll = -Math.sin(wTau - 0.20 * Math.PI * 2) * 0.045 * shoreMove;
-      const headWalkBob = Math.cos(wTau * 2) * 0.034 * shoreMove;
-      const headLow = -0.10 * onShore; // 육지에서는 긴 목과 머리를 낮게 들고 걷는다
-      for (let i = 0; i < 6; i++) {
-        const r = spine[i];
-        if (!r) continue;
-        const swimYaw = angles[i] * (i <= 1 ? 0.45 : i >= 4 ? 1.15 : 0.8) * (1 - onShore);
-        const walkYaw = i === 0 ? -hipSwayYaw * 0.35 : i === 3 ? hipSwayYaw * 0.65 : i === 4 ? hipSwayYaw : i === 5 ? hipSwayYaw * 0.5 : 0;
-        const yaw = swimYaw + walkYaw + (i === 0 ? lookYaw : i === 1 ? -lookYaw : 0);
-        const pitch = i === 0
-          ? hoverPitch(clock, sp) * (1 - onShore) + breathPitch + swimBob * 0.35 + headLow + headWalkBob + sniffPitch
-          : i === 1
-            ? -breathPitch + swimBob - headLow * 0.65 - headWalkBob * 0.5
-            : i >= 4
-              ? -swimBob * 1.2 + breath * 0.014 * onShore - headWalkBob * 0.35
-              : swimBob * 0.35;
-        turn(r, Y, yaw, Z, pitch);
-        const roll = i === 1 ? (strokeRoll + bank + shRoll) : (i === 3 || i === 4) ? hipRoll * (i === 4 ? 1 : 0.6) : 0;
-        if (Math.abs(roll) > 0.001) r.bone.quaternion.multiply(q3.setFromAxisAngle(X, roll));
-      }
-      // 앞다리 3관절(어깨 · 팔꿈치 · 손목/발) — LH 0.00 → LF 0.20 → RH 0.50 → RF 0.70
-      const fWalk = [foreWalk(quadWalkPh + 0.20), foreWalk(quadWalkPh + 0.70)];
-      const hWalk = [hindWalk(quadWalkPh), hindWalk(quadWalkPh + 0.50)];
-      for (let s = 0; s < 2; s++) {
-        const sw = s === 0 ? stL : stR, fw = fWalk[s]!;
-        const shAng = sw.sh * A * swimGain + fw.sh * shoreMove + (-0.06) * idleShore + (-0.12) * restGain;
-        const elAng = sw.el * A * swimGain + fw.el * shoreMove + (-0.04) * idleShore;
-        const wrAng = sw.wr * A * swimGain + fw.wr * shoreMove + 0.10 * idleShore;
-        turn(fins[s * 2], Z, shAng);
-        turn(fins[s * 2 + 1], Z, elAng);
-        if (quad?.paw[s]) turn(quad.paw[s], Z, wrAng);
-      }
-      // 뒷다리 3관절(고관절 · 무릎 · 발목/뒷발) — 수중에서는 뒤로 쭉 뻗은 채 방향타만, 육지에서는 수직 하강(+0.86 rad)해 기둥 지지 보행
-      if (quad) {
-        const rudderYaw = Math.max(-0.12, Math.min(0.12, turnNow * 0.11)) * swimGain;
-        const standHip = 0.86, standKnee = -0.18, standAnkle = 0.32;
-        for (let s = 0; s < 2; s++) {
-          const hw = hWalk[s]!;
-          const hipZ = (standHip + hw.hip * shoreMove) * onShore;
-          const kneeZ = (standKnee + hw.knee * shoreMove) * onShore + (-0.06 * swimGain);
-          const ankleZ = (standAnkle + hw.ankle * shoreMove) * onShore;
-          turn(quad.hip[s], Z, hipZ, Y, rudderYaw);
-          turn(quad.knee[s], Z, kneeZ);
-          turn(quad.ankle[s], Z, ankleZ);
-        }
-      }
     } else if (seaTurtle) {
       // 바다거북 3종(2026-12-03) — 단단한 등껍질(척추 최소 굽힘) + 앞지느러미발 8자 수중 비행(파워 다운스트로크 → 긴 활공 → 페더링 리커버리) + 호흡 시 고개 들기
       const ground = Math.max(0, Math.min(1, sp.ground ?? 0));
@@ -987,7 +878,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       if (sweepPh >= 0) { const sw = 0.13 * Math.sin((WATER_LIGHT.aquaTime.value || time) * 0.8 + sweepPh); angles[0] += sw; angles[1] -= sw * 0.6; }
       spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
     }
-    if (!otariidSeal && !ursid && !seaTurtle && !quadReptile) {
+    if (!otariidSeal && !seaTurtle && !quadReptile) {
       if (stiff) {
         // 굳은 날개 — 꼬리 박자에 맞춰 젓지 않는다. 펴 둔 채(상어는 조금 아래로) 오를 땐 앞쪽을 들고 내려갈 땐 숙이고, 돌 땐 안쪽 지느러미를 내려 몸을 기울인다.
         // 바닥에 앉은 상어(수염상어)는 지느러미를 모래에 짚는다. 다랑어 · 새치는 빨리 갈수록 몸 옆에 접어 붙이고, 급히 돌 땐 다시 편다

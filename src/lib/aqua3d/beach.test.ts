@@ -149,7 +149,8 @@ test("해변이 있는 모든 단계(8~11)에서 수영 개체는 stepFish · hu
     for (let k = 0; k < 900; k++) {
       stepFish(bodies, schools, (id) => byId.get(id)?.length, k / 15, k ? 1 / 15 : 0, { wide, tall, deep, heightAt, obstacles, feed: null, hall: null }, b);
       for (let i = 0; i < n; i++) {
-        const m = bodies[i][1] as unknown as { swim?: { haul: boolean; float: boolean; rest: number }; course: Course };
+        const m = bodies[i][1] as unknown as { swim?: { haul: boolean; float: boolean; rest: number; quad: boolean }; course: Course };
+        if (m.swim?.quad) continue; // 북극곰은 물가를 걸어 오르내리는 길을 따로 지킨다(polarbear.test)
         if (m.swim?.haul && !m.swim.float && (m.swim.rest > 0.01 || (m.course.land ?? 0) > 0.01)) continue;
         const x = b.positions[i * 3], y = b.positions[i * 3 + 1], z = b.positions[i * 3 + 2], L = b.lengths[i];
         const lim = shore(y - L * 0.2, z) - L * 0.45;

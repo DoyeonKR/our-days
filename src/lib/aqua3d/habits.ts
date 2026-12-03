@@ -59,6 +59,8 @@ export type FishHabit = {
   stand?: boolean;
   /** 굴에 산다(곰치) — 바위 · 장식 속에 몸 뒤쪽을 넣고 머리만 내민다. 거의 안 나오고, 가끔 반쯤 튀어나왔다 곧바로 돌아간다(denCourse) */
   den?: boolean;
+  /** 네발로 걷고 수면을 헤엄친다(북극곰, 2026-12-03) — 이 표의 높이 · 빠르기 대신 bearcourse 가 길을 통째로 정한다(수면 헤엄 · 잠수 · 뭍에서 걷기) */
+  quad?: boolean;
   /** 바위 위에서 쉰다(해양 포유류, 2026-11-14) — 시간의 절반(HAUL_REST, 2026-11-15 90% → 50%)은 바위 · 장식 위에 올라가 쉬고 절반은 헤엄친다(haulBlend) */
   haul?: boolean;
   /** 쉴 때 바위 · 모래사장 대신 수면에 배를 위로 하고 누워 떠 있는다(해달, 2026-11-20) — haulBlend 의 쉼터가 수면의 한 점이 된다 */
@@ -334,6 +336,8 @@ export type Course = {
   nose?: number;
   /** 0~1 — 질주하는 정도(habit.burst). 엔진이 꼬리 쪽에 거품 줄을 남긴다 */
   burst?: number;
+  /** 네발 움직임(bearcourse → bearmotion) — 앞발 · 뒷발이 땅에 닿은 정도 · 잠수 · 고개 · 냄새 · 몸 털기 */
+  gait?: import("./bearcourse.ts").Gait;
   /** 이 길이 평소 내는 가장 빠른 빠르기(월드/초) — 엔진의 몸 단계(fishstep BODY)가 최고 빠르기를 여기서 정한다. 없으면 몸길이로 */
   vtop?: number;
 };
@@ -1461,8 +1465,9 @@ export function standPhase(base: number, st: number): number {
   return (k + y) * Math.PI;
 }
 export const BEACH_DRY_X = 3.2, BEACH_Z0 = 0.45, BEACH_ZK = 1.25;
-export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number }, out: Course): number {
-  let R = haulRest(id, seconds);
+export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number }, out: Course): number {
+  const restAt = opts.away && !opts.float ? (s: number) => haulRest(id, s) * (1 - opts.away!(s)) : (s: number) => haulRest(id, s);
+  let R = restAt(seconds);
   out.land = 0;
   // 먹이를 주면 쉬다가도 먹으러 간다
   R *= 1 - clamp01((out.feed ?? 0) * 1.5);
@@ -1582,7 +1587,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     const P = [0, 0, 0], A = [0, 0, 0], B = [0, 0, 0];
     at(R, P); at(R + 0.006, A); at(R - 0.006, B);
     out.x = P[0]; out.y = P[1]; out.z = P[2];
-    const into = haulRest(id, seconds + 0.2) >= R, sg = into ? 1 : -1;
+    const into = restAt(seconds + 0.2) >= R, sg = into ? 1 : -1;
     let tx = sg * (A[0] - B[0]), ty = sg * (A[1] - B[1]) * (R >= SPLIT ? 0.5 : 1), tz = sg * (A[2] - B[2]);
     const th = hyp2(tx, tz * deep); if (Math.abs(ty * tall) > 1.0 * th) ty = Math.sign(ty) * 1.0 * th / tall;
     const tl = hyp3(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
@@ -1614,7 +1619,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     const sx = out.x, sy = out.y, sz = out.z;
     out.x = a0 * sx + a1 * wx + a2 * rx; out.y = a0 * sy + a1 * wy + a2 * ry; out.z = a0 * sz + a1 * wz + a2 * rz;
     // 가는 쪽 — 곡선의 접선(올라가는 중이면 앞으로, 내려가는 중이면 뒤로). 위아래 기울기는 몸이 서지 않게 50° 안으로
-    const into = haulRest(id, seconds + 0.2) >= R, sg = into ? 1 : -1;
+    const into = restAt(seconds + 0.2) >= R, sg = into ? 1 : -1;
     let tx = sg * (2 * (1 - u) * (wx - sx) + 2 * u * (rx - wx)), ty = sg * (2 * (1 - u) * (wy - sy) + 2 * u * (ry - wy)), tz = sg * (2 * (1 - u) * (wz - sz) + 2 * u * (rz - wz));
     const th = hyp2(tx, tz * deep); if (Math.abs(ty * tall) > 1.2 * th) ty = Math.sign(ty) * 1.2 * th / tall;
     const tl = hyp3(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;

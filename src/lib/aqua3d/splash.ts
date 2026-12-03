@@ -19,6 +19,10 @@ export type Splash = {
   spout(x: number, z: number, surface: number, size: number, now: number, lean?: number, twin?: boolean): void;
   /** 물속 거품 줄 — 몸이 지나간 자리에 */
   trail(x: number, y: number, z: number, size: number, now: number, surface: number): void;
+  /** 수면의 잔물결 고리 하나(헤엄치는 북극곰의 가슴 앞 · 2026-12-03) — r 은 퍼지는 반지름 */
+  ripple(x: number, z: number, surface: number, r: number, now: number): void;
+  /** 몸을 털 때 튀는 물방울 — 몸통 높이에서 사방으로, ground 높이에 떨어진다 */
+  shed(x: number, y: number, z: number, size: number, now: number, ground: number): void;
   step(now: number, pxScale: number): void;
   clear(): void;
   dispose(): void;
@@ -110,6 +114,15 @@ export function makeSplash(): Splash {
         const s = seq++;
         add(3, now + h(s, 1) * .05, x + (h(s, 2) - .5) * .3 * L, y + (h(s, 3) - .5) * .2 * L, z + (h(s, 4) - .5) * .3 * L, (h(s, 5) - .5) * .2, .5 + .8 * h(s, 6), (h(s, 7) - .5) * .2, (.025 + .045 * h(s, 8)) * L, 2.6, surface);
       }
+    },
+    ripple(x, z, surface, r, now) {
+      const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, fog: true }));
+      m.position.set(x, surface + .015, z); m.raycast = () => {}; m.renderOrder = 3; m.scale.setScalar(.01);
+      rings.add(m); ringList.push({ m, t0: now, r, life: 2.1 });
+      if (ringList.length > 8) for (const o of ringList.splice(0, ringList.length - 8)) { o.m.removeFromParent(); (o.m.material as T.Material).dispose(); }
+    },
+    shed(x, y, z, L, now, ground) {
+      for (let n = 0; n < 9; n++) { const s = seq++, a = h(s, 1) * Math.PI * 2, out = (.5 + 1.1 * h(s, 2)) * Math.sqrt(L), r = .14 * L; add(0, now + h(s, 3) * .05, x + (h(s, 6) - .5) * .5 * L, y + (h(s, 7) - .3) * .2 * L, z + Math.sin(a) * r, Math.cos(a) * out * .6, (.5 + 1.2 * h(s, 4)) * Math.sqrt(L), Math.sin(a) * out, (.009 + .014 * h(s, 5)) * L, 1.5, ground); }
     },
     step(now, pxScale) {
       mat.uniforms.scale.value = pxScale;

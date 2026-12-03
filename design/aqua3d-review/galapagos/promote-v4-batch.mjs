@@ -18,6 +18,9 @@ if (!keys.length) {
   process.exit(1);
 }
 
+// 북극곰 GLB 는 design/aqua3d-review/polarbear/bear-build.mjs 가 짓는다(2026-12-03) - 여기로 올리면 네 발로 서는 몸이 덮인다
+if (keys.some((k) => /polar_bear$/.test(k))) throw new Error("북극곰은 polarbear/bear-build.mjs + register-v3.mjs 로 올린다(ART-GUIDE D5)");
+
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
 let validator = null;

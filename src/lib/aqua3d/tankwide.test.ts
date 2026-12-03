@@ -107,7 +107,7 @@ test("터널 수족관 — 7~9 는 점점 깊어지고 10 · 11 단계가 가장
   const obs = tunnelObstacles(d, 1.5);
   assert.ok(obs.length >= 6 && obs.every((o) => o.x === 0 && o.r >= TUNNEL_R * 0.9 && Math.abs(o.z) <= 3), "물고기 길 좌표(앞뒤를 늘리기 전)로 준다");
   const scene = readFileSync(join(import.meta.dirname, "scene.ts"), "utf8"), step = readFileSync(join(import.meta.dirname, "fishstep.ts"), "utf8");
-  assert.match(step, /if \(deep !== 1\) \{ c\.z \*= deep; c\.dz \*= deep; \}/, "물고기 길도 깊어진다");
+  assert.match(step, /if \(deep !== 1 && !own\) \{ c\.z \*= deep; c\.dz \*= deep; \}/, "물고기 길도 깊어진다");
   assert.match(scene, /worldToDecor\(point\.x,point\.z\/deep,wide\)/, "장식 자리도 같은 배율");
   const hab = readFileSync(join(import.meta.dirname, "habitat.ts"), "utf8");
   assert.match(hab, /z \/ root\.scale\.z/, "바닥 높이도 같은 배율");

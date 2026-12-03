@@ -10,7 +10,7 @@ const types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
   try {
-    if (req.method === 'PUT' && p.startsWith('/save/')) {
+    if ((req.method === 'PUT' || req.method === 'POST') && p.startsWith('/save/')) {
       const name = path.basename(p.slice(6)); if (!/^[\w.-]+\.(png|webp|json)$/.test(name)) throw Error('name');
       const chunks = []; for await (const c of req) chunks.push(c);
       await writeFile(path.join(OUT, name), Buffer.concat(chunks)); res.writeHead(200); res.end('ok'); return;
