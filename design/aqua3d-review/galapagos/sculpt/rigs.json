@@ -1,0 +1,5 @@
+{
+  "_": "design/aqua3d-review/galapagos/sculpt 로 새로 지은 종 — 관절 수와 텍스처 크기(assets-compress.test 가 읽는다). 새 종을 지으면 여기에 한 줄",
+  "galapagos_sea_lion": { "bones": 22, "texture": 1024 },
+  "galapagos_fur_seal": { "bones": 22, "texture": 1024 }
+}

@@ -10,6 +10,7 @@ import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "../base.ts";
 import { bearMotion, isQuadRig } from "./bearmotion.ts";
 import { iguanaMotion, isIguanaRig } from "./iguanamotion.ts";
+import { isSealionRig, sealionMotion } from "./sealionmotion.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
 import { crabFamilyOf, crabGlsl, crabLegData, walkOf } from "./crabwalk.ts";
@@ -460,6 +461,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (URSID.test(family) && isQuadRig(inner)) return bearMotion(inner);
   // 바다이구아나 — 벌린 네 발로 기고 꼬리로 헤엄친다(2026-12-03, iguanamotion.ts)
   if (family === "marine_iguana" && isIguanaRig(inner)) return iguanaMotion(inner);
+  // 갈라파고스 바다사자 · 물개 — 앞지느러미로 날고, 땅에선 상체를 세워 앉고 걷는다(2026-12-04, sealionmotion.ts)
+  if (isSealionRig(inner)) return sealionMotion(inner);
   const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {
     const bone = inner.getObjectByName(name);

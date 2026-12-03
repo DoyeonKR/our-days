@@ -26,7 +26,7 @@ async function loadSeal(key: string) {
 
 test("갈라파고스 물개 유영 — 앞지느러미발이 상하(Y) + 전후(X) 3D 8자 스트로크를 그리며 척추가 유연하게 아치를 그린다", async () => {
   const { holder, scene, anim } = await loadSeal("galapagos_fur_seal");
-  const tipL = scene.getObjectByName("fin_L_tip")!;
+  const tipL = scene.getObjectByName("blade_L")!; // 새 몸(2026-12-04)은 fin_L_tip 이 팔꿈치다 — 지느러미 끝쪽은 blade_L
   const spine2 = scene.getObjectByName("spine_2")!;
   assert.ok(tipL && spine2);
 

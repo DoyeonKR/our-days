@@ -104,7 +104,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "bumphead_parrotfish", name: "혹머리 비늘돔", grade: "영웅", price: 33750, hours: 245.8, minTank: 4, size: 30, cm: 120, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: reefSwim({ school: true, speed: 0.2, lo: -2.6, hi: 1.4 }), anatomy: { frequency: 3.1, flex: 0.08 } },
   { key: "galapagos_fur_seal", name: "갈라파고스 물개", grade: "영웅", price: 34050, hours: 246.8, minTank: 4, size: 31, cm: 150, fresh: false, ornamental: false, spots: [], poolWeight: 1.5,
-    habit: mammalSwim({ speed: 0.28, haul: true, breathe: 60, breathOnly: true, dart: 0.25, pace: 0.85, tilt: 0.42 }), anatomy: { frequency: 1.9, flex: 0.1 } },
+    habit: mammalSwim({ speed: 0.28, haul: true, raft: true, walk: true, fours: true, landStand: 0.66, breathe: 60, breathOnly: true, dart: 0.25, pace: 0.85, tilt: 0.42 }), anatomy: { frequency: 1.9, flex: 0.1 } },
   { key: "giant_trevally", name: "자이언트 트레발리", grade: "영웅", price: 34350, hours: 247.8, minTank: 4, size: 32, cm: 150, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: pelagic({ speed: 0.37, dart: 0.4, pace: 1.15 }), anatomy: { frequency: 4.8, flex: 0.065 } },
   { key: "wahoo", name: "꼬치삼치", grade: "영웅", price: 34650, hours: 248.8, minTank: 4, size: 34, cm: 180, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
@@ -129,7 +129,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "marine_iguana", name: "바다이구아나", grade: "전설", price: 55100, hours: 321.4, minTank: 5, size: 32, cm: 130, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { wx: "clear" }, habit: mammalSwim({ lo: -3.2, hi: 1.8, speed: 0.2, haul: true, walk: true, fours: true, landStand: 0.5, breathe: 55, forage: true, pace: 0.9, tilt: 0.25 }), anatomy: { frequency: 2.7, flex: 0.16 } },
   { key: "galapagos_sea_lion", name: "갈라파고스 바다사자", grade: "전설", price: 55500, hours: 322.6, minTank: 5, size: 38, cm: 200, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { time: "day" }, habit: mammalSwim({ speed: 0.31, haul: true, breathe: 58, dart: 0.32, pace: 0.88, tilt: 0.38 }), anatomy: { frequency: 1.7, flex: 0.1 } },
+    timed: { time: "day" }, habit: mammalSwim({ speed: 0.31, haul: true, raft: true, walk: true, fours: true, landStand: 0.7, breathe: 58, dart: 0.32, pace: 0.88, tilt: 0.38 }), anatomy: { frequency: 1.7, flex: 0.1 } },
 
   // 구간 F: rising(60000/336) ~ blue_whale(100000/450) — 전설 5종 + 신화 6종
   { key: "goliath_grouper", name: "골리앗 그루퍼", grade: "전설", price: 61500, hours: 342, minTank: 5, size: 40, cm: 240, fresh: false, ornamental: false, spots: [], poolWeight: 0,

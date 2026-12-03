@@ -2308,15 +2308,15 @@
     },
     "galapagos_fur_seal": {
       "sourceHash": "082312516e72e4a98ab0903bea4e52478ec7b022c8591abc878b98b42fd4bb7f",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "juv_galapagos_fur_seal": {
       "sourceHash": "cca31e9c99e0d5677c007ce9771c9efca12dc3582dd150ea0938e36a5f2b5c8d",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "fry_galapagos_fur_seal": {
       "sourceHash": "0e2c83f788b025bcce28c752c93774649ba8ba7f3fbe466d19c66fe7590c1a49",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "giant_trevally": {
       "sourceHash": "ed22617f7ff116d04ae49822ec6fb59a2fe036037588a6ecea9aa13f55262efd",
@@ -2428,15 +2428,15 @@
     },
     "galapagos_sea_lion": {
       "sourceHash": "6e00965c904ec76a7ce6b205215c3b9242a09cc90fc5a77019b1ce870809d1e0",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "juv_galapagos_sea_lion": {
       "sourceHash": "3b705e72e35ad41b33740edfbe22815368b0878336b15b7dc64258aae51d4122",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "fry_galapagos_sea_lion": {
       "sourceHash": "913bfc316bda01f04a29282c1470208f7af727e1c430537b8d1d786076d7b130",
-      "sheet": "design/aqua3d-review/galapagos/review.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions.webp"
     },
     "goliath_grouper": {
       "sourceHash": "98d5982d9eeb9810fdb5894e52c3fadc89fb89e08038e15f0a13a7c408bc08ba",

@@ -29,7 +29,7 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   quad: boolean;
   /** 바위 위에서 쉰다(habits.haul — 해양 포유류) · 지금 쉬는 정도(0~1, 겹침 밀기를 그만큼 덜 받는다) */
   /** 기울기 상한(habits.level — 큰 고래). 없으면 0.7(35°) */ lvl: number;
-  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
+  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
   /** 실제로 간 빠르기(부드럽게 거른 값, 월드/초)와 지난 자리 — 머리를 실제로 가는 쪽으로 돌린다(faceTravel) */
   fvx: number; fvy: number; fvz: number; fpx: number; fpy: number; fpz: number; fok: boolean; ceph: boolean; /** 지난 프레임에 그린 머리의 좌우(ohx) · 위아래(ohy) 각 — 큰 몸이 홱 돌지 않게 */ ohx: number; ohy: number; ohz: number; oh: boolean;
   /** 모래 위로 올린 높이(부드럽게 — 한 프레임에 확 들리지 않게) */ lift: number;
@@ -52,7 +52,7 @@ const swimStateOf = (m: StepFish): SwimState => {
     lap: !!h.lap,
     den: !!h.den,
     quad: !!h.quad,
-    haul: !!h.haul, rest: 0, float: !!h.float, walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
+    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
     lvl: h.level ?? 0.7,
   };
 };
@@ -251,6 +251,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   let n = 0;
   const fishes = STEP_FISH;
   const dens = denPlan(swimmers, w.obstacles);
+  for (const [, m] of swimmers) { const sw = (m.swim ??= swimStateOf(m)); if (sw.raft) sw.float = !b.beach; }
   const hauls = haulPlan(swimmers, w.obstacles, wide, b.beach);
   BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: m.length });
   const bears = BEARS.length; if (bears > 1) BEARS.sort((p, o) => p.id - o.id);

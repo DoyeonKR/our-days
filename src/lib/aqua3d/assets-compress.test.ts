@@ -12,6 +12,9 @@ import * as T from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
+/** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
+const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
+const rigOf = (key: string) => RIGS[key.replace(/^(fry|juv)_/, "")];
 const DEPLOY = ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"];
 const files = (["fish", "decor"] as const).flatMap((kind) => readdirSync(`public/aqua/models/${kind}`).filter((f) => f.endsWith(".glb")).map((f) => ({ kind, key: f.slice(0, -4), path: `public/aqua/models/${kind}/${f}` })));
 
@@ -69,7 +72,7 @@ test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이�
     for (const t of j.textures) { assert.equal(t.source, undefined, key); assert.equal(t.extensions?.EXT_texture_webp?.source, 0, key); }
     const iv = j.bufferViews[j.images[0].bufferView!], img = bin.subarray((iv as { byteOffset?: number }).byteOffset ?? 0, ((iv as { byteOffset?: number }).byteOffset ?? 0) + iv.byteLength);
     const [w, h] = webpSize(Buffer.from(img)); // 유진(사람 — 2026-11-26 [사용자: "해상도 높히고"])만 1024 — 얼굴이 512 에선 뭉개졌다
-    const tmax = /yujin$/.test(key) ? 2048 : /(polar_bear|marine_iguana)$/.test(key) ? 1024 : 512; // 북극곰 · 바다이구아나(2026-12-03) — 수면 · 뭍에서 가까이 보는 큰 몸이라 털 결 · 비늘 · 얼굴이 512 에선 뭉갰다
+    const tmax = rigOf(key) ? rigOf(key).texture : /yujin$/.test(key) ? 2048 : /(polar_bear|marine_iguana)$/.test(key) ? 1024 : 512; // 북극곰 · 바다이구아나(2026-12-03) — 수면 · 뭍에서 가까이 보는 큰 몸이라 털 결 · 비늘 · 얼굴이 512 에선 뭉갰다
     assert.ok(w <= tmax && h <= tmax && w >= 256 && h >= 256, `${key} ${w}x${h}`);
     const decode = (accessor: number) => {
       const a = j.accessors[accessor], ext = j.bufferViews[a.bufferView].extensions?.EXT_meshopt_compression;
@@ -126,7 +129,7 @@ test("게임과 같은 길(GLTFLoader + MeshoptDecoder)로 모두 열리고 · �
       assert.equal(meshes.length, 1, key);
       const m = meshes[0] as T.SkinnedMesh;
       assert.ok(m.isSkinnedMesh, key);
-      assert.equal(m.skeleton.bones.length, key.endsWith("starfish") ? 25 : /yujin$/.test(key) ? 126 : /marine_iguana$/.test(key) ? 22 : /polar_bear$/.test(key) ? 18 : /(kappa|penguin)$/.test(key) ? 12 : 10, key); // 사족보행은 북극곰 18관절(어깨·팔꿈치·손목 + 골반·무릎·발목) · 바다이구아나 22관절(+ 꼬리 4), 이족보행(갓파 · 펭귄 5종)은 12관절
+      assert.equal(m.skeleton.bones.length, rigOf(key) ? rigOf(key).bones : key.endsWith("starfish") ? 25 : /yujin$/.test(key) ? 126 : /marine_iguana$/.test(key) ? 22 : /polar_bear$/.test(key) ? 18 : /(kappa|penguin)$/.test(key) ? 12 : 10, key); // 사족보행은 북극곰 18관절(어깨·팔꿈치·손목 + 골반·무릎·발목) · 바다이구아나 22관절(+ 꼬리 4), 이족보행(갓파 · 펭귄 5종)은 12관절
       assert.ok(m.geometry.attributes.skinWeight.normalized && m.geometry.attributes.normal.normalized && m.geometry.attributes.uv.normalized, key);
       assert.equal(m.material instanceof T.MeshStandardMaterial && !!m.material.map, true, key);
     }

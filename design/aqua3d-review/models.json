@@ -58166,8 +58166,8 @@
       "family": "galapagos_fur_seal",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_fur_seal.glb",
-      "triangles": 5524,
-      "bytes": 82784,
+      "triangles": 6688,
+      "bytes": 153768,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58178,19 +58178,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0e2c83f788b025bcce28c752c93774649ba8ba7f3fbe466d19c66fe7590c1a49",
-      "sha256": "7ccdea13e3ed39e757ac69c27cafbb922c5efddfdd98a8bd4b72510b3473b3b8",
-      "geometryAuthoring": "part-built photo-multiview (design/aqua3d-review/galapagos/build-gala-fur-seal.mjs)",
+      "sha256": "d60a0c01f52638c6cccebd4b4f88b922945c098d593a072524f1ef4cd6ffaf6c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58206,7 +58218,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -58214,34 +58226,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -58406,8 +58392,8 @@
       "family": "galapagos_sea_lion",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_sea_lion.glb",
-      "triangles": 5276,
-      "bytes": 46068,
+      "triangles": 6688,
+      "bytes": 149584,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58418,19 +58404,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "913bfc316bda01f04a29282c1470208f7af727e1c430537b8d1d786076d7b130",
-      "sha256": "5c5ba2b98c7b9148bf51bdd6b07a7dececc904a4ab25ffdaf9f6daf60619214d",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "81d38b9f3ac6de711d8cdfb3f6d89364642647bf5a9d0f1d06dfd53e8ce84447",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -58446,7 +58444,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -58454,34 +58452,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -61592,8 +61564,8 @@
       "family": "galapagos_fur_seal",
       "form": "adult",
       "file": "public/aqua/models/fish/galapagos_fur_seal.glb",
-      "triangles": 5524,
-      "bytes": 86340,
+      "triangles": 6688,
+      "bytes": 163288,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61604,19 +61576,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "082312516e72e4a98ab0903bea4e52478ec7b022c8591abc878b98b42fd4bb7f",
-      "sha256": "47152ba90ef779c8e8d2b177247edd046067f29da11944fbb7160830fb83789d",
-      "geometryAuthoring": "part-built photo-multiview (design/aqua3d-review/galapagos/build-gala-fur-seal.mjs)",
+      "sha256": "500b8aac1d8e6bfc27832bf90b1bcc074bf830d86abdac979fe82fcb39e3941c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -61632,7 +61616,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -61640,34 +61624,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -61832,8 +61790,8 @@
       "family": "galapagos_sea_lion",
       "form": "adult",
       "file": "public/aqua/models/fish/galapagos_sea_lion.glb",
-      "triangles": 5276,
-      "bytes": 46056,
+      "triangles": 6687,
+      "bytes": 154984,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61844,19 +61802,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "6e00965c904ec76a7ce6b205215c3b9242a09cc90fc5a77019b1ce870809d1e0",
-      "sha256": "683d9684ab51349d63febdaf23dc571be9461af10591ec4fe75160a4b6134c96",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "579494b4108e4e686efe97d50545780c77ddb45c9fdd8dab3bb3e9bcc2191444",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -61872,7 +61842,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -61880,34 +61850,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63112,8 +63056,8 @@
       "family": "galapagos_fur_seal",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_fur_seal.glb",
-      "triangles": 5524,
-      "bytes": 85832,
+      "triangles": 6688,
+      "bytes": 163148,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63124,19 +63068,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "cca31e9c99e0d5677c007ce9771c9efca12dc3582dd150ea0938e36a5f2b5c8d",
-      "sha256": "5f12d1c11d7db6aab6ddffa794fcf0d68fcd3563bfe9a20ce244d8ea903619b7",
-      "geometryAuthoring": "part-built photo-multiview (design/aqua3d-review/galapagos/build-gala-fur-seal.mjs)",
+      "sha256": "65e45d4f984a2fbe50f64d2a5064c0ca7380cff2804e2f6abbd0742258c31465",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63152,7 +63108,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -63160,34 +63116,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -63352,8 +63282,8 @@
       "family": "galapagos_sea_lion",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_sea_lion.glb",
-      "triangles": 5276,
-      "bytes": 46068,
+      "triangles": 6688,
+      "bytes": 152976,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63364,19 +63294,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "3b705e72e35ad41b33740edfbe22815368b0878336b15b7dc64258aae51d4122",
-      "sha256": "1820b92e66abac4b04f3fdcfe14e1b8c1a87ba7a6b11f5083c07c52b4414f7e0",
-      "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
+      "sha256": "4102e97794d8dc7f7089b1e44931a63f3af3cd89b4fd4732308096c4dc25f4f4",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -63392,7 +63334,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -63400,34 +63342,8 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.25
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
