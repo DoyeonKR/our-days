@@ -54577,7 +54577,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_polar_bear.glb",
       "triangles": 4200,
-      "bytes": 121592,
+      "bytes": 127660,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54599,7 +54599,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "2ee486c6abd1ae6802f81e3dd3a2987e80ace158564ffe710dfee3724726f4b6",
-      "sha256": "20f84f1c55d1c4f9f77f02663b97dc77289d714f4e249d4c1cc113e755707fd3",
+      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -54665,7 +54665,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_polar_bear.glb",
       "triangles": 4200,
-      "bytes": 121592,
+      "bytes": 127660,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54687,7 +54687,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d6dc949edc5cb178a1cbbdba4cf2e64d7836ad89303b8431ba7e44a4f26286f5",
-      "sha256": "20f84f1c55d1c4f9f77f02663b97dc77289d714f4e249d4c1cc113e755707fd3",
+      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -54753,7 +54753,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/polar_bear.glb",
       "triangles": 4200,
-      "bytes": 121592,
+      "bytes": 127660,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54775,7 +54775,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fec195b03b98b71cd5e9f2fbe8b64a48dd9b215cceee2000accd65af1261c93b",
-      "sha256": "20f84f1c55d1c4f9f77f02663b97dc77289d714f4e249d4c1cc113e755707fd3",
+      "sha256": "c3c554c1f9bbdcd54610dcf82e8b38dbff4629cd6a77816675ed04719c6a9328",
       "authoringProfile": {
         "key": "polar_bear",
         "name": "북극곰",
@@ -59594,8 +59594,8 @@
       "family": "marine_iguana",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_marine_iguana.glb",
-      "triangles": 2804,
-      "bytes": 103752,
+      "triangles": 4200,
+      "bytes": 130932,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59619,7 +59619,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f34291768881895595192a963368fa2aad0e27cb91cab8d9a14902355d52c371",
-      "sha256": "d57379884bdd638959d63069c9ca8518354b5120868e7aea2f217454418947b3",
+      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -64550,8 +64550,8 @@
       "family": "marine_iguana",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_marine_iguana.glb",
-      "triangles": 2804,
-      "bytes": 103752,
+      "triangles": 4200,
+      "bytes": 130932,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64575,7 +64575,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "52b925fbb1cd2413f5f4feae0f05db75630932fd63bb1d9d59229ba45af386e0",
-      "sha256": "d57379884bdd638959d63069c9ca8518354b5120868e7aea2f217454418947b3",
+      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",
@@ -67014,8 +67014,8 @@
       "family": "marine_iguana",
       "form": "adult",
       "file": "public/aqua/models/fish/marine_iguana.glb",
-      "triangles": 2804,
-      "bytes": 103752,
+      "triangles": 4200,
+      "bytes": 130932,
       "bones": [
         "spine_0",
         "spine_1",
@@ -67039,7 +67039,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0b0f47f47ca5ecb0b87c8e84381184013bb22192826a8555ef527d7d6a2ed647",
-      "sha256": "d57379884bdd638959d63069c9ca8518354b5120868e7aea2f217454418947b3",
+      "sha256": "b9208e336e54598bf1b4de7fe353de440a7868874b2504414b1cd5f0cc36a8d1",
       "geometryAuthoring": "part-built (design/aqua3d-review/galapagos/)",
       "coordinateSystem": {
         "up": "+Y",

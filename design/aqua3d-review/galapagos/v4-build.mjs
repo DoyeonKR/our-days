@@ -858,13 +858,20 @@ function rigMammal(g, { hasLegs = false, quadruped = false } = {}) {
   const P = g.attributes.position, R = g.attributes.authorRole;
   g.computeBoundingBox();
   const box = g.boundingBox, len = box.max.x - box.min.x, height = box.max.y - box.min.y, cy = (box.min.y + box.max.y) * 0.5;
-  const names = hasLegs ? [...BONE_NAMES, 'leg_L', 'leg_R'] : BONE_NAMES;
+  const names = quadruped
+    ? [...BONE_NAMES, 'paw_L', 'paw_R', 'leg_L', 'knee_L', 'ankle_L', 'leg_R', 'knee_R', 'ankle_R']
+    : hasLegs
+      ? [...BONE_NAMES, 'leg_L', 'leg_R']
+      : BONE_NAMES;
   const bones = names.map((name) => { const b = new T.Bone(); b.name = name; return b; });
   const world = Array.from({ length: 6 }, (_, i) => new T.Vector3(box.max.x - len * (0.08 + i * 0.17), cy, 0));
 
   const roots = { L: [], R: [] };
+  const hinds = { L: [], R: [] };
   const foreXMin = box.min.x + len * 0.42, foreXMax = box.max.x - len * 0.22;
+  const hindXMax = box.min.x + len * 0.36;
   const foreYCut = cy - height * 0.02;
+  const hindYCut = cy + height * 0.04;
   for (let i = 0; i < P.count; i++) {
     const r = R.getX(i);
     if (r === 1) roots.L.push(new T.Vector3().fromBufferAttribute(P, i));
@@ -873,18 +880,23 @@ function rigMammal(g, { hasLegs = false, quadruped = false } = {}) {
       const vx = P.getX(i), vy = P.getY(i), vz = P.getZ(i);
       if (vx >= foreXMin && vx <= foreXMax && vy <= foreYCut && Math.abs(vz) > 0.015) {
         (vz > 0 ? roots.L : roots.R).push(new T.Vector3(vx, vy, vz));
+      } else if (vx <= hindXMax && vy <= hindYCut && Math.abs(vz) > 0.015) {
+        (vz > 0 ? hinds.L : hinds.R).push(new T.Vector3(vx, vy, vz));
       }
     }
   }
+  const pawWorld = { L: null, R: null };
   for (const side of ['L', 'R']) {
     const all = roots[side], s = side === 'L' ? 1 : -1;
     if (quadruped && all.length) {
-      // Quadruped front legs hang downward: shoulder = highest y, paw = lowest y
+      // Quadruped front leg: shoulder (top) -> elbow (mid) -> wrist/paw (bottom)
       const byY = all.sort((a, b) => b.y - a.y);
       const nSlice = Math.max(1, Math.floor(byY.length * 0.14));
-      const root = byY.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
-      const tip = byY.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
-      world.push(root, tip);
+      const shoulder = byY.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+      const paw = byY.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+      const elbow = shoulder.clone().lerp(paw, 0.52);
+      world.push(shoulder, elbow);
+      pawWorld[side] = shoulder.clone().lerp(paw, 0.84);
     } else {
       const sorted = all.sort((a, b) => Math.abs(a.z) - Math.abs(b.z));
       const nSlice = Math.max(1, Math.floor(sorted.length * 0.12));
@@ -895,16 +907,42 @@ function rigMammal(g, { hasLegs = false, quadruped = false } = {}) {
         ? sorted.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice)
         : root.clone().add(new T.Vector3(-0.18, -0.08, s * 0.28));
       world.push(root, tip);
+      if (quadruped) pawWorld[side] = tip.clone().add(new T.Vector3(0, -0.08, 0));
     }
   }
-  if (hasLegs) {
+  if (quadruped) {
+    world.push(pawWorld.L, pawWorld.R);
+    for (const side of ['L', 'R']) {
+      const all = hinds[side], s = side === 'L' ? 1 : -1;
+      if (all.length) {
+        // Hind leg trails back & down: hip = highest x+y, ankle/paw = lowest x+y
+        const byHip = all.sort((a, b) => (b.x + b.y) - (a.x + a.y));
+        const nSlice = Math.max(1, Math.floor(byHip.length * 0.14));
+        const hip = byHip.slice(0, nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+        const hPaw = byHip.slice(-nSlice).reduce((a, b) => a.add(b), new T.Vector3()).multiplyScalar(1 / nSlice);
+        const knee = hip.clone().lerp(hPaw, 0.46);
+        const ankle = hip.clone().lerp(hPaw, 0.80);
+        world.push(hip, knee, ankle);
+      } else {
+        const hip = new T.Vector3(box.min.x + len * 0.24, cy - 0.02, s * 0.10);
+        world.push(hip, hip.clone().add(new T.Vector3(-0.12, -0.10, 0)), hip.clone().add(new T.Vector3(-0.24, -0.18, 0)));
+      }
+    }
+  } else if (hasLegs) {
     world.push(
       new T.Vector3(box.min.x + len * 0.16, cy - 0.04, 0.09),
       new T.Vector3(box.min.x + len * 0.16, cy - 0.04, -0.09),
     );
   }
 
-  const parent = hasLegs ? [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8, 4, 4] : [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8];
+  // Parent indices:
+  // quadruped (18): 0..5 spine, 6=fin_L(1), 7=fin_L_tip(6), 8=fin_R(1), 9=fin_R_tip(8), 10=paw_L(7), 11=paw_R(9),
+  //                 12=leg_L(4), 13=knee_L(12), 14=ankle_L(13), 15=leg_R(4), 16=knee_R(15), 17=ankle_R(16)
+  const parent = quadruped
+    ? [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8, 7, 9, 4, 12, 13, 4, 15, 16]
+    : hasLegs
+      ? [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8, 4, 4]
+      : [-1, 0, 1, 2, 3, 4, 1, 6, 1, 8];
   bones.forEach((b, i) => {
     b.position.copy(world[i]);
     if (parent[i] >= 0) { b.position.sub(world[parent[i]]); bones[parent[i]].add(b); }
@@ -924,14 +962,36 @@ function rigMammal(g, { hasLegs = false, quadruped = false } = {}) {
       joints.push(base, base + 1, 0, 0);
       weights.push(1 - u, u, 0, 0);
     } else if (quadruped && x >= foreXMin && x <= foreXMax && y < foreYCut + height * 0.06 && Math.abs(z) > 0.015) {
-      const base = z > 0 ? 6 : 8;
-      const root = world[base], tip = world[base + 1];
-      const drop = clamp((root.y - y) / Math.max(0.04, root.y - tip.y), 0, 1);
-      const blendIn = clamp((foreYCut + height * 0.06 - y) / (height * 0.12), 0, 1);
+      const isL = z > 0, shIdx = isL ? 6 : 8, elIdx = isL ? 7 : 9, pwIdx = isL ? 10 : 11;
+      const shW = world[shIdx], pwW = world[pwIdx];
+      const drop = clamp((shW.y - y) / Math.max(0.04, shW.y - pwW.y), 0, 1);
+      const blendIn = clamp((foreYCut + height * 0.06 - y) / (height * 0.11), 0, 1);
       const k = blendIn * blendIn * (3 - 2 * blendIn);
-      const wSpine = 1 - k, wUpper = k * (1 - drop * 0.72), wLower = k * (drop * 0.72);
-      joints.push(1, base, base + 1, 0);
-      weights.push(wSpine, wUpper, wLower, 0);
+      if (drop < 0.48) {
+        const u = drop / 0.48;
+        joints.push(1, shIdx, elIdx, 0);
+        weights.push(1 - k, k * (1 - u * 0.7), k * (u * 0.7), 0);
+      } else {
+        const u = (drop - 0.48) / 0.52;
+        joints.push(1, shIdx, elIdx, pwIdx);
+        weights.push(1 - k, k * 0.3 * (1 - u), k * (0.7 - u * 0.45), k * (u * 0.75));
+      }
+    } else if (quadruped && x <= hindXMax && y < hindYCut + height * 0.04 && Math.abs(z) > 0.015) {
+      const isL = z > 0, hipIdx = isL ? 12 : 15, knIdx = isL ? 13 : 16, anIdx = isL ? 14 : 17;
+      const hipW = world[hipIdx], anW = world[anIdx];
+      const dir = anW.clone().sub(hipW), dLen = Math.max(0.04, dir.length());
+      const proj = clamp(((x - hipW.x) * dir.x + (y - hipW.y) * dir.y) / (dLen * dLen), 0, 1);
+      const blendIn = clamp(Math.max((hindXMax - x) / (len * 0.10), (hindYCut - y) / (height * 0.12)), 0, 1);
+      const k = blendIn * blendIn * (3 - 2 * blendIn);
+      if (proj < 0.46) {
+        const u = proj / 0.46;
+        joints.push(4, hipIdx, knIdx, 0);
+        weights.push(1 - k, k * (1 - u * 0.7), k * (u * 0.7), 0);
+      } else {
+        const u = (proj - 0.46) / 0.54;
+        joints.push(4, hipIdx, knIdx, anIdx);
+        weights.push(1 - k, k * 0.3 * (1 - u), k * (0.7 - u * 0.45), k * (u * 0.75));
+      }
     } else if (hasLegs && x < box.min.x + len * 0.22 && Math.abs(z) > 0.03) {
       const legIdx = z >= 0 ? 10 : 11;
       const u = clamp((box.min.x + len * 0.22 - x) / Math.max(0.04, len * 0.14));

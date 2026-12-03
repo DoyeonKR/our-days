@@ -45,6 +45,33 @@ test("앞발은 좌우 번갈아 앞뒤로 젓는다 — 옆으로 벌어지지 
   }
 });
 
+test("북극곰 18관절 사족보행 — 육지에서는 뒷다리가 수직으로 내려와 4다리(어깨·팔꿈치·손목 + 고관절·무릎·발목)가 모두 움직이고, 물속에서는 뒷다리가 뒤로 뻗는다", async () => {
+  const b = readFileSync("public/aqua/models/fish/polar_bear.glb");
+  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
+  const holder = new T.Group(); holder.add(g.scene);
+  const anim = fishMotion(g.scene, "polar_bear", "polar_bear");
+  const names = ["fin_L", "fin_L_tip", "paw_L", "fin_R", "fin_R_tip", "paw_R", "leg_L", "knee_L", "ankle_L", "leg_R", "knee_R", "ankle_R"];
+  const bones = names.map((n) => g.scene.getObjectByName(n)!);
+  for (let i = 0; i < names.length; i++) assert.ok(bones[i], `관절 ${names[i]} 존재`);
+  // 물속(land=0): 뒷다리 고관절(leg_L) Z 회전이 거의 0(뒤로 뻗은 방향타 자세)
+  anim(1.0, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.3, land: 0 } as never);
+  const swimHipZ = Math.abs(bones[6]!.rotation.z);
+  assert.ok(swimHipZ < 0.15, `수중 뒷다리 고관절이 뒤로 뻗어 있다(z=${swimHipZ.toFixed(3)})`);
+  // 육지 보행(land=1, speed=0.22): 뒷다리가 수직(+0.5~+1.2 rad)으로 내려오고 앞/뒷다리 관절이 모두 움직인다
+  const hipZs: number[] = [], kneeZs: number[] = [], pawZs: number[] = [];
+  for (let k = 0; k < 180; k++) {
+    anim(2 + k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.22, land: 1 } as never);
+    hipZs.push(bones[6]!.rotation.z);
+    kneeZs.push(bones[7]!.rotation.z);
+    pawZs.push(bones[2]!.rotation.z);
+  }
+  const avgHip = hipZs.reduce((s, v) => s + v, 0) / hipZs.length;
+  assert.ok(avgHip > 0.55, `육지 보행 시 뒷다리가 수직으로 내려온다(avg hip z=${avgHip.toFixed(3)})`);
+  assert.ok(Math.max(...hipZs) - Math.min(...hipZs) > 0.4, "뒷다리 고관절 보행 스윙");
+  assert.ok(Math.max(...kneeZs) - Math.min(...kneeZs) > 0.4, "뒷다리 무릎 굽힘 스윙");
+  assert.ok(Math.max(...pawZs) - Math.min(...pawZs) > 0.3, "앞다리 손목/발 척행 관절");
+});
+
 // 2026-11-26 [사용자: "북극곰 벨루가 모두 태초 등급으로 설정하고 획득 확률 2% 미만으로해"] — 벨루가도 같은 잣대로
 test("북극곰 · 벨루가는 태초이고 한 번 던질 때 2% 미만으로만 문다(2026-11-26 [사용자: \"무조건 2퍼센트 미만으로 잡히게\"]) — 가장 좋은 미끼 · 행운 · 던지기, 모든 시간 · 날씨 · 낚시터", async () => {
   const { SPOTS, BAITS, rollCatch } = await import("../fishing.ts");

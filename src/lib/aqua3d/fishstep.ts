@@ -525,8 +525,8 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
         const ylim = Math.min(1.6 * vmax * dt, L * 3.0 * dt);
         const nextY = st.by + Math.max(-ylim, Math.min(ylim, wantY - st.by));
         by = by * (1 - lk) + nextY * lk;
-        // 이족보행(유진 · 펭귄 · 갓파)은 상체가 경사의 32%만 자연스럽게 기울고, 물범·북극곰은 경사의 82%를 따라 밀착
-        const slopeTilt = st.walk ? 0.32 : 0.82;
+        // 이족보행(유진 · 펭귄 · 갓파 — upright > 0)은 상체가 경사의 32%만 자연스럽게 기울고, 사족보행(북극곰) · 물범은 경사의 82%를 따라 밀착
+        const slopeTilt = upK > 0.2 ? 0.32 : 0.82;
         b.rolls[k] = BFP.roll * slopeTilt * lk;
         // 오르막 경사 저항: 올라갈 때 수평 속도를 살짝 눌러 물리적 무게감 부여
         if (BFP.slope > 0.08) {
