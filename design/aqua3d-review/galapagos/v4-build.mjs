@@ -376,7 +376,7 @@ async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = 
   const NX = 256, NY = 128, NZ = 128, N = NX * NY * NZ;
   const basePrior = flatDisc ? () => true : cleanRoundSectionPrior(views);
   const roundPrior = quadruped
-    ? (X, Y, Z) => (Y <= 0.04 ? true : basePrior(X, Y, Z))
+    ? (X, Y, Z) => (X >= 0.45 ? basePrior(X, Y, Z) : Y <= 0.06 ? true : basePrior(X, Y, Z))
     : basePrior;
   const isCompressed = views.side.bounds.height > views.top.bounds.height * 1.5;
   const frontCore = (flatDisc || quadruped) ? null : openedCore(views.front, isCompressed ? 0.18 : 0.42);
@@ -488,7 +488,7 @@ async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = 
 
   const clean = largestHull(I, P.length / 3);
   I = clean.indices;
-  P = taubin(P, I, 36);
+  P = taubin(P, I, quadruped ? 20 : 36);
   await MeshoptSimplifier.ready;
   let simplified;
   for (const tol of [0.01, 0.03, 0.07, 0.15]) {
@@ -499,7 +499,7 @@ async function buildCleanVisualHull(views, targetTris = 2400, { keepMedianFin = 
   const newP = new Float32Array(count * 3);
   for (let old = 0; old < remap.length; old++) if (remap[old] !== 0xffffffff) newP.set(P.subarray(old * 3, old * 3 + 3), remap[old] * 3);
   const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(taubin(newP, simplified, 12), 3));
+  g.setAttribute('position', new T.BufferAttribute(taubin(newP, simplified, quadruped ? 5 : 12), 3));
   g.setIndex(new T.BufferAttribute(simplified, 1));
   g.computeVertexNormals();
   return g;
@@ -634,29 +634,49 @@ function bleedView(view) {
 
 function sampleViewColor(view, x, y, z) {
   const q = projection(view.name, x, y, z);
-  const px = Math.round(clamp(q[0], 0, 1023));
-  const py = Math.round(clamp(q[1], 0, 1023));
-  const at = view.nearest[py * 1024 + px] * 4;
-  return [view.data[at], view.data[at + 1], view.data[at + 2]];
+  const fx = clamp(q[0], 0, 1022.999);
+  const fy = clamp(q[1], 0, 1022.999);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy);
+  const tx = fx - x0, ty = fy - y0;
+  const i00 = view.nearest[y0 * 1024 + x0] * 4;
+  const i10 = view.nearest[y0 * 1024 + x0 + 1] * 4;
+  const i01 = view.nearest[(y0 + 1) * 1024 + x0] * 4;
+  const i11 = view.nearest[(y0 + 1) * 1024 + x0 + 1] * 4;
+  const d = view.data;
+  const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+  return [
+    d[i00] * w00 + d[i10] * w10 + d[i01] * w01 + d[i11] * w11,
+    d[i00 + 1] * w00 + d[i10 + 1] * w10 + d[i01 + 1] * w01 + d[i11 + 1] * w11,
+    d[i00 + 2] * w00 + d[i10 + 2] * w10 + d[i01 + 2] * w01 + d[i11 + 2] * w11,
+  ];
 }
 
-async function projectedTexture4ViewTight(g, views) {
-  // 512x512 atlas packed tightly to each view's actual pixel bounding box (with 8px margin)
+async function projectedTexture4ViewTight(g, views, { hiRes = false } = {}) {
+  // 512x512 (or 1024x1024 hiRes) atlas packed tightly to each view's actual pixel bounding box (with 8px margin)
   const names = ['side', 'top', 'bottom', 'front'];
   const sideAspect = views.side.bounds.width / Math.max(1, views.side.bounds.height);
-  const rects = sideAspect < 1.8
+  const scaleA = hiRes ? 2 : 1;
+  const baseRects = sideAspect < 1.8
     ? [
         [0,   0, 292, 260], // side   (tall disc/reef fish)
         [0, 262, 255, 250], // top
         [257, 262, 255, 250], // bottom
         [294,   0, 218, 260], // front
       ]
-    : [
-        [0,   0, 512, 146], // side   (wide, streamlined)
-        [0, 148, 512, 180], // top    (wide, medium)
-        [0, 330, 340, 182], // bottom (wide, medium)
-        [342, 330, 170, 182], // front  (zoomed tight onto face & chest)
-      ];
+    : hiRes
+      ? [
+          [0,   0, 512, 174], // side   (extra vertical room for legs + sharp head)
+          [0, 176, 300, 166], // top
+          [0, 344, 300, 168], // bottom
+          [302, 176, 210, 336], // front (huge dedicated high-res face & chest tile!)
+        ]
+      : [
+          [0,   0, 512, 146], // side   (wide, streamlined)
+          [0, 148, 512, 180], // top    (wide, medium)
+          [0, 330, 340, 182], // bottom (wide, medium)
+          [342, 330, 170, 182], // front  (zoomed tight onto face & chest)
+        ];
+  const rects = baseRects.map((r) => r.map((v) => v * scaleA));
   const refs = names.map((name) => {
     const b = views[name].bounds;
     const pad = 8;
@@ -665,7 +685,7 @@ async function projectedTexture4ViewTight(g, views) {
     return { ...bleedView(views[name]), name, crop: [u0, v0, u1 - u0, v1 - v0] };
   });
 
-  const W = 512;
+  const W = 512 * scaleA;
   const atlas = Buffer.alloc(W * W * 3);
   const depth = new Float32Array(W * W).fill(-Infinity);
 
@@ -697,7 +717,7 @@ async function projectedTexture4ViewTight(g, views) {
     const cx = (A.x + B.x + C.x) / 3;
 
     let v;
-    if (cx > 0.35 && face.x > 0.42 && face.x >= Math.max(Math.abs(face.y), Math.abs(face.z)) * 0.80) {
+    if (cx > (hiRes ? 0.45 : 0.35) && face.x > (hiRes ? 0.30 : 0.42) && face.x >= Math.max(Math.abs(face.y), Math.abs(face.z)) * (hiRes ? 0.65 : 0.80)) {
       v = 3; // front
     } else if (Math.abs(face.y) > Math.abs(face.z)) {
       v = face.y > 0 ? 1 : 2; // top or bottom
@@ -715,7 +735,7 @@ async function projectedTexture4ViewTight(g, views) {
       const ty = sy + clamp((q[1] - cv) / Math.max(1, ch)) * (sh - 1);
       outP.push(point.x, point.y, point.z);
       outN.push(normal.x, normal.y, normal.z);
-      outUV.push(tx / 511, ty / 511);
+      outUV.push(tx / (W - 1), ty / (W - 1));
       outR.push(author ? author.getX(id) : 0);
       if (g.attributes.skinIndex) {
         for (let c = 0; c < 4; c++) {
@@ -749,11 +769,14 @@ async function projectedTexture4ViewTight(g, views) {
         depth[at] = d;
 
         const normal = a.normal.clone().multiplyScalar(u).addScaledVector(b.normal, w).addScaledVector(c.normal, z).normalize();
-        const frontGate = clamp((point.x - 0.35) / 0.22);
-        const wSide = Math.pow(Math.abs(normal.z), 6);
-        const wTop = Math.pow(Math.max(0, normal.y), 6);
-        const wBot = Math.pow(Math.max(0, -normal.y), 6);
-        const wFront = frontGate * Math.pow(Math.max(0, normal.x), 4) * 2.2;
+        const frontGate = clamp((point.x - (hiRes ? 0.64 : 0.35)) / (hiRes ? 0.14 : 0.22));
+        const inHead = hiRes ? clamp((point.x - 0.66) / 0.10) : 0;
+        // On head/face, sharpen view selection (higher exponent + strong front/side priority) so eyes, nose, lips never ghost
+        const exp = inHead > 0.5 ? 12 : 6;
+        const wSide = Math.pow(Math.abs(normal.z), exp) * (1 + inHead * 1.8);
+        const wTop = Math.pow(Math.max(0, normal.y), exp) * (1 - inHead * 0.55);
+        const wBot = Math.pow(Math.max(0, -normal.y), exp) * (1 - inHead * 0.55);
+        const wFront = frontGate * Math.pow(Math.max(0, normal.x), hiRes ? 2.2 : 4) * (hiRes ? 10.0 : 2.2);
         const weights = [wSide, wTop, wBot, wFront];
         const sum = weights[0] + weights[1] + weights[2] + weights[3];
         if (sum < 1e-8) weights[0] = 1;
@@ -768,16 +791,52 @@ async function projectedTexture4ViewTight(g, views) {
           rgb[1] += sCol[1] * amt;
           rgb[2] += sCol[2] * amt;
         }
+        // Facial feature clarity boost (deepens dark eyes/nose/lips and lifts bright fur around muzzle without cartoonizing)
+        if (hiRes && inHead > 0.2) {
+          const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+          if (lum < 120) {
+            // Deepen dark eyes, nose pad, and lip line so they read crisply at aquarium viewing distance
+            const darkBoost = 1 - inHead * 0.38 * clamp((120 - lum) / 85);
+            rgb[0] *= darkBoost; rgb[1] *= darkBoost; rgb[2] *= darkBoost;
+          } else if (lum > 185) {
+            // Subtle warm cream lift on facial fur for stronger eye/nose figure-ground separation
+            const lift = 1 + inHead * 0.05;
+            rgb[0] *= lift; rgb[1] *= lift; rgb[2] *= lift;
+          }
+          // Tiny natural specular catchlight on each polar bear eye (exact 3D landmark from side+front registration)
+          if (key === 'polar_bear') {
+            for (const ez of [0.047, -0.045]) {
+              const dEye = Math.hypot(point.x - 0.871, point.y - 0.326, point.z - ez);
+              if (dEye < 0.022) {
+                const kEye = clamp((0.022 - dEye) / 0.010);
+                // Crisp dark iris/eyelid rim
+                rgb[0] = rgb[0] * (1 - kEye * 0.88) + 12 * kEye * 0.88;
+                rgb[1] = rgb[1] * (1 - kEye * 0.88) + 10 * kEye * 0.88;
+                rgb[2] = rgb[2] * (1 - kEye * 0.88) + 12 * kEye * 0.88;
+                // Tiny upper-front specular glint
+                const dGlint = Math.hypot(point.x - 0.878, point.y - 0.333, point.z - (ez + (ez > 0 ? 0.005 : -0.005)));
+                if (dGlint < 0.007) {
+                  const kg = clamp((0.007 - dGlint) / 0.004);
+                  rgb[0] = rgb[0] * (1 - kg) + 235 * kg;
+                  rgb[1] = rgb[1] * (1 - kg) + 240 * kg;
+                  rgb[2] = rgb[2] * (1 - kg) + 245 * kg;
+                }
+              }
+            }
+          }
+        }
         atlas.set([Math.round(clamp(rgb[0], 0, 255)), Math.round(clamp(rgb[1], 0, 255)), Math.round(clamp(rgb[2], 0, 255))], at * 3);
       }
     }
   }
 
-  // Copy 1px gutters so bilinear filtering never bleeds across tiles
-  atlas.copy(atlas, 134 * W * 3, 133 * W * 3, 134 * W * 3);
-  atlas.copy(atlas, 135 * W * 3, 136 * W * 3, 137 * W * 3);
-  atlas.copy(atlas, 322 * W * 3, 321 * W * 3, 322 * W * 3);
-  atlas.copy(atlas, 323 * W * 3, 324 * W * 3, 325 * W * 3);
+  // Copy 1px gutters so bilinear filtering never bleeds across tiles (only for legacy 512 layout)
+  if (!hiRes) {
+    atlas.copy(atlas, 134 * W * 3, 133 * W * 3, 134 * W * 3);
+    atlas.copy(atlas, 135 * W * 3, 136 * W * 3, 137 * W * 3);
+    atlas.copy(atlas, 322 * W * 3, 321 * W * 3, 322 * W * 3);
+    atlas.copy(atlas, 323 * W * 3, 324 * W * 3, 325 * W * 3);
+  }
 
   const out = new T.BufferGeometry();
   out.setAttribute('position', new T.Float32BufferAttribute(outP, 3));
@@ -789,7 +848,9 @@ async function projectedTexture4ViewTight(g, views) {
     out.setAttribute('skinWeight', new T.Float32BufferAttribute(outW, 4));
   }
   out.setIndex(Array.from({ length: outP.length / 3 }, (_, i) => i));
-  const png = await sharp(atlas, { raw: { width: W, height: W, channels: 3 } }).png().toBuffer();
+  let img = sharp(atlas, { raw: { width: W, height: W, channels: 3 } });
+  if (hiRes) img = img.sharpen({ sigma: 0.9, m1: 1.4, m2: 2.2 });
+  const png = await img.png().toBuffer();
   return { geometry: out, png };
 }
 
@@ -1001,12 +1062,13 @@ const saveLive = flags.includes('--save-live');
 const keepMedianFin = flags.includes('--keep-median-fin');
 const flatDisc = flags.includes('--flat-disc');
 const quadruped = flags.includes('--quadruped');
+const hiRes = quadruped || flags.includes('--hi-res');
 
 const views = await prepareAndRegister(key, sheetPath, { forceRotateTopBottom: flatDisc });
 if (prepareOnly) process.exit(0);
 
 const item = { key, family: key, category: 'mammal' };
-const hull = await buildCleanVisualHull(views, (flatDisc || quadruped) ? 3200 : 2400, { keepMedianFin, flatDisc, quadruped });
+const hull = await buildCleanVisualHull(views, quadruped ? 4200 : flatDisc ? 3200 : 2400, { keepMedianFin, flatDisc, quadruped });
 hull.setAttribute('authorRole', new T.Float32BufferAttribute(new Float32Array(hull.attributes.position.count), 1));
 
 const parts = [hull];
@@ -1022,7 +1084,7 @@ for (const g of appendages) {
 console.log(`[v4-build] ${key}: hull=${hull.index.count / 3} tris, appendages=${appendages.length} (${appendages.map((a) => `${a.userData.appendage.role}_${a.userData.appendage.side}:${a.userData.appendage.triangles}`).join(', ')})`);
 
 let merged = mergeGeometries(parts, false);
-const budget = 3400;
+const budget = quadruped ? 4400 : 3400;
 if (merged.index.count / 3 > budget) {
   await MeshoptSimplifier.ready;
   const [I] = MeshoptSimplifier.simplify(
@@ -1038,7 +1100,7 @@ if (merged.index.count / 3 > budget) {
 }
 
 const bones = rigMammal(merged, { hasLegs: key.includes('penguin') || key.includes('iguana'), quadruped });
-const tex = await projectedTexture4ViewTight(merged, views);
+const tex = await projectedTexture4ViewTight(merged, views, { hiRes });
 const mesh = mergeVertices(tex.geometry, 1e-6);
 mesh.computeBoundingBox();
 const center = mesh.boundingBox.getCenter(new T.Vector3());
