@@ -159,3 +159,23 @@ test("해변이 있는 모든 단계(8~11)에서 수영 개체는 stepFish · hu
   }
 });
 
+test("해변 쉼터는 여럿(9마리)이 올라와도 한 구석에 겹치지 않고 넓은 2D 모래 구역에 분산된다", () => {
+  for (const tier of [8, 9, 11]) {
+    const ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), W = wideScale(0) * ax.x, D = ax.deep, Tl = ax.tall;
+    const pts: [number, number][] = [];
+    for (let share = 0; share < 9; share++) {
+      const out = { x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, turn: 0, amp: 1, effort: 1, hover: 0, ground: 0 } as unknown as Course;
+      let t = 0; for (; t < 600; t += 0.5) { const cc = { ...out }; if (haulBlend(100 + share * 7, t, 3.0, W, WORLD.floor, { rock: { x: 4.65 * W, z: -1.5 * D, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" }, share, deep: D, tall: Tl }, cc) >= 0.999) break; }
+      haulBlend(100 + share * 7, t, 3.0, W, WORLD.floor, { rock: { x: 4.65 * W, z: -1.5 * D, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" }, share, deep: D, tall: Tl }, out);
+      pts.push([out.x, out.z * D]);
+    }
+    let minDist = Infinity;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) minDist = Math.min(minDist, Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]));
+    const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 2.0, `T${tier} 가로 분산 ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)}`);
+    assert.ok(Math.max(...zs) - Math.min(...zs) > 4.0, `T${tier} 앞뒤 분산 ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`);
+    assert.ok(minDist > 0.5, `T${tier} 최소 간격 ${minDist.toFixed(2)}`);
+  }
+});
+
+

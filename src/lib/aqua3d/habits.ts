@@ -1460,7 +1460,7 @@ export function standPhase(base: number, st: number): number {
   const k = Math.floor(base / Math.PI), x = base / Math.PI - k, a = 0.5 - st / 2, y = x < a ? 0.5 * x / a : x < 1 - a ? 0.5 : 0.5 + 0.5 * (x - (1 - a)) / a;
   return (k + y) * Math.PI;
 }
-export const BEACH_DRY_X = 3.8, BEACH_Z0 = -0.3, BEACH_ZK = 1.35;
+export const BEACH_DRY_X = 3.2, BEACH_Z0 = 0.45, BEACH_ZK = 1.25;
 export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number }, out: Course): number {
   let R = haulRest(id, seconds);
   out.land = 0;
@@ -1483,15 +1483,25 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     ry = FLOAT_Y - (length * 0.08) / (opts.tall || 1);
     fx = unit(hn, 11) < 0.5 ? 1 : -1; fz = 0.3 * Math.sin(seconds / 17 + unit(hn, 13) * TAU);
   } else if (o && o.kind === "beach") {
-    // 모래사장(2026-11-15) — 꼭대기 평지에 물 쪽(왼쪽)을 보고 눕는다. 나눠 쓰면 앞뒤로 비켜 눕는다(모래사장은 가로가 좁고 앞뒤가 길다)
-    const sh = opts.share, off = sh === 0 ? 0 : (sh % 2 ? 1 : -1) * Math.ceil(sh / 2) * length * 0.7;
-    const lim = 5 * scale - length * 0.42, zl = Math.max(0.2, roomZ(length / 2) * (opts.deep || 1) - 0.2);
-    rx = Math.max(-lim, Math.min(lim, o.x - (sh % 3) * length * 0.25)); rz = Math.max(-zl, Math.min(zl, o.z + off)) / (opts.deep || 1);
-    // 해변은 앞으로 올수록 오른쪽으로 물러난다(habitat.beachShift) — 나눠 쓰다 앞쪽 · 왼쪽으로 비켜난 큰 몸은 해변 밖 물 위 허공에 떠 있었다(2026-11-26).
-    //   몸 가운데가 그 앞뒤 자리의 모래 턱(BEACH_DRY_X) 너머에 오게 오른쪽으로 옮기고, 그래도 안 되면 뒤로 물린다
-    { const need = length * 0.25 / scale, zMax = BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK;
-      if (rz > zMax) rz = zMax;
-      rx = Math.min(lim, Math.max(rx, (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale)); }
+    // 모래사장(2026-12-02) — 넓어진 건조 모래 평지 전체에 2D 엇갈림 격자(앞줄/뒷줄 × z 슬롯)로 고르게 분산 배치해 개체들이 한 구석에 겹치지 않게 한다
+    const sh = opts.share, deep = opts.deep || 1;
+    const lim = 5 * scale - length * 0.42, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
+    const need = length * 0.25 / scale;
+    const zMax = Math.min(zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
+    const zMin = -zlRoot;
+    if (sh === 0) {
+      rz = Math.max(zMin, Math.min(zMax, o.z / deep));
+      const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+      rx = Math.min(lim, Math.max(xDryMin, Math.max(-lim, o.x)));
+    } else {
+      // 황금비 기반 2D 엇갈림 분산 — share 번호가 늘어나도 끝 모서리에 몰리지 않고 zMin ~ zMax · xDryMin ~ lim 전체를 고르게 채운다
+      const zSpan = Math.max(0.2, zMax - zMin);
+      const fracZ = ((sh * 0.61803398875 + 0.17) % 1);
+      rz = zMin + (0.06 + 0.88 * fracZ) * zSpan;
+      const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+      const lane = (sh % 3) === 1 ? 0.18 : (sh % 3) === 2 ? 0.58 : 0.88;
+      rx = Math.min(lim, xDryMin + Math.max(0, lim - xDryMin) * lane);
+    }
     ry = floorY + o.h + (length * 0.12 * (opts.thick ?? 1)) / (opts.tall || 1);
     fx = -1; fz = 0.25 + (unit(h, 131) - 0.5) * 0.5;
   } else if (o) {
@@ -1517,22 +1527,22 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     // 반 바퀴(π)마다 끝(sin = ±1 — cos 가 0 이라 빠르기가 이어진다)에서 st 몫만큼 멈춰 선다
     const ph = standPhase(base, st), lim = 5 * scale - length * 0.42;
     if (beachWalk) {
-      // 건조 모래 구역(xMin ~ lim, 앞뒤 z)을 넓게 거니는 다주파 2D 산책 — 같은 자리를 반복 왕복하거나 벽에 막혀 제자리걸음하지 않게
-      const need = length * 0.25 / scale;
-      const zMin = Math.max(-2.7, -2.2 - unit(h, 159) * 0.35);
-      const zMax0 = BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK;
-      const zLo = Math.min(zMin, zMax0 - 0.25), zHi = Math.max(zLo + 0.25, zMax0);
-      const zMid = (zLo + zHi) * 0.5, zAmp = Math.min(1.15, (zHi - zLo) * 0.44);
+      // 각 보행 개체는 자신이 배정받은 해변 구역(rx, rz) 중심으로 여유롭게 산책해 서로 한가운데에 엉키지 않게 한다
+      const need = length * 0.25 / scale, deep = opts.deep || 1;
+      const zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
+      const zMax0 = Math.min(zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
+      const zLo = Math.min(-zlRoot, zMax0 - 0.25), zHi = Math.max(zLo + 0.25, zMax0);
+      const zAmp = Math.min(0.75, (zHi - zLo) * 0.24);
       const phZ = ph * 0.63 + unit(h, 157) * TAU;
-      const targetZ = zMid + Math.sin(phZ) * zAmp;
-      rz = rz * (1 - walkUp) + Math.max(zLo, Math.min(zHi, targetZ)) * walkUp;
+      const targetZ = Math.max(zLo, Math.min(zHi, rz + Math.sin(phZ) * zAmp));
+      rz = rz * (1 - walkUp) + targetZ * walkUp;
       const xMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
       const xLo = Math.min(lim, xMin), xHi = Math.max(xLo, lim);
-      const xMid = (xLo + xHi) * 0.5, xAmp = Math.min(length * 1.4, (xHi - xLo) * 0.46);
-      const targetX = xMid + Math.sin(ph) * xAmp;
-      rx = rx * (1 - walkUp) + Math.max(xLo, Math.min(xHi, targetX)) * walkUp;
+      const xAmp = Math.min(length * 0.95, (xHi - xLo) * 0.34);
+      const targetX = Math.max(xLo, Math.min(xHi, rx + Math.sin(ph) * xAmp));
+      rx = rx * (1 - walkUp) + targetX * walkUp;
       // 실제 진행 속도 벡터로 바라보는 방향을 자연스럽게 맞춘다(좌우 + 앞뒤 대각선 이동)
-      const vx = Math.cos(ph) * xAmp, vz = Math.cos(phZ) * 0.63 * zAmp * (opts.deep || 1);
+      const vx = Math.cos(ph) * xAmp, vz = Math.cos(phZ) * 0.63 * zAmp * deep;
       const spd = hyp2(vx, vz), w = walkUp * smooth01((spd - 0.08) / 0.25);
       if (spd > 1e-4) {
         fx = fx * (1 - w) + (vx / spd) * w;

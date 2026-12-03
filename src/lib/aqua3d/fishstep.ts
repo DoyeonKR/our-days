@@ -304,8 +304,8 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     for (let k = 0; k < n; k++) if (habitOf(habitKey(fishes[k].family, fishes[k].key)).den) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     // 행사 손님도 — 유리 밖에서 들어오고 나가는 길이 겹침 밀기로 흐트러지지 않게(비키는 건 수조 물고기 몫)
     for (let k = 0; k < n; k++) if (fishes[k].visit) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
-    // 바위 위에서 쉬는 포유류도 — 쉬는 만큼 밀리지 않는다(바위에서 밀려 떨어지지 않게)
-    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const keep = 1 - Math.max(st.rest, b.courses[k].land ?? 0); off[k * 3] *= keep; off[k * 3 + 1] *= keep; off[k * 3 + 2] *= keep; } }
+    // 바위 위에서 쉬는 포유류는 바위에서 떨어지지 않게 밀지 않고, 넓은 해변 위에 완전히 올라선 뒤(lk > 0.85)에는 수평(x, z)으로만 부드럽게 비켜 엉킴을 막는다(y 는 0)
+    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? 0.35 : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
   }
   // 3) 모래에 앉히기 · 터널 · 돔 밖에 두기
   const hallTop = hall ? WORLD.floor + hall.h * tall : 0;
@@ -331,9 +331,8 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     }
     // 모래사장 경사 — 물가(shore) 안쪽에서만. 머리(몸 반)까지 모래에 안 닿게, 쉬러 올라가는 포유류는 쉬는 만큼 풀어 준다
     if (b.shore) { const lim = b.shore(y - L * 0.2, z) - L * 0.45, give = fishes[k].swim!.haul && !fishes[k].swim!.float ? Math.max(fishes[k].swim!.rest, c.land ?? 0) : 0; if (x > lim) x = lim + (x - lim) * give; }
-    // 모래사장 위(2026-11-26) — 땅 위 길(habits 의 land)은 쉼터 앞뒤 자리 모래 높이를 따른다. 겹침 밀기로 몸이 앞뒤 · 옆으로 비켜나면 그 자리 모래 높이로 다시 맞춘다
-    //   (예전엔 비켜난 자리가 물가 밖이라 물 위 허공에 몸길이 몇 배 떠 있었다 — 11단계 펭귄)
-    if ((c.land ?? 0) > 0 && fishes[k].swim!.haul && !fishes[k].swim!.float && b.shore) { const lk = c.land!, gap = c.y - w.heightAt(c.x, c.z); y += lk * (w.heightAt(x, z) + gap - (c.y + (off ? off[k * 3 + 1] : 0))); }
+    // 모래사장 위(2026-11-26 · 2026-12-02) — 땅 위 길(habits 의 land)은 쉼터 앞뒤 자리 모래 높이를 따른다. 수평 비켜남(off)이 건조 모래 밖(물가 절벽)으로 밀면 원래 자리(c.x, c.z)로 되돌려 허공에 뜨지 않게 한다
+    if ((c.land ?? 0) > 0 && fishes[k].swim!.haul && !fishes[k].swim!.float && b.shore) { const lk = c.land!; if (lk > 0.55 && w.heightAt(x, z) < tallY(5.45, tall)) { x = c.x; z = c.z; } const gap = c.y - w.heightAt(c.x, c.z); y += lk * (w.heightAt(x, z) + gap - (c.y + (off ? off[k * 3 + 1] : 0))); }
     FP.roll = 0;
     // 바닥 물고기 — 머리 · 꼬리 · 양옆의 모래 높이로 앉고 기운다(비탈에서 몸 끝이 묻히지 않게). 쉬는 거북도 ground 동안
     if (c.ground > 0) { floorPose(w.heightAt, x, z, c.dx, c.dz, L, FP); y += c.ground * (FP.ground - WORLD.floor); dy += c.ground * FP.slope * hyp2(c.dx, c.dz); FP.roll *= c.ground; }
@@ -373,7 +372,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   // 5) 몸끼리 닿지 않게 — 마지막 자리에서 겹친 만큼 밀어낸다(물리 엔진의 접촉처럼, 2026-11-14)
   if (n > 0) {
     const M = massAt(n);
-    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.haul && st.rest > 0.5 ? 0.15 : 1 - 0.6 * Math.min(1, b.pinned[k])) / (1 + (b.lengths[k] / 1.5) ** 2); }
+    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.haul && st.rest > 0.5 ? (b.beach && !st.float ? 0.45 : 0.15) : 1 - 0.6 * Math.min(1, b.pinned[k])) / (1 + (b.lengths[k] / 1.5) ** 2); }
     // ↑ 몸이 클수록 덜 밀린다(2026-11-19 — 무게는 몸길이의 세제곱이라 고래가 구피와 똑같이 밀려 옆으로 미끄러졌다; 제곱으로 누름)
     CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt;
     // __noContacts — 테스트가 밀어내기 없는 기준을 재는 스위치(contacts.test)
