@@ -111,5 +111,6 @@ export async function grayGLB(key, stage) {
   return {glb, tris: I.length / 3};
 }
 if (process.argv[1]?.endsWith('gray-build.mjs')) {
+  if (!process.env.FORCE) throw Error('지금 배포된 고래는 design/aqua3d-review/galapagos/sculpt/whales-build.mjs 가 짓는다(2026-12-04) — 이 파일은 기록용이다. 정말 옛 몸으로 덮으려면 FORCE=1');
   for (const [st, t] of Object.entries(STAGE)) { const key = st === 'adult' ? 'gray_whale' : `${st}_gray_whale`; const {glb, tris} = await grayGLB(key, t); if (tris > 8000) throw Error(key + ' tris ' + tris); await writeFile(`public/aqua/models/fish/${key}.glb`, glb); console.log(key, tris, 'tris', glb.length, 'bytes'); }
 }

@@ -158,12 +158,16 @@ test("피그미해마는 서서 떠다니고 꼬리를 감았다 푼다 · 나�
   const { holder, scene } = await load("leafy_seadragon"), anim = fishMotion(scene, "leafy_seadragon", "leafy_seadragon"), run = (v: number) => { const s: number[] = []; for (let k = 0; k < 1500; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: v } as never); if (k > 300) { holder.updateMatrixWorld(true); s.push(at(scene, "leaf_8_2").x - at(scene, "leaf_8_1").x); } } return s.reduce((a, b) => a + b, 0) / s.length; }; assert.ok(run(0) - run(0.5) > 0.03);
 });
 
-test("고래류 셋 — 꼬리가 위아래로 크게 차고(머리의 세 배 넘게, 좌우로는 안 흔들린다) 꼬리지느러미는 올라갈 때 앞을 든다", async () => {
-  for (const fam of ["spotted_dolphin", "pilot_whale", "brydes_whale"]) for (const key of ages(fam)) {
+// 2026-12-04 밤 — 큰돌고래 · 벨루가 · 범고래 · 밍크 · 귀신 · 혹등 · 향유 · 대왕고래도 꼬리 관절이 생겨 같은 기준으로 잰다
+const CETACEANS = ["spotted_dolphin", "pilot_whale", "brydes_whale", "bottlenose_dolphin", "beluga", "orca", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale"];
+/** 가끔 구르는 종 — 구르는 동안은 꼬리가 옆으로 가므로 옆 · 머리 폭은 안 잰다 */
+const ROLLS = new Set(["spotted_dolphin", "bottlenose_dolphin", "beluga"]);
+test("고래류 열한 종 — 꼬리가 위아래로 크게 차고(머리의 세 배 넘게, 좌우로는 안 흔들린다) 꼬리지느러미는 올라갈 때 앞을 든다", async () => {
+  for (const fam of CETACEANS) for (const key of ages(fam)) {
     const { holder, scene } = await load(key), anim = fishMotion(scene, fam, key), tail: number[] = [], head: number[] = [], side: number[] = []; let up = 0, n = 0, prev = NaN; const f = new T.Vector3(), q = new T.Quaternion();
     for (let k = 0; k < 1500; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.9, turn: 0 } as never); holder.updateMatrixWorld(true); if (k < 200) continue; const t = at(scene, "tail_1"), vy = t.y - prev; prev = t.y; tail.push(t.y); side.push(Math.abs(t.z)); head.push(at(scene, "spine_0").y); scene.getObjectByName("tail_1")!.getWorldQuaternion(q); f.set(1, 0, 0).applyQuaternion(q); if (Math.abs(vy) > 0.002) { n++; if (Math.sign(f.y) === Math.sign(vy)) up++; } }
-    const span = (a: number[]) => Math.max(...a) - Math.min(...a); if (fam !== "spotted_dolphin") assert.ok(Math.max(...side) < 0.08, `${key} 꼬리가 옆으로 ${Math.max(...side).toFixed(2)}`);
-    assert.ok(span(tail) > 0.22 && span(tail) < 0.6, `${key} 꼬리 폭 ${span(tail).toFixed(2)}`); if (fam !== "spotted_dolphin") assert.ok(span(tail) > span(head) * 3, `${key} 머리 폭 ${span(head).toFixed(2)}`); assert.ok(up / n > 0.75, `${key} 꼬리지느러미가 물을 미는 몫 ${(up / n).toFixed(2)}`);
+    const span = (a: number[]) => Math.max(...a) - Math.min(...a); if (!ROLLS.has(fam)) assert.ok(Math.max(...side) < 0.08, `${key} 꼬리가 옆으로 ${Math.max(...side).toFixed(2)}`);
+    assert.ok(span(tail) > 0.22 && span(tail) < 0.6, `${key} 꼬리 폭 ${span(tail).toFixed(2)}`); if (!ROLLS.has(fam)) assert.ok(span(tail) > span(head) * 3, `${key} 머리 폭 ${span(head).toFixed(2)}`); assert.ok(up / n > 0.75, `${key} 꼬리지느러미가 물을 미는 몫 ${(up / n).toFixed(2)}`);
   }
 });
 

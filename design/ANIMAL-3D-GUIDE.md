@@ -198,11 +198,10 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
 
-> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 1번(`otter-build`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`)은 끝났다)
+> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 1번(`otter-build`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`) · 4번(`whales-build` · `whales/fluke-joint`)은 끝났다)
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
-| 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
 | 5 | 점박이물범 `spotted_seal` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리 `walrus`는 2026-12-03 22관절 조각·`walrusmotion.ts` 완료) | A |
 
 ## 8. 파일 지도

@@ -1,6 +1,7 @@
 // 물고기 · 상어를 새로 짓는 도구(2026-12-04) — 몸통은 거리 함수로 조각(얼굴 · 아가미 · 입까지), 지느러미는 뿌리를 몸에 묻은 얇은 판. 무늬는 3D 자리로 계산해 칠한다.
 // 종마다 spec 하나(fishes-build.mjs)만 쓰면 된다. 모든 자리는 '어른 좌표'(꼬리 끝 x −1 ~ 주둥이 x 1)로 적고, 어린 것 · 새끼는 ageMap 이 머리 · 눈을 키우고 지느러미를 줄인다.
 //  spec: { key, family, g(0 어른 · .5 · 1 새끼), P:[[x,윗선,아랫선,반폭,초타원]…], eye:{x,y,r,iris,pupil,…}, mouth:[[x,y]…](앞 → 입꼬리), mouthW, gill:(y)=>x, groove:(q)=>깊이(조각 파임), bulge:(q)=>부풀림,
+//          (edge(v) — 앞날 줄을 앞으로 미는 만큼. 혹등고래 혹)
 //          fins:[{name, root:[[x]|[x,y]|[x,y,z]…], tip:[[x,y(,z)]…], pair, n, m, th, lens, bow, rig:['dor', 4](지느러미 살 관절 dor_1 ~ dor_4 — 앞에서 뒤로)}], zMax(옆으로 나온 몸), spikes:{at:[[x,둘레각]…], L, r, lay, c:[뿌리,끝]}, paint:(q,n,c)=>색, finPaint:(name,u,v,q)=>색, age:{head,deep,eye,fin}, spine:[x…], rough }
 import {T, noise, fbm, clamp, smooth, mix3, L3, len, sub, nrm, crossV, addV, hash, tube, spineWeights, hitOf, aoOf, cell, paintEye} from './deps.mjs';
 import {smin, smax, grad, surface, simplify, unwrap, paintTexture, writeModel, ellipsoid} from '../../polar/sculpt-kit.mjs';
@@ -57,7 +58,7 @@ export async function buildFish(S, OUT) {
     const sink = F.sink ?? .022, k = F.keep ? 1 : M.finK, root = F.root.map((r) => { if (r.length === 1) { const x = M.X(r[0]), sg = (F.tip.reduce((a, t) => a + t[1], 0) / F.tip.length) > 0 ? 1 : -1; return [x, top(x, sg) - sg * sink, 0]; } const q = M.fwd([r[0], r[1], r[2] ?? 0]); if (F.pair) { const s = hit([q[0], q[1], .6], [0, 0, -1]); return [s[0], s[1], s[2] - sink]; } return q; });
     const rawRoot = F.root.map((r) => r.length === 1 ? [r[0], M.inv([M.X(r[0]), 0, 0])[1], 0] : [r[0], r[1], r[2] ?? 0]), n = F.n ?? 9, m = F.m ?? 5, pt = F.sharp ? polyL : poly;
     // 끝은 어른 자리에서의 뿌리 → 끝 벡터를 나이에 맞춰 줄여 붙인다
-    const tipA = F.tip.map((t) => M.fwd([t[0], t[1], t[2] ?? 0])), G = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), R = poly(root, u), T0 = pt(tipA, u), T1 = R.map((v, c) => v + (T0[c] - v) * k), row = []; for (let j = 0; j < m; j++) { const v = j / (m - 1), bow = (F.bow ?? 0) * 4 * v * (1 - v) * len(...sub3(T1, R)); row.push([L3(R[0], T1[0], v) + bow * (F.bowDir?.[0] ?? 1), L3(R[1], T1[1], v) + bow * (F.bowDir?.[1] ?? 0), L3(R[2], T1[2], v) + bow * (F.bowDir?.[2] ?? 0)]); } G.push(row); }
+    const tipA = F.tip.map((t) => M.fwd([t[0], t[1], t[2] ?? 0])), G = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), R = poly(root, u), T0 = pt(tipA, u), T1 = R.map((v, c) => v + (T0[c] - v) * k), row = []; for (let j = 0; j < m; j++) { const v = j / (m - 1), bow = (F.bow ?? 0) * 4 * v * (1 - v) * len(...sub3(T1, R)); row.push([L3(R[0], T1[0], v) + bow * (F.bowDir?.[0] ?? 1), L3(R[1], T1[1], v) + bow * (F.bowDir?.[1] ?? 0), L3(R[2], T1[2], v) + bow * (F.bowDir?.[2] ?? 0)]); if (F.edge && i === 0) row[j][0] += F.edge(v); } G.push(row); }
     return {F, G, n, m};
   });
   for (const s of ['L', 'R']) { const pf = fins.find((x) => x.F.bone === 'fin') ?? fins.find((x) => x.F.pair); const sg = s === 'L' ? 1 : -1, mid = (v) => { const a = pf.G[Math.floor(pf.n / 2)][v]; return [a[0], a[1], a[2] * sg]; }; const r = pf ? mid(0) : [.3, 0, .1 * sg], t = pf ? mid(Math.floor(pf.m * .55)) : [.2, 0, .2 * sg], par = names.reduce((b, nm, i) => i < 6 && Math.abs(xs[i] - r[0]) < Math.abs(xs[names.indexOf(b)] - r[0]) ? nm : b, names[0]); bones.push({name: `fin_${s}`, parent: par, at: r}, {name: `fin_${s}_tip`, parent: `fin_${s}`, at: t}); }

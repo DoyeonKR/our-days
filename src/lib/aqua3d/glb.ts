@@ -484,7 +484,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (isPenguinRig(inner)) return penguinMotion(inner);
   // 등 · 뒷지느러미 살 관절이 있는 몸(쥐치 · 가시복 · 돛새치) — 몸은 아래의 보통 헤엄 그대로, 지느러미만 덧입힌다(2026-12-04)
   if (!overlaid.has(inner)) { const over = finOverlay(inner); if (over) { overlaid.add(inner); const base = fishMotion(inner, family, key); return (time, effort, pose) => { base(time, effort, pose); over(time, pose); }; } }
-  // 갈라파고스 고래류 셋 — 꼬리지느러미 관절로 위아래로 찬다(2026-12-04)
+  // 고래류 열한 종 — 꼬리지느러미 관절로 위아래로 찬다(2026-12-04)
   if (isCetaceanRig(inner, family)) return cetaceanMotion(inner, family);
   // 가오리 네 종 — 관절 그물 날개(2026-12-04, raymotion.ts)
   if (isRayRig(inner)) return rayMotion(inner, family);
