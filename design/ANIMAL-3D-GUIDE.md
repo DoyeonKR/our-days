@@ -70,7 +70,8 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 | 두 발로 서는 몸 — 펭귄 | 거리 함수로 조각(헤엄 자세 · 발은 45° · 목 관절은 목구멍 쪽) | `galapagos/sculpt/penguin-build.mjs` | `penguinmotion.ts`(물속 비행 · 서기 · 발 딛는 걸음) |
 | 사람처럼 선 몸 — 갓파 | 부위로 짓기 | `polar/kappa-build.mjs` | `fishMotion` 의 `HUMAN_WALKERS` |
 | 바다사자 · 물개 | 거리 함수로 조각 | `galapagos/sculpt/sealion-build.mjs` | `sealionmotion.ts`(앉기 · 네 발 걷기 · 앞지느러미 비행) |
-| 물범 · 바다코끼리 | 부위로 짓기 | `polar/walrus-build.mjs` · `seaotter/seaotter-build.mjs` | `fishMotion` 의 PHOCID |
+| 물범 · 바다코끼리 · 수달 · 해달 | 거리 함수로 조각 | `galapagos/sculpt/seal-build.mjs` · `walrus/walrus-build.mjs` · `galapagos/sculpt/otter-build.mjs` · `seaotter-build.mjs` | `sealmotion.ts`(배로 기기 · 뒷지느러미 좌우) · `walrusmotion.ts` · `ottermotion.ts` |
+| 해파리 | 격자 · 얇은 한 겹 갓(알파 텍스처) | `galapagos/sculpt/jelly-build.mjs` | `jellymotion.ts`(갓 둘레가 접힌다 · 입팔이 늦게) |
 | 바다거북 | 조각 + 등딱지 판 | `galapagos/sculpt/turtles-build.mjs` | `seaturtlemotion.ts` |
 | 게 · 가재 · 걷는 물고기 | 격자 · 다리마다 뼈 셋 | `galapagos/sculpt/crustaceans-build.mjs` | `legmotion.ts` 의 `Walker`(발 자리를 기억해 미끄러지지 않는다) |
 | 문어 · 앵무조개 · 조개 | 격자 · 팔마다 뼈 여섯 | `galapagos/sculpt/molluscs-build.mjs` | `molluscmotion.ts` · 한자리에 사는 종은 습성 `seat` |
@@ -196,13 +197,13 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 **갈라파고스 50종은 끝났다** — 42종은 새로 짓고(sculpt/ · marineiguana/), 사진풍 8종(자리돔 · 만다린 · 깃대돔 · 킹 엔젤 · 호그피쉬 · 혹머리 비늘돔 · 골리앗 그루퍼 · 나폴레옹)은 어른 모델을 두고 어린 것 · 새끼를 만들었다. 이 여덟은 가슴지느러미 그림이 몸에도 남아 있고(작은 판이 따로 있다) 등지느러미 살 관절이 없다 — 더 올리려면 `fishkit` 으로 다시 짓는다.
 
-아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
+**갈라파고스 밖도 2026-12-05 로 목록이 비었다.** 네 발 · 지느러미발 · 날개 · 갓으로 움직이는 종은 전부 조각한 몸과 전용 움직임이다(아래 8절). 새로 눈에 띄는 것이 있으면 여기에 한 줄로 적고 고친 뒤 지운다 — 더 올릴 만한 것은:
 
-> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 1번(`otter-build`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`) · 4번(`whales-build` · `whales/fluke-joint`)은 끝났다)
-
-| 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
+| 순서 | 종 | 무엇이 모자란가 | 프롬프트 |
 |---|---|---|---|
-| 5 | 점박이물범 `spotted_seal` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리 `walrus`는 2026-12-03 22관절 조각·`walrusmotion.ts` 완료) | A |
+| 1 | 카드 그림으로 지은 물고기 97계열(`cardfish/`) | 옆모습 · 무늬는 카드 그대로지만 입 · 아가미가 그림이고 지느러미 살 관절이 없다. 자주 보는 종부터 `fishkit`(`galapagos/sculpt/fishes-build.mjs`)으로 다시 짓는다 | B |
+| 2 | 사진풍 8종(위 줄) | 가슴지느러미 그림이 몸에도 남아 있다 | B |
+| 3 | 모두 | 진짜 폰 · 터널(10단계) · 돔(11단계)에서 보기 | C |
 
 ## 8. 파일 지도
 
@@ -210,6 +211,6 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 |---|---|
 | 검수 그림 · 수치 · 등록 | `design/aqua3d-review/tools/` — `shoot.mjs` · `measure.mjs` · `register.mjs`(쓰는 법은 각 파일 맨 위) |
 | 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` · `galapagos/sculpt/`(물고기 · 가오리 · 거북 · 게 · 문어 · 펭귄 · 고래 …) |
-| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `ottermotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
+| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `ottermotion`(수달 · 해달) · `sealmotion` · `walrusmotion` · `jellymotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
 | 길 · 습성 | `src/lib/aqua3d/habits.ts`(높이 · 빠르기 · 쉬기 · 물가) · `bearcourse.ts`(전용 길) · `fishstep.ts`(한 프레임) · `src/lib/galapagos.ts` · `shrimp.ts`(종마다 값) |
 | 그림 · 나머지 규칙 | `design/ART-GUIDE.md` · 새 종 등록에 필요한 것은 AGENTS.md |

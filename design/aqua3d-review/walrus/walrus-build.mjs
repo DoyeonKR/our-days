@@ -3,6 +3,7 @@
 // 거리 함수로 한 몸을 조각한다(sculpt-kit.mjs + creature.mjs). 짓는 자세: 몸통 수평 · 앞지느러미 아래·옆 45° · 뒷지느러미 옆·뒤 45°.
 // 관절 22: spine_0 머리 · neck_1 · neck_2 · spine_1 가슴 앞 · spine_2 어깨 · 3 허리 · 4 배 · 5 골반 · 앞다리 넷(fin · fin_tip · paw · blade) × 2 · 뒷다리 셋(leg · ankle · toe) × 2.
 // 움직임은 src/lib/aqua3d/walrusmotion.ts.
+// 2026-12-05 — 살갗만 손봤다: 주황빛 매끈한 몸 → 회갈색에 깊은 목 주름(단면이 실제로 접힌다) · 그물 잔주름 · 목의 혹. 뼈대 · 비율 · 움직임은 그대로.
 // node design/aqua3d-review/walrus/walrus-build.mjs [키…] [--out 폴더]
 import {smax, smin, L3, len, sub, nrm, roundCone, ellipsoid, surface, simplify, unwrap, paintTexture, writeModel} from '../polar/sculpt-kit.mjs';
 import {mix3, crossV, addV, hash, frame, toLocal, toWorld, tube, spineWeights, skinWeights, top4, hitOf, aoOf, paintEye, noise, fbm, clamp, smooth} from '../galapagos/sculpt/creature.mjs';
@@ -96,11 +97,11 @@ function spec(key) {
     eye: {x: m(.855, .835), y: m(.098, .112), r: m(.0185, .023)},
     pad: {x: m(.948, .935), y: m(-.016, -.010), z: m(.054, .058), rx: m(.062, .058), ry: m(.068, .060), rz: m(.058, .054)},
     col: {
-      back: mix3([112, 70, 52], [86, 68, 58], g),
-      side: mix3([148, 96, 74], [110, 86, 72], g),
-      belly: mix3([178, 120, 98], [128, 100, 86], g),
-      pink: mix3([208, 144, 130], [156, 118, 108], g),
-      pad: mix3([198, 148, 128], [150, 116, 102], g),
+      back: mix3([112, 80, 63], [84, 72, 64], g),
+      side: mix3([152, 110, 87], [108, 92, 80], g),
+      belly: mix3([172, 126, 102], [124, 104, 90], g),
+      pink: mix3([190, 140, 124], [150, 120, 108], g),
+      pad: mix3([190, 152, 130], [146, 120, 104], g),
       flip: mix3([74, 54, 46], [56, 46, 42], g),
       sole: [48, 36, 34],
     },
@@ -116,10 +117,11 @@ function makeSdf(S) {
     if (band > 0.01) {
       const ang = Math.atan2(p[2], p[1]);
       const side = .45 + .55 * Math.abs(Math.sin(ang)) + .25 * smooth(.1, -.8, Math.cos(ang));
-      const foldWave = Math.sin(p[0] * 24 + 1.1 * Math.sin(ang * 2) + 2.8 * noise(p[0] * 3.5, ang * 1.4 + 2, 3));
-      d -= .011 * S.fold * band * side * foldWave;
-      const knob = smooth(.66, .84, noise(p[0] * 16, p[1] * 16 + 11, p[2] * 16));
-      d -= .0055 * S.fold * band * knob;
+      const foldWave = Math.sin(p[0] * 37 + 1.3 * Math.sin(ang * 2) + 3.4 * noise(p[0] * 3.5, ang * 1.4 + 2, 3));
+      const roll = foldWave > 0 ? foldWave ** .7 : -(Math.abs(foldWave) ** 2.2) * 1.7; // 볼록한 살은 넓게, 골은 좁고 깊게
+      d -= .0125 * S.fold * band * side * roll;
+      const knob = smooth(.64, .8, noise(p[0] * 21, p[1] * 21 + 11, p[2] * 21));
+      d -= .0085 * S.fold * band * knob;
     }
     return d;
   };
@@ -229,11 +231,14 @@ function painter(S, f) {
     const ph = P[0] * (7.5 + 6.5 * band) + warp;
     const groove = Math.pow(1 - Math.abs(Math.sin(Math.PI * ph)), 11) * lowBand * (.45 + .55 * S.fold) * smooth(.26, .62, noise(P[0] * 5.5, Math.cos(ang) * 2 + 5, Math.sin(ang) * 2));
     const lit = Math.pow(1 - Math.abs(Math.sin(Math.PI * (ph + .14))), 8) * lowBand * S.fold * .65;
-    const fine = Math.pow(1 - Math.abs(noise(P[0] * 32, P[1] * 32, P[2] * 32) * 2 - 1), 12) * .45;
-    c = c.map((v) => v * (1 - .38 * groove - .10 * fine + .08 * lit));
+    // 그물 잔주름 — 두 겹의 능선 잡음(몸을 감는 쪽으로 늘여 갈라진 살갗처럼). 접힌 골(단면 물결과 같은 식)에는 때가 낀다
+    const rdg = (a, b, q, w) => Math.pow(1 - Math.abs(noise(a, b, q) * 2 - 1), w), fine = rdg(P[0] * 46 + warp, P[1] * 20, P[2] * 20, 9) * .6 + rdg(P[0] * 88, P[1] * 44 + 7, P[2] * 44, 8) * .5 + rdg(P[0] * 26, P[1] * 60, P[2] * 60 + 3, 10) * .35;
+    const a2 = Math.atan2(p[2], p[1]), dip = smooth(-.5, -1, Math.sin(p[0] * 37 + 1.3 * Math.sin(a2 * 2) + 3.4 * noise(p[0] * 3.5, a2 * 1.4 + 2, 3))) * smooth(.02, .25, p[0]) * smooth(.76, .60, p[0]) * S.fold;
+    c = mix3(c, c.map((v) => v * .86 + 10), .5 * smooth(.45, .7, fbm([P[0] * 5 + 9, P[1] * 6, P[2] * 6], 3)) * S.fold); // 흉터 · 바랜 자리
+    c = c.map((v) => v * (1 - .42 * groove - .3 * dip - (.1 + .16 * S.fold) * fine + .12 * lit));
     // 목·어깨 결절(은은한 질감)
     const wart = smooth(.72, .86, noise(P[0] * 22, P[1] * 22, P[2] * 22)) * smooth(.0, .25, p[0]) * smooth(.74, .60, p[0]) * S.fold;
-    c = mix3(c, c.map((v) => Math.min(255, v * 1.09 + 5)), wart * .45);
+    c = mix3(c, c.map((v) => Math.min(255, v * 1.22 + 8)), smooth(.64, .8, noise(p[0] * 21, p[1] * 21 + 11, p[2] * 21)) * smooth(.02, .25, p[0]) * smooth(.76, .6, p[0]) * S.fold * .55 + wart * .2);
     // 짧고 성긴 털(새끼는 짙은 솜털)
     c = c.map((v) => v * (1 + (.05 + S.fur * .18) * (noise(P[0] * 140, P[1] * 140, P[2] * 140) - .5)));
 

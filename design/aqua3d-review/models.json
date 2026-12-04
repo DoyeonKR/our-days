@@ -41564,7 +41564,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_walrus.glb",
       "triangles": 6368,
-      "bytes": 152720,
+      "bytes": 155196,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41597,8 +41597,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "732674a2eb531723a3eb33e711e2de7a3995f119549ffc6f479520e4252af30d",
-      "sha256": "3883d006284125c7d274ae8ad18df12cb9926dde45d5230ee746d6c5f62a15aa",
+      "sourceSHA256": "4af4a109cc5c608c26db5ad79cbb37d278d949f1093076b0c5f9d98071790256",
+      "sha256": "bda5f19e826657cb20d303b1771d92794d49efed5f78514a63eb045400a7f7b3",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41626,8 +41626,9 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       }
     },
     "juv_walrus": {
@@ -41636,7 +41637,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_walrus.glb",
       "triangles": 6788,
-      "bytes": 148772,
+      "bytes": 167748,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41669,8 +41670,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "01bbb5248d36b8befe126c6c85c779369b9ed3245807d8994e0218ddd9e58509",
-      "sha256": "2cb94fcda229145660f9305cad1ca0da428eabf54327cc21c8f30940b267a97b",
+      "sourceSHA256": "1c7b29d2758739c8fe737d974e405629175c76bbe48d2c08e91368c22d9e7fcd",
+      "sha256": "e7a7373eab800678af4589efd9e2a48ff4122d2fadf03944e47ff13f7fd8d669",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41698,8 +41699,9 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       }
     },
     "walrus": {
@@ -41708,7 +41710,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/walrus.glb",
       "triangles": 6788,
-      "bytes": 156116,
+      "bytes": 186564,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41741,8 +41743,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7c5d0e7aaf7da299167fab8e13e3abca0d10fee90021bd6380a2acc4a14bb360",
-      "sha256": "6917f975a01980c8a5f66cd9ffdca58fd6bfc886bfafe38f8e8049554610a6c4",
+      "sourceSHA256": "432c09a2f37e34cf76255f0ebde11a7cc046ae621d7c819c805d81d1e7595c51",
+      "sha256": "f37cbfef7bcd01ec2ef7e80b8e27b8a494eba997074ae1538c8710f806a5b0aa",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41770,8 +41772,9 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       }
     },
     "fry_emperor_penguin": {
