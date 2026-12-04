@@ -324,7 +324,7 @@
     },
     "moon_jelly": {
       "sourceHash": "092a6f764e15a91ef60e06ead28ef13e95ed4db734fa73dd9a5eac69ef403f0b",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-jelly.webp"
     },
     "aurora_ray": {
       "sourceHash": "3ab2d5a269c8e40431360579d02afd8c84525023ee2e4f31a5d3e132e75a1fdf",
@@ -364,15 +364,15 @@
     },
     "jellyfish": {
       "sourceHash": "13a40d3f27877e1cac6eb4e4a578832c0feeb4c9b7d45946074762dc1a49cab1",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-jelly.webp"
     },
     "fry_jellyfish": {
       "sourceHash": "411fcba5f27905b0016c218af0fb51fcef2c4a1d45f5850081031c0a6168dab7",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-jelly.webp"
     },
     "juv_jellyfish": {
       "sourceHash": "32e05ad0c85c9417b9d920dac8a2e21d09fefbfb54c9b9e89fd387f54f65c46f",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-jelly.webp"
     },
     "nurse_shark": {
       "sourceHash": "1095a74149cf99e1c9a6abd6a593be09673fd2ab5969235e3764a42d4c6e35bc",
@@ -1827,28 +1827,28 @@
       "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "fry_toothfish": {
-      "sourceHash": "1220fe2283a52dfe12c6ef43078a52f9338ea12448a4bb50abf8b4343dd24fec",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "0a537507a749b0e72690950ae86679b909d7e0af3d721ee04d2f0c4540dbdb1e",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "juv_toothfish": {
-      "sourceHash": "edbc0557006c410ee4e8225123d5ec844b116251d3553b4c36e627f7178c3f12",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "4553e5bd2ca04b12a6f3becffc633dd0b37a308dbf37a428399f4bf55f950f45",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "toothfish": {
-      "sourceHash": "8fa27e099e624b8d83eea84b2befc2d21af4a3bbbf028fa1f2e5fca70ca05253",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "4101c2f98e4e2a4c4c681d368dea77287ab14d47954b56a049becd333632214e",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "fry_icefish": {
-      "sourceHash": "57ac56ba213821a539effccfeaf1035f25acf960d14892805117ab741af68f29",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "a1b83aa4dbdb892c772bc68a193990e98ebc4a8e2695554fd7f093fc6a841fb9",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "juv_icefish": {
-      "sourceHash": "c40165b00d685ad2165d38e9ad5b74590fd0316dd0a1cd4cc9a12b583bc75e1f",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "42c2cf06851b88e2e7f369568dbcb3c0ad463fa371cea8841d07e12005949dd8",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "icefish": {
-      "sourceHash": "c45c0c9aa7d2c5218eb9b8a764171dda56a72a40f0558f7a5a373c1ff3ca3612",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "07fa528b95dd37d81ee2ee07a5651909cc9615348390b214c992db55e20a05b3",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-antarctic.webp"
     },
     "fry_clione": {
       "sourceHash": "96d2247b2ee6e1fae12005e4b999ec33f6cfd2628a2fc7e3dc88c0e6b861879c",

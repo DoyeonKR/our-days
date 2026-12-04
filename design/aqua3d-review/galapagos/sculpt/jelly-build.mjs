@@ -1,0 +1,93 @@
+// 해파리 넷 새 몸(2026-12-05). 예전 몸은 옆에서 본 카드를 돌려 입힌 회전체라 네 잎 무늬가 꼭대기가 아니라 옆구리에 붙었고, 입팔은 판 두 장을 엇갈린 것, 새끼는 별 모양으로 접힌 조각이었다.
+// 갓 = 얇은 한 겹(꼭대기 +x) · 무늬는 위에서 본 극좌표로 칠한다 — 물관 가지 · 네 잎 생식샘(안에 입체로도) · 가장자리 잔촉수. 입팔 넷 = 주름진 띠. 새끼 = 여덟 팔 에피라(갓 깬 별 모양 해파리).
+// 관절 — 갓 둘레 여덟 칸(rim · lap)과 입팔 · 긴 촉수 사슬. 움직임은 src/lib/aqua3d/jellymotion.ts. 반투명은 텍스처 알파.
+// node design/aqua3d-review/galapagos/sculpt/jelly-build.mjs [키…] [--out 폴더]
+import {L3, len, nrm, clamp, smooth, mix3, fbm, hash, writeModel} from './deps.mjs';
+import {Mesh} from './meshkit.mjs';
+import sharp from 'sharp';
+const args = process.argv.slice(2), oi = args.indexOf('--out'), OUT = oi >= 0 ? args.splice(oi, 2)[1] : 'public/aqua/models/fish';
+const TAU = Math.PI * 2, N3 = (x, y, z, o = 4) => fbm([x, y, z], o), mul = (c, k) => c.map((v) => v * k), g2 = (d, w) => Math.exp(-((d / w) ** 2));
+const wrap = (a) => a - TAU * Math.round(a / TAU);
+/** 알파가 있는 텍스처 — paint 가 [r,g,b,a(0~1)] 를 받는다 */
+class JMesh extends Mesh {
+  constructor(S) { super(S); this.al = new Float32Array(S * S).fill(.6); }
+  paint(r, f) { super.paint(r, f); for (let y = -2; y < r.h + 2; y++) for (let x = -2; x < r.w + 2; x++) { const o = (r.y + y) * this.SIZE + r.x + x; if (o < 0 || o >= this.al.length) continue; this.al[o] = clamp(f(clamp(x / (r.w - 1)), clamp(y / (r.h - 1)))[3] ?? 1); } }
+  async png() { const n = this.SIZE ** 2, o = Buffer.alloc(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) o[i * 4 + k] = Math.round(this.img[i * 3 + k]); o[i * 4 + 3] = Math.round(this.al[i] * 255); } return sharp(o, {raw: {width: this.SIZE, height: this.SIZE, channels: 4}}).png().toBuffer(); }
+}
+const SPEC = {
+  jellyfish: {H: .84, end: 1.6, lobes: 8, lobe: .055, arm: {L: 1.55, W: .2, ruf: .06, f: 7, out: .5, J: 5}, fringe: [72, .17], gon: 1, veins: 16, base: [[116, 140, 182], [176, 196, 226]], alpha: .3, armC: [[158, 158, 182], [224, 214, 218]]},
+  juv_jellyfish: {H: .7, end: 1.56, lobes: 8, lobe: .06, arm: {L: 1.25, W: .17, ruf: .035, f: 5, out: .42, J: 5}, fringe: [48, .2], gon: .8, veins: 16, base: [[126, 140, 190], [184, 196, 232]], alpha: .27, armC: [[150, 154, 184], [214, 210, 224]]},
+  moon_jelly: {H: .9, end: 1.5, lobes: 12, lobe: .09, ribs: 24, arm: {L: 3.75, W: .26, ruf: .1, f: 12, out: .42, J: 7}, tent: [16, 3.1, 5], veins: 0, base: [[64, 84, 160], [140, 162, 222]], alpha: .5, armC: [[106, 118, 178], [206, 206, 236]], moon: 1},
+};
+async function medusa(key) {
+  const t0 = Date.now(), o = SPEC[key], H = o.H, M = new JMesh(1024), bones = [{name: 'spine_0', parent: null, at: [H * .55, 0, 0]}], bi = (n) => bones.findIndex((b) => b.name === n);
+  const th = (s) => s * o.end, rib = (s, p) => o.ribs ? 1 + .018 * Math.cos(p * o.ribs) * smooth(.12, .7, s) : 1, flare = (s) => o.moon ? .09 * smooth(.82, 1, s) : 0;
+  const bellAt = (s, p) => { const r = (Math.sin(th(s)) ** .94 + flare(s)) * rib(s, p) * (1 + .018 * Math.cos(p * o.lobes) * smooth(.75, 1, s)), x = H * Math.cos(th(s)) - o.lobe * smooth(.8, 1, s) * (.5 + .5 * Math.cos(p * o.lobes)) + (o.moon ? .035 * Math.sin(p * 24) * smooth(.9, 1, s) : 0); return [x, r * Math.cos(p), r * Math.sin(p)]; };
+  const SEC = 8, s1 = .46, s2 = .78; for (let k = 0; k < SEC; k++) { const p = k / SEC * TAU; bones.push({name: `rim_${k}`, parent: 'spine_0', at: bellAt(s1, p)}); } for (let k = 0; k < SEC; k++) bones.push({name: `lap_${k}`, parent: `rim_${k}`, at: bellAt(s2, k / SEC * TAU)});
+  const bellW = (s, p) => { const a = smooth(.2, .64, s), b = smooth(.64, .98, s), f = (p / TAU * SEC + SEC * 4) % SEC, i = Math.floor(f), t = f - i, j = (i + 1) % SEC, w = []; if (a < 1) w.push([0, 1 - a]); for (const [n, v] of [['rim', a * (1 - b)], ['lap', a * b]]) if (v > 1e-4) w.push([bi(`${n}_${i}`), v * (1 - t)], [bi(`${n}_${j}`), v * t]); return w.filter((q) => q[1] > 1e-4).sort((x, y) => y[1] - x[1]).slice(0, 4); };
+  const W0 = [[0, 1]];
+
+  /* 안에서 바깥으로 그린다 — 생식샘 → 입팔 → 위주머니 → 촉수 → 갓(반투명이 겹쳐 보이게) */
+  const rArm = M.rect(190, 720), rBell = M.rect(600, 600), rSt = M.rect(220, 100), rGon = M.rect(120, 40), rTen = M.rect(24, 180);
+  if (o.gon) for (let k = 0; k < 4; k++) { const a0 = Math.PI / 4 + k * Math.PI / 2, c = .27 * o.gon, q = .135 * o.gon, C = []; for (let i = 0; i < 17; i++) { const a = a0 + Math.PI + .62 + (TAU - 1.24) * i / 16, e = 1 + .05 * Math.sin(i * .9 + k), y = c * Math.cos(a0) + q * e * Math.cos(a), z = c * Math.sin(a0) + q * e * Math.sin(a), s = Math.asin(Math.min(1, len(y, z) ** (1 / .94))) / o.end; C.push([H * Math.cos(th(s)) - .045, y, z]); } M.tube(C, (i) => [.021 * (.75 + .25 * Math.sin(i / 16 * Math.PI)), .032 * (.7 + .3 * Math.sin(i / 16 * Math.PI))].map((v) => v * (1 + .1 * Math.sin(i * 1.3 + k))), 7, rGon, () => W0, {up: [1, 0, 0]}); }
+
+  const A = o.arm, X0 = H * .42; for (let k = 0; k < 4; k++) {
+    const p = k * Math.PI / 2, er = [0, Math.cos(p), Math.sin(p)], et = [0, -Math.sin(p), Math.cos(p)], L = A.L * [1, .9, 1.06, .95][k], sw = [.16, -.2, .1, -.12][k] * (o.moon ? 1.6 : 1), tw = (o.moon ? 1.5 : .5) * (k % 2 ? -1 : 1);
+    const ctr = (u) => { const r = .06 + A.out * (u ** 1.5) * (1 + .25 * Math.sin(u * 3 + k)), t = sw * Math.sin(u * (o.moon ? 5.5 : 3.4) + k) * u; return [X0 - L * u, er[1] * r + et[1] * t, er[2] * r + et[2] * t]; };
+    const wd = (u) => A.W * L3(.55, 1, smooth(0, .25, u)) * (1 - .8 * smooth(.55, 1, u) ** 1.3) * (o.moon ? 1 + .25 * Math.sin(u * 19 + k * 2) : 1);
+    for (let j = 1; j <= A.J; j++) bones.push({name: `arm_${k}_${j}`, parent: j === 1 ? 'spine_0' : `arm_${k}_${j - 1}`, at: ctr((j - 1) / A.J)});
+    const nu = o.moon ? 60 : 44, nv = 9, uw = (u) => { const f = u * A.J - .5, i = Math.floor(f), t = smooth(0, 1, f - i), a = clamp(i, 0, A.J - 1), b = clamp(i + 1, 0, A.J - 1); return a === b ? [[bi(`arm_${k}_${a + 1}`), 1]] : [[bi(`arm_${k}_${a + 1}`), 1 - t], [bi(`arm_${k}_${b + 1}`), t]]; };
+    M.grid(nu, nv, (i, j) => { const u = i / (nu - 1), v = j / (nv - 1) * 2 - 1, c = ctr(u), w = wd(u), a = tw * u, N = [0, 1, 2].map((q) => er[q] * Math.cos(a) + et[q] * Math.sin(a)), T = [0, 1, 2].map((q) => et[q] * Math.cos(a) - er[q] * Math.sin(a)), e = Math.abs(v) ** 1.5, ph = u * A.f * TAU * (1 + .12 * Math.sin(u * 5 + k)) + (v > 0 ? 1.4 : 0) + k, R = A.ruf * smooth(.04, .25, u) * (1 - .5 * u); const n = -w * .62 * Math.abs(v) ** 1.2 + R * e * Math.sin(ph), t = v * w * (1 + .18 * e * Math.cos(ph * 1.0 + .8)); return [c[0] + R * .5 * e * Math.cos(ph), c[1] + N[1] * n + T[1] * t, c[2] + N[2] * n + T[2] * t]; }, rArm, (i, j) => [j / (nv - 1), i / (nu - 1)], (i) => uw(i / (nu - 1)), {out: (i) => [ctr(i / (nu - 1))[0], 0, 0]});
+  }
+  /* 위주머니와 입자루 — 갓 꼭대기 안쪽에서 나팔처럼 내려와 입팔 뿌리까지 */
+  { const sT = .27, b = bellAt(sT, 0), rows = [[b[0] - .002, len(b[1], b[2]) * .985], [H * .74, .3], [H * .6, .2], [H * .46, .135], [H * .34, .105], [H * .24, .085], [H * .2, .03]], nu = 25; M.grid(nu, rows.length, (i, j) => { const p = i % (nu - 1) / (nu - 1) * TAU, r = rows[j][1] * (1 + .16 * Math.cos(p * 4) * smooth(0, 2, j)); return [rows[j][0], r * Math.cos(p), r * Math.sin(p)]; }, rSt, (i, j) => [i / (nu - 1), j / (rows.length - 1)], () => W0, {out: (i, j) => [rows[j][0] - .1, 0, 0], closeU: true}); }
+  const lit = M.N.length; // 여기부터 갓 앞까지(잔촉수 · 긴 촉수)
+  /* 가장자리 잔촉수 */
+  if (o.fringe) { const [n, Lf] = o.fringe; for (let i = 0; i < n; i++) { const p = (i + .5 * hash(i, 3, 1)) / n * TAU, b = bellAt(1, p), L = Lf * L3(.65, 1.15, hash(i, 1, 2)), er = [0, Math.cos(p), Math.sin(p)], et = [0, -er[2], er[1]], bn = L3(-.25, .25, hash(i, 2, 7)), C = [0, .34, .7, 1].map((u) => [b[0] + .012 - L * u, b[1] + er[1] * (.03 * Math.sin(u * 2.4) - .05 * u * u) + et[1] * bn * L * u * u, b[2] + er[2] * (.03 * Math.sin(u * 2.4) - .05 * u * u) + et[2] * bn * L * u * u]), w = bellW(1, p); M.tube(C, (j) => [.0115, .01, .008, .0045][j], 3, rTen, () => w, {cap: false, uv: (a, j) => [a / 3, j / 3]}); } }
+  /* 긴 촉수(달빛 해파리) — 갓 가장자리 여덟 칸마다 사슬 하나, 가닥 둘씩 */
+  if (o.tent) { const [n, Lt, JT] = o.tent; for (let k = 0; k < SEC; k++) { const p = k / SEC * TAU, b = bellAt(.985, p); for (let j = 1; j <= JT; j++) bones.push({name: `tent_${k}_${j}`, parent: j === 1 ? `lap_${k}` : `tent_${k}_${j - 1}`, at: [b[0] - Lt * (j - 1) / JT, b[1], b[2]]}); }
+    for (let i = 0; i < n; i++) { const k = i % SEC, p = (k + (i < SEC ? -.2 : .24)) / SEC * TAU, b = bellAt(.985, p), L = Lt * L3(.55, 1, hash(i, 5, 3)), er = [0, Math.cos(p), Math.sin(p)], et = [0, -er[2], er[1]], a1 = L3(.1, .24, hash(i, 1, 8)), f1 = L3(3.5, 6, hash(i, 2, 8)), q1 = hash(i, 3, 8) * 6, NN = 13, C = Array.from({length: NN}, (_, j) => { const u = j / (NN - 1), y = a1 * u * Math.sin(f1 * u + q1) - .14 * u, z = a1 * u * Math.cos(f1 * .8 * u + q1); return [b[0] + .02 - L * u, b[1] + er[1] * y + et[1] * z, b[2] + er[2] * y + et[2] * z]; });
+      M.tube(C, (j) => L3(.019, .01, j / (NN - 1)), 4, rTen, (j) => { const f = clamp(L / Lt * j / (NN - 1)) * JT - .5, q = Math.floor(f), t = smooth(0, 1, f - q), a = clamp(q, 0, JT - 1), c = clamp(q + 1, 0, JT - 1), B = (v) => bi(`tent_${k}_${v + 1}`); return a === c ? [[B(a), 1]] : [[B(a), 1 - t], [B(c), t]]; }, {cap: false, uv: (a, j) => [a / 4, j / (NN - 1)]}); } }
+  for (let v = lit; v < M.N.length; v += 3) { const n = nrm([.9, M.N[v + 1] * .45, M.N[v + 2] * .45]); M.N[v] = n[0]; M.N[v + 1] = n[1]; M.N[v + 2] = n[2]; } // 빛을 위에서 받게 — 먼 쪽 가닥이 검은 실로 보였다
+  /* 갓 */
+  const nu = o.moon ? 73 : 65, nv = o.moon ? 18 : 22, S = (j) => (j / (nv - 1)) ** .9; M.grid(nu, nv, (i, j) => bellAt(S(j), i % (nu - 1) / (nu - 1) * TAU), rBell, (i, j) => { const p = i / (nu - 1) * TAU, s = S(j) * .495; return [.5 + s * Math.cos(p), .5 + s * Math.sin(p)]; }, (i, j) => bellW(S(j), i % (nu - 1) / (nu - 1) * TAU), {out: () => [0, 0, 0], closeU: true});
+
+  /* 칠하기 */
+  const star = (x, y, q, d) => { const i = Math.floor(x * q), j = Math.floor(y * q); let m = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const h = hash(i + a, j + b, 9); if (h > d) continue; m = Math.max(m, g2(len((i + a + hash(i + a, j + b, 1)) / q - x, (j + b + hash(i + a, j + b, 2)) / q - y), L3(.0016, .0042, hash(i + a, j + b, 5)))); } return m; };
+  M.paint(rBell, (a, b) => {
+    const X = (a - .5) / .495, Y = (b - .5) / .495, s = Math.min(1, len(X, Y)), p = Math.atan2(Y, X), n = N3(X * 3.2, Y * 3.2, 1), n2 = N3(X * 13, Y * 13, 4, 3); let c = mix3(o.base[0], o.base[1], smooth(.25, .75, n * .7 + n2 * .3)), al = o.alpha * L3(.8, 1.25, n);
+    const put = (col, k, kA = k) => { c = mix3(c, col, clamp(k)); al = L3(al, .95, clamp(kA)); };
+    if (o.veins) { // 물관 — 굵은 가지 열여섯이 가장자리로 가며 두 번 갈라진다
+      const st = TAU / o.veins, pw = p + .05 * Math.sin(s * 9 + p * 3) * s + .03 * (n2 - .5), d0 = wrap(pw - st * Math.round(pw / st)), b1 = st * .25 * smooth(.38, .72, s), b2 = st * .125 * smooth(.62, .95, s); let m = 9; for (const u of [-1, 1]) for (const v of [-1, 1]) m = Math.min(m, Math.abs(d0 - u * b1 - v * b2)); const D = m * s; put([246, 250, 255], g2(D, .0055) * smooth(.14, .3, s) * .75, g2(D, .0055) * smooth(.14, .3, s) * .5); put([236, 244, 255], g2(D, .022) * smooth(.2, .5, s) * .22, g2(D, .022) * smooth(.2, .5, s) * .12);
+    }
+    if (o.gon) for (let k = 0; k < 4; k++) { const a0 = Math.PI / 4 + k * Math.PI / 2, K = .27 * o.gon / 1.0, cx = .64 * K * Math.cos(a0) / .64 * .66, cy = K * Math.sin(a0) * .66, d = len(X - cx, Y - cy), rr = .135 * o.gon * .66; put([248, 206, 192], g2(d - rr, .03) * .32, g2(d - rr, .03) * .2); put([244, 240, 248], g2(d, rr * .8) * .2, g2(d, rr * .8) * .12); }
+    if (o.moon) {
+      const r = .5 + .5 * Math.cos(p * o.ribs); put([226, 236, 255], r ** 5 * smooth(.1, .45, s) * .62, r ** 5 * smooth(.1, .45, s) * .34); put([62, 82, 148], (1 - r) ** 4 * smooth(.2, .6, s) * .4, 0); put([236, 226, 240], g2(s, .12) * .5, g2(s, .12) * .35);
+      for (let k = 0; k < 3; k++) { const q = wrap(p - k * TAU / 3 - .3), x = q * s * 1.05, y = s - .58, R = .2, d = len(x, y) - R, e = len(x - .1, y + .05) - R * .86, m = Math.max(d, -e), gl = Math.exp(-Math.max(0, m) / .045); put([255, 232, 178], gl * .55, gl * .4); put([255, 247, 222], smooth(.007, -.007, m), smooth(.007, -.007, m)); }
+      put([255, 250, 236], star(X, Y, 26, .55) * .9, star(X, Y, 26, .55) * .7);
+    } else { const t = star(X, Y, 40, .6) * smooth(.15, .3, s); put([250, 252, 255], t * .7, t * .5); }
+    const lobe = .5 + .5 * Math.cos(p * o.lobes), rim = smooth(.9, .985, s); put([240, 246, 255], rim * .6, rim * .38); put([255, 255, 255], g2(s - .955, .008) * .6, g2(s - .955, .008) * .45); put([210, 196, 190], (1 - lobe) ** 12 * smooth(.93, .97, s) * .6, (1 - lobe) ** 12 * smooth(.93, .97, s) * .4); return [...c, al]; });
+  M.paint(rArm, (a, b) => { const v = Math.abs(a * 2 - 1), n = N3(a * 4, b * 18, 3), n2 = N3(a * 16, b * 70, 5, 3), q = smooth(.78 - .1 * n2, .97, v); let c = mix3(o.armC[0], o.armC[1], clamp(.25 + .5 * n + .5 * q)), al = .5 + .18 * n + .32 * q; const st = Math.abs(Math.sin(a * 34 + 5 * n)) ** 6; c = mix3(c, [255, 255, 255], st * .28); al += st * .08; c = mix3(c, mul(o.armC[0], .84), g2(v, .12) * .5); if (o.moon) { const sp = star(a * .28, b, 60, .6); c = mix3(c, [255, 238, 196], clamp(sp * .95 + smooth(.35, 0, b) * .5)); al = Math.max(al, sp * .95) + .1 * smooth(.35, 0, b); } else c = mix3(c, [236, 206, 200], smooth(.45, 0, b) * .3); return [...c, clamp(al, .3, .96)]; });
+  M.paint(rSt, (a, b) => { const n = N3(Math.cos(a * TAU) * 2 + 3, Math.sin(a * TAU) * 2, b * 5), c = mix3(o.moon ? [255, 226, 170] : [214, 212, 226], [248, 244, 246], n); return [...c, L3(.0, .62, smooth(0, .5, b)) + .1 * (n - .5) * smooth(0, .3, b)]; });
+  M.paint(rGon, (a, b) => { const n = N3(a * 9, b * 3, 2); return [...mix3([240, 190, 176], [255, 232, 218], n), .72]; });
+  M.paint(rTen, (a, b) => [...mix3(o.moon ? [214, 216, 240] : [232, 238, 248], o.moon ? [150, 156, 196] : [206, 214, 232], b), L3(.8, .5, b)]);
+  const r = await writeModel({key, mesh: M, wts: M.W, bones, png: await M.png(), OUT, roughness: .3, textureSize: 1024, webpQuality: 76, tune: (m) => { m.alphaMode = 'BLEND'; }, extras}); console.log(key, M.I.length / 3, 'tris', bones.length, 'bones', r.bytes, 'bytes', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+}
+/* 에피라 — 갓 깬 새끼. 가운데 판에서 여덟 팔이 뻗고 끝이 두 갈래로 갈라진다(그 사이에 감각기) */
+async function ephyra(key) {
+  const t0 = Date.now(), M = new JMesh(768), SEC = 8, r0 = .46, bones = [{name: 'spine_0', parent: null, at: [0, 0, 0]}], bi = (n) => bones.findIndex((b) => b.name === n), X = (r) => .05 - .34 * r ** 2.2;
+  const hw = (r) => { const f = Math.tan(Math.PI / 8) * Math.min(r, r0), t = smooth(r0, r0 + .13, r) ** .62; return r <= r0 ? f : L3(f, .098, t) + .07 * smooth(.74, .9, r) - .02 * smooth(.94, 1.02, r); };
+  for (let k = 0; k < SEC; k++) { const p = k / SEC * TAU; bones.push({name: `rim_${k}`, parent: 'spine_0', at: [X(.4), .4 * Math.cos(p), .4 * Math.sin(p)]}); } for (let k = 0; k < SEC; k++) { const p = k / SEC * TAU; bones.push({name: `lap_${k}`, parent: `rim_${k}`, at: [X(.7), .7 * Math.cos(p), .7 * Math.sin(p)]}); }
+  const rS = M.rect(260, 700), rM = M.rect(120, 120), nu = 17, nv = 27;
+  for (let k = 0; k < SEC; k++) { const p = k / SEC * TAU, er = [0, Math.cos(p), Math.sin(p)], et = [0, -er[2], er[1]], prev = (k + SEC - 1) % SEC, next = (k + 1) % SEC;
+    const at = (v, u) => { const V = Math.abs(v), tip = 1.02 - .2 * smooth(.3, .08, V) - .1 * ((V - .56) / .44) ** 2 * (V > .3 ? 1 : 0), r = u <= .5 ? r0 * (u / .5) : L3(r0, tip, (u - .5) / .5), w = hw(r) * v, q = r < r0 ? Math.atan(w / Math.max(r, 1e-6)) : 0, R = r <= r0 ? r : r, a = r <= r0 ? [R * Math.cos(v * Math.PI / 8), R * Math.sin(v * Math.PI / 8)] : [r - (r0 - r0 * Math.cos(v * Math.PI / 8)) * smooth(r0 + .2, r0, r), w * L3(1, Math.cos(Math.PI / 8), smooth(r0 + .1, r0, r))]; void q; return [a[0], a[1], r]; };
+    M.grid(nu, nv, (i, j) => { const v = i / (nu - 1) * 2 - 1, u = j / (nv - 1), [a, b, r] = at(v, u); return [X(r) - .03 * v * v * smooth(r0, .8, r), er[1] * a + et[1] * b, er[2] * a + et[2] * b]; }, rS, (i, j) => [i / (nu - 1), j / (nv - 1)], (i, j) => { const v = i / (nu - 1) * 2 - 1, u = j / (nv - 1), r = at(v, u)[2], a = smooth(.18, .46, r), b = smooth(.58, .8, r), side = .5 * Math.abs(v) * smooth(r0 + .1, r0 - .06, r), o = v < 0 ? prev : next, w = []; if (a < 1) w.push([0, 1 - a]); if (a * (1 - b) > 1e-4) { w.push([bi(`rim_${k}`), a * (1 - b) * (1 - side)]); if (side > 1e-3) w.push([bi(`rim_${o}`), a * (1 - b) * side]); } if (b > 1e-4) w.push([bi(`lap_${k}`), a * b]); return w.slice(0, 4); }, {out: () => [-3, 0, 0]}); }
+  /* 입 — 짧은 네모 자루 */
+  { const rows = [[X(.18) - .002, .17], [-.03, .12], [-.12, .085], [-.2, .078], [-.27, .1], [-.3, .085]], n = 25; M.grid(n, rows.length, (i, j) => { const p = i % (n - 1) / (n - 1) * TAU, r = rows[j][1] * (1 + .3 * Math.cos(p * 4 + .6) * smooth(0, 4, j)); return [rows[j][0], r * Math.cos(p), r * Math.sin(p)]; }, rM, (i, j) => [i / (n - 1), j / (rows.length - 1)], () => [[0, 1]], {out: (i, j) => [rows[j][0], 0, 0], closeU: true}); }
+  M.paint(rS, (a, b) => { const v = a * 2 - 1, V = Math.abs(v), n = N3(v * 1.3, b * 4, 2), n2 = N3(v * 7, b * 26, 5, 3); let c = mix3([126, 140, 162], [188, 200, 216], n * .6 + n2 * .4), al = .46 + .1 * n; const put = (col, k, q = k) => { c = mix3(c, col, clamp(k)); al = L3(al, .96, clamp(q)); }; const disc = smooth(.52, .46, b); put([214, 224, 238], g2(v, .055) * smooth(.03, .12, b) * .8, g2(v, .055) * .5); put([206, 216, 232], g2(V - 1, .06) * disc * smooth(.1, .3, b) * .55, g2(V - 1, .06) * disc * .3); put([232, 238, 246], g2(b - .43, .018) * .5, g2(b - .43, .018) * .4);
+    put([238, 242, 248], smooth(.8, .97, V) * smooth(.5, .56, b), smooth(.8, .97, V) * smooth(.5, .56, b) * .9); put([238, 242, 248], smooth(.955, .985, b), smooth(.955, .985, b) * .9); put([190, 150, 110], smooth(.52, .64, b) * smooth(.5, .62, n2) * .55 * (1 - smooth(.8, .9, V)), smooth(.52, .64, b) * .3); put([150, 88, 52], g2(len(v / .22, (b - .955) / .03), .8) * .9, g2(len(v / .22, (b - .955) / .03), .8)); put([236, 240, 250], g2(b, .09) * .8, g2(b, .09) * .6); return [...c, al]; });
+  M.paint(rM, (a, b) => [...mix3([206, 210, 226], [244, 236, 236], N3(Math.cos(a * TAU) * 2, Math.sin(a * TAU) * 2, b * 4)), L3(.4, .8, b)]);
+  const r = await writeModel({key, mesh: M, wts: M.W, bones, png: await M.png(), OUT, roughness: .3, textureSize: 768, webpQuality: 76, span: 2, tune: (m) => { m.alphaMode = 'BLEND'; }, extras}); console.log(key, M.I.length / 3, 'tris', bones.length, 'bones', r.bytes, 'bytes', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+}
+const extras = {aquaGeometry: 'part-built medusa (design/aqua3d-review/galapagos/sculpt/jelly-build.mjs)', source: 'proportions by eye; painted procedurally'};
+for (const k of args.length ? args : ['jellyfish', 'juv_jellyfish', 'fry_jellyfish', 'moon_jelly']) await (k.startsWith('fry_') ? ephyra(k) : medusa(k));

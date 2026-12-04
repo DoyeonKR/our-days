@@ -113,13 +113,13 @@ export async function simplify(raw, f, target, eps = .02, ne = .007) {
   return {pos, idx, nor, err};
 }
 /** 길이 2 · 가운데 0(세로는 맨 아래 ~ 맨 위의 가운데)으로 맞춰 뼈와 함께 GLB 로 */
-export async function writeModel({key, mesh, wts, bones, png, OUT, extras, roughness = .82, webpQuality = 88, textureSize = 1024}) {
+export async function writeModel({key, mesh, wts, bones, png, OUT, extras, roughness = .82, webpQuality = 88, textureSize = 1024, span, tune}) {
   const bi = Object.fromEntries(bones.map((b, i) => [b.name, i])); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let v = 0; v < mesh.P.length; v += 3) { x0 = Math.min(x0, mesh.P[v]); x1 = Math.max(x1, mesh.P[v]); y0 = Math.min(y0, mesh.P[v + 1]); y1 = Math.max(y1, mesh.P[v + 1]); }
-  const sc = 2 / (x1 - x0), C = [(x0 + x1) / 2, (y0 + y1) / 2, 0], G = (v) => v.map((c, i) => (c - C[i]) * sc), J = [], Wt = [], pp = []; for (let v = 0; v < mesh.P.length; v += 3) pp.push(...G([mesh.P[v], mesh.P[v + 1], mesh.P[v + 2]]));
+  const sc = 2 / (span ?? x1 - x0), C = [(x0 + x1) / 2, (y0 + y1) / 2, 0], G = (v) => v.map((c, i) => (c - C[i]) * sc), J = [], Wt = [], pp = []; for (let v = 0; v < mesh.P.length; v += 3) pp.push(...G([mesh.P[v], mesh.P[v + 1], mesh.P[v + 2]]));
   for (const w of wts) { const s = w.reduce((a, b) => a + b[1], 0) || 1; for (let i = 0; i < 4; i++) { J.push(w[i]?.[0] ?? 0); Wt.push((w[i]?.[1] ?? 0) / s); } }
   const B = bones.map((b) => { const o = new T.Bone(); o.name = b.name; return o; }); bones.forEach((b, i) => { const p = G(b.at); if (b.parent) { const q = G(bones[bi[b.parent]].at); B[bi[b.parent]].add(B[i]); B[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); } else B[i].position.set(...p); }); B[0].updateMatrixWorld(true);
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pp, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(mesh.N, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(mesh.UV, 2)); geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(J, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(Wt, 4)); geo.setIndex(mesh.I);
-  const glb = await compressGLB(material(packAsset(key, [{name: key, geometry: geo, extras}], png, B), (m) => { m.name = 'painted_PBR_atlas'; m.doubleSided = true; m.pbrMetallicRoughness.metallicFactor = 0; m.pbrMetallicRoughness.roughnessFactor = roughness; }), {webpQuality, textureSize});
+  const glb = await compressGLB(material(packAsset(key, [{name: key, geometry: geo, extras}], png, B), (m) => { m.name = 'painted_PBR_atlas'; m.doubleSided = true; m.pbrMetallicRoughness.metallicFactor = 0; m.pbrMetallicRoughness.roughnessFactor = roughness; tune?.(m); }), {webpQuality, textureSize});
   mkdirSync(OUT, {recursive: true}); writeFileSync(`${OUT}/${key}.glb`, glb); if (process.env.TEX) await sharp(png).toFile(`${process.env.TEX}/${key}-atlas.png`);
   return {bytes: glb.length, sole: -(C[1] - y0) * sc, scale: sc};
 }

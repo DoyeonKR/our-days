@@ -343,10 +343,10 @@ export function jellyPulse(s: number, axis: "x" | "y", out: { x: number; y: numb
 // 해마(2026-11-13) — 모델은 머리 쪽을 +X 로 눕혀 만들었다(옛 3차 지침서 — git 이력). 같은 각으로 세우면 머리가 위 · 주둥이가 앞(+X) · 말린 꼬리가 아래
 export const glbUpright = (family: string, key = family) => (anatomy(family, key).kind === "jelly" || family === "seahorse" || family === "clione" ? Math.PI / 2 : 0);
 /** 몸길이를 잴 축 — 물고기는 머리에서 꼬리(x). 옛 엔진은 max(x, z, 1.25·높이)로 재서 키 큰 종(엔젤 · 디스커스 · 베타 · 문어 · 해파리 등 27종)이
- *  fishLength 의 0.71~0.90 로 작아졌다. 가오리 · 불가사리는 펼친 폭(xz), 해파리는 선 키(y), 두족류는 팔까지 가장 긴 쪽(max). */
+ *  fishLength 의 0.71~0.90 로 작아졌다. 가오리 · 불가사리는 펼친 폭(xz), 해파리는 선 키(y · 납작한 새끼는 펼친 폭), 두족류는 팔까지 가장 긴 쪽(max). */
 export function lengthAxisFor(family: string, key = family): "x" | "xz" | "y" | "max" {
   const k = anatomy(family, key).kind;
-  if (k === "jelly") return "y";
+  if (k === "jelly") return key.startsWith("fry_") ? "max" : "y"; // 새끼 에피라는 납작한 별이라 펼친 폭으로 잰다(2026-12-05)
   if (k === "ray" || k === "star") return "xz";
   if (k === "cephalopod") return "max";
   return "x";

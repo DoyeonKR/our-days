@@ -14,7 +14,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 /** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
 const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
-const rigOf = (key: string) => RIGS[key.replace(/^(fry|juv)_/, "")];
+const rigOf = (key: string) => RIGS[key] ?? RIGS[key.replace(/^(fry|juv)_/, "")];
 const DEPLOY = ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"];
 const files = (["fish", "decor"] as const).flatMap((kind) => readdirSync(`public/aqua/models/${kind}`).filter((f) => f.endsWith(".glb")).map((f) => ({ kind, key: f.slice(0, -4), path: `public/aqua/models/${kind}/${f}` })));
 

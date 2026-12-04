@@ -1,5 +1,5 @@
 {
-  "_": "design/aqua3d-review/galapagos/sculpt 로 새로 지은 종 — 관절 수와 텍스처 크기(assets-compress.test 가 읽는다). 새 종을 지으면 여기에 한 줄",
+  "_": "design/aqua3d-review/galapagos/sculpt 로 새로 지은 종 — 관절 수와 텍스처 크기(assets-compress.test 가 읽는다). 새 종을 지으면 여기에 한 줄(나이마다 다르면 fry_ · juv_ 를 붙인 key 로 한 줄 더)",
   "galapagos_sea_lion": { "bones": 22, "texture": 1024 },
   "galapagos_fur_seal": { "bones": 22, "texture": 1024 },
   "walrus": { "bones": 22, "texture": 1024 },
@@ -57,5 +57,10 @@
   "sailfish": { "bones": 17, "texture": 768 },
   "porcupinefish": { "bones": 18, "texture": 768 },
   "picasso_triggerfish": { "bones": 21, "texture": 768 },
-  "clown_triggerfish": { "bones": 21, "texture": 768 }
+  "clown_triggerfish": { "bones": 21, "texture": 768 },
+  "icefish": { "bones": 10, "texture": 768 },
+  "toothfish": { "bones": 10, "texture": 768 },
+  "jellyfish": { "bones": 37, "texture": 1024 },
+  "fry_jellyfish": { "bones": 17, "texture": 768 },
+  "moon_jelly": { "bones": 85, "texture": 1024 }
 }

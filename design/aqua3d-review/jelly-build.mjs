@@ -44,6 +44,7 @@ async function build(key){const art=await loadArt(`public/aqua/fish/${key}.webp`
  // 갓 · 입팔의 반투명한 곳은 해파리 몸빛(옅은 흰 파랑) 바탕에 겹쳐 굽는다 — 투명한 그대로 두거나 물빛으로 칠하면 갓 아랫부분 · 입자루가 물속에서 안 보여 입팔이 갓과 떨어져 보였다
  const png=await (await import('sharp')).default(`public/aqua/fish/${key}.webp`).resize(512,512,{fit:'contain',background:{r:0,g:0,b:0,alpha:0}}).flatten({background:'#c6d8e4'}).png().toBuffer(),glb=await compressGLB(material(packAsset(key,[{name:key,geometry:g,extras:{aquaGeometry:'reference-jelly-revolve',source:`public/aqua/fish/${key}.webp`}}],png,bones),m=>{m.name='painted_PBR_atlas';m.doubleSided=true;m.alphaMode='BLEND';m.pbrMetallicRoughness.baseColorFactor=[1,1,1,.62];m.pbrMetallicRoughness.metallicFactor=.08;m.pbrMetallicRoughness.roughnessFactor=.76;}),{webpQuality:92});
  return {glb,tris:I.length/3};}
+if(!process.env.FORCE)throw Error('지금 배포된 해파리는 design/aqua3d-review/galapagos/sculpt/jelly-build.mjs 가 짓는다(2026-12-05) — 이 파일은 기록용이다. 정말 옛 몸으로 덮으려면 FORCE=1');
 const keys=process.argv.slice(2);await mkdir('design/aqua3d-review/relief-old',{recursive:true});
 for(const key of keys){const file=`public/aqua/models/fish/${key}.glb`;try{await readFile(`design/aqua3d-review/relief-old/${key}.glb`);}catch{await writeFile(`design/aqua3d-review/relief-old/${key}.glb`,await readFile(file));}const {glb,tris}=await build(key);if(tris>8000)throw Error(key+' tris '+tris);await writeFile(file,glb);console.log(key,tris,'tris',glb.length,'bytes');}
 void MeshoptSimplifier;

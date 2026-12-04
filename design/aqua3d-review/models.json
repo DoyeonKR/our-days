@@ -6613,24 +6613,99 @@
       "family": "astral",
       "form": "adult",
       "file": "public/aqua/models/fish/moon_jelly.glb",
-      "triangles": 2720,
-      "bytes": 46064,
+      "triangles": 7976,
+      "bytes": 254516,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "rim_0",
+        "rim_1",
+        "rim_2",
+        "rim_3",
+        "rim_4",
+        "rim_5",
+        "rim_6",
+        "rim_7",
+        "lap_0",
+        "lap_1",
+        "lap_2",
+        "lap_3",
+        "lap_4",
+        "lap_5",
+        "lap_6",
+        "lap_7",
+        "arm_0_1",
+        "arm_0_2",
+        "arm_0_3",
+        "arm_0_4",
+        "arm_0_5",
+        "arm_0_6",
+        "arm_0_7",
+        "arm_1_1",
+        "arm_1_2",
+        "arm_1_3",
+        "arm_1_4",
+        "arm_1_5",
+        "arm_1_6",
+        "arm_1_7",
+        "arm_2_1",
+        "arm_2_2",
+        "arm_2_3",
+        "arm_2_4",
+        "arm_2_5",
+        "arm_2_6",
+        "arm_2_7",
+        "arm_3_1",
+        "arm_3_2",
+        "arm_3_3",
+        "arm_3_4",
+        "arm_3_5",
+        "arm_3_6",
+        "arm_3_7",
+        "tent_0_1",
+        "tent_0_2",
+        "tent_0_3",
+        "tent_0_4",
+        "tent_0_5",
+        "tent_1_1",
+        "tent_1_2",
+        "tent_1_3",
+        "tent_1_4",
+        "tent_1_5",
+        "tent_2_1",
+        "tent_2_2",
+        "tent_2_3",
+        "tent_2_4",
+        "tent_2_5",
+        "tent_3_1",
+        "tent_3_2",
+        "tent_3_3",
+        "tent_3_4",
+        "tent_3_5",
+        "tent_4_1",
+        "tent_4_2",
+        "tent_4_3",
+        "tent_4_4",
+        "tent_4_5",
+        "tent_5_1",
+        "tent_5_2",
+        "tent_5_3",
+        "tent_5_4",
+        "tent_5_5",
+        "tent_6_1",
+        "tent_6_2",
+        "tent_6_3",
+        "tent_6_4",
+        "tent_6_5",
+        "tent_7_1",
+        "tent_7_2",
+        "tent_7_3",
+        "tent_7_4",
+        "tent_7_5"
       ],
       "anatomyKind": "jelly",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -6642,37 +6717,16 @@
         "bytes": 800000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
-      "weightedBones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24014444114865505
-      },
-      "sha256": "fb473ccf69fa09f85bacad414e62d511df070d5b92c46d5cc26c8d605fd4fcbe",
+      "sha256": "ec617955ec04fb0ec302f7dd67f8868bacdd32865031addd675eb7895807504f",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -6681,7 +6735,8 @@
         "uncompressedBytes": 177204,
         "uncompressedSha256": "80866631c334398fabe6790f72ace627dcf317269529678faf0685d3084404e2"
       },
-      "floatingRepair": "2026-11-17"
+      "floatingRepair": "2026-11-17",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/jelly-build.mjs"
     },
     "aurora_ray": {
       "kind": "fish",
@@ -9663,24 +9718,51 @@
       "family": "jellyfish",
       "form": "adult",
       "file": "public/aqua/models/fish/jellyfish.glb",
-      "triangles": 2720,
-      "bytes": 89896,
+      "triangles": 7912,
+      "bytes": 293932,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "rim_0",
+        "rim_1",
+        "rim_2",
+        "rim_3",
+        "rim_4",
+        "rim_5",
+        "rim_6",
+        "rim_7",
+        "lap_0",
+        "lap_1",
+        "lap_2",
+        "lap_3",
+        "lap_4",
+        "lap_5",
+        "lap_6",
+        "lap_7",
+        "arm_0_1",
+        "arm_0_2",
+        "arm_0_3",
+        "arm_0_4",
+        "arm_0_5",
+        "arm_1_1",
+        "arm_1_2",
+        "arm_1_3",
+        "arm_1_4",
+        "arm_1_5",
+        "arm_2_1",
+        "arm_2_2",
+        "arm_2_3",
+        "arm_2_4",
+        "arm_2_5",
+        "arm_3_1",
+        "arm_3_2",
+        "arm_3_3",
+        "arm_3_4",
+        "arm_3_5"
       ],
       "anatomyKind": "jelly",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -9688,41 +9770,20 @@
       "sourceSHA256": "13a40d3f27877e1cac6eb4e4a578832c0feeb4c9b7d45946074762dc1a49cab1",
       "approval": "pending_visual_review",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
-      "weightedBones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.1677456614674888
-      },
-      "sha256": "090b7c35e524d514043b7002b6295382bd4cb8a53e961d127934714ee55ed64d",
+      "sha256": "92ef4dab4afec9047214cc925cfaf4129af69325c1d155af1d85de02ec84e82d",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -9732,31 +9793,39 @@
         "uncompressedSha256": "978bc0388970aa135f32a41190ca2c967005c50ee417844fcacdb11eea59883a"
       },
       "floatingRepair": "2026-11-17",
-      "remodel": "2026-11-17 reference relief"
+      "remodel": "2026-11-17 reference relief",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/jelly-build.mjs"
     },
     "fry_jellyfish": {
       "kind": "fish",
       "family": "jellyfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_jellyfish.glb",
-      "triangles": 1152,
-      "bytes": 35688,
+      "triangles": 6768,
+      "bytes": 86144,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "rim_0",
+        "rim_1",
+        "rim_2",
+        "rim_3",
+        "rim_4",
+        "rim_5",
+        "rim_6",
+        "rim_7",
+        "lap_0",
+        "lap_1",
+        "lap_2",
+        "lap_3",
+        "lap_4",
+        "lap_5",
+        "lap_6",
+        "lap_7"
       ],
       "anatomyKind": "jelly",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -9764,39 +9833,20 @@
       "sourceSHA256": "411fcba5f27905b0016c218af0fb51fcef2c4a1d45f5850081031c0a6168dab7",
       "approval": "user_approved_2026-11-05",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 2
       },
-      "weightedBones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.07417157300575447
-      },
-      "sha256": "313d00bbe6016810db151bc92c6298f4b27e8c7f3a3af848d63a2eb0f2a67675",
+      "sha256": "c0d990ba0cf797065bf5bc283735af184af0f5e59b70b7fd011fcce4e7c21549",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -9805,31 +9855,59 @@
         "uncompressedBytes": 113200,
         "uncompressedSha256": "7cb1315fe9c7133f8fdeea01c1a16937f4758e583d5d7bebec0e10f97b81ee67"
       },
-      "floatingRepair": "2026-11-17"
+      "floatingRepair": "2026-11-17",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/jelly-build.mjs"
     },
     "juv_jellyfish": {
       "kind": "fish",
       "family": "jellyfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_jellyfish.glb",
-      "triangles": 2720,
-      "bytes": 45364,
+      "triangles": 7480,
+      "bytes": 289736,
       "bones": [
         "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "rim_0",
+        "rim_1",
+        "rim_2",
+        "rim_3",
+        "rim_4",
+        "rim_5",
+        "rim_6",
+        "rim_7",
+        "lap_0",
+        "lap_1",
+        "lap_2",
+        "lap_3",
+        "lap_4",
+        "lap_5",
+        "lap_6",
+        "lap_7",
+        "arm_0_1",
+        "arm_0_2",
+        "arm_0_3",
+        "arm_0_4",
+        "arm_0_5",
+        "arm_1_1",
+        "arm_1_2",
+        "arm_1_3",
+        "arm_1_4",
+        "arm_1_5",
+        "arm_2_1",
+        "arm_2_2",
+        "arm_2_3",
+        "arm_2_4",
+        "arm_2_5",
+        "arm_3_1",
+        "arm_3_2",
+        "arm_3_3",
+        "arm_3_4",
+        "arm_3_5"
       ],
       "anatomyKind": "jelly",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -9837,41 +9915,20 @@
       "sourceSHA256": "32e05ad0c85c9417b9d920dac8a2e21d09fefbfb54c9b9e89fd387f54f65c46f",
       "approval": "user_approved_2026-11-05",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
-      "weightedBones": [
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.1677456614674888
-      },
-      "sha256": "0f728a54baa4453088a56fd77df69655912765dfdedef6cff537e96062b2ab43",
+      "sha256": "da0af7502b9f1f9705c91d0b404f0e90a37df98d3f6f5351b8b1aefd0e509888",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -9880,7 +9937,8 @@
         "uncompressedBytes": 183020,
         "uncompressedSha256": "8abcf800b8d4d05f2782df75cc333680fee2480c79d7c780e24dd5928e6fd36d"
       },
-      "floatingRepair": "2026-11-17"
+      "floatingRepair": "2026-11-17",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/jelly-build.mjs"
     },
     "nurse_shark": {
       "kind": "fish",
@@ -42717,8 +42775,8 @@
       "family": "toothfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_toothfish.glb",
-      "triangles": 6680,
-      "bytes": 111584,
+      "triangles": 6216,
+      "bytes": 100396,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42733,25 +42791,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "1220fe2283a52dfe12c6ef43078a52f9338ea12448a4bb50abf8b4343dd24fec",
-      "sha256": "9e8ae7e76de1260d423cb76ac4e4004c915a5e69c712b1066c3c2c379fccea1e",
-      "authoringProfile": {
-        "key": "toothfish",
-        "name": "메로",
-        "grade": "전설",
-        "cm": 175,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "깊은 곳을 천천히 · 큰 입으로 오징어 · 물고기를 먹는다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 FDA 이빨고기 사진(PD-USGov) — 카드는 기준 사진을 오린 것",
+      "sourceSHA256": "0a537507a749b0e72690950ae86679b909d7e0af3d721ee04d2f0c4540dbdb1e",
+      "sha256": "06e102521f205ebbb4ec616df2f202061460f09738955c6c87b793ba9ce9e4ce",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42768,40 +42816,28 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "juv_toothfish": {
       "kind": "fish",
       "family": "toothfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_toothfish.glb",
-      "triangles": 6680,
-      "bytes": 116996,
+      "triangles": 6216,
+      "bytes": 98984,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42816,25 +42852,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "edbc0557006c410ee4e8225123d5ec844b116251d3553b4c36e627f7178c3f12",
-      "sha256": "14968d7417991105d14eb793cd9bdd2617d6b16440e34da8730fa48a917a2827",
-      "authoringProfile": {
-        "key": "toothfish",
-        "name": "메로",
-        "grade": "전설",
-        "cm": 175,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "깊은 곳을 천천히 · 큰 입으로 오징어 · 물고기를 먹는다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 FDA 이빨고기 사진(PD-USGov) — 카드는 기준 사진을 오린 것",
+      "sourceSHA256": "4553e5bd2ca04b12a6f3becffc633dd0b37a308dbf37a428399f4bf55f950f45",
+      "sha256": "7600cfb477d0ccea281f5f759a32d1b3e026f2bf5839d41ac054e44aee328e6f",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42851,40 +42877,28 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "toothfish": {
       "kind": "fish",
       "family": "toothfish",
       "form": "adult",
       "file": "public/aqua/models/fish/toothfish.glb",
-      "triangles": 6680,
-      "bytes": 120848,
+      "triangles": 6216,
+      "bytes": 98344,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42899,25 +42913,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8fa27e099e624b8d83eea84b2befc2d21af4a3bbbf028fa1f2e5fca70ca05253",
-      "sha256": "d95272a21dfdc0a58e59223b1ee44360e42275a4218f3b712a4c173a8d7e12e8",
-      "authoringProfile": {
-        "key": "toothfish",
-        "name": "메로",
-        "grade": "전설",
-        "cm": 175,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "깊은 곳을 천천히 · 큰 입으로 오징어 · 물고기를 먹는다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 FDA 이빨고기 사진(PD-USGov) — 카드는 기준 사진을 오린 것",
+      "sourceSHA256": "4101c2f98e4e2a4c4c681d368dea77287ab14d47954b56a049becd333632214e",
+      "sha256": "1b2ae28da76d1def8f88bec29bea13cb5fc966d1fd827a49c5ba8b3951e3ab02",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42934,40 +42938,28 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "fry_icefish": {
       "kind": "fish",
       "family": "icefish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_icefish.glb",
-      "triangles": 6616,
-      "bytes": 99976,
+      "triangles": 6414,
+      "bytes": 99008,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42982,25 +42974,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "57ac56ba213821a539effccfeaf1035f25acf960d14892805117ab741af68f29",
-      "sha256": "32b3b2516f98178bd6cab0d6096329c13ac33e215a8cb4d6cf07bf63d521bf5f",
-      "authoringProfile": {
-        "key": "icefish",
-        "name": "남극빙어",
-        "grade": "희귀",
-        "cm": 60,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "바닥에 가만히 앉아 있다가 짧게 옮겨 간다 · 피가 투명해 몸이 하얗다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 Searle 도판(퍼블릭 도메인, 휜 꼬리를 곧게 편 그림) — 카드도 같은 그림",
+      "sourceSHA256": "a1b83aa4dbdb892c772bc68a193990e98ebc4a8e2695554fd7f093fc6a841fb9",
+      "sha256": "8bf2109248d82b53405972ba15d210c00e8771ec972f6e129aa3a4af3f444d39",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43017,40 +42999,28 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "juv_icefish": {
       "kind": "fish",
       "family": "icefish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_icefish.glb",
-      "triangles": 6616,
-      "bytes": 104452,
+      "triangles": 6414,
+      "bytes": 100276,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43065,25 +43035,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c40165b00d685ad2165d38e9ad5b74590fd0316dd0a1cd4cc9a12b583bc75e1f",
-      "sha256": "e8c5ae1ea094d85c18aacfe6ad46a33138f2e65aa10f4a4f3dfcc9d93cfe1667",
-      "authoringProfile": {
-        "key": "icefish",
-        "name": "남극빙어",
-        "grade": "희귀",
-        "cm": 60,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "바닥에 가만히 앉아 있다가 짧게 옮겨 간다 · 피가 투명해 몸이 하얗다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 Searle 도판(퍼블릭 도메인, 휜 꼬리를 곧게 편 그림) — 카드도 같은 그림",
+      "sourceSHA256": "42c2cf06851b88e2e7f369568dbcb3c0ad463fa371cea8841d07e12005949dd8",
+      "sha256": "a15a093d3c88a54016ba575fdc15a997666fb619cb9aa1270d1b80181a289c42",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43100,40 +43060,28 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "icefish": {
       "kind": "fish",
       "family": "icefish",
       "form": "adult",
       "file": "public/aqua/models/fish/icefish.glb",
-      "triangles": 6616,
-      "bytes": 106256,
+      "triangles": 6414,
+      "bytes": 99052,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43148,25 +43096,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c45c0c9aa7d2c5218eb9b8a764171dda56a72a40f0558f7a5a373c1ff3ca3612",
-      "sha256": "7b1880f58a2c7330f1d20e71d2b91fd9f73febaf7ac2dcfc5484707e703cfda0",
-      "authoringProfile": {
-        "key": "icefish",
-        "name": "남극빙어",
-        "grade": "희귀",
-        "cm": 60,
-        "water": "sea",
-        "body": "fish",
-        "widthRatio": 0.3,
-        "life": "바닥에 가만히 앉아 있다가 짧게 옮겨 간다 · 피가 투명해 몸이 하얗다"
-      },
-      "geometryAuthoring": "reference-traced fish (whales/build.mjs) · 기준 Searle 도판(퍼블릭 도메인, 휜 꼬리를 곧게 편 그림) — 카드도 같은 그림",
+      "sourceSHA256": "07fa528b95dd37d81ee2ee07a5651909cc9615348390b214c992db55e20a05b3",
+      "sha256": "b41b9881e1f2f34b6fed756d0fb4f3a418c5ca784f5bcda8d529416e21998872",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43183,32 +43121,20 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)"
+      "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
+      }
     },
     "fry_clione": {
       "kind": "fish",

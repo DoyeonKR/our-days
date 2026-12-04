@@ -73,8 +73,8 @@ export function materialTweak(family: string, key = family): MaterialTweak {
   // 금 · 은 · 백금 품종은 이름대로 번쩍인다
   if (/gold|ogon|platinum|silver|pearl/.test(key) && family !== "goldfish") Object.assign(t, { roughness: 0.34, metalness: 0.35 });
   else if (/gold|ogon/.test(key)) Object.assign(t, { roughness: 0.38, metalness: 0.25 });
-  // 해파리는 젖은 젤리 · 달빛 해파리는 은은히 빛난다
-  if (family === "jellyfish" || key === "moon_jelly") Object.assign(t, { roughness: 0.25, metalness: 0, emissive: null, emissiveIntensity: key === "moon_jelly" ? 0.2 : 0.1, emissiveFromMap: true });
+  // 해파리는 젖은 젤리(속으로 빛이 번진다 — 아래쪽도 새까맣지 않게) · 달빛 해파리는 은은히 빛난다
+  if (family === "jellyfish" || key === "moon_jelly") Object.assign(t, { roughness: 0.25, metalness: 0, emissive: null, emissiveIntensity: key === "moon_jelly" ? 0.2 : 0.12, emissiveFromMap: true });
   // 신화(등용어 · 별무리어)는 코드 모델처럼 빛난다
   if (appearance(family, key).glow) Object.assign(t, { emissive: null, emissiveIntensity: 0.18, emissiveFromMap: true });
   // 아귀(2026-11-11) — GLB 는 초롱이 아니라 바탕 그림 전체를 빛 그림으로 넣어 몸 전체가 은은히 빛났다(빛 색 #618186 × 그림).

@@ -32,7 +32,10 @@ test("new timed-guest families have all nine source images, profiles, skins and 
       const j = JSON.parse(b.toString("utf8", 20, 20 + b.readUInt32LE(12)));
       assert.equal(j.meshes.length, 1, key);
       assert.equal(j.skins.length, 1, key);
-      assert.deepEqual(j.skins[0].joints.map((i: number) => j.nodes[i].name), bones, key);
+      const joints = j.skins[0].joints.map((i: number) => j.nodes[i].name);
+      // 해파리는 물고기 등뼈가 아니라 갓 둘레 여덟 칸과 입팔 사슬이다(2026-12-05, jelly-build.mjs)
+      if (family === "jellyfish") { for (let k = 0; k < 8; k++) assert.ok(joints.includes(`rim_${k}`) && joints.includes(`lap_${k}`), key); assert.equal(joints.filter((n: string) => /^arm_[0-3]_1$/.test(n)).length, key.startsWith("fry_") ? 0 : 4, key); }
+      else assert.deepEqual(joints, bones, key);
       assert.equal(j.images.length, 1, key);
       assert.ok(j.images[0].bufferView !== undefined && !j.images[0].uri, key);
       assert.equal(j.animations?.length ?? 0, 0, key);

@@ -16,6 +16,7 @@ for (const k of keys) {
   const e = M[k], b = readFileSync(`public/aqua/models/fish/${k}.glb`), jl = b.readUInt32LE(12), g = JSON.parse(b.subarray(20, 20 + jl)), bin = b.subarray(28 + jl); if (!e) throw Error(k + ' 가 models.json 에 없다');
   const iv = g.bufferViews[g.images[0].bufferView], m = await sharp(bin.subarray(iv.byteOffset ?? 0, (iv.byteOffset ?? 0) + iv.byteLength)).metadata();
   Object.assign(e, {triangles: g.accessors[g.meshes[0].primitives[0].indices].count / 3, bytes: b.length, bones: g.skins[0].joints.map((i) => g.nodes[i].name), textureSize: [m.width, m.height], sha256: sha(b), sourceSHA256: sha(readFileSync(`public/aqua/fish/${k}.webp`)), geometryAuthoring: by});
+  if (e.limits && e.triangles > e.limits.triangles && e.triangles <= 8000) e.limits.triangles = 8000; // 옛 판 몸의 상한(3,000)이 남아 있던 종 — 새로 짓는 물고기의 상한은 8,000 하나다
   if (e.compression?.settings) e.compression.settings.textureSize = m.width; for (const old of ['weightedBones', 'deformationValidation', 'authoringProfile']) delete e[old];
   if (validator) { const r = await validator.validateBytes(new Uint8Array(b)); e.validation = {errors: r.issues.numErrors, warnings: r.issues.numWarnings, infos: r.issues.numInfos}; } else e.validation = {errors: null, note: '안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)'};
   console.log(k, e.triangles + ' 삼각형', Math.round(b.length / 1024) + 'KB', e.bones.length + ' 관절', `텍스처 ${m.width}`, '검증 오류', e.validation.errors ?? '안 돌림');
