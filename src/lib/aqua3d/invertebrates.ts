@@ -124,17 +124,31 @@ export function createInvertebrateGeometry(family:string,key:string,palette=fals
 
 export function invertebrateMotion(root:T.Group,family:string,key:string):(time:number,effort:number)=>void {
   const rig=makeInvertebrateRig(family,key),names=rig.map(b=>b.name),bones=names.map(n=>root.getObjectByName(n)),bases=bones.map(b=>b?.quaternion.clone()),scales=bones.map(b=>b?.scale.clone());
+  const own=(root.id%97)*.71; // 불가사리끼리 같은 박자로 움직이지 않게
   const q=new T.Quaternion(),axis=new T.Vector3(),squash=new T.Vector3(); // 매 프레임 새 벡터를 안 만든다
   return (time,effort)=>{
-    const star=family==="starfish",phase=time*(star?1.1:isSquid(family)?3.1:1.9)*Math.max(.25,effort);
+    const star=family==="starfish",phase=time*(isSquid(family)?3.1:1.9)*Math.max(.25,effort);
+    if(star){
+      // 팔 — 뿌리는 거의 안 움직이고 끝으로 갈수록 천천히 들려 앞을 더듬는다. 옆으로도 조금 휜다. 팔마다 박자가 다르다.
+      // (2026-12-05 전에는 팔 방향을 90° 어긋나게 잡아 팔이 제 축으로 비틀리기만 했다)
+      for(let i=0;i<5;i++){
+        const a=i*Math.PI*2/5-Math.PI/2,t=time+own,reach=Math.max(0,Math.sin(t*.23+i*2.4+Math.sin(t*.09+i)))**2;
+        for(let j=0;j<3;j++){
+          const b=bones[10+i*3+j];if(!b)continue;
+          const lift=[.012,.03,.1][j]*(1+Math.sin(t*(.42+i*.03)-j*.8+i*1.9))+[.02,.22,.42][j]*reach,bend=[.03,.07,.12][j]*Math.sin(t*(.27+i*.02)-j*.7+i*2.7);
+          b.quaternion.copy(bases[10+i*3+j]!).multiply(q.setFromAxisAngle(axis.set(-Math.sin(a),0,Math.cos(a)),lift)).multiply(q.setFromAxisAngle(axis.set(0,1,0),bend));
+        }
+      }
+      return;
+    }
     for(let i=0;i<count(family);i++)for(let j=0;j<3;j++){
       const index=10+i*3+j,b=bones[index];if(!b)continue;
-      const angle=i*Math.PI*2/(star?5:8),wave=Math.sin(phase-i*.67-j*.65)*(star?.065:.10+j*.075);
-      axis.set(star?-Math.sin(angle):0,star?0:Math.cos(angle),star?Math.cos(angle):Math.sin(angle)).normalize();
+      const angle=i*Math.PI*2/8,wave=Math.sin(phase-i*.67-j*.65)*(.10+j*.075);
+      axis.set(0,Math.cos(angle),Math.sin(angle)).normalize();
       b.quaternion.copy(bases[index]!).multiply(q.setFromAxisAngle(axis,wave));
     }
     for(const [i,s]of[[6,1],[7,1],[8,-1],[9,-1]])if(bones[i])bones[i]!.quaternion.copy(bases[i]!).multiply(q.setFromAxisAngle(axis.set(1,0,0),Math.sin(phase-(i%2)*.6)*s*.16));
-    if(bones[0]&&scales[0])bones[0].scale.copy(scales[0]!).multiply(squash.set(1+Math.sin(phase)*(star?0:.018),1-Math.sin(phase)*(star?0:.03),1-Math.sin(phase)*(star?0:.03)));
+    if(bones[0]&&scales[0])bones[0].scale.copy(scales[0]!).multiply(squash.set(1+Math.sin(phase)*.018,1-Math.sin(phase)*.03,1-Math.sin(phase)*.03));
   };
 }
 

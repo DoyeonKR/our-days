@@ -55,7 +55,7 @@ async function card(keys) {
   const r2 = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); r2.setSize(1024, 1024); r2.toneMapping = T.NeutralToneMapping; r2.outputColorSpace = T.SRGBColorSpace; r2.setClearColor(0x000000, 0);
   for (const key of keys) {
     const m = await load(`${newDir}/${key}.glb`), sc = scene(); sc.background = null; sc.add(m); const box = skinnedBox(m), c = box.getCenter(new T.Vector3()), half = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) * .56;
-    const cam = new T.OrthographicCamera(-half, half, half, -half, .01, 100); cam.position.copy(c).add(new T.Vector3(.22, .2, 1).normalize().multiplyScalar(10)); cam.lookAt(c); r2.render(sc, cam);
+    const cam = new T.OrthographicCamera(-half, half, half, -half, .01, 100); cam.position.copy(c).add(new T.Vector3(...(new URLSearchParams(location.search).get('cam') ?? '.22,.2,1').split(',').map(Number)).normalize().multiplyScalar(10)); cam.lookAt(c); r2.render(sc, cam);
     const blob = await new Promise((r) => r2.domElement.toBlob(r, "image/png")); await fetch("/save/card-" + key + ".png", {method: "PUT", body: blob});
   }
 }

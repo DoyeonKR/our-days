@@ -3,7 +3,7 @@
 // 관절 — 갓 둘레 여덟 칸(rim · lap)과 입팔 · 긴 촉수 사슬. 움직임은 src/lib/aqua3d/jellymotion.ts. 반투명은 텍스처 알파.
 // node design/aqua3d-review/galapagos/sculpt/jelly-build.mjs [키…] [--out 폴더]
 import {L3, len, nrm, clamp, smooth, mix3, fbm, hash, writeModel} from './deps.mjs';
-import {Mesh} from './meshkit.mjs';
+import {Mesh, curve} from './meshkit.mjs';
 import sharp from 'sharp';
 const args = process.argv.slice(2), oi = args.indexOf('--out'), OUT = oi >= 0 ? args.splice(oi, 2)[1] : 'public/aqua/models/fish';
 const TAU = Math.PI * 2, N3 = (x, y, z, o = 4) => fbm([x, y, z], o), mul = (c, k) => c.map((v) => v * k), g2 = (d, w) => Math.exp(-((d / w) ** 2));
@@ -89,5 +89,42 @@ async function ephyra(key) {
   M.paint(rM, (a, b) => [...mix3([206, 210, 226], [244, 236, 236], N3(Math.cos(a * TAU) * 2, Math.sin(a * TAU) * 2, b * 4)), L3(.4, .8, b)]);
   const r = await writeModel({key, mesh: M, wts: M.W, bones, png: await M.png(), OUT, roughness: .3, textureSize: 768, webpQuality: 76, span: 2, tune: (m) => { m.alphaMode = 'BLEND'; }, extras}); console.log(key, M.I.length / 3, 'tris', bones.length, 'bones', r.bytes, 'bytes', ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }
+/* 클리오네(2026-12-05) — 예전 몸은 위에서 본 사진을 부풀린 것이라 옆 · 앞에서 상자였고 장기가 겉에 그려져 있었다. 머리 +x · 날개(익족) 좌우 = ±y · 등배 = ±z.
+ * 속(주황 소화샘 · 붉은 입덩이 · 크림색 생식샘)을 입체로 넣고 투명한 살을 씌운다. 그리는 차례 = 속 → 더듬이 → 살 → 날개(앞면만 그린다) */
+async function clione(key) {
+  const t0 = Date.now(), g = key.startsWith('fry_') ? 1 : key.startsWith('juv_') ? .5 : 0, M = new JMesh(768), fat = L3(1, 1.3, g), hd = L3(1, 1.2, g), ws = L3(1, .66, g), TX = L3(-1, -.86, g);
+  const rows = [[TX, .0], [TX + .03, .032], [TX + .12, .082 * fat], [-.66, .152 * fat], [-.42, .222 * fat], [-.17, .262 * fat], [.06, .262 * fat], [.22, .226 * fat], [.34, .176 * fat], [.43, .146 * L3(1, 1.22, g)], [.5, .15 * hd], [.59, .186 * hd], [.68, .2 * hd], [.76, .185 * hd], [.83, .14 * hd], [.875, .075 * hd], [.89, 0]].sort((a, b) => a[0] - b[0]);
+  const R = (x) => { x = clamp(x, rows[0][0], rows.at(-1)[0]); let i = 0; while (i < rows.length - 2 && x > rows[i + 1][0]) i++; const p = (k) => rows[clamp(k, 0, rows.length - 1)], h = rows[i + 1][0] - rows[i][0], u = (x - rows[i][0]) / h, m = (k) => (p(k + 1)[1] - p(k - 1)[1]) / Math.max(1e-6, p(k + 1)[0] - p(k - 1)[0]) * h, e0 = i === 0 ? (rows[1][1] - rows[0][1]) * 2 : m(i), e1 = i === rows.length - 2 ? (rows.at(-1)[1] - rows.at(-2)[1]) * 2 : m(i + 1); return Math.max(0, (2 * u ** 3 - 3 * u * u + 1) * rows[i][1] + (u ** 3 - 2 * u * u + u) * e0 + (3 * u * u - 2 * u ** 3) * rows[i + 1][1] + (u ** 3 - u * u) * e1); };
+  const bones = [{name: 'spine_0', parent: null, at: [.1, 0, 0]}, {name: 'tail_1', parent: 'spine_0', at: [-.24, 0, 0]}, {name: 'tail_2', parent: 'tail_1', at: [-.58, 0, 0]}, {name: 'head', parent: 'spine_0', at: [.44, 0, 0]}], bi = (n) => bones.findIndex((b) => b.name === n);
+  const WY = .115, SP = .74 * ws, wingC = (v) => [.355 + .05 * Math.sin(v * 2.6) - .03 * v, WY + SP * v, .03 * Math.sin(v * Math.PI)];
+  for (const s of ['L', 'R']) { const q = s === 'L' ? 1 : -1; for (let j = 0; j < 3; j++) { const c = wingC([0, .34, .68][j]); bones.push({name: `ala_${s}_${j + 1}`, parent: j ? `ala_${s}_${j}` : 'spine_0', at: [c[0], c[1] * q, c[2]]}); } for (let j = 0; j < 2; j++) bones.push({name: `horn_${s}_${j + 1}`, parent: j ? `horn_${s}_1` : 'head', at: [.81 + .09 * j, (.07 + .06 * j) * hd * q, 0]}); }
+  const bodyW = (x) => { const h = smooth(.36, .52, x), a = smooth(-.08, -.42, x), b = smooth(-.42, -.76, x), w = [[0, 1 - Math.max(h, a)], [bi('head'), h], [bi('tail_1'), a * (1 - b)], [bi('tail_2'), a * b]]; return w.filter((q) => q[1] > 1e-4); };
+  const rB = M.rect(420, 420), rO = M.rect(160, 80), rH = M.rect(120, 80), rG = M.rect(120, 60), rF = M.rect(260, 220), rT = M.rect(40, 100), W = (p) => bodyW(p[0]), lump = (i0, c, k, q) => { for (let v = i0 * 3; v < M.P.length; v += 3) { const d = [0, 1, 2].map((a) => M.P[v + a] - c[a]), e = 1 + k * (N3(d[0] * q + 3, d[1] * q, d[2] * q + 7, 3) - .5) * 2; for (let a = 0; a < 3; a++) M.P[v + a] = c[a] + d[a] * e; } };
+  /* 속 */
+  lump(M.ball([-.27, .012, 0], [.25, .13 * fat, .115 * fat], rG, W, {m: 18, n: 12, ax: [1, 0, 0], uv: (i, j) => [i / 18, j / 11]}), [-.27, .012, 0], .5, 8); // 생식샘
+  lump(M.ball([.05, 0, 0], [.2, .155 * fat, .145 * fat], rO, W, {m: 24, n: 16, ax: [1, 0, 0], uv: (i, j) => [i / 24, j / 15]}), [.05, 0, 0], .62, 10); // 소화샘
+  M.tube([.2, .28, .36, .44, .52, .6].map((x) => [x, .006 * Math.sin(x * 20), 0]), (k) => [.085, .05, .04, .052, .072, .085][k], 10, rH, (k, p) => W(p), {uv: (a, j) => [a / 10, .35 * j / 7]}); // 식도
+  lump(M.ball([.67, 0, 0], [.14 * hd, .122 * hd, .105 * hd], rH, W, {m: 18, n: 13, ax: [1, 0, 0], uv: (i, j) => [i / 18, .42 + .58 * (1 - j / 12)]}), [.67, 0, 0], .42, 9); // 입덩이
+  /* 더듬이 */
+  for (const s of ['L', 'R']) { const q = s === 'L' ? 1 : -1, C = Array.from({length: 7}, (_, j) => { const u = j / 6; return [.77 + .23 * u * L3(1, .8, g), q * hd * (.055 + .075 * u + .06 * u ** 2.4), .012 * Math.sin(u * 3)]; }); M.tube(C, (j) => L3(.036, .011, (j / 6) ** .8) * hd, 8, rT, (j) => { const b = smooth(2.2, 4.2, j), a = smooth(.2, 1.6, j); return [[bi('head'), 1 - a], [bi(`horn_${s}_1`), a * (1 - b)], [bi(`horn_${s}_2`), a * b]].filter((w) => w[1] > 1e-4); }, {up: [0, 0, 1]}); }
+  /* 살 */
+  const nx = 46, nu = 33, xAt = (j) => { const t = j / (nx - 1); return L3(TX, .89, (1 - Math.cos(t * Math.PI)) / 2 * .55 + t * .45); }; M.grid(nu, nx, (i, j) => { const p = i % (nu - 1) / (nu - 1) * TAU, x = xAt(j), r = R(x) * (1 + .012 * Math.sin(p * 3 + x * 9)); return [x, r * Math.cos(p), r * Math.sin(p) * .96]; }, rB, (i, j) => [i / (nu - 1), (xAt(j) - TX) / (.89 - TX)], (i, j) => bodyW(xAt(j)), {out: (i, j) => [xAt(j), 0, 0], closeU: true});
+  /* 날개 */
+  const hC = curve([[0, .088], [.14, .13], [.34, .19], [.52, .2], [.7, .172], [.85, .125], [1, .085]], 1), hc = (v) => (hC(v) * Math.sqrt(Math.max(0, 1 - v ** 7)) + .003) * L3(1, .86, g);
+  for (const s of ['L', 'R']) { const q = s === 'L' ? 1 : -1; M.plate(15, 20, (u, v0) => { const v = 1 - (1 - v0) ** 1.35, c = wingC(v), e = (u * 2 - 1), h = hc(v); return [c[0] + e * h - .05 * v * v * (1 - e) * .6, c[1] * q, c[2] + .014 * Math.sin(e * 4 + v * 5) * v]; }, (u, v) => L3(.016, .0035, Math.max(v, Math.abs(u * 2 - 1) ** 3)), rF, (u, v) => { const f = v * 3 - .5, i = Math.floor(f), t = smooth(0, 1, f - i), a = clamp(i, 0, 2), b = clamp(i + 1, 0, 2), A = (n) => bi(`ala_${s}_${n + 1}`), k = smooth(.1, 0, v) * .5, w = a === b ? [[A(a), 1]] : [[A(a), 1 - t], [A(b), t]]; return k > 1e-3 ? [[0, k], ...w.map((z) => [z[0], z[1] * (1 - k)])] : w; }); }
+
+  /* 칠하기 */
+  M.paint(rB, (a, b) => { const x = TX + b * (.89 - TX), p = a * TAU, cx = Math.cos(p), cy = Math.sin(p), n = N3(cx * 1.6 + 4, cy * 1.6, x * 4), n2 = N3(cx * 8, cy * 8, x * 22, 3); let c = mix3([150, 178, 204], [214, 228, 240], clamp(.25 + .5 * n + .25 * n2)), al = .22 + .12 * n; const put = (col, k, q = k) => { c = mix3(c, col, clamp(k)); al = L3(al, .94, clamp(q)); };
+    put([240, 246, 252], Math.abs(Math.sin(p * 9 + 1.2 * n + x * 1.4)) ** 14 * .34 * smooth(-.95, -.6, x) * smooth(.45, .2, x), .0); put([238, 244, 250], Math.abs(Math.sin(x * 44 + n * 5)) ** 10 * .2, .05 * Math.abs(Math.sin(x * 44 + n * 5)) ** 10);
+    put([226, 58, 38], smooth(TX + .2, TX + .05, x + .03 * (n2 - .5)) * .92, smooth(TX + .21, TX + .05, x) * .78); put([250, 150, 110], g2(x - TX - .2, .07) * .4, g2(x - TX - .2, .07) * .14); put([250, 244, 238], g2(x - .43, .035) * .55, g2(x - .43, .035) * .24); put([255, 196, 170], smooth(.55, .7, x) * smooth(.86, .74, x) * .3, 0); put([252, 120, 84], smooth(.8, .88, x) * .6, smooth(.8, .88, x) * .42);
+    const dr = (() => { const i = Math.floor(a * 18), j = Math.floor(b * 22), h = hash(i, j, 3); return h > .3 ? 0 : g2(len((a * 18 - i - .2 - .6 * hash(i, j, 1)), (b * 22 - j - .2 - .6 * hash(i, j, 2)) * 1.3), L3(.1, .22, hash(i, j, 5))); })() * smooth(.4, .25, x); put([255, 214, 150], dr * .9, dr * .5);
+    if (g > .3) for (const q of [-.62, -.12, .3]) put([246, 250, 255], g2(x - q, .02) * .8 * g, g2(x - q, .02) * .5 * g); /* 어린 것의 섬모 띠 */ return [...c, al]; });
+  M.paint(rO, (a, b) => { const n = N3(Math.cos(a * TAU) * 3 + 2, Math.sin(a * TAU) * 3, b * 6, 4), n2 = N3(Math.cos(a * TAU) * 9, Math.sin(a * TAU) * 9, b * 18, 3); return [...mix3(mix3([150, 66, 18], [236, 132, 40], smooth(.3, .66, n)), [255, 196, 104], smooth(.56, .72, n2) * .6), .96]; });
+  M.paint(rH, (a, b) => { const n = N3(Math.cos(a * TAU) * 3, Math.sin(a * TAU) * 3 + 5, b * 5, 4); return b < .38 ? [...mix3([250, 176, 152], [255, 226, 212], n), .34 + .2 * n] : [...mix3(mix3([238, 92, 62], [255, 150, 112], n), [214, 40, 26], smooth(.72, .98, b)), .94]; });
+  M.paint(rG, (a, b) => { const n = N3(Math.cos(a * TAU) * 4, Math.sin(a * TAU) * 4, b * 7, 4); return [...mix3([206, 186, 160], [246, 232, 208], n), .34 + .24 * n]; });
+  M.paint(rT, (a, b) => [...mix3([246, 226, 216], [255, 150, 120], smooth(.35, 1, b)), L3(.5, .82, b)]);
+  M.paint(rF, (a, b) => { const e = Math.abs(a * 2 - 1), n = N3(a * 4, b * 5, 2), s1 = Math.abs(Math.sin((a * .9 + b * 1.4) * 46 + n * 3)) ** 8, s2 = Math.abs(Math.sin((a * .9 - b * 1.4) * 46 + n * 3)) ** 8; let c = mix3([158, 186, 214], [222, 234, 246], clamp(.2 + .6 * n)), al = L3(.52, .4, b) + .08 * n; const k = Math.max(s1, s2) * .42; c = mix3(c, [250, 252, 255], k); al += k * .3; const ed = Math.max(smooth(.8, .99, e), smooth(.93, .995, b)); c = mix3(c, [250, 252, 255], ed * .8); al = L3(al, .72, ed); c = mix3(c, [250, 236, 226], smooth(.16, 0, b) * .5); return [...c, clamp(al)]; });
+  const r = await writeModel({key, mesh: M, wts: M.W, bones, png: await M.png(), OUT, roughness: .26, textureSize: 768, webpQuality: 78, span: 2, tune: (m) => { m.alphaMode = 'BLEND'; m.doubleSided = false; }, extras}); console.log(key, M.I.length / 3, 'tris', bones.length, 'bones', r.bytes, 'bytes', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+}
 const extras = {aquaGeometry: 'part-built medusa (design/aqua3d-review/galapagos/sculpt/jelly-build.mjs)', source: 'proportions by eye; painted procedurally'};
-for (const k of args.length ? args : ['jellyfish', 'juv_jellyfish', 'fry_jellyfish', 'moon_jelly']) await (k.startsWith('fry_') ? ephyra(k) : medusa(k));
+for (const k of args.length ? args : ['jellyfish', 'juv_jellyfish', 'fry_jellyfish', 'moon_jelly', 'clione', 'juv_clione', 'fry_clione']) await (k.endsWith('clione') ? clione(k) : k.startsWith('fry_') ? ephyra(k) : medusa(k));

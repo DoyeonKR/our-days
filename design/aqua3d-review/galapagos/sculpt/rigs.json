@@ -62,6 +62,9 @@
   "toothfish": { "bones": 10, "texture": 768 },
   "jellyfish": { "bones": 37, "texture": 1024 },
   "fry_jellyfish": { "bones": 17, "texture": 768 },
+  "clione": { "bones": 14, "texture": 768 },
+  "sawshark": { "bones": 10, "texture": 768 },
+  "starfish": { "bones": 25, "texture": 1024 },
   "moon_jelly": { "bones": 85, "texture": 1024 },
   "sea_otter": { "bones": 22, "texture": 1024 },
   "spotted_seal": { "bones": 22, "texture": 1024 }

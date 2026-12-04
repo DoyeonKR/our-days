@@ -176,6 +176,8 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 | 고쳤는데 휴대폰에서 그대로 | `model-revisions.ts` 해시를 안 바꿨다 | `register.mjs` |
 | 테스트가 실패하자 기준 숫자를 낮췄다 | 통과가 목표가 됐다 | 실패하면 움직임을 고친다. 기준이 정말 틀렸을 때만 이유를 적고 바꾼다 |
 | 검증기를 안 돌리고 "Khronos 오류 0" | 옛 값을 복사했다 | 안 돌린 것은 "안 돌림"이라고 적는다 |
+| 가시 · 이빨이 위에서 검게 보인다 | 삼각형 감는 방향이 뒤집혀 양면 재질이 법선을 반대로 돌렸다 | 얇은 부품은 위에서 찍어 본다 · 검으면 꼭짓점 차례를 바꾼다 |
+| 팔이 움직이는데 들리지 않고 비틀리기만 한다 | 돌리는 축이 팔 방향과 나란했다(뼈 자리와 움직임 코드의 각이 90° 달랐다) | 끝점이 실제로 어디로 가는지 숫자로 잰다(`clionemotion.test` 의 불가사리) |
 | 남의 작업 파일까지 커밋 | `git add .` | 파일 이름으로 더한다 |
 
 ---
@@ -202,8 +204,9 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 | 순서 | 종 | 무엇이 모자란가 | 프롬프트 |
 |---|---|---|---|
 | 1 | 카드 그림으로 지은 물고기 97계열(`cardfish/`) | 옆모습 · 무늬는 카드 그대로지만 입 · 아가미가 그림이고 지느러미 살 관절이 없다. 자주 보는 종부터 `fishkit`(`galapagos/sculpt/fishes-build.mjs`)으로 다시 짓는다 | B |
-| 2 | 사진풍 8종(위 줄) | 가슴지느러미 그림이 몸에도 남아 있다 | B |
-| 3 | 모두 | 진짜 폰 · 터널(10단계) · 돔(11단계)에서 보기 | C |
+| 2 | 베타 · 엔젤피시 · 별빛류(`build-stage1` 의 옛 몸) | 지느러미가 몸보다 커서 cardfish 로 지으면 지금보다 못하다(2026-12-05 에 지어 보고 되돌렸다). 조각한 몸에 큰 지느러미 판 + 살 관절(`finmotion`)로 따로 짓는다 | B |
+| 3 | 사진풍 8종(위 줄) | 가슴지느러미 그림이 몸에도 남아 있다 | B |
+| 4 | 모두 | 진짜 폰 · 터널(10단계) · 돔(11단계)에서 보기 | C |
 
 ## 8. 파일 지도
 
@@ -211,6 +214,6 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 |---|---|
 | 검수 그림 · 수치 · 등록 | `design/aqua3d-review/tools/` — `shoot.mjs` · `measure.mjs` · `register.mjs`(쓰는 법은 각 파일 맨 위) |
 | 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` · `galapagos/sculpt/`(물고기 · 가오리 · 거북 · 게 · 문어 · 펭귄 · 고래 …) |
-| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `ottermotion`(수달 · 해달) · `sealmotion` · `walrusmotion` · `jellymotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
+| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `ottermotion`(수달 · 해달) · `sealmotion` · `walrusmotion` · `jellymotion` · `clionemotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
 | 길 · 습성 | `src/lib/aqua3d/habits.ts`(높이 · 빠르기 · 쉬기 · 물가) · `bearcourse.ts`(전용 길) · `fishstep.ts`(한 프레임) · `src/lib/galapagos.ts` · `shrimp.ts`(종마다 값) |
 | 그림 · 나머지 규칙 | `design/ART-GUIDE.md` · 새 종 등록에 필요한 것은 AGENTS.md |
