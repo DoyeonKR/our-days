@@ -60,14 +60,17 @@ test("모델 — 수달 꼬리는 위아래로, 물범 꼬리는 좌우로 흔�
   assert.ok(seal.z > seal.y * 2, `물범 옆 ${seal.z.toFixed(3)} · 위아래 ${seal.y.toFixed(3)}`);
 });
 
-test("해달은 쉬는 동안 배를 위로 하고 떠 있다 — 헤엄칠 땐 등이 위", async () => {
+test("해달 — 몸을 뒤집는 건 엔진 하나다(course.belly 만큼 roll). 움직임은 그 자세만 잡는다: 앞발을 가슴에 모으고 머리 · 뒷발을 배 쪽(뒤집으면 하늘)으로 든다", async () => {
+  // 2026-12-05 — 예전엔 움직임도 쉴 때(amp 낮음) 몸을 180° 굴렸다. 11-20 에 엔진이 뒤집게 된 뒤로 둘이 겹치면 다시 등이 위로 왔다
   const b = readFileSync("public/aqua/models/fish/sea_otter.glb");
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
-  const anim = fishMotion(g.scene, "sea_otter", "sea_otter"), root = g.scene.getObjectByName("spine_0")!;
-  const up = () => { g.scene.updateMatrixWorld(true); return new T.Vector3(0, 1, 0).applyQuaternion(root.getWorldQuaternion(new T.Quaternion())).y; };
-  const swimUp = (() => { anim(0, 1, { amp: 1, dt: 1 / 30 }); return up(); })();
-  for (let k = 0; k < 150; k++) anim(k / 30, 0.3, { amp: 0, dt: 1 / 30 });
-  const restUp = up();
-  for (let k = 0; k < 150; k++) anim(5 + k / 30, 1, { amp: 1, dt: 1 / 30 });
-  assert.ok(swimUp > 0.8 && restUp < -0.8 && up() > 0.8, `헤엄 ${swimUp.toFixed(2)} · 쉼 ${restUp.toFixed(2)} · 다시 헤엄 ${up().toFixed(2)}`);
+  const anim = fishMotion(g.scene, "sea_otter", "sea_otter"), at = (n: string) => { g.scene.updateMatrixWorld(true); return g.scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()); };
+  const up = () => { g.scene.updateMatrixWorld(true); return new T.Vector3(0, 1, 0).applyQuaternion(g.scene.getObjectByName("spine_3")!.getWorldQuaternion(new T.Quaternion())).y; };
+  let t = 0; const run = (sec: number, p: object) => { for (let k = 0; k < sec * 30; k++) anim((t += 1 / 30), 1, { dt: 1 / 30, ...p } as never); };
+  run(4, { amp: 1, speed: 0.4, belly: 0 }); const swimUp = up(), kneel = at("spine_0").y - at("spine_3").y;
+  run(8, { amp: 0.1, speed: 0, belly: 1 }); const restUp = up(), chest = at("spine_1"), paws = [at("paw_L"), at("paw_R")], feet = [at("ankle_L"), at("ankle_R")], hip = at("spine_4");
+  assert.ok(swimUp > 0.8 && restUp > 0.8, `헤엄 ${swimUp.toFixed(2)} · 누움 ${restUp.toFixed(2)} — 뒤집기는 엔진 몫`);
+  for (const p of paws) assert.ok(p.y < chest.y - 0.1 && Math.abs(p.z) < 0.16 && Math.abs(p.x - chest.x) < 0.35, `앞발이 가슴에 없다 ${p.toArray().map((v) => v.toFixed(2))}`);
+  for (const p of feet) assert.ok(p.y < hip.y - 0.1, "뒷발을 배 쪽으로 든다");
+  assert.ok(at("spine_0").y - at("spine_3").y < kneel - 0.1, "머리를 배 쪽으로 든다");
 });

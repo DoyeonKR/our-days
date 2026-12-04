@@ -39,13 +39,13 @@ export const grad = (f, p, e = .004) => nrm([f([p[0] + e, p[1], p[2]]) - f([p[0]
 /** 마칭 큐브 — 한쪽(z ≥ 0)만 재고 거울로(좌우가 똑같다). 꼭짓점은 면 위로 다시 당긴다 */
 export function surface(f, h, lo, hi) {
   const N = lo.map((a, i) => Math.ceil((hi[i] - a) / h) + 1), [nx, ny, nz] = N, V = new Float32Array(nx * ny * nz);
-  const at = (i, j, k) => i + nx * (j + ny * k);
+  const at = (i, j, k) => i + nx * (j + ny * k); { const m = -2 * lo[2] / h, e = Math.abs(m - Math.round(m)); if (e > .3) throw Error(`거울 격자가 반 칸 어긋난다(그물이 자글자글해진다) — lo[2] 를 ${(-Math.ceil(-lo[2] / h) * h).toFixed(4)} 로`); } // 2026-12-05 해달에서 겪었다
   for (let k = 0; k < nz; k++) { const z = lo[2] + k * h, mk = Math.round((-z - lo[2]) / h); if (z < -1e-9 && mk < nz) continue; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f([lo[0] + i * h, lo[1] + j * h, z]); }
   for (let k = 0; k < nz; k++) { const z = lo[2] + k * h; if (z < -1e-9) { const mk = Math.round((-z - lo[2]) / h); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = mk < nz ? V[at(i, j, mk)] : 1; } }
   const pos = [], idx = [], edge = new Map(), C = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], ED = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
   const bits = [1, 2, 4, 8, 16, 32, 64, 128];
   const vOf = (i, j, k, e) => {
-    const [a, b] = ED[e], A = [i + C[a][0], j + C[a][1], k + C[a][2]], B = [i + C[b][0], j + C[b][1], k + C[b][2]], ia = at(...A), ib = at(...B), key = ia < ib ? ia * 4294967 + ib : ib * 4294967 + ia;
+    const [a, b] = ED[e], A = [i + C[a][0], j + C[a][1], k + C[a][2]], B = [i + C[b][0], j + C[b][1], k + C[b][2]], ia = at(...A), ib = at(...B), key = ia < ib ? ia * V.length + ib : ib * V.length + ia; // 429만 칸이 넘어도 겹치지 않게
     let v = edge.get(key); if (v !== undefined) return v;
     const va = V[ia], vb = V[ib], t = va / (va - vb); v = pos.length / 3; edge.set(key, v);
     for (let c = 0; c < 3; c++) pos.push(lo[c] + (A[c] + (B[c] - A[c]) * t) * h); return v;

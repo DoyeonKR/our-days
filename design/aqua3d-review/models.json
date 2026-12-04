@@ -37538,8 +37538,8 @@
       "family": "spotted_seal",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spotted_seal.glb",
-      "triangles": 4896,
-      "bytes": 52824,
+      "triangles": 6988,
+      "bytes": 191848,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37550,30 +37550,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_1",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "034406ac4ac3b70ecfb57963c15e1e1c1baf6129415bd7387e69003d7896f9b9",
-      "sha256": "a939e0c34a48adc46959cb09f3d38d542a95c0c388b00437e0835828e09348e2",
-      "authoringProfile": {
-        "key": "spotted_seal",
-        "name": "점박이물범",
-        "grade": "영웅",
-        "cm": 160,
-        "water": "sea",
-        "body": "seal",
-        "widthRatio": 0.28,
-        "life": "바닥 가까이 · 천천히 미끄러지다 뒷지느러미를 좌우로 저어 나간다 · 가끔 숨 쉬러 수면",
-        "hunt": "gulp"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "03633eae020e908da71bc9565124c0b476777ae5453782fd629ca5c8ede434cb",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seal-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -37590,7 +37591,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -37598,34 +37599,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37635,8 +37611,8 @@
       "family": "spotted_seal",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spotted_seal.glb",
-      "triangles": 4896,
-      "bytes": 54580,
+      "triangles": 6988,
+      "bytes": 175616,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37647,30 +37623,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_1",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0e0f07d800170267f6a9ee86d23d81244f04781bbc1d38c72e41a23928e5a42e",
-      "sha256": "388ff88ad2ff05e62eb4ee572408782d78e7db1e747fbf941a7854306daf8e6e",
-      "authoringProfile": {
-        "key": "spotted_seal",
-        "name": "점박이물범",
-        "grade": "영웅",
-        "cm": 160,
-        "water": "sea",
-        "body": "seal",
-        "widthRatio": 0.28,
-        "life": "바닥 가까이 · 천천히 미끄러지다 뒷지느러미를 좌우로 저어 나간다 · 가끔 숨 쉬러 수면",
-        "hunt": "gulp"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "66e9261518f9fd2016c4c12fb749325d464c57887cc8361a524a52dc0010a12f",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seal-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -37687,7 +37664,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -37695,34 +37672,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37732,8 +37684,8 @@
       "family": "spotted_seal",
       "form": "adult",
       "file": "public/aqua/models/fish/spotted_seal.glb",
-      "triangles": 4896,
-      "bytes": 53920,
+      "triangles": 6988,
+      "bytes": 180944,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37744,30 +37696,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_1",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "01737bb9cc1dc536e4d65033f50a0720d104de762918928cfa52e4f8ddc67a9d",
-      "sha256": "36e91d58c0652017a4780103c922e84c634233542a21b2e1ed4c814df2b1eb88",
-      "authoringProfile": {
-        "key": "spotted_seal",
-        "name": "점박이물범",
-        "grade": "영웅",
-        "cm": 160,
-        "water": "sea",
-        "body": "seal",
-        "widthRatio": 0.28,
-        "life": "바닥 가까이 · 천천히 미끄러지다 뒷지느러미를 좌우로 저어 나간다 · 가끔 숨 쉬러 수면",
-        "hunt": "gulp"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "f3db7b24ff81bc2460d9731496c0246f9a1253cf0518da174cddd0524a22c4fe",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seal-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -37784,7 +37737,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -37792,34 +37745,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38486,8 +38414,8 @@
       "family": "sea_otter",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_sea_otter.glb",
-      "triangles": 5116,
-      "bytes": 82588,
+      "triangles": 7116,
+      "bytes": 201632,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38498,30 +38426,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9d456bb0b78df9e0f30d18774a95eba74e8b0d2c06c087be4b4806e2eedadd6a",
-      "sha256": "c6b01847564bcc04f3838228b3ade0d569b43694c940099b0bea44d746b70255",
-      "authoringProfile": {
-        "key": "sea_otter",
-        "name": "해달",
-        "grade": "전설",
-        "cm": 130,
-        "water": "sea",
-        "body": "otter",
-        "widthRatio": 0.26,
-        "life": "윗물 · 수면 가까이 배를 하늘로 하고 떠 있다가 몸을 굴려 잠수한다 · 앞발로 먹이를 쥔다",
-        "hunt": "-"
-      },
-      "geometryAuthoring": "part-built photo-3view (design/aqua3d-review/mammals/build-sea-otter.mjs)",
+      "sha256": "fb7ba89d016eda9eff88cdbbeb2276bb98dcfdf143c2780942ac4b02cee7a920",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38538,7 +38467,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38546,34 +38475,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 5,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.29309382457011346
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 seaotter/seaotter-build.mjs (part-built 3D Enhydra lutris: round head, whisker pads, heart nose, whiskers, ears, forepaws, horizontal webbed hind flippers, flattened tail)"
@@ -38583,8 +38487,8 @@
       "family": "sea_otter",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sea_otter.glb",
-      "triangles": 5116,
-      "bytes": 84352,
+      "triangles": 7116,
+      "bytes": 194408,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38595,30 +38499,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f6d593d601a9f9847435abb7d6f4e31479e7f664cdc954a981a99b814e506803",
-      "sha256": "f6d3fe6035e730f1b1142078a51de071b863c3d97b262bcffcce136ae5c8edfe",
-      "authoringProfile": {
-        "key": "sea_otter",
-        "name": "해달",
-        "grade": "전설",
-        "cm": 130,
-        "water": "sea",
-        "body": "otter",
-        "widthRatio": 0.26,
-        "life": "윗물 · 수면 가까이 배를 하늘로 하고 떠 있다가 몸을 굴려 잠수한다 · 앞발로 먹이를 쥔다",
-        "hunt": "-"
-      },
-      "geometryAuthoring": "part-built photo-3view (design/aqua3d-review/mammals/build-sea-otter.mjs)",
+      "sha256": "b4b2eb4fd88207436559ae189bb0591277caeee3bb42d4389e4d3a1c4389f9de",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38635,7 +38540,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38643,34 +38548,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 5,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.2871669247736846
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 seaotter/seaotter-build.mjs (part-built 3D Enhydra lutris: round head, whisker pads, heart nose, whiskers, ears, forepaws, horizontal webbed hind flippers, flattened tail)"
@@ -38680,8 +38560,8 @@
       "family": "sea_otter",
       "form": "adult",
       "file": "public/aqua/models/fish/sea_otter.glb",
-      "triangles": 5116,
-      "bytes": 85488,
+      "triangles": 7116,
+      "bytes": 192176,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38692,30 +38572,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "bcaed7816e7cbb394a64b58c72b7a5a7f77f2ee34342d7117c44307eba744856",
-      "sha256": "7a85752b700c779b6f1d17d1c9a33e8504512d657c57937a2de36f8b9c4565d6",
-      "authoringProfile": {
-        "key": "sea_otter",
-        "name": "해달",
-        "grade": "전설",
-        "cm": 130,
-        "water": "sea",
-        "body": "otter",
-        "widthRatio": 0.26,
-        "life": "윗물 · 수면 가까이 배를 하늘로 하고 떠 있다가 몸을 굴려 잠수한다 · 앞발로 먹이를 쥔다",
-        "hunt": "-"
-      },
-      "geometryAuthoring": "part-built photo-3view (design/aqua3d-review/mammals/build-sea-otter.mjs)",
+      "sha256": "4fda3069f5afeb07ed7755cc2af42e505ff20755572eb1ce1c6ec6475c9ed349",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38732,7 +38613,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38740,34 +38621,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 5,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.2888429263911964
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 seaotter/seaotter-build.mjs (part-built 3D Enhydra lutris: round head, whisker pads, heart nose, whiskers, ears, forepaws, horizontal webbed hind flippers, flattened tail)"

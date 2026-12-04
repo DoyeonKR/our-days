@@ -9,6 +9,7 @@
 // 기존 기준 그림(public/aqua/fish/{fry_,juv_,}sea_otter.webp)의 털빛 · 무늬 · 성장 단계를 3D 위치로 칠한다.
 // node design/aqua3d-review/seaotter/seaotter-build.mjs [key...]
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
+if (!process.env.FORCE) throw Error('지금 배포된 해달은 design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs 가 짓는다(2026-12-05) — 이 파일은 기록용이다. 정말 옛 몸으로 덮으려면 FORCE=1');
 import {Model, bake, spineWeight, clamp, smooth, mix, fbm, noise, norm, add, cross} from '../polar/kit.mjs';
 
 const STAGE = {

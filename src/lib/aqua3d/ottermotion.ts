@@ -3,7 +3,8 @@
  *   · 걷기 — 등을 둥글게 굽히고 머리를 낮춘 채 네 발을 차례로 딛는다(왼뒤 · 왼앞 · 오른뒤 · 오른앞). 딛은 발은 땅에 붙어 있다(legmotion 의 Walker). 꼬리는 뒤로 끌린다.
  *   · 멈추면 — 둘러보고, 코를 박고 냄새를 맡고, 가끔 뒷발로 앉아 상체를 곧게 세우고 망을 본다(앞발은 가슴 앞에).
  *   · 모래사장이 없는 수조에선 수면에 엎드려 떠서 고개를 들고 쉰다(습성 raft "prone" · course.belly).
- *  뼈 이름은 design/aqua3d-review/galapagos/sculpt/otter-build.mjs */
+ *  해달(sea, 2026-12-05) — 같은 관절, 다른 버릇. 수면에 누워 쉰다(엔진이 course.belly 만큼 몸을 뒤집는다): 머리 · 뒷발 · 꼬리를 물 밖으로 들고 앞발을 가슴에 모은다. 가끔 조개를 두드려 깨고 배를 문지른다. 헤엄은 수달보다 느리게, 큰 뒷발을 같이 찬다.
+ *  뼈 이름은 design/aqua3d-review/galapagos/sculpt/otter-build.mjs · seaotter-build.mjs */
 import * as T from "three";
 import type { SwimPose } from "./anatomy.ts";
 import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
@@ -18,7 +19,7 @@ export const OTTER_HEIGHT = 0.12;
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
 type Limb = { b: T.Object3D[]; side: 1 | -1; fore: boolean; par: number; hip: T.Vector3; l1: number; l2: number; d1: T.Vector3; d2: T.Vector3; d3: T.Vector3; hz: T.Vector3; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; f1: T.Quaternion; f2: T.Quaternion; g: Leg; wrist: number };
 
-export function otterMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
+export function otterMotion(inner: T.Group, sea = false): (time: number, effort: number, pose?: SwimPose) => void {
   const bone = (n: string) => inner.getObjectByName(n)!, spine = SPINE.map(bone), off = spine.map((b) => b.position.clone()), N = spine.length, rest: T.Vector3[] = []; { const p = new T.Vector3(); spine.forEach((_, i) => { p.add(off[i]); rest.push(p.clone()); }); }
   // 발바닥 높이 · 꼬리 마디마다의 굵기 — 그물에서 잰다
   let sole = 0; const thick = new Array(N).fill(0.03) as number[]; inner.updateMatrixWorld(true); inner.traverse((o) => {
@@ -43,17 +44,19 @@ export function otterMotion(inner: T.Group): (time: number, effort: number, pose
     const V = vel * 2; if (gl > 0.02) W.step(dt, V, 0, om, 0); const go = ease(0.02, 0.12, V + Math.abs(om) * 0.12); move += (go - move) * ex(0.25); const wk = W.walk * Math.PI * 2, still = gl * (1 - move), gm = gl * move;
 
     /* ── 물결 ── 몇 번 세게 치고 미끄러진다. 아주 느리면(0.22 아래) 물결 대신 네 발을 번갈아 젓는다 */
-    const slow = Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.16; power += (on - power) * ex(0.2);
-    swim = mod1(swim + dt * sw * lerp(0.75 + 1.25 * clamp01(vel), 0.8, paddle)); const s0 = swim * Math.PI * 2, A = sw * (1 - paddle) * power * clampN((p.amp ?? 1) * 1.1, 0.35, 1);
+    const slow = sea ? 0 : Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.16; power += (on - power) * ex(0.2);
+    swim = mod1(swim + dt * sw * lerp((0.75 + 1.25 * clamp01(vel)) * (sea ? 0.72 : 1), 0.8, paddle)); const s0 = swim * Math.PI * 2, A = sw * (1 - paddle) * power * clampN((p.amp ?? 1) * 1.1, 0.35, 1) * (sea ? (1 - raft) * 0.85 : 1);
+    // 조개 깨기 · 배 문지르기(해달이 누웠을 때) — 저마다 다른 때, 톡톡톡 두드린다
+    const crack = sea ? raft * ease(0.5, 0.62, Math.sin(clk * 0.34 + 1.2)) : 0, rub = sea ? raft * (1 - crack) * ease(0.2, 0.7, Math.sin(clk * 0.23 + 4)) : 0, hit = Math.pow(0.5 + 0.5 * Math.sin(clk * 15), 2);
     // 망보기 — 멈춰 있으면 24초마다 한 번 뒷발로 앉아 상체를 세운다
     const up = still * ease(0.74, 0.84, Math.sin(clk * 0.26 + 0.8)); sitS += (up - sitS) * ex(0.5); const U = sitS * gl, sniff = still * (1 - U) * ease(0.45, 0.75, Math.sin(clk * 0.41 + 2.6)), look = (still * (1 - sniff) + raft) * (0.7 * Math.sin(clk * 0.47) * ease(-0.35, 0.5, Math.sin(clk * 0.27 + 1)) + 0.1 * Math.sin(clk * 1.3));
 
     /* ── 척추 ── 자세는 모델 틀의 절대 각(앞 → 뒤). 각이 + 면 그 마디의 뒤가 내려간다 */
-    const WAVE = [0.035, 0.05, 0.07, 0.11, 0.16, 0.22, 0.3, 0.36, 0.42, 0.48], WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
+    const WAVE = [0.035, 0.05, 0.07, 0.11, 0.16, 0.22, 0.3, 0.36, 0.42, 0.48], WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = sea ? [-0.72, -0.74, -0.3, -0.08, 0.04, 0.14, 0.3, 0.42, 0.5, 0.55] : [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
     for (let i = 0; i < N; i++) {
       const k = i / (N - 1), wave = A * WAVE[i] * Math.sin(s0 - i * 0.66) * 1.15 + (i === 0 ? -0.6 * A * 0.07 * Math.sin(s0 - 0.66) : 0);
       const land = lerp(lerp(lerp(STAND[i], SNIFF[i], sniff), WALK[i], move), SIT[i], U) + gm * (i >= 2 && i <= 5 ? 0.035 * Math.sin(2 * wk + 0.5 - i * 0.5) : i < 2 ? 0.03 * Math.sin(2 * wk) : 0) + still * (i === 0 ? 0.04 * Math.sin(clk * 9) * sniff : i > 1 && i < 5 ? 0.008 * Math.sin(clk * 1.7) : 0);
-      const pitch = lerp(lerp(wave, RAFT[i] + 0.025 * Math.sin(clk * 1.1 - i * 0.5), raft) + sw * (1 - raft) * paddle * [0.1, 0.16, 0.1, 0.04, 0, 0, 0, 0, 0, 0][i], land, gl);
+      const pitch = lerp(lerp(wave, RAFT[i] + 0.025 * Math.sin(clk * 1.1 - i * 0.5) + (i < 2 ? -0.05 * crack * hit : 0), raft) + sw * (1 - raft) * paddle * [0.1, 0.16, 0.1, 0.04, 0, 0, 0, 0, 0, 0][i], land, gl);
       const yaw = lerp(turn * lerp(0.7, -0.95, k) + (i > 6 ? 0.1 * paddle * Math.sin(clk * 1.3 - i * 0.7) : 0), GAIT[i] * Math.cos(wk - (i > 5 ? (i - 5) * 0.6 : 0)) * move * 1.4 + turn * lerp(0.5, -0.4, k) + (i > 5 ? still * 0.1 * Math.sin(clk * 0.6 - i * 0.5) : 0), gl) + (i === 0 ? look * 0.7 : i === 1 ? look * 0.4 : 0);
       const rl = lerp(-turn * 0.5 * (1 - 0.5 * k), gm * 0.07 * Math.sin(wk + (i > 3 ? Math.PI * 0.75 : 0)), gl);
       Q[i].setFromAxisAngle(Y, yaw).multiply(qa.setFromAxisAngle(Z, pitch)).multiply(qb.setFromAxisAngle(X, rl));
@@ -79,6 +82,10 @@ export function otterMotion(inner: T.Group): (time: number, effort: number, pose
       const kick = Math.sin(s0 - 5 * 0.66 - 0.5) * A, u = Math.PI * 2 * (swim + l.g.phase), row = Math.sin(u), lift = Math.max(0, Math.cos(u)); let a1: number, a2: number, a3: number, sp: number;
       if (l.fore) { a1 = lerp(-0.95, -0.15 + 0.55 * row, paddle); a2 = lerp(-1.42, -0.05 + 0.75 * row + 0.9 * lift, paddle); a3 = lerp(-1.6, 0.35 + 0.95 * row - 0.5 * lift, paddle); sp = lerp(0.16, 0.22, paddle); }
       else { a1 = lerp(-0.62 + 0.34 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(-1.36 + 0.42 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp(-1.62 + 0.62 * Math.sin(s0 - 5 * 0.66 - 1.2) * A, -1.0 + 0.85 * row, paddle); sp = lerp(0.42, 0.34, paddle); }
+      if (sea && raft > 0.001) { // 누운 자세(몸이 뒤집혀 있어 '아래' 가 하늘) — 앞발은 가슴 앞에 모으고 뒷발은 발가락을 들고 까딱인다
+        const w = Math.sin(clk * 0.9 + l.side * 1.4), F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.72 + 0.05 * w, -1.02 + 0.08 * w, -0.25 + 0.28 * Math.sin(clk * 0.7 + l.side * 1.1), 0.3];
+        a1 = lerp(a1, F[0], raft); a2 = lerp(a2, F[1], raft); a3 = lerp(a3, F[2], raft); sp = lerp(sp, F[3], raft);
+      }
       ang(a1, sp, l.side, d1); ang(a2, sp * 0.6, l.side, d2); ang(a3, 0.12, l.side, d3);
       g1.copy(basis(d1, l.hz, qa)).multiply(l.f1); g2.copy(basis(d2, l.hz, qa)).multiply(l.f2); g3.copy(basis(d3, l.hz, qa)).multiply(l.r3);
       if (gl > 0.001) {

@@ -41,9 +41,9 @@ test("걸으면 좌우로 뒤뚱 기울고, 서 있기만 하면 기울지 않�
 test("쉼터에 다 올라오면 펭귄은 upright 1, 해달 · 물범은 0 — 습성 표의 walk", () => {
   const rock = { x: 0, z: 0, r: 1.2, h: 1, kind: "rock" as const };
   for (const fam of ["gentoo_penguin", "emperor_penguin", "spotted_seal"]) {
-    const h = habitOf(fam) as { walk?: boolean };
+    const h = habitOf(fam) as { walk?: boolean; fours?: boolean }; // 2026-12-05 — 물범도 모래사장을 오간다(walk). 세우지 않는 건 fours(게임의 fishstep 도 둘을 같이 넘긴다)
     let best = 0;
-    for (let t = 0; t < 400; t += 0.5) { const c = { x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, turn: 0, amp: 1, effort: 1, hover: 0, ground: 0 } as unknown as Course; haulBlend(3, t, 1, 1, -5, { rock, share: 0, walk: h.walk }, c); best = Math.max(best, c.upright ?? 0); }
+    for (let t = 0; t < 400; t += 0.5) { const c = { x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, turn: 0, amp: 1, effort: 1, hover: 0, ground: 0 } as unknown as Course; haulBlend(3, t, 1, 1, -5, { rock, share: 0, walk: h.walk, fours: h.fours }, c); best = Math.max(best, c.upright ?? 0); }
     assert.equal(best > 0.99, fam.endsWith("penguin"), `${fam} upright 최대 ${best.toFixed(2)}`);
   }
 });

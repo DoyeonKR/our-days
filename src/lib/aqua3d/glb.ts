@@ -18,6 +18,7 @@ import { isPenguinRig, penguinMotion } from "./penguinmotion.ts";
 import { isOtterRig, otterMotion } from "./ottermotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
 import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
+import { isSealRig, sealMotion } from "./sealmotion.ts";
 import { isJellyRig, jellyGlass, jellyMotion } from "./jellymotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
 import { gardenEelMotion, isGardenEelRig, isRibbonEelRig, isTrumpetRig, ribbonEelMotion, trumpetMotion } from "./longmotion.ts";
@@ -478,9 +479,10 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   // 바다코끼리 — 땅에선 뒷지느러미를 앞으로 돌려 네 지느러미로 걷고, 물속에선 뒷지느러미 좌우 교대 추진(2026-12-03, walrusmotion.ts)
   if (family === "walrus" && isWalrusRig(inner)) return walrusMotion(inner);
   // 갈라파고스 바다사자 · 물개 — 앞지느러미로 날고, 땅에선 상체를 세워 앉고 걷는다(2026-12-04, sealionmotion.ts)
+  if (isSealRig(inner)) return sealMotion(inner); // 점박이물범(2026-12-05, sealmotion.ts) — 바다사자보다 먼저 본다(관절 이름이 겹친다)
   if (isSealionRig(inner)) return sealionMotion(inner);
   // 수달 — 위아래 물결로 헤엄치고 네 발로 걷고 앉아서 망본다(2026-12-04, ottermotion.ts)
-  if (isOtterRig(inner)) return otterMotion(inner);
+  if (isOtterRig(inner)) return otterMotion(inner, family === "sea_otter");
   // 펭귄 다섯 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)
   if (isPenguinRig(inner)) return penguinMotion(inner);
   // 등 · 뒷지느러미 살 관절이 있는 몸(쥐치 · 가시복 · 돛새치) — 몸은 아래의 보통 헤엄 그대로, 지느러미만 덧입힌다(2026-12-04)

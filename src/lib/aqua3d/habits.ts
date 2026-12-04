@@ -245,8 +245,9 @@ export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
   // 해양 포유류(2026-11-13) — 허파로 숨 쉬어 늘 수면에 올라간다(breathe — 거북과 같은 숨쉬기 길).
   // 2026-11-14 [사용자: "포유류는 90프로는 바위 위에서 쉬고있는다 · 10프로는 수영한다"] — 여섯 다 haul: 시간의 90% 는 바위 위에서 쉰다(haulBlend). 아래 습성은 헤엄치는 10% 의 길이다
   // 2026-11-15 [사용자: "물범이 너무 돌에만 있어 수영 반 쉼 반으로 해야해"] — 쉬는 몫을 90% → 50%(HAUL_REST, 여섯 다)
-  // 점박이물범: 바닥 가까이 천천히 미끄러지다 숨 쉬러 오르고, 바닥에 내려앉아 쉰다(물범은 물속에서 잔다 — 모래 위 쉬기 그대로)
-  spotted_seal: swim(-3.2, 0.4, 0.16, 0.9, 1.8, { haul: true, breathe: 70, pace: 0.7, tilt: 0.35 }),
+  // 점박이물범: 바닥 가까이 천천히 미끄러지다 숨 쉬러 오르고, 바닥에 내려앉아 쉰다(물범은 물속에서 잔다 — 모래 위 쉬기 그대로).
+  //   2026-12-05 — 모래사장에선 배로 기고 바나나 자세로 쉰다(sealmotion), 모래사장이 없으면 코만 내밀고 선 채 떠서 잔다(raft)
+  spotted_seal: swim(-3.2, 0.4, 0.16, 0.9, 1.8, { haul: true, raft: "prone", walk: true, fours: true, landStand: 0.76, breathe: 70, pace: 0.7, tilt: 0.35 }),
   // 물개 · 바다사자 · 강치: 앞지느러미로 날듯이 빠르게, 홱 방향을 튼다.
   // 2026-12-04 — 뭍에선 앞지느러미로 상체를 세워 앉고 네 발로 걷는다(sealionmotion · fours), 모래사장이 없으면 수면에 모로 누워 쉰다(raft). 예전엔 헤엄 자세 그대로 모래 위에 납작했다
   fur_seal: swim(-1.6, 2.4, 0.32, 1, 2, { haul: true, raft: true, walk: true, fours: true, landStand: 0.66, breathe: 55, breathOnly: true, dart: 0.25, pace: 0.9, tilt: 0.45 }),

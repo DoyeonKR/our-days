@@ -17,6 +17,7 @@ const bytes = await res.arrayBuffer(), m = (await loader.parseAsync(bytes, '/'))
 m.traverse((o) => { if (o.material?.map) { o.material.map.anisotropy = 8; } if (qs.get('wire') && o.material) o.material.wireframe = true; if (qs.get('clay') && o.material) { o.material.map = null; o.material.color.set(0xcfc8bb); } });
 // stand=1 — 게임처럼 세운다(해파리 · 해마) · 투명 재질의 깊이도 게임처럼. jet=초 — 해파리 갓 박자(habits.jetAt). drift=몸길이/초 — 옆으로 흘려보낸다
 if (qs.get('stand')) { const {glbUpright} = await import('/src/lib/aqua3d/anatomy.ts'), {prepareFishSource} = await import('/src/lib/aqua3d/glb.ts'), {fishShading} = await import('/src/lib/aqua3d/post.ts'); m.rotation.z = glbUpright(family, key); prepareFishSource(m, key); fishShading(m); m.updateMatrixWorld(true); }
+if (qs.get('flip')) { m.rotation.x = Math.PI; m.updateMatrixWorld(true); } // flip=1 — 해달처럼 엔진이 뒤집은 몸(course.belly)
 const JET = +(qs.get('jet') ?? 0), DRIFT = +(qs.get('drift') ?? 0);
 const cells = []; const add = (img, t) => { const c = document.createElement('canvas'); c.width = c.height = CELL; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.font = '13px system-ui'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(4, 4, x.measureText(t).width + 10, 20); x.fillStyle = '#fff'; x.fillText(t, 9, 19); cells.push(c); };
 const COLS = +(qs.get('cols') ?? 4), HALF = +(qs.get('half') ?? 1.15);

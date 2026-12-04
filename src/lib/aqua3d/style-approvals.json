@@ -1540,15 +1540,15 @@
     },
     "fry_spotted_seal": {
       "sourceHash": "034406ac4ac3b70ecfb57963c15e1e1c1baf6129415bd7387e69003d7896f9b9",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seal.webp"
     },
     "juv_spotted_seal": {
       "sourceHash": "0e0f07d800170267f6a9ee86d23d81244f04781bbc1d38c72e41a23928e5a42e",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seal.webp"
     },
     "spotted_seal": {
       "sourceHash": "01737bb9cc1dc536e4d65033f50a0720d104de762918928cfa52e4f8ddc67a9d",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seal.webp"
     },
     "fry_fur_seal": {
       "sourceHash": "d3c4a518540f1a54819e11e3e876ada6d8a94e6a0aae20d443ea73d6f1148ee3",
@@ -1588,15 +1588,15 @@
     },
     "fry_sea_otter": {
       "sourceHash": "9d456bb0b78df9e0f30d18774a95eba74e8b0d2c06c087be4b4806e2eedadd6a",
-      "sheet": "design/aqua3d-review/seaotter/review-sea_otter.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter.webp"
     },
     "juv_sea_otter": {
       "sourceHash": "f6d593d601a9f9847435abb7d6f4e31479e7f664cdc954a981a99b814e506803",
-      "sheet": "design/aqua3d-review/seaotter/review-sea_otter.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter.webp"
     },
     "sea_otter": {
       "sourceHash": "bcaed7816e7cbb394a64b58c72b7a5a7f77f2ee34342d7117c44307eba744856",
-      "sheet": "design/aqua3d-review/seaotter/review-sea_otter.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter.webp"
     },
     "fry_otter": {
       "sourceHash": "bb514fcca5949166ab6252239ec8633580408d8e010f9c9dbea50a2e9550e695",
