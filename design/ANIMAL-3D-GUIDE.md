@@ -62,7 +62,8 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 
 | 몸 | 방법 | 따라 할 예제 | 움직임 |
 |---|---|---|---|
-| 물고기 · 상어 — 기준 그림이 좋다 | 네 방향 그림에서 깎기(V4) + 어린 것 · 새끼는 `sculpt/photo-age.mjs` 로 | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
+| **물고기 · 상어 — 옆모습 카드(`public/aqua/fish/<종>.webp`)가 좋다** | **카드에서 바로**(`cardfish/build.mjs` — 윤곽 자동 · 카드를 제자리에 입힘 · 한 모습 0.4초). 윤곽이 틀리면 `cardfish/sheet.mjs` 로 보고 `hints.json` 에 점을 찍는다 | `cardfish/hints.json` | `fishMotion` 이 알아서 |
+| 물고기 · 상어 — 네 방향 시트까지 있다 | 네 방향 그림에서 깎기(V4) + 어린 것 · 새끼는 `sculpt/photo-age.mjs` 로 | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
 | 물고기 · 상어 · 고래 — **그림을 못 만들거나 그림이 나쁘다** | **spec 하나로 짓기**(`sculpt/fishkit.mjs` — 윤곽 · 눈 · 입 · 지느러미 · 무늬를 값으로, 세 나이가 한 번에) | `sculpt/fishes-build.mjs` · `cetaceans-build.mjs` · `longfish-build.mjs` | 보통 `fishMotion`. 등 · 뒷지느러미 물결 · 돛은 `rig` + `finmotion.ts`, 고래 꼬리는 `cetaceanmotion.ts` |
 | 가오리 · 해룡 · 해마처럼 얇거나 관절이 많다 | 격자로 직접(`sculpt/meshkit.mjs`) | `sculpt/rays-build.mjs` · `oddfish-build.mjs` | `raymotion.ts` · `oddmotion.ts` |
 | **땅도 걷고 물도 헤엄치는 네 발 동물** — 곰 · 이구아나 · 악어 · 개구리 · 거북 | **거리 함수로 조각 · 네 발로 선 자세로 짓기** | `polarbear/bear-build.mjs`(곧은 다리) · `marineiguana/iguana-build.mjs`(벌린 다리) | 전용 파일 + 발 먼저 정하는 IK — `bearmotion.ts` · `iguanamotion.ts` |
@@ -196,11 +197,10 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
 
-> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다.
+> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번과 닫힌 몸통 97계열은 끝났다 — `cardfish/`)
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
-| 0 | 어린 망둑어 `juv_goby` · 어린 모래무지 `juv_gudgeon` · 새끼 아로와나 `fry_arowana` | **머리가 없다** — 머리 자리에 막대만 있다(옛 닫힌 몸통 방식이 그림의 머리를 못 읽었다) | B — `sculpt/fishkit.mjs` 로 spec 하나(어른 · 어린 것 · 새끼를 같이 짓는 편이 빠르다) |
 | 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
 | 2 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하고 털 · 얼굴이 밋밋하다 | B — `sculpt/sealion-build.mjs` 의 `spec` 에 종을 더한다. 뼈 이름이 같으면 `sealionmotion` 이 그대로 움직인다 |
 | 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러지고, 모래사장이 없는 수조에선 물속 바닥에 서 있다(습성 `raft: "prone"`) | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
