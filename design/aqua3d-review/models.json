@@ -56983,7 +56983,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4cdab9bbd72308380c9e0dccc762136802b2581d0daf6dea5486302f96c77d84",
+      "sourceSHA256": "3b01b0929c181fd5729c8039f3ab42413662e6d79d93a572249a632930796427",
       "sha256": "c7c435eb46d224b00f0854d9a70e337ba345cba480ca8bdd9437647ea80dad34",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -57460,7 +57460,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "5994cb5f3ed67fca6e27edbdcf55461c6756878e4badaaa6e61665f0e667389d",
+      "sourceSHA256": "9933e6c1176e8da52d6b4812b5b9c58a086cabaa237b0e41d3483b80c4c19cd7",
       "sha256": "2e5b49ace8f3a76036b3891981c2a66ebb818277baa11963c5105ffe6d84b85a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -58316,7 +58316,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_garden_eel.glb",
       "triangles": 2836,
-      "bytes": 56420,
+      "bytes": 57348,
       "bones": [
         "body_0",
         "body_1",
@@ -58343,7 +58343,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "23c33a76ea939edd5dbacfbd87a769a8a2b1a9dc736844bf10782798a0aaaab5",
-      "sha256": "59eb956fe8a74e2f345d49944492290b1629857ccc643605bace8835e4b87e90",
+      "sha256": "56694a4a367aa59687b4d48eaaf7b4372353e9f43820eb92b4605b1758cabb45",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -58465,7 +58465,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "d261c6ae9259ef630aa381a3d2e8799fda00ef0601f0da59e05d939c7f7e1b0b",
+      "sourceSHA256": "a83c23a1d5d8c03896687531dffa75af3912dec172173a199309cf2fee5e49f2",
       "sha256": "5da9c7814e1668cd8c095f2f3ac62165ed97ea61d005a917e53b25693dcb1ad2",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -58553,7 +58553,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "27982a1c3863e3c4fb4c98c9fdca8358457c0897e3953ca9ba2ac9e4ba60ac7e",
+      "sourceSHA256": "58527487d53e71aae7d62f300be89b6ea18f241c3298089fba64b9101a950186",
       "sha256": "d8550cae452443d900eb1c39c6377e0a55576fbd01607edb5293a08f34234893",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -58648,7 +58648,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_hawksbill_turtle.glb",
       "triangles": 6300,
-      "bytes": 240972,
+      "bytes": 219216,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58679,7 +58679,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d9de4c2bf4311c332c76c9b74657799dc35241d44879c5dcdd77f4f05a4f61f4",
-      "sha256": "48d8a2f4f1d59535870da90f8f1011d4cf064ba57d6494bb7708748eb7512da9",
+      "sha256": "cb74ff86daea42e72c2d274b7387225b60b183f2c18f2d9806ea166ca0477e1a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -58773,7 +58773,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_leafy_seadragon.glb",
       "triangles": 6852,
-      "bytes": 112684,
+      "bytes": 111356,
       "bones": [
         "spine_0",
         "spine_2",
@@ -58830,8 +58830,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "bfe4d4db355f1249da5178e66bd805fb9d3121db831cd331851596e2af523d47",
-      "sha256": "64620921cafdb03f6696452ee9f377d5c6a80a5d2a9c72b38390632c9cdb6722",
+      "sourceSHA256": "0b27f2a508c6744f56373109992ab092bc727306cbb45fff4cae91733d6aacda",
+      "sha256": "314b0bbe697f4dfff1c0cbe08828d339eed34c73b194fbb59726a82c67e6cb98",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -58934,7 +58934,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_loggerhead_turtle.glb",
       "triangles": 6300,
-      "bytes": 202292,
+      "bytes": 194096,
       "bones": [
         "spine_0",
         "spine_1",
@@ -58965,7 +58965,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d6466c1581edebfb94e99e01b390fd8cf4ade25c9c0a177abb1754bc78291c2b",
-      "sha256": "fd9b10aa62e9b2204716bfdb30690dca7e1fda6bc176c441ef1b1beec33c071f",
+      "sha256": "2bc2b8bf217b385954867811bfd05c50e64da1a5b7c1d1918692f57c849670bd",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -59110,7 +59110,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "5deb92b0ac6d2b70bbd081e561577755460ffd9f74ad983e37dadf54a3b36b7b",
+      "sourceSHA256": "369456aebcb8021050443ffb0d5754f8c742f1db56c300ef9c5e277dec407086",
       "sha256": "edb6d88f6284162e98f5567f7a586280944ab3034212ca17e361f8fc30bb65b5",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -59780,7 +59780,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c506d83bdeef2982105d183f065f41e03199e77d6457dcc2e18e5cde4bbd3151",
+      "sourceSHA256": "59984823bacced873b6ff84fa9676c78c672f8fd424737893205577d0b7f6a1b",
       "sha256": "4314855ff7eec1a0937679e092cc75f98088bfa9a9de9970c236606b37ae960d",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
@@ -59838,7 +59838,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ac09b6d97742127884b55d3b6cee6ff1b6399a3fc7c2b36b01da8b8cbd007d09",
+      "sourceSHA256": "40eebbcea471d273a9a4e1aeb4ebd2ad3798951b85857369c6834db070a9a56b",
       "sha256": "b71d4ae21b41e07fddbad5be8884ae226dbc738370e1460fc17c5c702315fda2",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -59875,7 +59875,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_ribbon_eel.glb",
       "triangles": 4418,
-      "bytes": 54064,
+      "bytes": 54276,
       "bones": [
         "body_0",
         "body_1",
@@ -59905,7 +59905,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "cb122acac4e87027d65575f949a83d2fb1bdcd4914d07018ace7e50b6d80c7cf",
-      "sha256": "a7f054458d36bceb477b289ad2bae21c450c90903d6328719822bf487bea3b4a",
+      "sha256": "6e7be145bf7af9fb403fc3043a6184ddf2f336f99bdc16b710f0b1113b46a82d",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -60166,7 +60166,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c474af7cbef1e281ee72fd0e65edcea3f5ccfbe8dd223ab6fbda13659d9bf2f2",
+      "sourceSHA256": "bd99005c94a602de22e99943c757d0ce87378fef666e1ebaf1086d837f974a71",
       "sha256": "66b87c4873fe0d68c9fe138eba065ca9d9bcbe7805c268b45b63565189d9bb8a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -60224,7 +60224,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "c7893154e6380f1c188102ade2bafb02e220bfd20edd245ef2ac8c3054416893",
+      "sourceSHA256": "f89a49e15e325e308c63b8a978bcd0384feff660ae493916f7c3d2ea23fdf71c",
       "sha256": "1da1132f36355020475ec089f5716bb5ba94aaf0e0253a9349787e930d7712f1",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -60341,7 +60341,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "aa89865c27dbf925ac275f51797f432fc79e13fa156f36a8bbf2349a4b299071",
+      "sourceSHA256": "9c0e23d90382841929cb628dc9c104c6ecc6324fb04790b5740c8269f1f5c4dc",
       "sha256": "9c00aed700b49d727548bc5078c68c24f6802f8ee850113661c00c0949f690b9",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
@@ -60497,7 +60497,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8f144f12ab3f93721c9290e68cb1a09113f996db1669449f5cc2fb70ca62bb1a",
+      "sourceSHA256": "3b71fb01bbe1f46cabae2b7c10926ee0baa58b10ff8030188ee6c84ac0c6da06",
       "sha256": "6ceb88bad2dfce948b24938f77d663b86f03b9463fb3942c6ee55a8c3a42cbb6",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
@@ -60555,7 +60555,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "cd6e362c0f0c0132dc30ef16bb6668c7723653a9a984b76938c8655927ec112e",
+      "sourceSHA256": "7390dcf90990242ec53353ad41682368e50b839decd827cb9b102dfd4be84357",
       "sha256": "e3da603c47b85536cb8826deb3fd8193cba45aa860745947224ae1f17ff5f297",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -60671,7 +60671,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "dc4685f99909be853ce156635b2ab7fbf7904cfb9626f24c92ecef374bb46436",
+      "sourceSHA256": "ec06ae0acfba5af3553e9338a13b2d53325fcae7bac555c99ad18da2c60135d1",
       "sha256": "ae8bf3e7f0c71dae2edb07d5970918e058940f0c836cfdb5bd95d87181fee96a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -60729,7 +60729,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "42d2bd1356e0e757ad01bc3779a79b9044ab048c64ef065583170b9429184f70",
+      "sourceSHA256": "1205704434b44a3cb488ebdf8edc1ff27d96bbfffd139f5c439cc3923b087559",
       "sha256": "e84dedea62bc856315dedb35adc047bc4896dbbb83d6e641bc93291de22aa672",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -61202,7 +61202,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/garden_eel.glb",
       "triangles": 2836,
-      "bytes": 51848,
+      "bytes": 59172,
       "bones": [
         "body_0",
         "body_1",
@@ -61229,7 +61229,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "6440db51860c898c0aeb766b05f173aec69b32c18ac4f7e2d79225c9c110991b",
-      "sha256": "c038c6f9c92660862d3c5af25b41a0d4027fd46278973cf365635f98eafc1da9",
+      "sha256": "47e89acb8712a16645f81a3ebb190e181acadd48db8d6123a9b42e94754ab45b",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -61351,7 +61351,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ed22617f7ff116d04ae49822ec6fb59a2fe036037588a6ecea9aa13f55262efd",
+      "sourceSHA256": "3811668a0d9f7b05447d1c2513d38baf433e35cd2a1d2275dda5734d0ed7e19f",
       "sha256": "336a7007ecb3204812f969d8ace3ab652cdbd4cbde5204ec80950652b6ed4dbc",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -61439,7 +61439,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "cce8886d698974ee08c74da0a4ee174663b12cff8f889d131a67f63bf4969a12",
+      "sourceSHA256": "9576fde9a998c0e5ab45a3d27c178591dac62eed8a817eca7429297c1b4cb498",
       "sha256": "00d0175964e2936ca6d169435a4ff8117a03492facda823044902b57cda77d81",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -61552,7 +61552,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/hawksbill_turtle.glb",
       "triangles": 6300,
-      "bytes": 232496,
+      "bytes": 210220,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61583,7 +61583,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "54e28548308249ed214c69de95f4b0a5005e4489e0f181b76520b9bc570b94af",
-      "sha256": "c5cdd1f48c84a2d2a2eb0016683dbef66521976d7fcc828e0bafb74151e2e1e8",
+      "sha256": "c4b912ff7942bb3de23a522e9ce5ed980ddb16ff8c2501b4f5613ac81193ad76",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -61640,7 +61640,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "91117c7805a9889e8925e8cf94e2a04c4e9a5f46565a2c1e17a76ecf4bd81544",
+      "sourceSHA256": "e699e0892e8f3f38df6a946ad570022a6796544952df5310deb0a49b28abc954",
       "sha256": "e2c8aaf683e8cfd26318631410de5dda9c6a733a6043471b96b5814af2eaf6cf",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -62496,7 +62496,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_garden_eel.glb",
       "triangles": 2836,
-      "bytes": 54168,
+      "bytes": 58428,
       "bones": [
         "body_0",
         "body_1",
@@ -62523,7 +62523,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "73800cc5ee06d278b7a52e6819ac60dde70ce0c6bc8ecfd8a8cd0b00a1483115",
-      "sha256": "2fdc122beaf4236b70b9e179d4ef0ded9bb503accea59be9ff51ce976a7f36a3",
+      "sha256": "ac5f844289553ff8f551e87d3aaf29b924dfe01482447cbe03b9167b4582e89b",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -62645,7 +62645,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "b742749abbff6d14da18ac4f92c220563c7ced4937493853d9ebe7bf8efa17a2",
+      "sourceSHA256": "76e5ec43549d64ba602333dcf5aa43bf64e6c4aa059476fc47d01910670fc23c",
       "sha256": "4afca12d323b0a0a886fe79db10647044a8573d0492548c628d4ac53ab16c595",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -62733,7 +62733,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "62597813d0c1a6a2545a1f806a37cf72f3391856411f60e151577b92596eb821",
+      "sourceSHA256": "8cceb391f9f82a3d10b17e2b6dc10a7d5dd0342c95db10a45f224d89538dcbe4",
       "sha256": "73c94869bacf70a0bd81b062fd5ab6c54d9abba8b0a94e3a431804165f94ac88",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -62828,7 +62828,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_hawksbill_turtle.glb",
       "triangles": 6300,
-      "bytes": 239380,
+      "bytes": 217160,
       "bones": [
         "spine_0",
         "spine_1",
@@ -62859,7 +62859,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "50dd09afa01a7f8ae7defc4ee4c66cdeba674b45d564e521eb11b433374f7136",
-      "sha256": "29c15b8356ca2456eba4246b6afb2d66e6e158cb1ae97753476927403d56be49",
+      "sha256": "294ead113230a133477f2c909f6babe07fd6585992580fa6c79d13ea902279b1",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -62953,7 +62953,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_leafy_seadragon.glb",
       "triangles": 7492,
-      "bytes": 120480,
+      "bytes": 115560,
       "bones": [
         "spine_0",
         "spine_2",
@@ -63010,8 +63010,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "98c0cfcf2d0a9638f1073cc73529869749a4e7935a04d8eae95bd295f5d3e121",
-      "sha256": "80029c4327299a441e35b1528c5e54915173d27e0ad8892cbf7e3a6b576baaf8",
+      "sourceSHA256": "85a16ee31dad23deaa3f99827ed5fbce8e093dc3b789584df131327b8d28b741",
+      "sha256": "c33a33771832985858fa9acfde9595fdfdedcf381685bc09b07a92241f722ad2",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -63114,7 +63114,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_loggerhead_turtle.glb",
       "triangles": 6300,
-      "bytes": 190708,
+      "bytes": 183672,
       "bones": [
         "spine_0",
         "spine_1",
@@ -63145,7 +63145,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "4444f42b998d28f21434c11881048ce8dabca457c164d0538b86a53e8c4fec40",
-      "sha256": "2b60900dd8c7d950d81d540f79b8a48e5c8ede65196cd17f2fffb27e690b790c",
+      "sha256": "f19e8f65d56eec7fcfdf5fa3e12ccd8db2c35592b4ed2c2051eee495f6eca607",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -63290,7 +63290,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "357c34452f47a5a07fe84483c6ba81e765cfd30887e7078cd7a3cd797009c0f7",
+      "sourceSHA256": "fe8f8093d3b4c5b338c7e2de1265a73b619c4c4e9f29ce9add7dc7967e6da587",
       "sha256": "c07d02050a963ddc1fa4dd87f01b3025c5098f8606467cb1002d34416fe6a8e0",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -63960,7 +63960,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "aa4324530a89043f8266375981662360e3e2b886ac5c342578f0c8e18df0d1c0",
+      "sourceSHA256": "72fc5f2797a03f7f56a91ac65e876dae048158178d09d8532be460d3490d4e15",
       "sha256": "b925ce0ab7767d7295845291aaf416982529348b06dd6013b3521c4ea56e767e",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
@@ -64018,7 +64018,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7d79b40c4e20d4f660535789b30fcf8f2c14baedc1276a3d1f93227342ae8c79",
+      "sourceSHA256": "525872afab48184aa82e13730231aeac757f7fc9cce50e7c1db2b3cc721def50",
       "sha256": "6dded3973820294daedcfc67884bfab1e9391ed24e8d9c3abb0ae89a13db519b",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -64055,7 +64055,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_ribbon_eel.glb",
       "triangles": 4418,
-      "bytes": 57616,
+      "bytes": 57828,
       "bones": [
         "body_0",
         "body_1",
@@ -64085,7 +64085,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fe0093f93e21d2d00233e9ffaaf66a4b03cd53b13fdd73f6e28a033c0faa2ff8",
-      "sha256": "e99fd2f41df20a355dfe27c04c7a5365d5ac127e19cde9fe8fec506abbb9af73",
+      "sha256": "297fd4633aee94db7c5cff1b999867e27650305b1d2c67dc1167aecf7c2decae",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -64346,7 +64346,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f3e56b68a548282809f1db784bd48b9e677592b7c1598b5a0293d2cc7afe89d8",
+      "sourceSHA256": "c0f39d2c6abe6ba055d1c649b243add7390d843149a18768cca2b74d401cf510",
       "sha256": "2d8ae3b8e5d1847522ab660fb7a56177a84c7dbbdf7197603f8657f22b86645f",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -64404,7 +64404,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "d7ca64cf2b6aec342cc14cc1920d0e7084ce6e44e0af795a0b54edb730f2c528",
+      "sourceSHA256": "64c9ddeb17dcd37b86ea1d599a040bdbbb8a4cc3790b76ccffdc239a9da10252",
       "sha256": "63165d1d19f3527e40a84131bcadadb05b77887aeaf67c724b92fc81912f290a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -64521,7 +64521,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "bd0d3293a9a423eba273ad70a601b39643002ae9aa96407cfbb2e184d5d6ac19",
+      "sourceSHA256": "9d0fe9e0d82874329835d093a8081561e74d08a310e6831d846b91839c43672e",
       "sha256": "165f5c012aa181b95c57aad82b166753bb0478c3f2cc601516e058a680ba033c",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
@@ -64677,7 +64677,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7b613bee82846c34b47dd3f46bdd413af9eb41c62a91e4dea417ed04c44fc9fb",
+      "sourceSHA256": "26ed7aa2610efed3b0d07adac5d3189d4c6e7db47ca8245264c269843d2b1582",
       "sha256": "1cff3a425ca9aac6314385768fb48f44d2422628a7518d3aaf672e9b089e1479",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
@@ -64735,7 +64735,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f00237a4f9cd685d5aad18e901603810e614aad2aa65c8655dc5a3b5155e12a9",
+      "sourceSHA256": "dbe671e33296df30a1d30c80a8746e21168601433e26e0e580728bd7663f5f84",
       "sha256": "3d41082fae244d5f39346b6e3b0d9170e0744ba08d8a7a884b20176db5f696af",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -64851,7 +64851,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "df2a62d173de7fc42c29d7a9302f8e4fe37c3624699e752d3fd4698992ecd4e8",
+      "sourceSHA256": "cd3e348614410234e58cfee65ecf550125bc9b62384c2523f9db973ff2484fd9",
       "sha256": "640641db3304147e804d9965f3be3a6300ffbc81040872fda178d920d136a260",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -64909,7 +64909,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "a2f0f2eaf1aefd6620a1cf386eebda24752a6e2168096b3d6f5450ff8889a742",
+      "sourceSHA256": "817f0f7dc5c2480b69e26d8a44b9b0ad9e479baab8cb20b0525a656824857e37",
       "sha256": "4c8ebc963191cb997179fa77c4a89edeb91cc85564038d0112d8d1aa983567c9",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -65022,7 +65022,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/leafy_seadragon.glb",
       "triangles": 7812,
-      "bytes": 122048,
+      "bytes": 118128,
       "bones": [
         "spine_0",
         "spine_2",
@@ -65079,8 +65079,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "22d3a47c89c7610b3e4515acde001521400ffe789a20c14c898ee2f89a66b350",
-      "sha256": "1fd397a2a9f2af926080551280140c6d1ed9faf5cb5f92ff5535a4cee655b7ca",
+      "sourceSHA256": "7d923b653c80582e54132dc89b49f518e0db6c8caa2d310d22d969577c594bd6",
+      "sha256": "95b02a98ff316719b2d9350bcef0924ca16f8fc94043b70d7472e138fc56eaf1",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -65183,7 +65183,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/loggerhead_turtle.glb",
       "triangles": 6300,
-      "bytes": 181376,
+      "bytes": 171072,
       "bones": [
         "spine_0",
         "spine_1",
@@ -65214,7 +65214,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9576ddb95b2a299bb532e4a69da5d371079afbab18eec63b274facb84f383acf",
-      "sha256": "64034df0e110bffed4cc645923821b6a3aa12e20ae85b5da918591f3bf6bbc93",
+      "sha256": "1365da12c231d72c1356964b5946051fa76e82ed311fab4471d8432ddca0431c",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/turtles-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -65377,7 +65377,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "dec18c4cbdd80d4e1b8f45f8a8662752be6b09998a7dc77e72be37b80ef17d46",
+      "sourceSHA256": "55dab31ece78a045dce0454cae57fe807b1d58236a3734e5f959eb29c985e898",
       "sha256": "7b73543012d0a2de5b691a845f7cf7d57a843967bc4a7c6a03da3289468061ee",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
@@ -66083,7 +66083,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0ab8651f6df58a12c220b5529c49ea6cf3cf508cf56f692b78e11c8add0156ce",
+      "sourceSHA256": "05cb22a7d65ddcd0cff463a88c67a31bc96e117fc788ac3b60fcb18d56df7c63",
       "sha256": "4c8c74cbb5d64664bb55606e5a2affce7a3c0b5218cc54221c539acb45b3b1eb",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/oddfish-build.mjs",
       "coordinateSystem": {
@@ -66141,7 +66141,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "662ebea3ca59f71aa7832b9db759365c3f62b00bc252ed3e331aa10e8501c066",
+      "sourceSHA256": "97c449afc7205b08e1ef870d129a6f26514bd979089f4c2c6c2a588f7297431c",
       "sha256": "ed9981a42a4c47544a063771912c452517006791a8be56b137c155ec627681c5",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -66178,7 +66178,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/ribbon_eel.glb",
       "triangles": 4418,
-      "bytes": 60412,
+      "bytes": 60624,
       "bones": [
         "body_0",
         "body_1",
@@ -66208,7 +66208,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "0ad5651624d3bd2655ccf3b6c2bbd518d98fb5c898ef412889fd777a208ba41d",
-      "sha256": "eaf97d6076b053ba51f6f8c9f400e71671adc7015dad30be50b7533e705fc445",
+      "sha256": "33440914e4d881d90e231e8029fa194507ec64f870086d1849b2510623950027",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -66469,7 +66469,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "1ece88cde3b516f41fb3c2502cca1f956ffc06d589ebb2a167444419e9b5e7f3",
+      "sourceSHA256": "e50d750b37400c9d544dd2fae143f5a5fcfbfe7573218fad55f4a62d4d26c074",
       "sha256": "0c770b7bb1bf322fc04c3e0d0bea98887cb2052dccf936e2fc9ce76a0d642212",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -66527,7 +66527,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8bd3f4ffd396950e7f5dcf3017ea70c254a20e729f70ab45b3ec4a4ca21b4607",
+      "sourceSHA256": "04075d67c09941843d8742996a20dccca47bfd1669cef25c0d74fd54342b2f71",
       "sha256": "dab90eff82a4cdf894a4bba4cdc83c48b30f2d92026c8044639feb59ae730061",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -66662,7 +66662,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "13643be1c4d81b1ab30277b569caa538441af7bceaa3cccb2285ac258b7bfbe3",
+      "sourceSHA256": "b09bb62544abdc5c2888346e6aa9f319faa5baf301b8e6a06da39fcc07d90e0b",
       "sha256": "913d2fa81e20bc1320e5dca769d91e90bc0f117d809cb32a73086fdcb2588ce5",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
@@ -66818,7 +66818,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "d6b14df01fd7f091f4452148b14751a8b990a06157fc34c64539f815f32dc106",
+      "sourceSHA256": "82f6b31c91362950bb9598c84a37d54bc15c995ff23a4af15618529155d5b04b",
       "sha256": "d4e14359378b05af492b3ff2d738e3a14eb346d4b6effed6587235da3c7b4ec7",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/longfish-build.mjs",
       "coordinateSystem": {
@@ -66876,7 +66876,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "275d2813728467926e611356af598570f8d0e06a8cccdae2765c9e3b69743e3b",
+      "sourceSHA256": "17e4a902216893491c2d4e542858eb153e4b7d3e9d24997bb74ed25972ac9a14",
       "sha256": "34e2304cc1c29f7399c23efb6b7879b1283997fbcb3ff8f17d0467e3dac17021",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -66992,7 +66992,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "887afa385a3ec61e84a1a032f93cd62bbcfbc456d123a346d0b1d7f766fa775a",
+      "sourceSHA256": "75cfe78b9e5368fc0b0d1e487649fa9420f02a1caeaede7d9fdf25d4b6716415",
       "sha256": "26d3684bd588d894535b3856a699c7503da91b76f23bab897010d3e23903611b",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
@@ -67050,7 +67050,7 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4468328f7a00fb743842528a46dbfbb988a908e9db5514ab7ad82e8e3fe7d68b",
+      "sourceSHA256": "4b36c96d0dcc5b8001eaa04b57077cbb31d2c39aa0703ee675ae0190ebe58aae",
       "sha256": "d9f7ad2f2f40323529632e81bb6f8f884efe5d93f9a9848d5217b7e0a33e5a90",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
       "coordinateSystem": {
