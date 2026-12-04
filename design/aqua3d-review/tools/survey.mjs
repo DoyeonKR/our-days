@@ -1,4 +1,5 @@
 // 여러 종을 한 장에(2026-12-03) — 줄마다 한 종: 쉬는 자세 옆 · 위 · 앞 · 3/4, 그다음 실제 게임 코드로 헤엄 여섯 칸(옆 셋 · 위 셋). ?keys=a,b,c[&land=1][&save=이름]
+// 많은 종을 훑을 땐 contact=줄마다 마리 수(쉬는 자세만 · 움직임 없음) views=옆,위,3/4,앞 — 예: survey contact=6 views=옆,3/4 cell=170 keys=…
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -18,7 +19,8 @@ for (const key of (qs.get('keys') ?? 'polar_bear').split(',')) {
     const c0 = box(m).getCenter(new T.Vector3()), size = box(m).getSize(new T.Vector3()), half = Math.max(size.x, size.y, size.z) * .56;
     const shot = (c, v) => { const cam = new T.OrthographicCamera(-half, half, half, -half, .01, 100); if (Math.abs(v[1]) > .9) cam.up.set(0, 0, -1); cam.position.copy(c).add(new T.Vector3(...v).normalize().multiplyScalar(10)); cam.lookAt(c); renderer.render(sc, cam); };
     const WT = qs.get('top'), S = [0, .03, 1], U = [0, 1, .001], F = [1, .12, .001], Q = [1, .5, 1.1];
-    for (const [n, v] of [['옆', S], ['위', U], ['앞', F], ['3/4', Q]]) { shot(c0, v); add(n === '옆' ? key : n); }
+    const VW = {옆: S, 위: U, 앞: F, '3/4': Q}, want = qs.get('views')?.split(',') ?? Object.keys(VW);
+    want.forEach((n, i) => { shot(c0, VW[n]); add(i ? n : key); }); if (qs.get('contact')) { rows.push(cells); m.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); continue; }
     const anim = fishMotion(m, key.replace(/^(fry|juv)_/, ''), key); let t = 2;
     const run = (sec, p) => { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { t += 1 / 60; WATER_LIGHT.aquaTime.value = t; anim(t, 1, {dt: 1 / 60, effort: 1, ...p}); } m.updateMatrixWorld(true); };
     const land = qs.get('land'), p = land ? {land: 1, upright: qs.get('up') ? 1 : 0, amp: .4, speed: .25, ground: 0} : {land: 0, amp: 1, speed: .45, hover: 0}; run(3, p);
@@ -26,6 +28,6 @@ for (const key of (qs.get('keys') ?? 'polar_bear').split(',')) {
   } catch (e) { status.textContent += ' ' + key + ': ' + e; }
   rows.push(cells);
 }
-const cv = document.createElement('canvas'); cv.width = 10 * CELL; cv.height = rows.length * CELL; const x = cv.getContext('2d'); rows.forEach((r, j) => r.forEach((c, i) => x.drawImage(c, i * CELL, j * CELL))); out.append(cv);
+const CT = +(qs.get('contact') ?? 0), V = CT ? (qs.get('views')?.split(',').length ?? 4) : 10, cv = document.createElement('canvas'); cv.width = (CT || 1) * V * CELL; cv.height = (CT ? Math.ceil(rows.length / CT) : rows.length) * CELL; const x = cv.getContext('2d'); rows.forEach((r, j) => r.forEach((c, i) => x.drawImage(c, (CT ? j % CT * V : 0) * CELL + i * CELL, (CT ? Math.floor(j / CT) : j) * CELL))); out.append(cv);
 if (qs.get('save')) { const blob = await new Promise((r) => cv.toBlob(r, 'image/webp', .9)); await fetch('/save/' + qs.get('save'), {method: 'PUT', body: blob}); }
 status.textContent += ' done';
