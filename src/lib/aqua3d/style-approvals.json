@@ -1599,16 +1599,16 @@
       "sheet": "design/aqua3d-review/seaotter/review-sea_otter.webp"
     },
     "fry_otter": {
-      "sourceHash": "be4cc17b751dd31873ca024b0412623e63a37c8ad4365030e3b8949c5b14279b",
-      "sheet": "design/aqua3d-review/mammals-models-3.webp"
+      "sourceHash": "bb514fcca5949166ab6252239ec8633580408d8e010f9c9dbea50a2e9550e695",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-otter.webp"
     },
     "juv_otter": {
       "sourceHash": "91bc95accd956c677a9f03af80d1998edca5d9f4e750c938818262a3b750a11a",
-      "sheet": "design/aqua3d-review/mammals-models-3.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-otter.webp"
     },
     "otter": {
       "sourceHash": "4983d27081ee274c7ef6fc2f7d40804d344e6732c4af239eed6e8ebccb8d011d",
-      "sheet": "design/aqua3d-review/mammals-models-3.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-otter.webp"
     },
     "fry_cherry_shrimp": {
       "sourceHash": "d44a99dcc3658322e16898cb19d7a745aaeff341af027de30d902b80383ca249",

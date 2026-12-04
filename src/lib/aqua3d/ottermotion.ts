@@ -1,0 +1,96 @@
+/** 수달의 움직임(2026-12-04). 예전 몸은 다리가 없는 관이라 모래사장에서도 누운 채 미끄러졌다. 실제 수달은:
+ *   · 헤엄 — 몸통에서 꼬리 끝까지 위아래로 물결친다(뒤로 갈수록 크게). 두 뒷발을 같이 차고 앞발은 가슴에 붙인다. 몇 번 치고 미끄러지고, 가끔 몸을 한 바퀴 굴린다. 천천히 갈 땐 네 발을 번갈아 젓는다.
+ *   · 걷기 — 등을 둥글게 굽히고 머리를 낮춘 채 네 발을 차례로 딛는다(왼뒤 · 왼앞 · 오른뒤 · 오른앞). 딛은 발은 땅에 붙어 있다(legmotion 의 Walker). 꼬리는 뒤로 끌린다.
+ *   · 멈추면 — 둘러보고, 코를 박고 냄새를 맡고, 가끔 뒷발로 앉아 상체를 곧게 세우고 망을 본다(앞발은 가슴 앞에).
+ *   · 모래사장이 없는 수조에선 수면에 엎드려 떠서 고개를 들고 쉰다(습성 raft "prone" · course.belly).
+ *  뼈 이름은 design/aqua3d-review/galapagos/sculpt/otter-build.mjs */
+import * as T from "three";
+import type { SwimPose } from "./anatomy.ts";
+import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
+import { type Leg, Walker } from "./legmotion.ts";
+
+const SPINE = ["spine_0", "neck_1", "spine_1", "spine_2", "spine_3", "spine_4", "spine_5", "tail_2", "tail_3", "tail_4"] as const;
+/** 가슴 · 골반이 사슬에서 몇 번째인가 */
+const CHEST = 2, HIP = 5;
+export const isOtterRig = (inner: T.Object3D) => hasBones(inner, ["neck_1", "spine_5", "tail_4", "knee_L", "paw_L"]) && inner.getObjectByName("fin_L")?.parent?.name === "spine_1";
+/** 길이 주는 몸 두께(habits restThick 1) — 발바닥이 놓일 높이(몸길이) */
+export const OTTER_HEIGHT = 0.12;
+const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
+type Limb = { b: T.Object3D[]; side: 1 | -1; fore: boolean; par: number; hip: T.Vector3; l1: number; l2: number; d1: T.Vector3; d2: T.Vector3; d3: T.Vector3; hz: T.Vector3; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; f1: T.Quaternion; f2: T.Quaternion; g: Leg; wrist: number };
+
+export function otterMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
+  const bone = (n: string) => inner.getObjectByName(n)!, spine = SPINE.map(bone), off = spine.map((b) => b.position.clone()), N = spine.length, rest: T.Vector3[] = []; { const p = new T.Vector3(); spine.forEach((_, i) => { p.add(off[i]); rest.push(p.clone()); }); }
+  // 발바닥 높이 · 꼬리 마디마다의 굵기 — 그물에서 잰다
+  let sole = 0; const thick = new Array(N).fill(0.03) as number[]; inner.updateMatrixWorld(true); inner.traverse((o) => {
+    if (!(o instanceof T.SkinnedMesh)) return; const v = new T.Vector3(), idx = spine.map((b) => o.skeleton.bones.indexOf(b as T.Bone)), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    for (let i = 0, n = o.geometry.attributes.position.count; i < n; i++) { o.getVertexPosition(i, v); sole = Math.min(sole, v.y); const own = idx.indexOf(si.getX(i)); if (own >= HIP + 1 && sw.getX(i) > 0.5) thick[own] = Math.max(thick[own], rest[own].y - v.y); }
+  });
+  const G = -2 * OTTER_HEIGHT, sitHip = 0.17, drop = G - sole; // 짓는 자세에서 발바닥이 모래에 닿게 몸 전체를 옮기는 만큼
+  const limbs: Limb[] = ([["L", 1, true, 0.25], ["R", -1, true, 0.75], ["L", 1, false, 0], ["R", -1, false, 0.5]] as const).map(([s, side, fore, phase]) => {
+    const b = (fore ? [`fin_${s}`, `fin_${s}_tip`, `paw_${s}`] : [`leg_${s}`, `knee_${s}`, `ankle_${s}`]).map(bone), par = fore ? CHEST : HIP, hip = b[0].position.clone(), d1 = b[1].position.clone(), d2 = b[2].position.clone(), n = d1.clone().cross(d2), W = rest[par].clone().add(hip).add(d1).add(d2), home = new T.Vector3(W.x, 0, W.z), d3 = new T.Vector3(1, 0, 0), hz = new T.Vector3(0, 0, fore ? 1 : -1);
+    return { b, side, fore, par, hip, l1: d1.length(), l2: d2.length(), d1, d2, d3, hz, r1: basis(d1, n, new T.Quaternion()).invert(), r2: basis(d2, n, new T.Quaternion()).invert(), r3: basis(d3, hz, new T.Quaternion()).invert(), f1: basis(d1, hz, new T.Quaternion()).invert(), f2: basis(d2, hz, new T.Quaternion()).invert(), g: { home, at: home.clone(), from: home.clone(), phase, swing: false } as unknown as Leg, wrist: W.y - sole };
+  });
+  const W = new Walker(limbs.map((l) => l.g), 0, 0.045, 0.3);
+  const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qb = new T.Quaternion(), qg = new T.Quaternion(), pi = new T.Quaternion(), g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion(), w1 = new T.Quaternion(), w2q = new T.Quaternion(), w3 = new T.Quaternion(), wq = new T.Quaternion();
+  const J = new T.Vector3(), t = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), d3 = new T.Vector3(), nn = new T.Vector3(), pole = new T.Vector3(), c = new T.Vector3(), fwd = new T.Vector3(), hn = new T.Vector3();
+  const pace = new Pace(), ph = (inner.id % 97) * 0.39; let landS = -1, raftS = 0, swim = (inner.id % 11) / 11, power = 1, move = 0, sitS = 0, roll = 0, rollT = 6 + (inner.id % 9), last = NaN, paddle = 0;
+  const ang = (a: number, splay: number, side: number, o: T.Vector3) => o.set(Math.sin(a) * Math.cos(splay), -Math.cos(a) * Math.cos(splay), side * Math.sin(splay)); // 아래(0)에서 앞으로 a 만큼 든 방향
+
+  return (time, _effort, pose) => {
+    const p = (pose ?? {}) as SwimPose & { land?: number; fours?: number; belly?: number; upright?: number }; pace.step(inner, time, p); const { dt, vel } = pace, ex = (tau: number) => pace.ex(tau), clk = pace.clock + ph, turn = clampN(pace.turn, -1.1, 1.1);
+    const want = Math.max(ease(0.55, 0.95, p.land ?? 0), p.fours ?? 0); if (landS < 0) landS = want; landS += (want - landS) * ex(0.35); const gl = landS < 0.002 ? 0 : landS, sw = 1 - gl; raftS += (clamp01(p.belly ?? 0) - raftS) * ex(0.7); const raft = raftS * sw;
+    inner.getWorldQuaternion(wq); fwd.set(1, 0, 0).applyQuaternion(wq); const head = Math.atan2(-fwd.z, fwd.x), dy = head - last, om = dt > 0 && !Number.isNaN(last) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / dt, -4, 4) : 0; last = head;
+    const V = vel * 2; if (gl > 0.02) W.step(dt, V, 0, om, 0); const go = ease(0.02, 0.12, V + Math.abs(om) * 0.12); move += (go - move) * ex(0.25); const wk = W.walk * Math.PI * 2, still = gl * (1 - move), gm = gl * move;
+
+    /* ── 물결 ── 몇 번 세게 치고 미끄러진다. 아주 느리면(0.22 아래) 물결 대신 네 발을 번갈아 젓는다 */
+    const slow = Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.16; power += (on - power) * ex(0.2);
+    swim = mod1(swim + dt * sw * lerp(0.75 + 1.25 * clamp01(vel), 0.8, paddle)); const s0 = swim * Math.PI * 2, A = sw * (1 - paddle) * power * clampN((p.amp ?? 1) * 1.1, 0.35, 1);
+    // 망보기 — 멈춰 있으면 24초마다 한 번 뒷발로 앉아 상체를 세운다
+    const up = still * ease(0.74, 0.84, Math.sin(clk * 0.26 + 0.8)); sitS += (up - sitS) * ex(0.5); const U = sitS * gl, sniff = still * (1 - U) * ease(0.45, 0.75, Math.sin(clk * 0.41 + 2.6)), look = (still * (1 - sniff) + raft) * (0.7 * Math.sin(clk * 0.47) * ease(-0.35, 0.5, Math.sin(clk * 0.27 + 1)) + 0.1 * Math.sin(clk * 1.3));
+
+    /* ── 척추 ── 자세는 모델 틀의 절대 각(앞 → 뒤). 각이 + 면 그 마디의 뒤가 내려간다 */
+    const WAVE = [0.035, 0.05, 0.07, 0.11, 0.16, 0.22, 0.3, 0.36, 0.42, 0.48], WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
+    for (let i = 0; i < N; i++) {
+      const k = i / (N - 1), wave = A * WAVE[i] * Math.sin(s0 - i * 0.66) * 1.15 + (i === 0 ? -0.6 * A * 0.07 * Math.sin(s0 - 0.66) : 0);
+      const land = lerp(lerp(lerp(STAND[i], SNIFF[i], sniff), WALK[i], move), SIT[i], U) + gm * (i >= 2 && i <= 5 ? 0.035 * Math.sin(2 * wk + 0.5 - i * 0.5) : i < 2 ? 0.03 * Math.sin(2 * wk) : 0) + still * (i === 0 ? 0.04 * Math.sin(clk * 9) * sniff : i > 1 && i < 5 ? 0.008 * Math.sin(clk * 1.7) : 0);
+      const pitch = lerp(lerp(wave, RAFT[i] + 0.025 * Math.sin(clk * 1.1 - i * 0.5), raft) + sw * (1 - raft) * paddle * [0.1, 0.16, 0.1, 0.04, 0, 0, 0, 0, 0, 0][i], land, gl);
+      const yaw = lerp(turn * lerp(0.7, -0.95, k) + (i > 6 ? 0.1 * paddle * Math.sin(clk * 1.3 - i * 0.7) : 0), GAIT[i] * Math.cos(wk - (i > 5 ? (i - 5) * 0.6 : 0)) * move * 1.4 + turn * lerp(0.5, -0.4, k) + (i > 5 ? still * 0.1 * Math.sin(clk * 0.6 - i * 0.5) : 0), gl) + (i === 0 ? look * 0.7 : i === 1 ? look * 0.4 : 0);
+      const rl = lerp(-turn * 0.5 * (1 - 0.5 * k), gm * 0.07 * Math.sin(wk + (i > 3 ? Math.PI * 0.75 : 0)), gl);
+      Q[i].setFromAxisAngle(Y, yaw).multiply(qa.setFromAxisAngle(Z, pitch)).multiply(qb.setFromAxisAngle(X, rl));
+    }
+    P[0].set(0, 0, 0); for (let i = 1; i <= HIP + 1; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]);
+    // 뿌리가 머리라 — 허리(3 · 4)가 제자리에 오게 옮긴다. 땅에선 어깨와 골반의 높이, 앉으면 골반이 모래 가까이
+    c.copy(rest[3]).add(rest[4]).sub(P[3]).sub(P[4]).multiplyScalar(0.5);
+    if (gl > 0) { const stand = (rest[CHEST].y + rest[HIP].y - P[CHEST].y - P[HIP].y) / 2 + drop - 0.012 * move + 0.007 * Math.sin(2 * wk + 1) * move - 0.03 * sniff, low = G + sitHip - P[HIP].y, sx = rest[HIP].x - 0.02 - P[HIP].x; c.y = lerp(c.y, lerp(stand, low, U), gl); c.x = lerp(c.x, lerp(c.x, sx, U), gl); }
+    for (let i = 0; i <= HIP + 1; i++) P[i].add(c);
+    // 꼬리 — 모래 밑으로 들어가지 않게 마디마다 내려가는 각을 묶는다
+    for (let i = HIP + 1; i < N; i++) {
+      if (gl > 0 && i > HIP) { const len = i < N - 1 ? off[i + 1].length() : 0.2, floor = G + thick[Math.min(N - 1, i + 1)] * 0.9, dropMax = Math.asin(clampN((P[i].y - floor) / len, -0.9, 0.95)); qa.copy(Q[i]); J.set(-1, 0, 0).applyQuaternion(qa); const a = Math.asin(clampN(-J.y, -1, 1)); if (a > dropMax) Q[i].premultiply(qb.setFromAxisAngle(t.set(-J.z, 0, J.x).normalize(), (a - dropMax) * gl)); }
+      if (i < N - 1) P[i + 1].copy(off[i + 1]).applyQuaternion(Q[i]).add(P[i]);
+    }
+    // 굴리기 — 빠르게 헤엄치다 가끔 한 바퀴
+    if (dt > 0) { rollT -= dt * (sw > 0.9 && vel > 0.35 && raft < 0.05 ? 1 : 0.1); if (rollT < 0 && roll <= 0) { roll = 1e-4; rollT = 10 + 12 * mod1(Math.sin(clk * 12.9) * 4375.8); } if (roll > 0) { roll += dt / 1.7; if (roll >= 1) roll = 0; } if (sw < 0.5) roll = 0; }
+    qg.setFromAxisAngle(X, ease(0, 1, roll) * Math.PI * 2 * (inner.id & 1 ? 1 : -1)); const cy = rest[3].y; t.copy(P[0]); t.y -= cy; t.applyQuaternion(qg); t.y += cy; spine[0].position.copy(t); spine[0].quaternion.copy(qg).multiply(Q[0]); for (let i = 1; i < N; i++) spine[i].quaternion.copy(Q[i - 1]).invert().multiply(Q[i]);
+
+    /* ── 다리 ── */
+    for (const l of limbs) {
+      const par = Q[l.par]; pi.copy(par).invert(); J.copy(l.hip).applyQuaternion(par).add(P[l.par]);
+      // 물속(몸 틀) — 앞발은 가슴에 접어 붙이고 뒷발은 뒤로 뻗어 같이 찬다. 느리면 번갈아 젓는다
+      const kick = Math.sin(s0 - 5 * 0.66 - 0.5) * A, u = Math.PI * 2 * (swim + l.g.phase), row = Math.sin(u), lift = Math.max(0, Math.cos(u)); let a1: number, a2: number, a3: number, sp: number;
+      if (l.fore) { a1 = lerp(-0.95, -0.15 + 0.55 * row, paddle); a2 = lerp(-1.42, -0.05 + 0.75 * row + 0.9 * lift, paddle); a3 = lerp(-1.6, 0.35 + 0.95 * row - 0.5 * lift, paddle); sp = lerp(0.16, 0.22, paddle); }
+      else { a1 = lerp(-0.62 + 0.34 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(-1.36 + 0.42 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp(-1.62 + 0.62 * Math.sin(s0 - 5 * 0.66 - 1.2) * A, -1.0 + 0.85 * row, paddle); sp = lerp(0.42, 0.34, paddle); }
+      ang(a1, sp, l.side, d1); ang(a2, sp * 0.6, l.side, d2); ang(a3, 0.12, l.side, d3);
+      g1.copy(basis(d1, l.hz, qa)).multiply(l.f1); g2.copy(basis(d2, l.hz, qa)).multiply(l.f2); g3.copy(basis(d3, l.hz, qa)).multiply(l.r3);
+      if (gl > 0.001) {
+        const k = l.g, air = Math.max(0, k.at.y), hang = l.fore ? U : 0;
+        t.set(k.at.x + (l.fore ? 0 : 0.085 * U), G + l.wrist + air + (l.fore ? 0 : 0.35 * air), k.at.z * (l.fore ? 0.96 : 0.96 + 0.32 * U)).sub(J).applyQuaternion(pi); pole.set(l.fore ? -1 : 1, 0.1, l.side * 0.3).applyQuaternion(pi); twoBone(t, l.l1, l.l2, pole, d1, d2, nn);
+        d3.set(Math.cos(air * 9), -Math.sin(air * 9), 0).applyQuaternion(pi); hn.copy(l.hz).applyQuaternion(pi);
+        w1.copy(basis(d1, nn, qa)).multiply(l.r1); w2q.copy(basis(d2, nn, qa)).multiply(l.r2); w3.copy(basis(d3, hn, qa)).multiply(l.r3);
+        // 앉아 망볼 땐 앞발을 가슴 앞에 늘어뜨린다
+        if (hang > 0.001) { const w = 0.05 * Math.sin(clk * 1.4 + l.side); ang(0.5 + w, 0.12, l.side, d1).applyQuaternion(qb.setFromAxisAngle(Z, 1.1)).applyQuaternion(pi); ang(1.05 + w, -0.05, l.side, d2).applyQuaternion(pi); ang(0.15 + w, 0, l.side, d3).applyQuaternion(pi); hn.copy(l.hz).applyQuaternion(pi); w1.slerp(qa.copy(basis(d1, hn, qb)).multiply(l.f1), hang); w2q.slerp(qa.copy(basis(d2, hn, qb)).multiply(l.f2), hang); w3.slerp(qa.copy(basis(d3, hn, qb)).multiply(l.r3), hang); }
+        g1.slerp(w1, gl); g2.slerp(w2q, gl); g3.slerp(w3, gl);
+      }
+      l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2); l.b[2].quaternion.copy(qa.copy(g2).invert()).multiply(g3);
+    }
+  };
+}

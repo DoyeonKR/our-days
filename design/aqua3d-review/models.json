@@ -38719,8 +38719,8 @@
       "family": "otter",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_otter.glb",
-      "triangles": 5228,
-      "bytes": 50396,
+      "triangles": 6716,
+      "bytes": 165268,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38731,30 +38731,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "be4cc17b751dd31873ca024b0412623e63a37c8ad4365030e3b8949c5b14279b",
-      "sha256": "da906f30e5f8d74cf0d7812df4002d81729ca262dc023e1de7abfb6da9be148e",
-      "authoringProfile": {
-        "key": "otter",
-        "name": "수달",
-        "grade": "희귀",
-        "cm": 110,
-        "water": "fresh",
-        "body": "otter",
-        "widthRatio": 0.18,
-        "life": "바닥 가까이 · 강 바위 사이를 몸을 물결치며 빠르게 누빈다 · 가끔 숨 쉬러 수면",
-        "hunt": "strike"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sourceSHA256": "bb514fcca5949166ab6252239ec8633580408d8e010f9c9dbea50a2e9550e695",
+      "sha256": "89ebfa9eeb68954221eab73b42979a14e46a109b48362f8ffd0e1c794b0cd512",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/otter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38771,7 +38772,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38779,34 +38780,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.23370647968030767
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38816,8 +38792,8 @@
       "family": "otter",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_otter.glb",
-      "triangles": 5228,
-      "bytes": 49136,
+      "triangles": 6716,
+      "bytes": 162004,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38828,30 +38804,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "91bc95accd956c677a9f03af80d1998edca5d9f4e750c938818262a3b750a11a",
-      "sha256": "bb617dc77ba1892a7f822fbe1be97172b51838f63d330b3af291dbb48ab1130c",
-      "authoringProfile": {
-        "key": "otter",
-        "name": "수달",
-        "grade": "희귀",
-        "cm": 110,
-        "water": "fresh",
-        "body": "otter",
-        "widthRatio": 0.18,
-        "life": "바닥 가까이 · 강 바위 사이를 몸을 물결치며 빠르게 누빈다 · 가끔 숨 쉬러 수면",
-        "hunt": "strike"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "99bf11a979390c9e2378ab93d8baf571e26416353cff883428e50e602ff9cba6",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/otter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38868,7 +38845,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38876,34 +38853,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.23369723995158176
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38913,8 +38865,8 @@
       "family": "otter",
       "form": "adult",
       "file": "public/aqua/models/fish/otter.glb",
-      "triangles": 5228,
-      "bytes": 48768,
+      "triangles": 6716,
+      "bytes": 160684,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38925,30 +38877,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "tail_2",
+        "tail_3",
+        "tail_4",
+        "paw_L",
+        "paw_R",
+        "leg_L",
+        "leg_R",
+        "knee_L",
+        "knee_R",
+        "ankle_L",
+        "ankle_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "4983d27081ee274c7ef6fc2f7d40804d344e6732c4af239eed6e8ebccb8d011d",
-      "sha256": "5e5cc6c7bc5a0870e52beb53f567ea451b843004b2f9c0c1392d125aaa0d5ffb",
-      "authoringProfile": {
-        "key": "otter",
-        "name": "수달",
-        "grade": "희귀",
-        "cm": 110,
-        "water": "fresh",
-        "body": "otter",
-        "widthRatio": 0.18,
-        "life": "바닥 가까이 · 강 바위 사이를 몸을 물결치며 빠르게 누빈다 · 가끔 숨 쉬러 수면",
-        "hunt": "strike"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "ea21738b923264fb0a0956661166a3740f95570807197e9a950be32d49f31ea2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/otter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38965,7 +38918,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38973,34 +38926,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.23369118261458424
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"

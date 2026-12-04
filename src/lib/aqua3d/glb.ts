@@ -15,6 +15,7 @@ import { isWalrusRig, walrusMotion } from "./walrusmotion.ts";
 import { finOverlay } from "./finmotion.ts";
 import { cetaceanMotion, isCetaceanRig } from "./cetaceanmotion.ts";
 import { isPenguinRig, penguinMotion } from "./penguinmotion.ts";
+import { isOtterRig, otterMotion } from "./ottermotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
 import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
@@ -477,7 +478,9 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (family === "walrus" && isWalrusRig(inner)) return walrusMotion(inner);
   // 갈라파고스 바다사자 · 물개 — 앞지느러미로 날고, 땅에선 상체를 세워 앉고 걷는다(2026-12-04, sealionmotion.ts)
   if (isSealionRig(inner)) return sealionMotion(inner);
-  // 갈라파고스 펭귄 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)
+  // 수달 — 위아래 물결로 헤엄치고 네 발로 걷고 앉아서 망본다(2026-12-04, ottermotion.ts)
+  if (isOtterRig(inner)) return otterMotion(inner);
+  // 펭귄 다섯 — 물속에서 날고, 땅에선 서서 뒤뚱 걷는다(2026-12-04)
   if (isPenguinRig(inner)) return penguinMotion(inner);
   // 등 · 뒷지느러미 살 관절이 있는 몸(쥐치 · 가시복 · 돛새치) — 몸은 아래의 보통 헤엄 그대로, 지느러미만 덧입힌다(2026-12-04)
   if (!overlaid.has(inner)) { const over = finOverlay(inner); if (over) { overlaid.add(inner); const base = fishMotion(inner, family, key); return (time, effort, pose) => { base(time, effort, pose); over(time, pose); }; } }

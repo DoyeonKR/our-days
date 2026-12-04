@@ -198,11 +198,10 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
 
-> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`)은 끝났다)
+> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 1번(`otter-build`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`)은 끝났다)
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
-| 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
 | 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
 | 5 | 점박이물범 `spotted_seal` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리 `walrus`는 2026-12-03 22관절 조각·`walrusmotion.ts` 완료) | A |
 
@@ -212,6 +211,6 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 |---|---|
 | 검수 그림 · 수치 · 등록 | `design/aqua3d-review/tools/` — `shoot.mjs` · `measure.mjs` · `register.mjs`(쓰는 법은 각 파일 맨 위) |
 | 조각 도구 · 예제 | `design/aqua3d-review/polar/sculpt-kit.mjs` · `polarbear/bear-build.mjs` · `marineiguana/iguana-build.mjs` · `galapagos/sculpt/`(물고기 · 가오리 · 거북 · 게 · 문어 · 펭귄 · 고래 …) |
-| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
+| 움직임 | `src/lib/aqua3d/glb.ts`(`fishMotion` — 갈래) · `bearmotion.ts` · `iguanamotion.ts` · `sealionmotion` · `raymotion` · `seaturtlemotion` · `legmotion` · `molluscmotion` · `longmotion` · `oddmotion` · `penguinmotion` · `ottermotion` · `cetaceanmotion` · `finmotion`(.ts) · 공용 `rigpose.ts` · `anatomy.ts`(종 목록) |
 | 길 · 습성 | `src/lib/aqua3d/habits.ts`(높이 · 빠르기 · 쉬기 · 물가) · `bearcourse.ts`(전용 길) · `fishstep.ts`(한 프레임) · `src/lib/galapagos.ts` · `shrimp.ts`(종마다 값) |
 | 그림 · 나머지 규칙 | `design/ART-GUIDE.md` · 새 종 등록에 필요한 것은 AGENTS.md |

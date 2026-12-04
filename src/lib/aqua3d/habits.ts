@@ -272,7 +272,7 @@ export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
   humpback_whale: swim(-0.3, 2.2, 0.2, 1, 2, { breathe: 55, breathOnly: true, pace: 0.5, tilt: 0.22, level: 0.4 }),
   //   대왕고래: 가장 크고 느리다 — 가운데 깊이를 일정한 빠르기로 길게 순항하고(고래상어처럼 경기장 고리 — 몸이 수조 앞뒤 폭만큼 길다), 거의 기울지 않는다. 숨은 가장 길게
   blue_whale: swim(-1.2, 1.4, 0.16, 1, 2, { breathe: 110, breathOnly: true, pace: 0.32, tilt: 0.08, level: 0.18, lap: 0.04 }),
-  otter: swim(-3.4, -0.4, 0.3, 0.9, 1.8, { haul: true, breathe: 45, breathOnly: true, dart: 0.3, pace: 1.1, tilt: 0.45 }),
+  otter: swim(-3.4, -0.4, 0.3, 0.9, 1.8, { haul: true, raft: "prone", walk: true, fours: true, landStand: 0.42, breathe: 45, breathOnly: true, dart: 0.3, pace: 1.1, tilt: 0.45 }), // 2026-12-04 — 네 발로 걷고 앉아 망본다(ottermotion), 모래사장이 없으면 수면에 엎드려 쉰다
   sunfish: swim(0.6, 3, 0.06, 0.7, 1.4, { pace: 0.4, tilt: 0.05 }),
   marlin: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),
   swordfish: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),

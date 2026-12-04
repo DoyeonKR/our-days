@@ -6,6 +6,7 @@
   "fur_seal": { "bones": 22, "texture": 1024 },
   "steller_sea_lion": { "bones": 22, "texture": 1024 },
   "japanese_sea_lion": { "bones": 22, "texture": 1024 },
+  "otter": { "bones": 22, "texture": 1024 },
   "yellowfin_tuna": { "bones": 10, "texture": 768 },
   "skipjack_tuna": { "bones": 10, "texture": 512 },
   "giant_trevally": { "bones": 10, "texture": 768 },
