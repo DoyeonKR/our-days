@@ -2103,40 +2103,40 @@
       "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
     },
     "red_snapper": {
-      "sourceHash": "97c449afc7205b08e1ef870d129a6f26514bd979089f4c2c6c2a588f7297431c",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "75e194d88d5fd18196f2c8098eee0e3460abc451f50dd751d44e2c64969493ce",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/red_snapper-inspect.webp"
     },
     "juv_red_snapper": {
-      "sourceHash": "525872afab48184aa82e13730231aeac757f7fc9cce50e7c1db2b3cc721def50",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "2aa4ec419f9a9ee8773c0e206750f5d8c58a9ca2e46cc9d6fd0bc16f71201332",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/red_snapper-inspect.webp"
     },
     "fry_red_snapper": {
-      "sourceHash": "40eebbcea471d273a9a4e1aeb4ebd2ad3798951b85857369c6834db070a9a56b",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "41997eff4baf9175a6f3bd4fdcdfe329e668b9827810d3b8bd200e27bc09595d",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/red_snapper-inspect.webp"
     },
     "skipjack_tuna": {
-      "sourceHash": "04075d67c09941843d8742996a20dccca47bfd1669cef25c0d74fd54342b2f71",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "82836754704d8d0f98561fc4e7b641c1854b4be67ae45958d863b41eef01f6b4",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/skipjack_tuna-inspect.webp"
     },
     "juv_skipjack_tuna": {
-      "sourceHash": "64c9ddeb17dcd37b86ea1d599a040bdbbb8a4cc3790b76ccffdc239a9da10252",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "23ec643d6d0a6bf2c35393113234e921569e45e2e63ec2d68b9781ade9b1d9e9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/skipjack_tuna-inspect.webp"
     },
     "fry_skipjack_tuna": {
-      "sourceHash": "f89a49e15e325e308c63b8a978bcd0384feff660ae493916f7c3d2ea23fdf71c",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "76a54ddfda21d5913bbfff9d93af9ef848716154f1b8baa669a4e585856bd13e",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/skipjack_tuna-inspect.webp"
     },
     "amberjack": {
-      "sourceHash": "3b01b0929c181fd5729c8039f3ab42413662e6d79d93a572249a632930796427",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "82631ef7d47b54f20bd4e8d925b19b85dc8ac29234a469fa0aac3e2901702945",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/amberjack-inspect.webp"
     },
     "juv_amberjack": {
-      "sourceHash": "e699e0892e8f3f38df6a946ad570022a6796544952df5310deb0a49b28abc954",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "45ca26be0ea216e8ecc262b5ecddd8d890df1ebf06b4f7dd10f0d0fe8a49b645",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/amberjack-inspect.webp"
     },
     "fry_amberjack": {
-      "sourceHash": "9933e6c1176e8da52d6b4812b5b9c58a086cabaa237b0e41d3483b80c4c19cd7",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "20885d99ebc6b1269bc9b736226882773cfffa305a52e9510f10b62f382e85af",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/amberjack-inspect.webp"
     },
     "marble_ray": {
       "sourceHash": "55dab31ece78a045dce0454cae57fe807b1d58236a3734e5f959eb29c985e898",

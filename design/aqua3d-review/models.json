@@ -56961,8 +56961,8 @@
       "family": "amberjack",
       "form": "adult",
       "file": "public/aqua/models/fish/amberjack.glb",
-      "triangles": 5602,
-      "bytes": 120616,
+      "triangles": 2756,
+      "bytes": 78844,
       "bones": [
         "spine_0",
         "spine_1",
@@ -56977,15 +56977,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "3b01b0929c181fd5729c8039f3ab42413662e6d79d93a572249a632930796427",
-      "sha256": "c7c435eb46d224b00f0854d9a70e337ba345cba480ca8bdd9437647ea80dad34",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "82631ef7d47b54f20bd4e8d925b19b85dc8ac29234a469fa0aac3e2901702945",
+      "sha256": "eef27847954f040eeef4a4a20e4c6d83ee62ad52f364aad73c5a3e1c6d892119",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57001,7 +57001,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -57438,8 +57438,8 @@
       "family": "amberjack",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_amberjack.glb",
-      "triangles": 5602,
-      "bytes": 121212,
+      "triangles": 2756,
+      "bytes": 75556,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57454,15 +57454,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "9933e6c1176e8da52d6b4812b5b9c58a086cabaa237b0e41d3483b80c4c19cd7",
-      "sha256": "2e5b49ace8f3a76036b3891981c2a66ebb818277baa11963c5105ffe6d84b85a",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "20885d99ebc6b1269bc9b736226882773cfffa305a52e9510f10b62f382e85af",
+      "sha256": "132b9df17fc94479a03bb9d9145b7ce88cae4a7cf5f0aa8a3b00a49f1a44e22d",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -57478,7 +57478,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -59816,8 +59816,8 @@
       "family": "red_snapper",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_red_snapper.glb",
-      "triangles": 5650,
-      "bytes": 132140,
+      "triangles": 2728,
+      "bytes": 82348,
       "bones": [
         "spine_0",
         "spine_1",
@@ -59832,15 +59832,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "40eebbcea471d273a9a4e1aeb4ebd2ad3798951b85857369c6834db070a9a56b",
-      "sha256": "b71d4ae21b41e07fddbad5be8884ae226dbc738370e1460fc17c5c702315fda2",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "41997eff4baf9175a6f3bd4fdcdfe329e668b9827810d3b8bd200e27bc09595d",
+      "sha256": "add6980e2e8b683c2f5b357e8c69b1d4754be469cd830706c97da8a6123b6886",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -59856,7 +59856,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -60202,8 +60202,8 @@
       "family": "skipjack_tuna",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_skipjack_tuna.glb",
-      "triangles": 5582,
-      "bytes": 118480,
+      "triangles": 3024,
+      "bytes": 84324,
       "bones": [
         "spine_0",
         "spine_1",
@@ -60218,15 +60218,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f89a49e15e325e308c63b8a978bcd0384feff660ae493916f7c3d2ea23fdf71c",
-      "sha256": "1da1132f36355020475ec089f5716bb5ba94aaf0e0253a9349787e930d7712f1",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "76a54ddfda21d5913bbfff9d93af9ef848716154f1b8baa669a4e585856bd13e",
+      "sha256": "0fe13609af49e1b30ef6bb52084082abf83c28880178e4bbfac05a0ad249da56",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -60242,7 +60242,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -61618,8 +61618,8 @@
       "family": "amberjack",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_amberjack.glb",
-      "triangles": 5602,
-      "bytes": 121452,
+      "triangles": 2756,
+      "bytes": 75720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -61634,15 +61634,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "e699e0892e8f3f38df6a946ad570022a6796544952df5310deb0a49b28abc954",
-      "sha256": "e2c8aaf683e8cfd26318631410de5dda9c6a733a6043471b96b5814af2eaf6cf",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "45ca26be0ea216e8ecc262b5ecddd8d890df1ebf06b4f7dd10f0d0fe8a49b645",
+      "sha256": "cdf727571d500f1b71119e3dac4e14b02c37074924eca5f2746148cb2ae8defb",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -61658,7 +61658,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -63996,8 +63996,8 @@
       "family": "red_snapper",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_red_snapper.glb",
-      "triangles": 5650,
-      "bytes": 132332,
+      "triangles": 2728,
+      "bytes": 85404,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64012,15 +64012,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "525872afab48184aa82e13730231aeac757f7fc9cce50e7c1db2b3cc721def50",
-      "sha256": "6dded3973820294daedcfc67884bfab1e9391ed24e8d9c3abb0ae89a13db519b",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "2aa4ec419f9a9ee8773c0e206750f5d8c58a9ca2e46cc9d6fd0bc16f71201332",
+      "sha256": "4fb1f0290b6978a464dff86df474e1d37c3980b3c59a2030c501e32a1749e914",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64036,7 +64036,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -64382,8 +64382,8 @@
       "family": "skipjack_tuna",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_skipjack_tuna.glb",
-      "triangles": 5582,
-      "bytes": 117184,
+      "triangles": 3024,
+      "bytes": 86212,
       "bones": [
         "spine_0",
         "spine_1",
@@ -64398,15 +64398,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "64c9ddeb17dcd37b86ea1d599a040bdbbb8a4cc3790b76ccffdc239a9da10252",
-      "sha256": "63165d1d19f3527e40a84131bcadadb05b77887aeaf67c724b92fc81912f290a",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "23ec643d6d0a6bf2c35393113234e921569e45e2e63ec2d68b9781ade9b1d9e9",
+      "sha256": "d16b6b2ca3a425006edb718ea1673f0e2bb893422b5706b45b783dff9e3c4053",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -64422,7 +64422,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66119,8 +66119,8 @@
       "family": "red_snapper",
       "form": "adult",
       "file": "public/aqua/models/fish/red_snapper.glb",
-      "triangles": 5650,
-      "bytes": 133628,
+      "triangles": 2728,
+      "bytes": 87240,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66135,15 +66135,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "97c449afc7205b08e1ef870d129a6f26514bd979089f4c2c6c2a588f7297431c",
-      "sha256": "ed9981a42a4c47544a063771912c452517006791a8be56b137c155ec627681c5",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "75e194d88d5fd18196f2c8098eee0e3460abc451f50dd751d44e2c64969493ce",
+      "sha256": "0cfde0339138199f4fe47d59e22fa5e6eed2b89f50dc1ffbd2687139e4392550",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66159,7 +66159,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -66505,8 +66505,8 @@
       "family": "skipjack_tuna",
       "form": "adult",
       "file": "public/aqua/models/fish/skipjack_tuna.glb",
-      "triangles": 5582,
-      "bytes": 117044,
+      "triangles": 3024,
+      "bytes": 88788,
       "bones": [
         "spine_0",
         "spine_1",
@@ -66521,15 +66521,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "04075d67c09941843d8742996a20dccca47bfd1669cef25c0d74fd54342b2f71",
-      "sha256": "dab90eff82a4cdf894a4bba4cdc83c48b30f2d92026c8044639feb59ae730061",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "82836754704d8d0f98561fc4e7b641c1854b4be67ae45958d863b41eef01f6b4",
+      "sha256": "48c9d2af96560ee76d362a40e83e33a154094c62afbff73eb0a67d04cd6e14aa",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs + sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -66545,7 +66545,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
