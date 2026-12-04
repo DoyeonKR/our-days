@@ -14,7 +14,7 @@ export const SIDE_ON: Readonly<Record<string, number>> = {
   // 북극곰은 발로 땅을 딛는다(2026-12-03) — 몸을 카메라 쪽으로 돌리면 가는 쪽과 어긋나 발이 옆으로 미끄러진다
   polar_bear: 0,
   // 갈라파고스(2026-12-04) — 발 · 빨판을 땅에 붙이고 다니거나 한자리에 박힌 몸, 사방이 입체인 몸은 돌리지 않는다
-  marine_iguana: 0, galapagos_sea_lion: 0, galapagos_fur_seal: 0, sally_lightfoot_crab: 0, galapagos_lobster: 0, blue_ringed_octopus: 0, giant_clam: 0, garden_eel: 0, red_lipped_batfish: 0,
+  marine_iguana: 0, galapagos_sea_lion: 0, galapagos_fur_seal: 0, fur_seal: 0, steller_sea_lion: 0, japanese_sea_lion: 0, sally_lightfoot_crab: 0, galapagos_lobster: 0, blue_ringed_octopus: 0, giant_clam: 0, garden_eel: 0, red_lipped_batfish: 0,
   nautilus: 0.15, hawksbill_turtle: 0.15, loggerhead_turtle: 0.15, leatherback_turtle: 0.15, marble_ray: 0.1, golden_cownose_ray: 0.1, spotted_eagle_ray: 0.1, mobula_ray: 0.1,
 };
 export const SIDE_ON_DEFAULT = 0.3;

@@ -1552,39 +1552,39 @@
     },
     "fry_fur_seal": {
       "sourceHash": "d3c4a518540f1a54819e11e3e876ada6d8a94e6a0aae20d443ea73d6f1148ee3",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "juv_fur_seal": {
       "sourceHash": "94d969f0a0514b57102a5c7faf903ac095c4479451bf5fbaf05fb5779c7d38c8",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "fur_seal": {
       "sourceHash": "af738988edbf9455274738494d51a9bffc6a065b35bac471b23e14f3cf221a43",
-      "sheet": "design/aqua3d-review/mammals-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "fry_steller_sea_lion": {
       "sourceHash": "a400dcd59d21309b110fadff13dceacb058ced63d5d29711d3748e1415c0f999",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "juv_steller_sea_lion": {
       "sourceHash": "9fbdcd70b60e7cbc320fcbfb96300608aeb969b98e347824e79f92c0bfa48327",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "steller_sea_lion": {
       "sourceHash": "47ae0114d38fc066f447ae13e2fce9fc030ddce062db1b17506da1783ee8c4db",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "fry_japanese_sea_lion": {
       "sourceHash": "969e13df5e130cf5788ae3dacb988e03b5a8118981d4e1b46fb51f829ff40f82",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "juv_japanese_sea_lion": {
       "sourceHash": "935153d7be828522737f8d97f52799306ff091199ee18e6eb1bac8e7c0c72768",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "japanese_sea_lion": {
       "sourceHash": "ea35320730f9f06b763e8959249925322615e6c7a5caea1bc85806a8b2dabfea",
-      "sheet": "design/aqua3d-review/mammals-models-2.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sealions2.webp"
     },
     "fry_sea_otter": {
       "sourceHash": "9d456bb0b78df9e0f30d18774a95eba74e8b0d2c06c087be4b4806e2eedadd6a",
@@ -1779,52 +1779,52 @@
       "sheet": "design/aqua3d-review/walrus/review-1203.webp"
     },
     "fry_emperor_penguin": {
-      "sourceHash": "f60cb543d55782f40b0087b95a8f15b8867128cadbb01ff5dd8a2255f8d46478",
-      "sheet": "design/aqua3d-review/polar/review-1126.webp"
+      "sourceHash": "928e3614854413867e61beb700b139b31c9470a568f1041c452e6fb241b5f1d7",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "juv_emperor_penguin": {
-      "sourceHash": "7ff1171ea97f74934b2bdfc982773203c4bd8105d7d8acafdedcaf21cb8b06ac",
-      "sheet": "design/aqua3d-review/polar/review-1126.webp"
+      "sourceHash": "cd8e805636f92bf0b17a61fb7d66fdc4cf963eeefcd01da5c5386d9c7549ed46",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "emperor_penguin": {
-      "sourceHash": "62b458425e7827eeb876b4b59c454e14450aadb7d9fed7349adc3ac67e232861",
-      "sheet": "design/aqua3d-review/polar/review-1126.webp"
+      "sourceHash": "0e378ca925a5234c291cbdeb95204399c7ef24d79d2caf85b4ebec5b4b4dafa3",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "fry_gentoo_penguin": {
-      "sourceHash": "18784acd641f30e4feb41d4654eedf9696923197fa31225e9f5c7a1892335f36",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "550af6e02598d7bcdaf67274963ac1792afc209188d8755c156f8803348a59e9",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "juv_gentoo_penguin": {
-      "sourceHash": "524fc4321b1884d00ded209bced95469da0404a119ad145e5523ba079580a274",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "d624ebb2f0b41aee348791482f017b3748aa58f3622698549990b7f234de53da",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "gentoo_penguin": {
-      "sourceHash": "4927a4acdcaa1867bcabfeab892163e25c71a145556d367637f2883eb96cebde",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "71275679c7d2a5ace2d8a6d246574dceebea77fd6ac2c5036a7f2330bba80199",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "fry_chinstrap_penguin": {
-      "sourceHash": "4107e685bf9eee870dda5ecf664d581123056ceb969e5e223d655cf841542d49",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "f1f38d555bdf20e8571cee247cfb74784173023c6433b06a527680dfd1ca02a5",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "juv_chinstrap_penguin": {
-      "sourceHash": "e9958061eb69e537aefabf628f19bda5d0f227792b7bc1a7c2682f6d6b78bb08",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "2f54fecbfa20868a8064ac8cc6b9389620dd3508b975c44c94136ee5d2eb5db4",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "chinstrap_penguin": {
-      "sourceHash": "5c79a9a6bcb49c7ae071fbdbf5dfbfeaf9863203ace5131335b9a865a52f7add",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "67f01f2a25a8327b9be3d463e4626f4b6db3bd2fb949e19652ec28794f9407d0",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "fry_adelie_penguin": {
-      "sourceHash": "feb6dcab7ddf7849e11cc7bda75a49a09822d4d95f028943cd7e809b3f705e6f",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "a17b26b3de2ef66bb80a5ea23d140f95ef6e0a3331a185f73697363e8898297d",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "juv_adelie_penguin": {
-      "sourceHash": "f9b4cf1c99a0db06a4de14b5db3892429bc46b05c6f57de28f7200421900eb91",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "314456fdd23230d5b75ce510816550001ce3b300a533fe473998ee63d0569c8e",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "adelie_penguin": {
-      "sourceHash": "3e670f26d206cf326a9c7fd1e4a06eff859879fbda89cec0274cbe61fb3074bf",
-      "sheet": "design/aqua3d-review/polar/review-antarctic.webp"
+      "sourceHash": "3ab4b84483b14f9bcc5d44e4f99b6484cf8f8403497d5c0ce2124066feb37d0b",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-penguins2.webp"
     },
     "fry_toothfish": {
       "sourceHash": "1220fe2283a52dfe12c6ef43078a52f9338ea12448a4bb50abf8b4343dd24fec",

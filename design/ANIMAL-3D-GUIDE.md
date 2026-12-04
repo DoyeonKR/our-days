@@ -106,6 +106,7 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 6. **움직임** — 아래 4절의 규칙. 걷기 · 헤엄 칸을 다시 찍고 `measure.mjs` 로 미끄러짐을 잰다.
 7. **등록** — 한 명령이다. 빼먹으면 휴대폰이 옛 모델을 계속 보여 준다.
    ```
+   node design/aqua3d-review/tools/card.mjs <종> juv_<종> fry_<종>        # 카드 그림도 모델에서 찍을 때만(2D 카드가 새 몸과 다르면)
    node design/aqua3d-review/tools/register.mjs --sheet <검수 그림.webp> --by "<빌더 경로>" <종> juv_<종> fry_<종>
    ```
 8. **게임에서 본다** — `npm run dev` 로 로컬 수조를 열고(로그인 없이 보려면 Supabase 환경 변수를 비운다) 그 동물을 눌러 따라가며 헤엄 · 물가 · 뭍을 각각 본다. 개발 빌드에선 수조 칸의 `__aquaStep(초)` 로 시간을 흘릴 수 있다. 검수 그림에선 멀쩡한데 게임에서만 이상한 일이 있다(다른 갈래가 몸을 세운다 · 바닥에 묻힌다).
@@ -197,13 +198,11 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 아래는 갈라파고스 밖에서 남은 것이다. 하나를 끝내면 그 줄을 지우고 README 에 적는다.
 
-> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번과 닫힌 몸통 97계열은 끝났다 — `cardfish/`)
+> **작업 중(2026-12-04 밤 ~, Claude 로컬 세션)** — 아래 0 ~ 5 줄 전부와, '닫힌 몸통'(volume-fish) 물고기 97계열의 울퉁불퉁한 몸 · 등지느러미 밑 얼룩 · 꺾인 옆줄(빌더 하나의 문제)을 한 세션이 잡고 있다. 겹치지 않게 다른 것을 먼저 고른다. (0번 · 닫힌 몸통 97계열(`cardfish/`) · 2번 · 3번(`sealion-build` · `penguin-build` 의 `KIND`)은 끝났다)
 
 | 순서 | 종 | 무엇이 틀렸나 | 프롬프트 |
 |---|---|---|---|
 | 1 | 수달 `otter` | 다리가 없는 관이다. 모래사장에서도 그대로 누워 있다(실제로는 네 다리로 걷고 뛴다) | B — 조각 · `bear-build.mjs` 를 본뜬다(다리는 짧고 꼬리는 길고 굵다). 헤엄은 몸과 꼬리의 위아래 물결 |
-| 2 | 물개 `fur_seal` · 큰바다사자 `steller_sea_lion` · 독도 강치 `japanese_sea_lion` | 땅에서 헤엄 자세 그대로 납작하고 털 · 얼굴이 밋밋하다 | B — `sculpt/sealion-build.mjs` 의 `spec` 에 종을 더한다. 뼈 이름이 같으면 `sealionmotion` 이 그대로 움직인다 |
-| 3 | 남극 펭귄 넷 `emperor` `gentoo` `chinstrap` `adelie_penguin` | 다리 관절이 하나라 걸을 때 발이 미끄러지고, 모래사장이 없는 수조에선 물속 바닥에 서 있다(습성 `raft: "prone"`) | B — `sculpt/penguin-build.mjs` 의 `spec` · 무늬만 바꾼다. 움직임은 `penguinmotion` 이 그대로 |
 | 4 | 다른 고래류 `bottlenose_dolphin` `beluga` `orca` `minke` `gray` `humpback` `sperm` `blue_whale` | 꼬리가 거의 안 보이게 까딱인다 | A — 꼬리지느러미 관절(tail_1)을 더하고 `cetaceanmotion.ts` 의 `FAMILY` 에 한 줄 |
 | 5 | 점박이물범 `spotted_seal` | 땅에서 배로 기는 움직임이 거의 없다(바다코끼리 `walrus`는 2026-12-03 22관절 조각·`walrusmotion.ts` 완료) | A |
 

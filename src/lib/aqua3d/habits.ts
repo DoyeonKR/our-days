@@ -247,10 +247,11 @@ export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
   // 2026-11-15 [사용자: "물범이 너무 돌에만 있어 수영 반 쉼 반으로 해야해"] — 쉬는 몫을 90% → 50%(HAUL_REST, 여섯 다)
   // 점박이물범: 바닥 가까이 천천히 미끄러지다 숨 쉬러 오르고, 바닥에 내려앉아 쉰다(물범은 물속에서 잔다 — 모래 위 쉬기 그대로)
   spotted_seal: swim(-3.2, 0.4, 0.16, 0.9, 1.8, { haul: true, breathe: 70, pace: 0.7, tilt: 0.35 }),
-  // 물개 · 바다사자 · 강치: 앞지느러미로 날듯이 빠르게, 홱 방향을 튼다. 모래 위에선 안 쉰다
-  fur_seal: swim(-1.6, 2.4, 0.32, 1, 2, { haul: true, breathe: 55, breathOnly: true, dart: 0.25, pace: 0.9, tilt: 0.45 }),
-  steller_sea_lion: swim(-1.8, 2, 0.24, 1, 2, { haul: true, breathe: 75, breathOnly: true, dart: 0.12, pace: 0.6, tilt: 0.35 }),
-  japanese_sea_lion: swim(-1.6, 2.2, 0.26, 1, 2, { haul: true, breathe: 70, breathOnly: true, dart: 0.15, pace: 0.65, tilt: 0.4 }),
+  // 물개 · 바다사자 · 강치: 앞지느러미로 날듯이 빠르게, 홱 방향을 튼다.
+  // 2026-12-04 — 뭍에선 앞지느러미로 상체를 세워 앉고 네 발로 걷는다(sealionmotion · fours), 모래사장이 없으면 수면에 모로 누워 쉰다(raft). 예전엔 헤엄 자세 그대로 모래 위에 납작했다
+  fur_seal: swim(-1.6, 2.4, 0.32, 1, 2, { haul: true, raft: true, walk: true, fours: true, landStand: 0.66, breathe: 55, breathOnly: true, dart: 0.25, pace: 0.9, tilt: 0.45 }),
+  steller_sea_lion: swim(-1.8, 2, 0.24, 1, 2, { haul: true, raft: true, walk: true, fours: true, landStand: 0.78, breathe: 75, breathOnly: true, dart: 0.12, pace: 0.6, tilt: 0.35 }),
+  japanese_sea_lion: swim(-1.6, 2.2, 0.26, 1, 2, { haul: true, raft: true, walk: true, fours: true, landStand: 0.72, breathe: 70, breathOnly: true, dart: 0.15, pace: 0.65, tilt: 0.4 }),
   // 해달: 수면 가까이 떠서 쉬다가 가끔 잠수한다. 수달: 바닥 바위 사이를 빠르게 누비고 자주 숨 쉬러 오른다
   // 해달은 바위가 아니라 수면에 누워 쉰다(2026-11-20 [사용자: "해달 쉬는 방식도 고쳐"] — 맞는 바위가 없는 6단계에서 수면에서 바닥 모래까지 거의 곧게 오르내렸다)
   sea_otter: swim(2.2, 4.4, 0.08, 0.7, 1.4, { haul: true, float: true, breathe: 40, breathOnly: true, rest: 0.5, hop: 0.8, pace: 0.6, tilt: 0.2 }),

@@ -72,8 +72,9 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   //   바다코끼리: 바닥 가까이 천천히 — 수염 주둥이로 조개를 찾고 숨 쉬러 오른다, 바위 · 모래사장에서 쉰다. 황제펭귄: 날개로 날듯이 빠르게, 숨 쉬러 오르고 물 밖에서 쉰다
   //   2026-11-26 [사용자: "신규 개체들 움직임과 디테일 업그레이드 해줘 충분히"] — 바다코끼리는 숨 사이마다 모래로 내려가 주둥이를 박고 기며 조개를 찾고(forage — 모래 먼지 · 머리를 드는 기울기는 35° 안 — level),
   //   펭귄은 11초 남짓마다 날개를 세차게 저어 1.7배로 내달린다(burst — 거품 줄). 습성은 이 표 한 곳(habits.ts 의 FISH_HABITS 가 펼쳐 넣는다)
+  //   2026-12-04 — 펭귄 넷(황제 · 젠투 · 아델리 · 턱끈)의 몸을 갈라파고스 펭귄과 같은 관절 20개 몸으로 새로 지었다(galapagos/sculpt/penguin-build.mjs · penguinmotion). 모래사장이 없는 수조에선 바닥에 서지 않고 수면에 엎드려 쉰다(raft)
   { key: "emperor_penguin", name: "황제펭귄", grade: "영웅", price: 24500, hours: 207.5, minTank: 4, size: 26, cm: 115, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -2, hi: 2.4, speed: 0.34, reach: 1, depth: 2, haul: true, walk: true, breathe: 60, breathOnly: true, dart: 0.3, pace: 1, tilt: 0.45, burst: 11 } },
+    spots: [], habit: { lo: -2, hi: 2.4, speed: 0.34, reach: 1, depth: 2, haul: true, raft: "prone", walk: true, landStand: 0.45, breathe: 60, breathOnly: true, dart: 0.3, pace: 1, tilt: 0.45, burst: 11 } },
   { key: "walrus", name: "바다코끼리", grade: "전설", price: 53000, hours: 315, minTank: 5, size: 42, cm: 330, fresh: false, ornamental: false,
     spots: [], habit: { lo: -3.4, hi: 1.2, speed: 0.16, reach: 0.9, depth: 1.8, haul: true, walk: true, fours: true, landStand: 0.55, restThick: 1, breathe: 80, breathOnly: true, pace: 0.65, tilt: 0.3, level: 0.7, forage: true } },
   // 벨루가(2026-11-26 [사용자: "개체 추가해줘 자신있는 개체로"]) — 부위로 지은 모델(design/aqua3d-review/polar/beluga-build.mjs), 카드 그림은 모델을 찍은 것. 때 손님(곁 칸)으로만.
@@ -111,17 +112,17 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   { key: "antarctic_urchin", name: "남극성게", grade: "흔함", price: 575, hours: 31.5, minTank: 1, size: 14, cm: 7, fresh: false, ornamental: false,
     spots: [], habit: crawl({ lane: 0.7, speed: 0.012, rest: 0.85, hop: 0.3, dart: 0, hug: 0.2, idle: 0.1, pace: 0.4 }) },
   { key: "gentoo_penguin", name: "젠투펭귄", grade: "고급", price: 2900, hours: 83, minTank: 2, size: 22, cm: 80, fresh: false, ornamental: false,
-    spots: [["sejong", 6, "cod"]], habit: { lo: -2, hi: 2.6, speed: 0.4, reach: 1, depth: 2, haul: true, walk: true, breathe: 45, breathOnly: true, dart: 0.4, pace: 1.2, tilt: 0.45, school: true } },
+    spots: [["sejong", 6, "cod"]], habit: { lo: -2, hi: 2.6, speed: 0.4, reach: 1, depth: 2, haul: true, raft: "prone", walk: true, landStand: 0.42, breathe: 45, breathOnly: true, dart: 0.4, pace: 1.2, tilt: 0.45, school: true } },
   { key: "giant_isopod", name: "남극 대왕등각류", grade: "고급", price: 3150, hours: 86.2, minTank: 2, size: 18, cm: 19, fresh: false, ornamental: false,
     spots: [["sejong", 4, "gentoo_penguin"]], habit: crawl({ lane: 0.85, speed: 0.05, rest: 0.55, dart: 0.1, hug: 0.08 }) },
   { key: "adelie_penguin", name: "아델리펭귄", grade: "고급", price: 3450, hours: 90.5, minTank: 2, size: 21, cm: 70, fresh: false, ornamental: false,
-    spots: [["sejong", 6, "giant_isopod"]], habit: { lo: -1.8, hi: 2.6, speed: 0.38, reach: 1, depth: 2, haul: true, walk: true, breathe: 45, breathOnly: true, dart: 0.45, pace: 1.25, tilt: 0.45, school: true } },
+    spots: [["sejong", 6, "giant_isopod"]], habit: { lo: -1.8, hi: 2.6, speed: 0.38, reach: 1, depth: 2, haul: true, raft: "prone", walk: true, landStand: 0.34, breathe: 45, breathOnly: true, dart: 0.45, pace: 1.25, tilt: 0.45, school: true } },
   { key: "icefish", name: "남극빙어", grade: "희귀", price: 3550, hours: 91.5, minTank: 2, size: 22, cm: 60, fresh: false, ornamental: false,
     spots: [], habit: { lo: -5, hi: -3.8, speed: 0.05, reach: 0.8, depth: 1.3, hug: 0.14, rest: 0.6, hop: 0.5, pace: 0.6, tilt: 0, lane: 0.8 } },
   { key: "sea_pig", name: "바다돼지", grade: "희귀", price: 6650, hours: 108.5, minTank: 2, size: 16, cm: 15, fresh: false, ornamental: false,
     spots: [], habit: crawl({ lane: 0.9, speed: 0.03, rest: 0.7, hop: 0.5, dart: 0, hug: 0.14, pace: 0.6 }) },
   { key: "chinstrap_penguin", name: "턱끈펭귄", grade: "희귀", price: 7750, hours: 113.5, minTank: 3, size: 22, cm: 72, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -2, hi: 2.6, speed: 0.38, reach: 1, depth: 2, haul: true, walk: true, breathe: 45, breathOnly: true, dart: 0.4, pace: 1.2, tilt: 0.45, school: true } },
+    spots: [], habit: { lo: -2, hi: 2.6, speed: 0.38, reach: 1, depth: 2, haul: true, raft: "prone", walk: true, landStand: 0.38, breathe: 45, breathOnly: true, dart: 0.4, pace: 1.2, tilt: 0.45, school: true } },
   { key: "clione", name: "클리오네", grade: "영웅", price: 21250, hours: 196.2, minTank: 4, size: 12, cm: 4, fresh: false, ornamental: false,
     spots: [], habit: { lo: 0.8, hi: 3.2, speed: 0.1, reach: 0.7, depth: 1.4, bob: 0.25, pace: 1.6, tilt: 0.1, school: true } },
   { key: "toothfish", name: "메로", grade: "전설", price: 29500, hours: 227.5, minTank: 4, size: 34, cm: 175, fresh: false, ornamental: false,

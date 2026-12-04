@@ -37771,8 +37771,8 @@
       "family": "fur_seal",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_fur_seal.glb",
-      "triangles": 5088,
-      "bytes": 44556,
+      "triangles": 6688,
+      "bytes": 131352,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37783,30 +37783,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d3c4a518540f1a54819e11e3e876ada6d8a94e6a0aae20d443ea73d6f1148ee3",
-      "sha256": "163776be2f4d26f70ed76c0a551fb62a6bc69e331cd47b5991f742a0e2569d5a",
-      "authoringProfile": {
-        "key": "fur_seal",
-        "name": "물개",
-        "grade": "영웅",
-        "cm": 150,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.24,
-        "life": "중층 · 빠르고 날렵하게 앞지느러미로 날듯이 헤엄친다 · 몸을 비틀며 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "3192cc7b40170e3d77e0dea790fcc5fbae6b0fd93b161a5ad58baca2fbbca068",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -37823,7 +37824,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -37831,34 +37832,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37868,8 +37844,8 @@
       "family": "fur_seal",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_fur_seal.glb",
-      "triangles": 5088,
-      "bytes": 47076,
+      "triangles": 6688,
+      "bytes": 148536,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37880,30 +37856,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "94d969f0a0514b57102a5c7faf903ac095c4479451bf5fbaf05fb5779c7d38c8",
-      "sha256": "70d647855244d80500da58db5e93d319f3478dafa890d5c941d89a0df80fc389",
-      "authoringProfile": {
-        "key": "fur_seal",
-        "name": "물개",
-        "grade": "영웅",
-        "cm": 150,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.24,
-        "life": "중층 · 빠르고 날렵하게 앞지느러미로 날듯이 헤엄친다 · 몸을 비틀며 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "bd8a6e5be833a011f50efa9b4d5c453f1422231fa9adce8b231b829a1909de0c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -37920,7 +37897,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -37928,34 +37905,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37965,8 +37917,8 @@
       "family": "fur_seal",
       "form": "adult",
       "file": "public/aqua/models/fish/fur_seal.glb",
-      "triangles": 5088,
-      "bytes": 46268,
+      "triangles": 6688,
+      "bytes": 167940,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37977,30 +37929,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "af738988edbf9455274738494d51a9bffc6a065b35bac471b23e14f3cf221a43",
-      "sha256": "5cb48612d5f372f92a4af9973afa3ecb1194b0834bb10848dda085c5f3b37cc3",
-      "authoringProfile": {
-        "key": "fur_seal",
-        "name": "물개",
-        "grade": "영웅",
-        "cm": 150,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.24,
-        "life": "중층 · 빠르고 날렵하게 앞지느러미로 날듯이 헤엄친다 · 몸을 비틀며 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "907554def1aa4e98b292107e7403ae6113e57eeaa06cb1d68e89d2fe1908f78c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38017,7 +37970,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38025,34 +37978,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38062,8 +37990,8 @@
       "family": "steller_sea_lion",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_steller_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 46636,
+      "triangles": 6688,
+      "bytes": 133720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38074,30 +38002,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "a400dcd59d21309b110fadff13dceacb058ced63d5d29711d3748e1415c0f999",
-      "sha256": "96e0d7f5294cede8ac5df6286746508f9c59b964437e70ee81f3c9e2a7a854a2",
-      "authoringProfile": {
-        "key": "steller_sea_lion",
-        "name": "큰바다사자",
-        "grade": "전설",
-        "cm": 280,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.27,
-        "life": "중층 · 크고 묵직하게 앞지느러미로 저어 나간다 · 무리 대장처럼 천천히 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "aef85360618624ed2ae5c0ca80a0e99a5b4817efb6672741a5421a12b98349b2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38114,7 +38043,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38122,34 +38051,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38159,8 +38063,8 @@
       "family": "steller_sea_lion",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_steller_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 51156,
+      "triangles": 6688,
+      "bytes": 169240,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38171,30 +38075,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9fbdcd70b60e7cbc320fcbfb96300608aeb969b98e347824e79f92c0bfa48327",
-      "sha256": "f98ac61a4dd24334fe97a529bf66c0f0ae33d8461bcc26ed144cef91bad3f246",
-      "authoringProfile": {
-        "key": "steller_sea_lion",
-        "name": "큰바다사자",
-        "grade": "전설",
-        "cm": 280,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.27,
-        "life": "중층 · 크고 묵직하게 앞지느러미로 저어 나간다 · 무리 대장처럼 천천히 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "16d9ca1f276a99c11a4582a2c7dcd18768ffcc2b6380f8dcf15cb636ee0e861b",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38211,7 +38116,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38219,34 +38124,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38256,8 +38136,8 @@
       "family": "steller_sea_lion",
       "form": "adult",
       "file": "public/aqua/models/fish/steller_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 52340,
+      "triangles": 6687,
+      "bytes": 170392,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38268,30 +38148,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "47ae0114d38fc066f447ae13e2fce9fc030ddce062db1b17506da1783ee8c4db",
-      "sha256": "ba1e12aebb9a096ce54c587205206751a4628b041268d2f6e7694f74a3a0c6a1",
-      "authoringProfile": {
-        "key": "steller_sea_lion",
-        "name": "큰바다사자",
-        "grade": "전설",
-        "cm": 280,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.27,
-        "life": "중층 · 크고 묵직하게 앞지느러미로 저어 나간다 · 무리 대장처럼 천천히 돈다",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "29a5e18be23657e9a7d6c719554267dc5a22ad2db51e220109e42112eef21ad4",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38308,7 +38189,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38316,34 +38197,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38353,8 +38209,8 @@
       "family": "japanese_sea_lion",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_japanese_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 45288,
+      "triangles": 6688,
+      "bytes": 140392,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38365,30 +38221,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "969e13df5e130cf5788ae3dacb988e03b5a8118981d4e1b46fb51f829ff40f82",
-      "sha256": "ac220af4c05c39749cf518a9dc585b3d0dbc7c2767f0022088d2569ab4b68e42",
-      "authoringProfile": {
-        "key": "japanese_sea_lion",
-        "name": "독도 강치",
-        "grade": "신화",
-        "cm": 230,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.25,
-        "life": "중층 · 독도 바위 곁을 유유히 돈다 · 오래 전 동해를 누비던 강치",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "cb23ef2aeb1aef2c1c3a243b20e70fb4059b93cc0ab38126d391c6b78482a5fb",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38405,7 +38262,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38413,34 +38270,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38450,8 +38282,8 @@
       "family": "japanese_sea_lion",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_japanese_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 47652,
+      "triangles": 6688,
+      "bytes": 140036,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38462,30 +38294,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "935153d7be828522737f8d97f52799306ff091199ee18e6eb1bac8e7c0c72768",
-      "sha256": "e948c6501f8eedaad2dcac6dc54581e405b8af59241f932f66259bafd2a863f9",
-      "authoringProfile": {
-        "key": "japanese_sea_lion",
-        "name": "독도 강치",
-        "grade": "신화",
-        "cm": 230,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.25,
-        "life": "중층 · 독도 바위 곁을 유유히 돈다 · 오래 전 동해를 누비던 강치",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "4647ffd22b245929fccd8676d05ea425ea24d55e29890cac15cdfe65a53602b6",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38502,7 +38335,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38510,34 +38343,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -38547,8 +38355,8 @@
       "family": "japanese_sea_lion",
       "form": "adult",
       "file": "public/aqua/models/fish/japanese_sea_lion.glb",
-      "triangles": 5088,
-      "bytes": 47076,
+      "triangles": 6688,
+      "bytes": 142748,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38559,30 +38367,31 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "neck_1",
+        "neck_2",
+        "paw_L",
+        "paw_R",
+        "blade_L",
+        "blade_R",
+        "leg_L",
+        "leg_R",
+        "ankle_L",
+        "ankle_R",
+        "toe_L",
+        "toe_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "ea35320730f9f06b763e8959249925322615e6c7a5caea1bc85806a8b2dabfea",
-      "sha256": "5133f426376329435c56d762822bd5d577c20421478d7de9827bbe0b1333ed16",
-      "authoringProfile": {
-        "key": "japanese_sea_lion",
-        "name": "독도 강치",
-        "grade": "신화",
-        "cm": 230,
-        "water": "sea",
-        "body": "sealion",
-        "widthRatio": 0.25,
-        "life": "중층 · 독도 바위 곁을 유유히 돈다 · 오래 전 동해를 누비던 강치",
-        "hunt": "charge"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/mammals/mammals-part-build.mjs)",
+      "sha256": "250e905c2f75b4a974909e24810a0166224bada742eed1a8fb69619bab5b58e1",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -38599,7 +38408,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -38607,34 +38416,9 @@
         }
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
-      },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
+        "infos": 1
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -42384,8 +42168,8 @@
       "family": "emperor_penguin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_emperor_penguin.glb",
-      "triangles": 5796,
-      "bytes": 72192,
+      "triangles": 6800,
+      "bytes": 154776,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42397,30 +42181,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "51ef9522db7f347941749f6fda6be2fe78b27f04eff537382dd9ceeaca1e5d4a",
-      "sha256": "fcd00dd0871c1effdeec691e6445534b513bf352e9292d87227cab4afc0b17eb",
-      "authoringProfile": {
-        "key": "emperor_penguin",
-        "name": "황제펭귄",
-        "grade": "영웅",
-        "cm": 115,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/penguin-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "928e3614854413867e61beb700b139b31c9470a568f1041c452e6fb241b5f1d7",
+      "sha256": "412be62171c063c71f36c201742adb5a0aefbde97731244a0b6eb6ceee8905ba",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42437,46 +42219,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "juv_emperor_penguin": {
@@ -42484,8 +42239,8 @@
       "family": "emperor_penguin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_emperor_penguin.glb",
-      "triangles": 5796,
-      "bytes": 62932,
+      "triangles": 6800,
+      "bytes": 172164,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42497,30 +42252,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "6552da13fe32f9b5f9bcbba630ad7d2226b648747acd74acb3dd7409248bd0b4",
-      "sha256": "1cff13ca301ec0ed763529aaa3e6889e7251720837aca4bf1511ead5da3ba66e",
-      "authoringProfile": {
-        "key": "emperor_penguin",
-        "name": "황제펭귄",
-        "grade": "영웅",
-        "cm": 115,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/penguin-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "cd8e805636f92bf0b17a61fb7d66fdc4cf963eeefcd01da5c5386d9c7549ed46",
+      "sha256": "3846fb9a6bdb47b36bbc9ba5f01c312d02ce6295819e5d918d0bda50b88ebd2c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42537,46 +42290,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "emperor_penguin": {
@@ -42584,8 +42310,8 @@
       "family": "emperor_penguin",
       "form": "adult",
       "file": "public/aqua/models/fish/emperor_penguin.glb",
-      "triangles": 5796,
-      "bytes": 53740,
+      "triangles": 6800,
+      "bytes": 180400,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42597,30 +42323,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "41eef7d430136e09184c0268637e019e6dc8c789d6cd6fd0b88166fb9d9d4f41",
-      "sha256": "8a74c441e72d9f1bac9eb27cd2dfba57a1652b6cca4cf6ae9ded2c51175ba7d2",
-      "authoringProfile": {
-        "key": "emperor_penguin",
-        "name": "황제펭귄",
-        "grade": "영웅",
-        "cm": 115,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/penguin-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "0e378ca925a5234c291cbdeb95204399c7ef24d79d2caf85b4ebec5b4b4dafa3",
+      "sha256": "9eda6c13760c3ee01179e0831bb9e8cb079471ed782c6a49cf90fbd807f8adc8",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42637,46 +42361,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "fry_gentoo_penguin": {
@@ -42684,8 +42381,8 @@
       "family": "gentoo_penguin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_gentoo_penguin.glb",
-      "triangles": 5572,
-      "bytes": 76620,
+      "triangles": 6800,
+      "bytes": 182940,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42697,30 +42394,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "18784acd641f30e4feb41d4654eedf9696923197fa31225e9f5c7a1892335f36",
-      "sha256": "059015100b85f3ddb35d20d2ac5b5694011f5e96efe3ada35185f0a3132edbb4",
-      "authoringProfile": {
-        "key": "gentoo_penguin",
-        "name": "젠투펭귄",
-        "grade": "고급",
-        "cm": 80,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 가장 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "550af6e02598d7bcdaf67274963ac1792afc209188d8755c156f8803348a59e9",
+      "sha256": "7f7fc524582a51cb523196d21292c4c07a5aa6cfa06a92182139e177dc8820fe",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42737,46 +42432,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "juv_gentoo_penguin": {
@@ -42784,8 +42452,8 @@
       "family": "gentoo_penguin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_gentoo_penguin.glb",
-      "triangles": 5572,
-      "bytes": 57320,
+      "triangles": 6800,
+      "bytes": 194176,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42797,30 +42465,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "524fc4321b1884d00ded209bced95469da0404a119ad145e5523ba079580a274",
-      "sha256": "4c7f32ac189483bf01b5b54f77bd596b45ae557723243dbba1bf059d54526985",
-      "authoringProfile": {
-        "key": "gentoo_penguin",
-        "name": "젠투펭귄",
-        "grade": "고급",
-        "cm": 80,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 가장 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "d624ebb2f0b41aee348791482f017b3748aa58f3622698549990b7f234de53da",
+      "sha256": "b92368cf73759597ae5c95920a8046888e27f4813cdfc03c13b34f73c76444c4",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42837,46 +42503,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "gentoo_penguin": {
@@ -42884,8 +42523,8 @@
       "family": "gentoo_penguin",
       "form": "adult",
       "file": "public/aqua/models/fish/gentoo_penguin.glb",
-      "triangles": 5572,
-      "bytes": 54068,
+      "triangles": 6800,
+      "bytes": 198248,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42897,30 +42536,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4927a4acdcaa1867bcabfeab892163e25c71a145556d367637f2883eb96cebde",
-      "sha256": "44b2314618018c43d3443d5647803b4dc01ed9f6130019ec238a38eee3ffbfcb",
-      "authoringProfile": {
-        "key": "gentoo_penguin",
-        "name": "젠투펭귄",
-        "grade": "고급",
-        "cm": 80,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 가장 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "71275679c7d2a5ace2d8a6d246574dceebea77fd6ac2c5036a7f2330bba80199",
+      "sha256": "6a8c1faead0a651492257034eb19bbbf4163d439f14c37421aace8112441e794",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42937,46 +42574,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "fry_chinstrap_penguin": {
@@ -42984,8 +42594,8 @@
       "family": "chinstrap_penguin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_chinstrap_penguin.glb",
-      "triangles": 5572,
-      "bytes": 77828,
+      "triangles": 6800,
+      "bytes": 169976,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42997,30 +42607,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4107e685bf9eee870dda5ecf664d581123056ceb969e5e223d655cf841542d49",
-      "sha256": "f081ab1d0d39652ad15b6fbe02dfdb431ae2a6c1f81a38bd9049434b782c165c",
-      "authoringProfile": {
-        "key": "chinstrap_penguin",
-        "name": "턱끈펭귄",
-        "grade": "희귀",
-        "cm": 72,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "f1f38d555bdf20e8571cee247cfb74784173023c6433b06a527680dfd1ca02a5",
+      "sha256": "0f79b8d9a8c6891ac66c2d985bd10b030880bdaedd03e0a90583a61289ada1d0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43037,46 +42645,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "juv_chinstrap_penguin": {
@@ -43084,8 +42665,8 @@
       "family": "chinstrap_penguin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_chinstrap_penguin.glb",
-      "triangles": 5572,
-      "bytes": 55840,
+      "triangles": 6800,
+      "bytes": 196308,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43097,30 +42678,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "e9958061eb69e537aefabf628f19bda5d0f227792b7bc1a7c2682f6d6b78bb08",
-      "sha256": "972c44d1e46d3e865ab5a1647d7c37f7fab8ba43d8ea47cd3de6eaec771c1903",
-      "authoringProfile": {
-        "key": "chinstrap_penguin",
-        "name": "턱끈펭귄",
-        "grade": "희귀",
-        "cm": 72,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "2f54fecbfa20868a8064ac8cc6b9389620dd3508b975c44c94136ee5d2eb5db4",
+      "sha256": "fb9c444b2ba52abca573a8cf41c228997eae006fb53030185b120388bef6bb96",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43137,46 +42716,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "chinstrap_penguin": {
@@ -43184,8 +42736,8 @@
       "family": "chinstrap_penguin",
       "form": "adult",
       "file": "public/aqua/models/fish/chinstrap_penguin.glb",
-      "triangles": 5572,
-      "bytes": 55148,
+      "triangles": 6800,
+      "bytes": 203460,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43197,30 +42749,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "5c79a9a6bcb49c7ae071fbdbf5dfbfeaf9863203ace5131335b9a865a52f7add",
-      "sha256": "176ee1bb20ea863e4901ccc84116ab5426051b4d223f6e4e376cb31a8a003ff0",
-      "authoringProfile": {
-        "key": "chinstrap_penguin",
-        "name": "턱끈펭귄",
-        "grade": "희귀",
-        "cm": 72,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · CC0 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "67f01f2a25a8327b9be3d463e4626f4b6db3bd2fb949e19652ec28794f9407d0",
+      "sha256": "1423a2be8d152f2abcfb544bb3971bdc61bd55dc8d206cf97df5fef7b7569684",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43237,46 +42787,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "fry_adelie_penguin": {
@@ -43284,8 +42807,8 @@
       "family": "adelie_penguin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_adelie_penguin.glb",
-      "triangles": 5572,
-      "bytes": 62848,
+      "triangles": 6800,
+      "bytes": 157888,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43297,30 +42820,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "feb6dcab7ddf7849e11cc7bda75a49a09822d4d95f028943cd7e809b3f705e6f",
-      "sha256": "d9e333ce50a9ca2cccbf2a98bb1ea7855a6bc782fdc28db5329cdf6a32706e2a",
-      "authoringProfile": {
-        "key": "adelie_penguin",
-        "name": "아델리펭귄",
-        "grade": "고급",
-        "cm": 70,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · 퍼블릭 도메인 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "a17b26b3de2ef66bb80a5ea23d140f95ef6e0a3331a185f73697363e8898297d",
+      "sha256": "2cfa6cc1a2db54738f435ee6f84d83e284bd2b1a1ed2d3d849fa8dca41db1736",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43337,46 +42858,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "juv_adelie_penguin": {
@@ -43384,8 +42878,8 @@
       "family": "adelie_penguin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_adelie_penguin.glb",
-      "triangles": 5764,
-      "bytes": 56280,
+      "triangles": 6800,
+      "bytes": 191440,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43397,30 +42891,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f9b4cf1c99a0db06a4de14b5db3892429bc46b05c6f57de28f7200421900eb91",
-      "sha256": "029032b903a92742a3ada580116df6c3989a077975320208fdd59464fabb9ded",
-      "authoringProfile": {
-        "key": "adelie_penguin",
-        "name": "아델리펭귄",
-        "grade": "고급",
-        "cm": 70,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · 퍼블릭 도메인 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "314456fdd23230d5b75ce510816550001ce3b300a533fe473998ee63d0569c8e",
+      "sha256": "3320f8eca8c7d4b1cad91badd6b750d6077ca7de9c71b70fe62396e1a73dcebf",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43437,46 +42929,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "adelie_penguin": {
@@ -43484,8 +42949,8 @@
       "family": "adelie_penguin",
       "form": "adult",
       "file": "public/aqua/models/fish/adelie_penguin.glb",
-      "triangles": 5764,
-      "bytes": 52320,
+      "triangles": 6800,
+      "bytes": 184432,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43497,30 +42962,28 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "leg_L",
-        "leg_R"
+        "neck_1",
+        "neck_2",
+        "hand_L",
+        "hand_R",
+        "thigh_L",
+        "thigh_R",
+        "shank_L",
+        "shank_R",
+        "sole_L",
+        "sole_R"
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "3e670f26d206cf326a9c7fd1e4a06eff859879fbda89cec0274cbe61fb3074bf",
-      "sha256": "e9e35cd65526e2c718b68008ddd1f25f7c9752503902cd2cbfaa2853ee3c6afe",
-      "authoringProfile": {
-        "key": "adelie_penguin",
-        "name": "아델리펭귄",
-        "grade": "고급",
-        "cm": 70,
-        "water": "sea",
-        "body": "penguin",
-        "widthRatio": 0.3,
-        "life": "날개로 날듯이 빠르게 · 숨 쉬러 수면 · 물 밖에서 쉰다 · 무리"
-      },
-      "geometryAuthoring": "part-built (polar/penguins-build.mjs) · 비율 · 무늬는 NOAA · 퍼블릭 도메인 사진과 견줘 맞췄다 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "3ab4b84483b14f9bcc5d44e4f99b6484cf8f8403497d5c0ce2124066feb37d0b",
+      "sha256": "ad692dd7bc056eec994d0affd2492e42cbb5e1657c667e88f4885c2e474477c2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -43537,46 +43000,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "leg_L",
-        "leg_R",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       }
     },
     "fry_toothfish": {

@@ -48,12 +48,13 @@ test("쉼터에 다 올라오면 펭귄은 upright 1, 해달 · 물범은 0 — 
   }
 });
 
-test("남극 펭귄 4종(12본)은 걸을 때 왼발·오른발(leg_L/leg_R)이 반대 위상으로 교차하고 서 있으면 멈춘다", async () => {
+// 2026-12-04 — 관절 20개 몸(galapagos/sculpt/penguin-build.mjs)으로 바꿔 다리 뼈가 leg_L/R 하나에서 허벅지 · 정강이 · 발 셋이 됐다. 발끝 미끄러짐 · 발바닥 높이는 galapagosmotion.test
+test("남극 펭귄 4종은 걸을 때 왼발·오른발(thigh_L/thigh_R)이 반대 위상으로 교차하고 서 있으면 멈춘다", async () => {
   for (const key of ["emperor_penguin", "gentoo_penguin", "chinstrap_penguin", "adelie_penguin", "fry_emperor_penguin"]) {
     const b = readFileSync(`public/aqua/models/fish/${key}.glb`);
     const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
-    const legL = g.scene.getObjectByName("leg_L"), legR = g.scene.getObjectByName("leg_R");
-    assert.ok(legL && legR, `${key} has leg_L and leg_R`);
+    const legL = g.scene.getObjectByName("thigh_L"), legR = g.scene.getObjectByName("thigh_R");
+    assert.ok(legL && legR, `${key} has thigh_L and thigh_R`);
     const anim = fishMotion(g.scene, key.replace(/^(fry_|juv_)/, ""), key);
     let maxSwing = 0, oppFrames = 0;
     for (let k = 0; k < 180; k++) {

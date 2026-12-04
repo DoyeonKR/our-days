@@ -7,6 +7,7 @@
 // node design/aqua3d-review/polar/penguins-build.mjs [key...]
 import {writeFile} from 'node:fs/promises';
 import {Model, bake, spineWeight, clamp, smooth, mix, fbm, noise, norm, add, cross} from './kit.mjs';
+if (!process.env.FORCE) throw Error('지금 배포된 펭귄은 design/aqua3d-review/galapagos/sculpt/penguin-build.mjs 가 짓는다(2026-12-04) — 이 파일은 기록용이다. 정말 옛 몸으로 덮으려면 FORCE=1');
 
 const SPECIES = {gentoo_penguin: 'gentoo', chinstrap_penguin: 'chinstrap', adelie_penguin: 'adelie'};
 const STAGE = (key) => (key.startsWith('fry_') ? 'chick' : key.startsWith('juv_') ? 'juv' : 'adult');

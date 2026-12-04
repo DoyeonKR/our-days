@@ -21,4 +21,9 @@ for (const k of keys) {
   console.log(k, e.triangles + ' 삼각형', Math.round(b.length / 1024) + 'KB', e.bones.length + ' 관절', `텍스처 ${m.width}`, '검증 오류', e.validation.errors ?? '안 돌림');
 }
 writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+// 카드 그림(public/aqua/fish)을 바꿨으면 profiles.json 의 원본 지문도 다시 굽는다 — 안 그러면 승인 목록에서 빠져 수조에 아예 안 그려진다(2026-12-04 펭귄 12모습이 그랬다)
+const prof = JSON.parse(readFileSync('src/lib/aqua3d/profiles.json', 'utf8'));
+if (keys.some((k) => prof[k]?.sourceHash !== sha(readFileSync(`public/aqua/fish/${k}.webp`)))) execFileSync(process.execPath, ['scripts/aqua-model-profiles.mjs'], {stdio: 'ignore'});
 execFileSync(process.execPath, ['design/aqua3d-review/polar/sync-hashes.mjs', sheet, ...keys], {stdio: 'inherit'});
+const ok = new Set(JSON.parse(readFileSync('src/lib/aqua3d/approved-fish.json', 'utf8')).forms), miss = keys.filter((k) => !ok.has(k));
+if (miss.length) throw Error('승인 목록에 없다 — 수조에 안 그려진다: ' + miss.join(' '));
