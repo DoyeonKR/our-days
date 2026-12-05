@@ -22,6 +22,8 @@ for (const k of keys) {
   console.log(k, e.triangles + ' 삼각형', Math.round(b.length / 1024) + 'KB', e.bones.length + ' 관절', `텍스처 ${m.width}`, '검증 오류', e.validation.errors ?? '안 돌림');
 }
 writeFileSync(f, JSON.stringify(j, null, 2) + '\n');
+// 목록 · 낚시 · 도감은 작은 그림(sm/, 192)을 쓴다 — 큰 카드만 바꾸고 이걸 빠뜨려 해달 · 물개 · 황다랑어 …가 옛 그림으로 남았다(2026-12-05). 카드에서 여백을 잘라 다시 굽는다(aquasm.test 가 견준다)
+for (const k of keys) { const t = await sharp(await sharp(`public/aqua/fish/${k}.webp`).ensureAlpha().trim({background: {r: 0, g: 0, b: 0, alpha: 0}, threshold: 1}).png().toBuffer()).resize(192, 192, {fit: 'contain', background: {r: 0, g: 0, b: 0, alpha: 0}}).webp({quality: 90, alphaQuality: 100}).toBuffer(); writeFileSync(`public/aqua/fish/sm/${k}.webp`, t); }
 // 카드 그림(public/aqua/fish)을 바꿨으면 profiles.json 의 원본 지문도 다시 굽는다 — 안 그러면 승인 목록에서 빠져 수조에 아예 안 그려진다(2026-12-04 펭귄 12모습이 그랬다)
 const prof = JSON.parse(readFileSync('src/lib/aqua3d/profiles.json', 'utf8'));
 if (keys.some((k) => prof[k]?.sourceHash !== sha(readFileSync(`public/aqua/fish/${k}.webp`)))) execFileSync(process.execPath, ['scripts/aqua-model-profiles.mjs'], {stdio: 'ignore'});
