@@ -165,7 +165,7 @@ test("뼈 텍스처 칸 — three r187 은 뼈 10개 뼈대에 8×8(행렬 16개
   assert.match(shader.vertexShader, /texelFetch\( boneTexture/);
   assert.match(shader.vertexShader, /vAquaWorld/, "물속 빛도 그대로");
   assert.ok(!/[가-힣]/.test(shader.vertexShader), "GLSL 에 한글 없음");
-  assert.match(mat.customProgramCacheKey(), /aqua-water-light-v1.*aqua-fin-v1\|10/);
+  assert.match(mat.customProgramCacheKey(), /aqua-water-light-v2.*aqua-fin-v1\|10/);
 });
 
 test("아귀 — 몸은 안 빛나고(GLB 의 몸 전체 빛을 끈다) 유인돌기 끝에 초롱 빛이 붙는다(치어도 턱이 아니라 돌기 끝)", async () => {

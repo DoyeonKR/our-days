@@ -152,8 +152,9 @@ void main(){
       }
     }
     vec3 inv=1./(seaRd+vec3(.00001)),a=(vec3(-seaBox.x,seaBox.y,-seaBox.w)-camPos)*inv,b=(vec3(seaBox.x,seaBox.z,seaBox.w)-camPos)*inv,lo=min(a,b),hi=max(a,b);
-    float t0=max(max(max(lo.x,lo.y),lo.z),seaAir/ln),t1=min(min(min(hi.x,hi.y),hi.z),zz);
-    if(t1>t0){seaPath=(t1-t0)*ln;seaDep=clamp(seaBox.z-(camPos.y+seaRd.y*t1),0.,seaBox.z-seaBox.y);}
+    float hiB=min(min(hi.x,hi.y),hi.z),t0=max(max(max(lo.x,lo.y),lo.z),seaAir/ln),t1=min(hiB,zz);
+    if(seaHit>.5){seaPath=min(max(zz-t0,0.)*ln,40.);seaDep=clamp(seaBox.z-(camPos.y+seaRd.y*zz),0.,seaBox.z-seaBox.y);}
+    else if(t1>t0){seaPath=(t1-t0)*ln;seaDep=clamp(seaBox.z-(camPos.y+seaRd.y*t1),0.,seaBox.z-seaBox.y);}
   }
   vec3 c=fxaa(uv);
   vec3 nb=fix(uv+vec2(texel.x,0.))+fix(uv-vec2(texel.x,0.))+fix(uv+vec2(0.,texel.y))+fix(uv-vec2(0.,texel.y));
@@ -175,7 +176,7 @@ void main(){
     vec3 R=reflect(-V,n);R.y=abs(R.y);
     c=mix(c,aquaSkyLight(R,sunDir)*(1.-.35*murk),F);
     c+=aquaGlint(R,sunDir)*(1.-murk);
-    if(seaShore>.5&&seaDep<1.6)c=mix(c,vec3(.90,.95,.97),aquaFoam(tWave,seaP.xz,seaS,seaDep,time)*.85);
+    if(seaShore>.5&&seaFine>.5&&seaDep<1.6)c=mix(c,vec3(.90,.95,.97),aquaFoam(tWave,seaP.xz,seaS,seaDep,time)*.85);
   }
   if(bloom>.5)c+=texture2D(tGlow,uv).rgb*(1.-.65*murk);
   c*=lightMul;

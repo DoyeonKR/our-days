@@ -98,7 +98,10 @@ function bake(spec: ReefSpec) {
   const W = P.slice(); for (let k = 0; k < W.length; k += 3) { W[k] *= sx; W[k + 1] *= sy; W[k + 2] *= sz; }
   g.setAttribute("position", new T.BufferAttribute(W, 3)); g.setIndex(idx); g.computeVertexNormals();
   const N = (g.attributes.normal.array as Float32Array).slice();
-  for (let k = 0; k < N.length; k += 3) { const x = N[k] * sx, y = N[k + 1] * sy, z = N[k + 2] * sz, l = Math.hypot(x, y, z) || 1; N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l; }
+  for (let k = 0; k < N.length; k += 3) {
+    const x = N[k] * sx, y = N[k + 1] * sy, z = N[k + 2] * sz, l = Math.hypot(x, y, z);
+    if (l > 1e-6) { N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l; } else { N[k] = -1; N[k + 1] = 0; N[k + 2] = 0; }
+  }
   g.dispose();
   return { p: P, n: N, c: C, i: idx };
 }

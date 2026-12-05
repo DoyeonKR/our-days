@@ -104,14 +104,35 @@ test("fish spread through the water instead of piling up on the beach slope", ()
   }
 });
 
-test("절벽 · 해변 구분(2026-11-20) — 가파른 모래사장 경사는 바위 절벽, 물 밑은 물 색에 잠기고, 물 밖은 일렁임을 받지 않는다 · 셰이더 원문에 새로 넣은 줄은 ASCII", () => {
+test("절벽 · 해변 구분(2026-12-05) — 가파른 경사는 바위, 물가는 파도·거품(SWASH_GLSL), 물 밖은 일렁임 없음 · 셰이더 ASCII", async () => {
   const src = readFileSync(new URL("./habitat.ts", import.meta.url), "utf8");
-  assert.match(src, /float steep=beachK\*\(1\.-smoothstep\(\.55,\.78,vAquaN\.y\)\);/, "기울기로 바위 · 모래를 가른다");
-  assert.match(src, /vAquaN = normalize\(normal \/ aquaS\)/, "늘인 수조 그대로의 기울기");
-  assert.match(src, /shader\.uniforms\.aquaWaterTint = WATER_LIGHT\.aquaRimColor;/, "물 밑은 장면의 물 색");
-  assert.match(src, /\*aquaClarity\*\(1\.-aquaDry\)/, "물 밖 땅엔 일렁임 없음");
-  const block = src.slice(src.indexOf("float steep=beachK"), src.indexOf("aquaDry=beachK*above2;"));
-  assert.ok(/^[\x00-\x7f]*$/.test(block), "절벽 셰이더 줄에 ASCII 밖 글자");
+  const { SWASH_GLSL, makeHabitat, BEACH_X0_OPEN, BEACH_BANK, BEACH_SHELF, BEACH_Z0, BEACH_ZK, beachShift } = await import("./habitat.ts");
+  const { reefGeometry, reefReach } = await import("./reef.ts");
+  assert.match(src, /float steep=1\.-smoothstep\(\.50,\.74,vAquaN\.y\);/, "기울기로 바위 · 모래를 가른다");
+  assert.match(src, /aquaSwash\(s,aquaTime\)/, "물가 파도 밀려왔다 빠짐");
+  assert.match(src, /under=smoothstep\(\.01,-\.10,vAquaW\.y-aquaTop\)/, "물 밖 땅엔 일렁임 없음");
+  assert.ok(/^[\x00-\x7f]*$/.test(SWASH_GLSL), "SWASH_GLSL 에 ASCII 밖 글자");
+  // 암초 법선: NaN · 0 없이 단위 길이이며 물 쪽(-X/+Z)을 향한다
+  const ax = tankAxes(9, tankTall(9), tankDeep(9));
+  const g = reefGeometry({ x0: BEACH_X0_OPEN, shift: beachShift, shiftZ: BEACH_Z0, shiftK: BEACH_ZK, bank: BEACH_BANK, shelf: BEACH_SHELF, ground: (x, z) => substrateHeight(x, z, 6, true), scale: [ax.x, ax.tall, ax.deep] });
+  const n = g.attributes.normal;
+  let bad = 0, outSum = 0;
+  for (let i = 0; i < n.count; i++) {
+    const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), l = Math.hypot(nx, ny, nz);
+    if (!Number.isFinite(l) || Math.abs(l - 1) > 0.02) bad++;
+    outSum += -nx + nz;
+  }
+  assert.equal(bad, 0, "암초 법선이 모두 유한 단위 벡터");
+  assert.ok(outSum > 0, "암초 법선이 물 쪽(-X/+Z)을 향한다");
+  g.dispose();
+  // shoreX 는 암초 두께(reefReach)만큼 물 안쪽으로 물린다(턱 위는 0)
+  const h = makeHabitat(9);
+  h.root.scale.set(ax.x, ax.tall, ax.deep); h.root.updateMatrix();
+  const yMid = WORLD.floor + (2.0 - WORLD.floor) * ax.tall;
+  const xShore = h.shoreX!(yMid, 0), xRaw = shoreLocal(2.0, 0, true) * ax.x;
+  assert.ok(xShore < xRaw - 0.1, `shoreX(${xShore.toFixed(2)}) < shoreLocal(${xRaw.toFixed(2)})`);
+  assert.equal(reefReach(BEACH_TOP, BEACH_SHELF, ax.x), 0, "모래 턱 위에서는 물림 0");
+  h.dispose();
 });
 
 // 2026-11-26 [사용자: "해변애있은 모든 개채에대해 반영해야해"] — 해변 쉼터를 여럿이 나눠 쓰면 앞쪽 · 왼쪽으로 비켜났는데, 해변은 앞으로 올수록 오른쪽으로 물러나

@@ -167,9 +167,9 @@ test("수조 그리기 호출 — 돌 · 접지 그림자 · 유목 · 흡입구
       if (!o && !BUILTIN_PROPS && name === "diffuser-bubbles") continue;
       assert.match(o.material.fragmentShader, /#include <tonemapping_fragment>[\s\S]*#include <colorspace_fragment>/, name);
     }
-    // 스넬의 창 · 흐르는 반짝임
-    assert.match(surface.material.fragmentShader, /cameraPosition-vWorld/);
-    assert.match(surface.material.fragmentShader, /sparkle/);
+    // 스넬의 창 · 흐르는 반짝임(WAVE_GLSL)
+    assert.match(surface.material.fragmentShader, /cameraPosition-vW/);
+    assert.match(surface.material.fragmentShader, /aquaGlint/);
     // 먼 벽 안개
     const back = h.root.getObjectByName("deep-water-backdrop") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
     assert.equal(back.material.fog, true); assert.match(back.material.fragmentShader, /fogColor/);
@@ -223,20 +223,38 @@ test("상점 미리보기는 안 보이면 멈춘다 · 같은 톤 매핑 · 거
 test("물속 빛 — 모래와 같은 일렁임 식을 장식 · 물고기 재질이 같이 쓰고, 물고기만 가장자리 테", () => {
   const habitat = strip(read("src/lib/aqua3d/habitat.ts"));
   assert.match(habitat, /\$\{CAUSTIC_GLSL\}/);
-  assert.match(habitat, /aquaCaustic\(vAquaPosition\.xz,aquaTime\)/);
+  assert.match(habitat, /aquaCaustic3\(aquaDrop\(vAquaW\),aquaTime/);
   const shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader });
   const fish = new T.MeshStandardMaterial(), rock = new T.MeshStandardMaterial();
   waterLit(fish, true); waterLit(rock, false); waterLit(fish, true);
   const a = shader(), b = shader();
   fish.onBeforeCompile(a as never, {} as never); rock.onBeforeCompile(b as never, {} as never);
   for (const s of [a, b]) {
-    assert.ok(s.fragmentShader.includes(CAUSTIC_GLSL)); assert.match(s.fragmentShader, /aquaCaustic\(vAquaWorld\.xz,aquaTime\)/);
+    assert.ok(s.fragmentShader.includes(CAUSTIC_GLSL)); assert.match(s.fragmentShader, /aquaCaustic3\(aquaDrop\(vAquaWorld\),aquaTime/);
     assert.match(s.vertexShader, /vAquaWorld=\(modelMatrix\*aquaW\)\.xyz/); assert.match(s.vertexShader, /instanceMatrix\*aquaW/);
   }
   assert.match(a.fragmentShader, /float aquaRim=/); assert.doesNotMatch(b.fragmentShader, /float aquaRim=/);
   assert.notEqual(fish.customProgramCacheKey(), rock.customProgramCacheKey(), "테가 있는 재질과 없는 재질이 같은 프로그램을 쓴다");
   assert.equal(a.fragmentShader.split("aquaRim=").length, 2, "두 번 달렸다");
   assert.match(scene, /waterLitTree\(animal\.root,false\)/); assert.match(scene, /waterLitTree\(made\.root,false\)/);
+});
+
+test("물 · 해변 실사화(2026-12-05) — 바닥 무늬 그림 · 새 셰이더 ASCII · 느린 폰 계단(seaFine)에서 굴절 · 거품 끔", async () => {
+  const { existsSync, statSync } = await import("node:fs");
+  for (const f of ["public/aqua/tank/ground_sand.webp", "public/aqua/tank/ground_rock.webp"]) {
+    assert.ok(existsSync(f) && statSync(f).size > 1000, `${f} 존재`);
+  }
+  const { WAVE_GLSL } = await import("./waterlight.ts");
+  const { SWASH_GLSL } = await import("./habitat.ts");
+  const { SKY_VERT, SKY_FRAG, SEA_VERT, SEA_FRAG, CUT_FRAG } = await import("./seaside.ts");
+  const { FINAL_FRAG } = await import("./post.ts");
+  for (const [name, src] of Object.entries({ CAUSTIC_GLSL, WAVE_GLSL, SWASH_GLSL, SKY_VERT, SKY_FRAG, SEA_VERT, SEA_FRAG, CUT_FRAG, FINAL_FRAG })) {
+    assert.ok(/^[\x00-\x7f]*$/.test(src), `${name} 에 ASCII 밖 글자`);
+  }
+  const postSrc = strip(read("src/lib/aqua3d/post.ts"));
+  assert.match(postSrc, /u\.seaFine\.value\s*=\s*level\s*<\s*2\s*\?\s*1\s*:\s*0/, "느린 폰 계단(level>=2)에서 seaFine=0");
+  assert.match(FINAL_FRAG, /if\(seaFine>\.5\)/, "굴절은 seaFine 일 때만");
+  assert.match(FINAL_FRAG, /if\(seaShore>\.5&&seaFine>\.5&&seaDep<1\.6\)/, "물가 거품도 seaFine 일 때만");
 });
 
 test("깊이 안개 · 물고기 그림자", () => {

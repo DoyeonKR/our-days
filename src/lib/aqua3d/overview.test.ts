@@ -10,7 +10,7 @@ test("전체 보기가 기본 — 가로를 다 담고, 가로로 긴 수조는 
   const scene = read("src/lib/aqua3d/scene.ts"), ui = read("src/components/Aquarium3D.tsx");
   assert.match(scene, /const over=state\.overview!==false;/, "값이 없으면 전체 보기");
   assert.match(scene, /fitW=over\?\(5\*wide\*1\.04\)\/\(half\*camera\.aspect\)\+3\*deep/, "가로(5·wide)를 다 담는다");
-  assert.match(scene, /const far=Math\.max\(110,camD\+6\*deep\+40\)/, "멀리 물러나도 뒷벽을 그린다");
+  assert.match(scene, /const far=Math\.max\(habitat\?\.sea\.shore\?SEA_FAR:110,camD\+6\*deep\+40\)/, "멀리 물러나도 뒷벽 · 해변 수평선을 그린다");
   assert.match(scene, /overK\*overEl\*\(1-focusK\)\*\(1-beachK\)\*\(1-mealK\)/, "물고기를 고르면 · 사냥 장면이면 내려다보기를 거둔다");
   assert.match(scene, /events\.shape\?\.\(r\)/);
   assert.match(ui, /overview: !close/);
