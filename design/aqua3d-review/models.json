@@ -49828,8 +49828,8 @@
       "family": "yellowfin_tuna",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_yellowfin_tuna.glb",
-      "triangles": 5862,
-      "bytes": 114940,
+      "triangles": 3194,
+      "bytes": 72260,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49850,9 +49850,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "1205704434b44a3cb488ebdf8edc1ff27d96bbfffd139f5c439cc3923b087559",
-      "sha256": "e84dedea62bc856315dedb35adc047bc4896dbbb83d6e641bc93291de22aa672",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "a10db359f4613aeb5b59680a0438747f1adcb0d1fbba470ee77783efcd753ad9",
+      "sha256": "a6978234495da1576ca1ddeb9b9e6c4f0dc6a3e7e62e1b530b64bd5379dbfca3",
+      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49876,8 +49876,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -54009,8 +54010,8 @@
       "family": "yellowfin_tuna",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_yellowfin_tuna.glb",
-      "triangles": 5862,
-      "bytes": 116168,
+      "triangles": 3244,
+      "bytes": 78084,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54031,9 +54032,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "817f0f7dc5c2480b69e26d8a44b9b0ad9e479baab8cb20b0525a656824857e37",
-      "sha256": "4c8ebc963191cb997179fa77c4a89edeb91cc85564038d0112d8d1aa983567c9",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "7c662c50024810233ce841c7f586e127eaa1cfee5004a84bb47576115aad7614",
+      "sha256": "55299fe15ba803c7e3eee1d95e70bc992f1132329a278d634152d17e402cb1b2",
+      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54057,8 +54058,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -56151,8 +56153,8 @@
       "family": "yellowfin_tuna",
       "form": "adult",
       "file": "public/aqua/models/fish/yellowfin_tuna.glb",
-      "triangles": 5862,
-      "bytes": 113860,
+      "triangles": 3254,
+      "bytes": 82420,
       "bones": [
         "spine_0",
         "spine_1",
@@ -56173,9 +56175,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4b36c96d0dcc5b8001eaa04b57077cbb31d2c39aa0703ee675ae0190ebe58aae",
-      "sha256": "d9f7ad2f2f40323529632e81bb6f8f884efe5d93f9a9848d5217b7e0a33e5a90",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "e70b1c9ddaa1530e81eee1e92519507d38a3513fcedceda33ec1ebef2e4dab08",
+      "sha256": "5c40f0ae125d31447add5eba6f4ea5edf9c537812d51e5c33959725bdcaedab6",
+      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -56199,8 +56201,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     }

@@ -63,8 +63,9 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 | 몸 | 방법 | 따라 할 예제 | 움직임 |
 |---|---|---|---|
 | **물고기 · 상어 — 옆모습 카드(`public/aqua/fish/<종>.webp`)가 좋다** | **카드에서 바로**(`cardfish/build.mjs` — 윤곽 자동 · 카드를 제자리에 입힘 · 한 모습 0.4초). 윤곽이 틀리면 `cardfish/sheet.mjs` 로 보고 `hints.json` 에 점을 찍는다 | `cardfish/hints.json` | `fishMotion` 이 알아서 |
+| **물고기 · 상어 — 카드는 나쁜데 실사 시트가 있다** | **시트의 옆모습 한 칸만 오려 카드 빌더로**(황다랑어 2026-12-05). 어린 것 · 새끼는 그 그림에서 머리 · 눈 · 지느러미 비율과 무늬를 바꾼다 | `cardfish/tuna-art.mjs` | 〃 |
 | 물고기 · 상어 — 네 방향 시트까지 있다 | 네 방향 그림에서 깎기(V4) + 어린 것 · 새끼는 `sculpt/photo-age.mjs` 로 | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
-| 물고기 · 상어 · 고래 — **그림을 못 만들거나 그림이 나쁘다** | **spec 하나로 짓기**(`sculpt/fishkit.mjs` — 윤곽 · 눈 · 입 · 지느러미 · 무늬를 값으로, 세 나이가 한 번에) | `sculpt/fishes-build.mjs` · `cetaceans-build.mjs` · `longfish-build.mjs` | 보통 `fishMotion`. 등 · 뒷지느러미 물결 · 돛은 `rig` + `finmotion.ts`, 고래 꼬리는 `cetaceanmotion.ts` |
+| 물고기 · 상어 · 고래 — **실사 그림이 하나도 없다**(마지막 수단 — 값으로 칠한 몸은 장난감처럼 보인다) | **spec 하나로 짓기**(`sculpt/fishkit.mjs` — 윤곽 · 눈 · 입 · 지느러미 · 무늬를 값으로, 세 나이가 한 번에) | `sculpt/fishes-build.mjs` · `cetaceans-build.mjs` · `longfish-build.mjs` | 보통 `fishMotion`. 등 · 뒷지느러미 물결 · 돛은 `rig` + `finmotion.ts`, 고래 꼬리는 `cetaceanmotion.ts` |
 | 가오리 · 해룡 · 해마처럼 얇거나 관절이 많다 | 격자로 직접(`sculpt/meshkit.mjs`) | `sculpt/rays-build.mjs` · `oddfish-build.mjs` | `raymotion.ts` · `oddmotion.ts` |
 | **땅도 걷고 물도 헤엄치는 네 발 동물** — 곰 · 이구아나 · 악어 · 개구리 · 거북 | **거리 함수로 조각 · 네 발로 선 자세로 짓기** | `polarbear/bear-build.mjs`(곧은 다리) · `marineiguana/iguana-build.mjs`(벌린 다리) | 전용 파일 + 발 먼저 정하는 IK — `bearmotion.ts` · `iguanamotion.ts` |
 | 두 발로 서는 몸 — 펭귄 | 거리 함수로 조각(헤엄 자세 · 발은 45° · 목 관절은 목구멍 쪽) | `galapagos/sculpt/penguin-build.mjs` | `penguinmotion.ts`(물속 비행 · 서기 · 발 딛는 걸음) |
@@ -177,6 +178,7 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 | 테스트가 실패하자 기준 숫자를 낮췄다 | 통과가 목표가 됐다 | 실패하면 움직임을 고친다. 기준이 정말 틀렸을 때만 이유를 적고 바꾼다 |
 | 검증기를 안 돌리고 "Khronos 오류 0" | 옛 값을 복사했다 | 안 돌린 것은 "안 돌림"이라고 적는다 |
 | 가시 · 이빨이 위에서 검게 보인다 | 삼각형 감는 방향이 뒤집혀 양면 재질이 법선을 반대로 돌렸다 | 얇은 부품은 위에서 찍어 본다 · 검으면 꼭짓점 차례를 바꾼다 |
+| 값으로 칠한 황다랑어가 플라스틱 장난감 같다(사용자가 발견) | 실사 시트가 있는데 V4 가 실패했다고 시트를 통째로 버렸다 · 옆 종과 나란히 안 봤다 | 시트에서 쓸 수 있는 칸만 쓴다 · 같은 무리의 실사 종(참다랑어) 옆에 놓고 찍는다 |
 | 팔이 움직이는데 들리지 않고 비틀리기만 한다 | 돌리는 축이 팔 방향과 나란했다(뼈 자리와 움직임 코드의 각이 90° 달랐다) | 끝점이 실제로 어디로 가는지 숫자로 잰다(`clionemotion.test` 의 불가사리) |
 | 남의 작업 파일까지 커밋 | `git add .` | 파일 이름으로 더한다 |
 
@@ -203,7 +205,7 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 | 순서 | 종 | 무엇이 모자란가 | 프롬프트 |
 |---|---|---|---|
-| 1 | 카드 그림으로 지은 물고기 97계열(`cardfish/`) | 옆모습 · 무늬는 카드 그대로지만 입 · 아가미가 그림이고 지느러미 살 관절이 없다. 자주 보는 종부터 `fishkit`(`galapagos/sculpt/fishes-build.mjs`)으로 다시 짓는다 | B |
+| 1 | 카드 그림으로 지은 물고기 97계열(`cardfish/`) | 옆모습 · 무늬는 카드 그대로지만 입 · 아가미가 그림이고 지느러미 살 관절이 없다. 몸은 그대로 두고 입 · 지느러미 관절만 더한다(`fishkit` 으로 다시 짓지 않는다 — 실사 무늬를 잃는다) | B |
 | 2 | 베타 · 엔젤피시 · 별빛류(`build-stage1` 의 옛 몸) | 지느러미가 몸보다 커서 cardfish 로 지으면 지금보다 못하다(2026-12-05 에 지어 보고 되돌렸다). 조각한 몸에 큰 지느러미 판 + 살 관절(`finmotion`)로 따로 짓는다 | B |
 | 3 | 사진풍 8종(위 줄) | 가슴지느러미 그림이 몸에도 남아 있다 | B |
 | 4 | 모두 | 진짜 폰 · 터널(10단계) · 돔(11단계)에서 보기 | C |

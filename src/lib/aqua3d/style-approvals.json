@@ -2343,16 +2343,16 @@
       "sheet": "design/aqua3d-review/galapagos/sculpt/review-fishes2.webp"
     },
     "yellowfin_tuna": {
-      "sourceHash": "4b36c96d0dcc5b8001eaa04b57077cbb31d2c39aa0703ee675ae0190ebe58aae",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "e70b1c9ddaa1530e81eee1e92519507d38a3513fcedceda33ec1ebef2e4dab08",
+      "sheet": "design/aqua3d-review/cardfish/review-yellowfin.webp"
     },
     "juv_yellowfin_tuna": {
-      "sourceHash": "817f0f7dc5c2480b69e26d8a44b9b0ad9e479baab8cb20b0525a656824857e37",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "7c662c50024810233ce841c7f586e127eaa1cfee5004a84bb47576115aad7614",
+      "sheet": "design/aqua3d-review/cardfish/review-yellowfin.webp"
     },
     "fry_yellowfin_tuna": {
-      "sourceHash": "1205704434b44a3cb488ebdf8edc1ff27d96bbfffd139f5c439cc3923b087559",
-      "sheet": "design/aqua3d-review/galapagos/review-1204.webp"
+      "sourceHash": "a10db359f4613aeb5b59680a0438747f1adcb0d1fbba470ee77783efcd753ad9",
+      "sheet": "design/aqua3d-review/cardfish/review-yellowfin.webp"
     },
     "spotted_dolphin": {
       "sourceHash": "b09bb62544abdc5c2888346e6aa9f319faa5baf301b8e6a06da39fcc07d90e0b",

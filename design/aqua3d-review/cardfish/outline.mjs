@@ -1,11 +1,12 @@
 // 2D 카드 그림에서 물고기의 '몸 윤곽'(지느러미를 뺀 위 · 아래 선)을 찾는다(2026-12-04).
 // 옛 닫힌 몸통(volume-fish)은 윤곽을 깎았다 불려서 등지느러미 밑이 몸으로 딸려 들어가 — 등이 울퉁불퉁하고, 지느러미 그림이 등에 번지고, 옆줄이 꺾였다.
 // 여기서는 '지느러미는 몸 밖으로만 나온다'를 쓴다: 윤곽 안쪽에만 있을 수 있는 매끈한 곡선을 맞추되(밖으로 나가면 크게, 안으로 들어가면 조금만 벌준다) 머리 · 꼬리자루에서는 윤곽을 따라간다.
-import sharp from 'sharp';
+import sharp from 'sharp'; import {existsSync} from 'node:fs';
 export const N = 240;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export async function loadCard(key, rotate = 0) {
-  let s = sharp(`public/aqua/fish/${key}.webp`); if (rotate) s = s.rotate(rotate); const {data, info} = await s.ensureAlpha().raw().toBuffer({resolveWithObject: true}), w = info.width, h = info.height;
+  const big = `design/aqua3d-review/cardfish/src/${key}.webp`; let s = sharp(existsSync(big) ? big : `public/aqua/fish/${key}.webp`); // 카드보다 큰 원본이 있으면 그걸로(결이 덜 뭉갠다)
+  if (rotate) s = s.rotate(rotate); const {data, info} = await s.ensureAlpha().raw().toBuffer({resolveWithObject: true}), w = info.width, h = info.height;
   // 가장 큰 덩어리만(떠 있는 점 · 물방울은 버린다)
   const lab = new Int32Array(w * h); let best = 0, bid = 0, id = 0; for (let k = 0; k < w * h; k++) { if (lab[k] || data[k * 4 + 3] <= 96) continue; id++; const q = [k]; lab[k] = id; let n = 0; while (q.length) { const c = q.pop(); n++; const x = c % w; for (const m of [x ? c - 1 : -1, x < w - 1 ? c + 1 : -1, c - w, c + w]) if (m >= 0 && m < w * h && !lab[m] && data[m * 4 + 3] > 96) { lab[m] = id; q.push(m); } } if (n > best) { best = n; bid = id; } }
   let l = w, r = 0, t = h, b = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lab[y * w + x] === bid) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
