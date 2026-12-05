@@ -64,6 +64,7 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 |---|---|---|---|
 | **물고기 · 상어 — 옆모습 카드(`public/aqua/fish/<종>.webp`)가 좋다** | **카드에서 바로**(`cardfish/build.mjs` — 윤곽 자동 · 카드를 제자리에 입힘 · 한 모습 0.4초). 윤곽이 틀리면 `cardfish/sheet.mjs` 로 보고 `hints.json` 에 점을 찍는다 | `cardfish/hints.json` | `fishMotion` 이 알아서 |
 | **물고기 · 상어 — 카드는 나쁜데 실사 시트가 있다** | **시트의 옆모습 한 칸만 오려 카드 빌더로**(2026-12-05 — 황다랑어 · 트레발리 · 상어 넷). 어린 것 · 새끼는 그 그림에서 머리 · 눈 · 지느러미 비율과 무늬를 바꾼다. `SPEC` 에 칸 좌표(등 · 배 · 가슴지느러미 · 눈)만 찍는다 | `cardfish/sheet-art.mjs`(낫지느러미를 줄이는 다랑어는 `tuna-art.mjs`) | 〃 |
+| **물고기 · 상어 — 그 종의 실사 그림이 없는데 닮은 종의 실사 카드 · 시트가 있다** | **닮은 종의 그림을 비율로 휘고 무늬를 바꾼다**(2026-12-05 — 일곱 종). `DERIVE` 에 바탕 · map(몸 자리) · ku/kd(위아래 높이) · paint(무늬)를 적는다 | `cardfish/derive-art.mjs` | 〃. 등 · 뒷지느러미 관절은 `rig` |
 | 물고기 · 상어 — 네 방향 시트까지 있다 | 네 방향 그림에서 깎기(V4) + 어린 것 · 새끼는 `sculpt/photo-age.mjs` 로 | `galapagos/v4-build.mjs`, AGENTS.md 의 절차 | `glb.ts fishMotion` 이 알아서(습성 · `anatomy.ts` 표) |
 | 물고기 · 상어 · 고래 — **실사 그림이 하나도 없다**(마지막 수단 — 값으로 칠한 몸은 장난감처럼 보인다) | **spec 하나로 짓기**(`sculpt/fishkit.mjs` — 윤곽 · 눈 · 입 · 지느러미 · 무늬를 값으로, 세 나이가 한 번에) | `sculpt/fishes-build.mjs` · `cetaceans-build.mjs` · `longfish-build.mjs` | 보통 `fishMotion`. 등 · 뒷지느러미 물결 · 돛은 `rig` + `finmotion.ts`, 고래 꼬리는 `cetaceanmotion.ts` |
 | 가오리 · 해룡 · 해마처럼 얇거나 관절이 많다 | 격자로 직접(`sculpt/meshkit.mjs`) | `sculpt/rays-build.mjs` · `oddfish-build.mjs` | `raymotion.ts` · `oddmotion.ts` |
@@ -205,7 +206,6 @@ Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC �
 
 | 순서 | 종 | 무엇이 모자란가 | 프롬프트 |
 |---|---|---|---|
-| 0 | 꼬치삼치 · 돛새치 · 청새치(blue_marlin) · 뱀상어 · 홍살귀상어 · 광대쥐치 · 피카소쥐치 | 값으로 칠한 몸(`fishkit`)이라 장난감 같다. **실사 시트 한 장씩**(`galapagos/sheets/<종>-sheet.png`, AGENTS.md 2번의 시트 규격 — 옆모습만 좋아도 된다)이 있으면 `cardfish/sheet-art.mjs` 로 바로 바꾼다 | 시트부터 |
 | 1 | 카드 그림으로 지은 물고기 97계열(`cardfish/`) | 옆모습 · 무늬는 카드 그대로지만 입 · 아가미가 그림이고 지느러미 살 관절이 없다. 몸은 그대로 두고 입 · 지느러미 관절만 더한다(`fishkit` 으로 다시 짓지 않는다 — 실사 무늬를 잃는다) | B |
 | 2 | 베타 · 엔젤피시 · 별빛류(`build-stage1` 의 옛 몸) | 지느러미가 몸보다 커서 cardfish 로 지으면 지금보다 못하다(2026-12-05 에 지어 보고 되돌렸다). 조각한 몸에 큰 지느러미 판 + 살 관절(`finmotion`)로 따로 짓는다 | B |
 | 3 | 사진풍 8종(위 줄) | 가슴지느러미 그림이 몸에도 남아 있다 | B |

@@ -12,7 +12,8 @@ export async function loadCard(key, rotate = 0) {
   let l = w, r = 0, t = h, b = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lab[y * w + x] === bid) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && lab[y * w + x] === bid, R = Math.max(2, Math.round((r - l) * .0085)), disc = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R + .5) disc.push([x, y]);
   const er = new Uint8Array(w * h), op = new Uint8Array(w * h); for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) if (on(x, y) && disc.every(([a, c]) => on(x + a, y + c))) er[y * w + x] = 1; for (let y = t; y <= b; y++) for (let x = l; x <= r; x++) if (er[y * w + x]) for (const [a, c] of disc) op[(y + c) * w + x + a] = 1;
-  return {key, data, w, h, l, r, t, b, W: r - l + 1, H: b - t + 1, on, solid: (x, y) => x >= 0 && y >= 0 && x < w && y < h && op[y * w + x] === 1};
+  const bare = `design/aqua3d-review/cardfish/src/${key}-body.webp`, body = existsSync(bare) ? await sharp(bare).ensureAlpha().raw().toBuffer() : null; // 가슴지느러미를 안 그린 몸 그림(있으면 몸에는 이걸 입힌다)
+  return {key, body, data, w, h, l, r, t, b, W: r - l + 1, H: b - t + 1, on, solid: (x, y) => x >= 0 && y >= 0 && x < w && y < h && op[y * w + x] === 1};
 }
 /** 대칭 띠 행렬 풀기(띠 2) */
 function solve5(A, B, C, d) { const n = d.length, a = [...A], b = [...B], c = [...C], y = [...d]; // a 대각, b 첫 위, c 둘째 위 (LDL^T)

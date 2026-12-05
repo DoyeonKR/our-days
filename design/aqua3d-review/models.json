@@ -46198,8 +46198,8 @@
       "family": "blue_marlin",
       "form": "adult",
       "file": "public/aqua/models/fish/blue_marlin.glb",
-      "triangles": 5862,
-      "bytes": 102852,
+      "triangles": 3088,
+      "bytes": 64216,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46220,9 +46220,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "93aaec34e0322ca9f5b71a511f6dc28020810a71891804353cbf83594279a89f",
-      "sha256": "5744e7fe20f212e0665808fba82abbd677655da2658b3b6e20c78cd31ab7ecd2",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "13162754b28b02aa0c34c371f7a05be1cace5a653f1c984d22b549e94f18d27f",
+      "sha256": "b76e2325dfe940438cf7cd034d971ed789c1c427232d7cd2734039588e18388e",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -46246,8 +46246,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46490,8 +46491,8 @@
       "family": "clown_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/clown_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 129368,
+      "triangles": 3482,
+      "bytes": 113640,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46503,12 +46504,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -46523,9 +46524,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2ca89d85366489d6ed525bc76dc23a288e74c6c919aa5137672a05386a19fee6",
-      "sha256": "7005ba18e644165ecdbd86ee085e45a97bf178e1b545a540c07bbe790870830a",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "e041e9a26c1e6eb8aff352fb3d0b7e6e33c14980fa40623f8004d922f904ffa5",
+      "sha256": "3aefab86376a6b764332916cde0de6454ce5c1a4ba1d91d0811dbe706ab65fe0",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -46549,8 +46550,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46676,8 +46678,8 @@
       "family": "blue_marlin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_blue_marlin.glb",
-      "triangles": 5862,
-      "bytes": 100516,
+      "triangles": 3234,
+      "bytes": 64340,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46698,9 +46700,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "a7fda7c8872525cc8b7ee6938144c1ca3aa3e5c80ab8d9aa3e0b28db149c1565",
-      "sha256": "426b38b94738d725699141aa03d6c6ffa7021d5274f08a74556d77c47dffef66",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "d57b34b92dcd3708bafab0c6c8ab3bf0a9bdea461704205207effc7863992a80",
+      "sha256": "317af0842b7355c8d7366c794e769b12464926c918aa91d562cb44078b1273c0",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -46724,8 +46726,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46950,8 +46953,8 @@
       "family": "clown_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_clown_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 125164,
+      "triangles": 3506,
+      "bytes": 105428,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46963,12 +46966,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -46983,9 +46986,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "382ea8d7b59f6de697d7c0b7420bb1719b4c4e1d06f91618e31b7ccfdb11d62b",
-      "sha256": "ea5c9a200f5defb7ea530c56d375cb85d044092a236660a67df4d2cb493cc535",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "475a5a3a8d40bd6a9e15b91c0b0445c8551a6c0ec58643843bf2eec9dfd14447",
+      "sha256": "f4a7dd76514591f13ce9c2f9851ca423345694951a24bcf762bf35755e6f5d44",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -47009,8 +47012,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -48617,8 +48621,8 @@
       "family": "picasso_triggerfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_picasso_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 128500,
+      "triangles": 3506,
+      "bytes": 101092,
       "bones": [
         "spine_0",
         "spine_1",
@@ -48630,12 +48634,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -48650,9 +48654,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4c8c81584dcd80ce9a4e03dd281e21e259fd85f93991472fed61750910dfb8b0",
-      "sha256": "d5a95c7ea5d390f8f2476af62a9a33c16222b5346484fa0d639688a82bd4ddf4",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "1f2e6c295acd12171bd7da25e94ada8012d0b0225097caa1eb5413a3b4f622fd",
+      "sha256": "960397307e5d095f22a83fedec9d554c079fc4ec6a55240560f124bfc5e41634",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -48676,8 +48680,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49065,8 +49070,8 @@
       "family": "sailfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_sailfish.glb",
-      "triangles": 6144,
-      "bytes": 108996,
+      "triangles": 3408,
+      "bytes": 75208,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49094,9 +49099,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f7f847ed9cfe6184fcb7efdd24bb9b087ee35e7c8de7fa93ca45a93e30d259c4",
-      "sha256": "391bae03c495f7c1b7cd53a0a3a6a94567e30badac5040fd9fa57e7fbeee9a5f",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "bef6ff2ea148fce2fa10e8cb9b9815507556c2fee1e5c2751e990a7eaade2ac1",
+      "sha256": "19a775636d345b27540b22616e855976a73d5b89e2abb837a3c158bc35c632ba",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49120,8 +49125,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49211,8 +49217,8 @@
       "family": "scalloped_hammerhead",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_scalloped_hammerhead.glb",
-      "triangles": 5902,
-      "bytes": 103176,
+      "triangles": 3902,
+      "bytes": 59736,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49233,9 +49239,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f16f5273811ff8c44d6e60e0207ec19916a9738d027eb4e2a31d1a70133a6469",
-      "sha256": "3494ab627b4836534ca873867b352066b9db90f237934e6b052575b32654ce11",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "89205c2d4141a875dc580a661c1c424e13098db40879382234fee2abad1c3b65",
+      "sha256": "ee3360aedb06c758f6f157c33049fcff13a379225920a4da321de5e67eeadd04",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49259,8 +49265,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49659,8 +49666,8 @@
       "family": "tiger_shark",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_tiger_shark.glb",
-      "triangles": 5902,
-      "bytes": 100588,
+      "triangles": 2860,
+      "bytes": 51448,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49681,9 +49688,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7390dcf90990242ec53353ad41682368e50b839decd827cb9b102dfd4be84357",
-      "sha256": "e3da603c47b85536cb8826deb3fd8193cba45aa860745947224ae1f17ff5f297",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "bc97f1532acb2ce3b0fabbf3ae235a60f928f4b0c8f1db47f78f33c19c4fb818",
+      "sha256": "381a8fb225a484d98adc4c1ee33f420a7b2baede05a070942920b007d38ac157",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49707,8 +49714,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49717,8 +49725,8 @@
       "family": "wahoo",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_wahoo.glb",
-      "triangles": 5562,
-      "bytes": 116600,
+      "triangles": 2918,
+      "bytes": 66444,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49739,9 +49747,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0fe7d3c5f488005a1c6bcc3e780723c19c67df2baa6dff2eba260b1a06ce8701",
-      "sha256": "6c4d625d8092b3f369385c9090d42f4a2c50dccb4a927da1b812a1e7f2330cca",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "60887258b7aab0326ef5e9729f8ef1fee2587a7e3cfbba36cb748018e7eb1f21",
+      "sha256": "9c7cbdd5f4f5d68ce331041a29e9b1792699716e68b2696f51469d8087521ec7",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49765,8 +49773,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -50865,8 +50874,8 @@
       "family": "blue_marlin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_blue_marlin.glb",
-      "triangles": 5862,
-      "bytes": 99776,
+      "triangles": 3156,
+      "bytes": 63592,
       "bones": [
         "spine_0",
         "spine_1",
@@ -50887,9 +50896,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8e608a6c8e5e1e99d8adc9afdf1451fa84d0d6a276a5d058ad3da5948e372609",
-      "sha256": "153546607058eb24fc8c55726a1f74e68ab1f0a6f00128f3b167cdcac73bfb95",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "0c213d127d7b92e53fcce11e667d6e8310931d2bc0d17cac9534d81ff5b37e0a",
+      "sha256": "f7c77b34462c164bdf444cc3390ee59e7b43ce1b8fb7967fa94ee2a7d84c86f5",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -50913,8 +50922,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -51139,8 +51149,8 @@
       "family": "clown_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_clown_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 127760,
+      "triangles": 3482,
+      "bytes": 107220,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51152,12 +51162,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -51172,9 +51182,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7c382a0337fa50cd3bf5b26b7ebe43c8b70885d05ecbab3a95fe0853e7113a54",
-      "sha256": "f7abca66bd66cd1259a180fd52446e2eb4e59ba6f4345e7750ec012391984704",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "a74045b613247fead42fe49767c501c68c3b1f6dbbb8d8592bd8e28ea6cc14fb",
+      "sha256": "a6bd820fa702dd1e29a89009f7b1123810025cac2c87d87aa0dcf3dae94f19fd",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51198,8 +51208,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -52806,8 +52817,8 @@
       "family": "picasso_triggerfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_picasso_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 128620,
+      "triangles": 3406,
+      "bytes": 101472,
       "bones": [
         "spine_0",
         "spine_1",
@@ -52819,12 +52830,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -52839,9 +52850,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "5b3f72b84116acbadef7fe095fb1f7c7f1c29181703b45d0f81b93d7ffe88232",
-      "sha256": "b0ea442150b3c94f909aa3ea7ff705b8a0886072e80a0a986c988da3849034cf",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "77cef85411789fc1a34e8b35faa105c6a64369e8d4e5ec1c3a1a760340d9f85e",
+      "sha256": "56721ac878e4d42b2dd4e9fc15be466aef1100fcf68c214a867324bc3ff300bb",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -52865,8 +52876,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -53254,8 +53266,8 @@
       "family": "sailfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sailfish.glb",
-      "triangles": 6144,
-      "bytes": 108076,
+      "triangles": 3408,
+      "bytes": 75700,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53283,9 +53295,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "672dbfc89de9f5a332e65f07b2e15436499823e3464a287414d2243951938c94",
-      "sha256": "dd7497e488ffac86fc8c1b06fcefd6d82d4fb38b17fa24a169221f79da02d50e",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "9f91dd468c278c2fd5fec0058d810ad53ba3bd6453bdfe5b9b6d1e5180861518",
+      "sha256": "36fc7270d7348f2b71b46a5feb44b40ca3cf6fd43c2d2cc5b4ad5006148971f6",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -53309,8 +53321,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -53400,8 +53413,8 @@
       "family": "scalloped_hammerhead",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_scalloped_hammerhead.glb",
-      "triangles": 5902,
-      "bytes": 102612,
+      "triangles": 3916,
+      "bytes": 60276,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53422,9 +53435,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "fe1f14c0274d1f78d4493a3928a8e6ca0205b1f9cae0d8eba7260c5e508cff32",
-      "sha256": "430bd3f7211878ec1399a5ae3dff889e40fbce689db4031abc1f6892de5e8788",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "318ecf1c0f96c32aba1378e432c51d8799338d18748eb90fa8748b3c3b029fb7",
+      "sha256": "56b08dcee91859d57979718eaffd1327b0cc1c7dfaa3b437447a1dc30ab253dc",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -53448,8 +53461,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -53848,8 +53862,8 @@
       "family": "tiger_shark",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_tiger_shark.glb",
-      "triangles": 5902,
-      "bytes": 101124,
+      "triangles": 2874,
+      "bytes": 51952,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53870,9 +53884,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "dbe671e33296df30a1d30c80a8746e21168601433e26e0e580728bd7663f5f84",
-      "sha256": "3d41082fae244d5f39346b6e3b0d9170e0744ba08d8a7a884b20176db5f696af",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "7a35dc91e43233c8be237b9c3ffb30f1a3859ebe04b6177442eeddcb64cf3c16",
+      "sha256": "d2df0619ed4dee6dc493e453b2442a80743e777d220684a1688ff87d2be1334b",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -53896,8 +53910,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -53906,8 +53921,8 @@
       "family": "wahoo",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_wahoo.glb",
-      "triangles": 5562,
-      "bytes": 117756,
+      "triangles": 2928,
+      "bytes": 68840,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53928,9 +53943,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "93312a6b405971a73f996a91a313b30a57e4edfbd87bc0f4dc1c2fdeed0c486f",
-      "sha256": "a2e420aa4719afc8d52d5d6d55a419c0008f8e4093aad8e332169f4cbee208eb",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "aa5a45e1e8c8564d3758cc32f882c4fed587a4beeff7f2fa6f5e17aedd03bed3",
+      "sha256": "ef68815cbee5413f019e5b5737b6a7ae145a89f0a937d8f207e9b42fbd2f5be0",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -53954,8 +53969,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -54933,8 +54949,8 @@
       "family": "picasso_triggerfish",
       "form": "adult",
       "file": "public/aqua/models/fish/picasso_triggerfish.glb",
-      "triangles": 6112,
-      "bytes": 126904,
+      "triangles": 3424,
+      "bytes": 108592,
       "bones": [
         "spine_0",
         "spine_1",
@@ -54946,12 +54962,12 @@
         "fin_L_tip",
         "fin_R",
         "fin_R_tip",
-        "trig_1",
         "dor_1",
         "dor_2",
         "dor_3",
         "dor_4",
         "dor_5",
+        "trig_1",
         "ana_1",
         "ana_2",
         "ana_3",
@@ -54966,9 +54982,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ec1a2a2855792a6932d51e9ce8850c2ba4a72d43c8d71274c7d28071bca5cde1",
-      "sha256": "3388e55085db68da1487c15f6b7c18d7635e603ce5337e735640fa82d0974fd8",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "0921ff07ddc98722f2d50ffb7f345ff70cfd83bf76d381ae53dcbf0d202a540e",
+      "sha256": "d1fb88aaf274a346af8fd22ce1ef989a7ccf87e51892d41ff559dda399865b09",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -54992,8 +55008,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -55381,8 +55398,8 @@
       "family": "sailfish",
       "form": "adult",
       "file": "public/aqua/models/fish/sailfish.glb",
-      "triangles": 6144,
-      "bytes": 106716,
+      "triangles": 3466,
+      "bytes": 78732,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55410,9 +55427,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "35606820642703d975eb494bd75bc5ad24b75247c0cc99206ba1d537ec2c07cf",
-      "sha256": "83fcb48bdf1ddc2e29010986876bc978ad32e20b34a2c8f701269dcd80226e43",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "21f0ca8aedbfdc55917744864e13727cc5d3b1844a43d73e1cd91bb34b8f8128",
+      "sha256": "cc871982abe5f90e6572d189467428cea9e4f131473e047be58c491bacd99916",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -55436,8 +55453,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -55527,8 +55545,8 @@
       "family": "scalloped_hammerhead",
       "form": "adult",
       "file": "public/aqua/models/fish/scalloped_hammerhead.glb",
-      "triangles": 5902,
-      "bytes": 102400,
+      "triangles": 3930,
+      "bytes": 61996,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55549,9 +55567,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "d17afd508cc1eee7d987f0aab0dc43278a64b304fdf142e551ec286e6fc068a6",
-      "sha256": "00965be58b4a2d9a05170b940b0b841e123bc8a7b0d88807e3ba2b9609520d35",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "f8f5b8ca7662c9f513a2bb15453c65104554bddb9137da900141cca2c167fadc",
+      "sha256": "831403536c45de19dea838fd01fec54bc49148755fa8ad8ce3f0dd3fb322423e",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -55575,8 +55593,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -55993,8 +56012,8 @@
       "family": "tiger_shark",
       "form": "adult",
       "file": "public/aqua/models/fish/tiger_shark.glb",
-      "triangles": 5902,
-      "bytes": 101768,
+      "triangles": 2888,
+      "bytes": 52720,
       "bones": [
         "spine_0",
         "spine_1",
@@ -56015,9 +56034,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "17e4a902216893491c2d4e542858eb153e4b7d3e9d24997bb74ed25972ac9a14",
-      "sha256": "34e2304cc1c29f7399c23efb6b7879b1283997fbcb3ff8f17d0467e3dac17021",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "f8916e74b6d5a6edb37062685426fe0bd73d71d5bdf4412f0a385aa3aae2f96f",
+      "sha256": "331258fa49e77cba50e363971f026eebf339fe9d2a38792af1bbdc328d9f56f0",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -56041,8 +56060,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -56051,8 +56071,8 @@
       "family": "wahoo",
       "form": "adult",
       "file": "public/aqua/models/fish/wahoo.glb",
-      "triangles": 5562,
-      "bytes": 120524,
+      "triangles": 2928,
+      "bytes": 72428,
       "bones": [
         "spine_0",
         "spine_1",
@@ -56073,9 +56093,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "e64d11e52917899ec9dbe6119b63de35c7d804cf0be3a204b31ad28cb43fcb1d",
-      "sha256": "8d1c8dac8734d3deb60f4a9c2617136aad9634d4e3ecbbdf1b9bfff130c11f5b",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/fishes-build.mjs",
+      "sourceSHA256": "c73a86c56bc3a056a9c6450d4e71bc70d09baa5b01689a2ccbf35492af3f98e7",
+      "sha256": "c32b25e29ef1c9373f7ec30e3d70175aa88616a99aec8a9c74091d2a587ff5a2",
+      "geometryAuthoring": "cardfish/derive-art + build 2026-12-05 (우리 실사 카드 · 시트를 바탕으로)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -56099,8 +56119,9 @@
         }
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
