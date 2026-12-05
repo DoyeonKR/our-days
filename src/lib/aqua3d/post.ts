@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { PhotoGrade } from "./photo.ts";
 import {faceJaw} from './faces.ts';
+import { SUN_DIR, WAVE_GLSL, waterMaps } from "./waterlight.ts";
 
 /** 3D 엔진 다듬기(2026-11-10) [사용자: "3d 엔진을 우리는 더 디벨럽해야해 아직 10점 만점중 3점"]
  *
@@ -59,12 +60,17 @@ export type Post = {
   setGrade: (grade: PhotoGrade | null) => void;
   /** 수조 조명(2026-11-18, lib/aqualight) — 장면 색에 곱하는 빛깔(1,1,1 = 기본). 사진 모드도 같은 그리기라 찍힌다 */
   setLight: (r: number, g: number, b: number) => void;
+  /** 수조의 물(2026-12-05) — 물이 찬 상자 · 물빛. 마지막 그리기가 깊이로 물속 거리를 재서 빛을 덜고, 위에서 본 수면(굴절 · 하늘 비침 · 물가 거품)을 그린다. null 이면 끈다 */
+  setSea: (sea: Sea | null) => void;
   /** 장면 그림 크기 ÷ 화면 그림 크기(계단 3 이면 .75) — 점 입자 크기를 맞춘다 */
   scale: () => number;
   /** 지금 그림들이 쓰는 GPU 바이트(색 · 깊이) — 개발 진단용 */
   bytes: () => number;
   dispose: () => void;
 };
+
+/** 물이 찬 상자(월드) · 물빛(선형) · 깊이에 따라 잃는 빛(바닥에서 exp(-loss)) · 모래사장이 있나 · 눈앞의 공기(터널 · 돔 안에서 유리까지) */
+export type Sea = { halfX: number; halfZ: number; floor: number; top: number; deep: T.Color; shallow: T.Color; loss: readonly [number, number, number]; shore: boolean; air: number };
 
 const QUAD_VERT = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
 // 깊이 → 거리 · 흐림 반지름(초점 앞뒤 35% 는 선명한 띠) · 깨진 값(NaN · 무한) 거르기 · 파이어플라이 상한 2
@@ -123,10 +129,32 @@ vec3 fxaa(vec2 p){
   float lb=luma(b);return (lb<lo||lb>hi)?a:b;
 }
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+uniform float sea;uniform float seaFine;uniform float seaShore;uniform float seaAir;uniform vec4 seaBox;uniform vec3 seaDeep;uniform vec3 seaShallow;uniform vec3 seaLoss;uniform vec3 camPos;uniform vec3 rayX;uniform vec3 rayY;uniform vec3 rayF;uniform vec3 sunDir;uniform sampler2D tWave;
+${WAVE_GLSL}
 void main(){
   vec2 uv=vUv;
   vec2 d=uv-.5;float r2=dot(d,d);
   uv+=vec2(sin(uv.y*24.+time*1.25),cos(uv.x*19.+time*1.05))*(.00015+r2*.0007);
+  float seaHit=0.,seaPath=0.,seaDep=0.,seaT=0.;vec2 seaS=vec2(0.);vec3 seaRd=vec3(0.,0.,-1.),seaP=vec3(0.);
+  if(sea>.5){
+    seaRd=rayF+rayX*(uv.x*2.-1.)+rayY*(uv.y*2.-1.);
+    float ln=length(seaRd),zz=viewZ(uv);
+    if(camPos.y>seaBox.z&&seaRd.y<-.0001){
+      float ts=(seaBox.z-camPos.y)/seaRd.y;seaP=camPos+seaRd*ts;
+      if(ts<zz&&abs(seaP.x)<seaBox.x&&abs(seaP.z)<seaBox.w){
+        seaHit=1.;seaT=ts*ln;
+        seaS=aquaSlope(tWave,seaP.xz,time,smoothstep(14.,90.,seaT));
+        if(seaFine>.5){
+          vec3 w=vec3(seaS.x,0.,seaS.y)*clamp(seaBox.z-(camPos.y+seaRd.y*zz),0.,3.)*.9;
+          vec2 u2=uv+vec2(dot(w,rayX)/dot(rayX,rayX),dot(w,rayY)/dot(rayY,rayY))/(2.*ts);
+          float z2=viewZ(u2);if(z2>ts){uv=u2;zz=z2;}
+        }
+      }
+    }
+    vec3 inv=1./(seaRd+vec3(.00001)),a=(vec3(-seaBox.x,seaBox.y,-seaBox.w)-camPos)*inv,b=(vec3(seaBox.x,seaBox.z,seaBox.w)-camPos)*inv,lo=min(a,b),hi=max(a,b);
+    float t0=max(max(max(lo.x,lo.y),lo.z),seaAir/ln),t1=min(min(min(hi.x,hi.y),hi.z),zz);
+    if(t1>t0){seaPath=(t1-t0)*ln;seaDep=clamp(seaBox.z-(camPos.y+seaRd.y*t1),0.,seaBox.z-seaBox.y);}
+  }
   vec3 c=fxaa(uv);
   vec3 nb=fix(uv+vec2(texel.x,0.))+fix(uv-vec2(texel.x,0.))+fix(uv+vec2(0.,texel.y))+fix(uv-vec2(0.,texel.y));
   c=max(c+(c-nb*.25)*.35,vec3(0.));
@@ -134,6 +162,21 @@ void main(){
   if(aperture>.001){float r0=coc(uv);c=mix(c,texture2D(tBlur,uv).rgb,.75*smoothstep(.1,.7,r0));}
   if(xray>.5){float h=hidden(vUv);if(h>0.){vec2 o=px*2.;float e=4.-hidden(vUv+vec2(o.x,0.))-hidden(vUv-vec2(o.x,0.))-hidden(vUv+vec2(0.,o.y))-hidden(vUv-vec2(0.,o.y));
     c=c*.82+vec3(.05,.09,.12)*(.35+.65*clamp(e,0.,1.))+vec3(.02,.03,.035);}}
+  if(seaPath>0.){
+    c*=exp(-seaLoss*seaDep/(seaBox.z-seaBox.y));
+    if(seaHit>.5){
+      vec3 tr=exp(-vec3(.40,.115,.075)*min(seaPath,40.));
+      c=c*tr+mix(seaDeep,seaShallow,exp(-seaDep*.22))*(1.-tr);
+    }
+  }
+  if(seaHit>.5){
+    vec3 V=-normalize(seaRd),n=normalize(vec3(-seaS.x*.75,1.,-seaS.y*.75));
+    float F=.02+.98*pow(1.-clamp(dot(n,V),0.,1.),5.);
+    vec3 R=reflect(-V,n);R.y=abs(R.y);
+    c=mix(c,aquaSkyLight(R,sunDir)*(1.-.35*murk),F);
+    c+=aquaGlint(R,sunDir)*(1.-murk);
+    if(seaShore>.5&&seaDep<1.6)c=mix(c,vec3(.90,.95,.97),aquaFoam(tWave,seaP.xz,seaS,seaDep,time)*.85);
+  }
   if(bloom>.5)c+=texture2D(tGlow,uv).rgb*(1.-.65*murk);
   c*=lightMul;
   float oceanTop=smoothstep(.15,1.,uv.y);
@@ -191,6 +234,8 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
   const mat = new T.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: { ...shared, tBlur: { value: blurT.texture }, tGlow: { value: glowT.texture }, tXray: { value: xrayT.texture }, xray: { value: 0 }, time: { value: 0 }, split: { value: 1 }, bloom: { value: 1 }, murk: { value: 0 }, murkColor: { value: new T.Color(0x2a3a24) }, lightMul: { value: new T.Vector3(1, 1, 1) },
+      sea: { value: 0 }, seaFine: { value: 1 }, seaShore: { value: 0 }, seaAir: { value: 0 }, seaBox: { value: new T.Vector4(5, -5.3, 5.56, 3) }, seaDeep: { value: new T.Color(0x0a3a55) }, seaShallow: { value: new T.Color(0x4db8d4) }, seaLoss: { value: new T.Vector3() },
+      camPos: { value: new T.Vector3() }, rayX: { value: new T.Vector3(1, 0, 0) }, rayY: { value: new T.Vector3(0, 1, 0) }, rayF: { value: new T.Vector3(0, 0, -1) }, sunDir: { value: SUN_DIR }, tWave: { value: waterMaps().wave },
       gradeOn: { value: 0 }, grade: { value: new T.Vector4(1, 1, 0, 0) }, gradeTint: { value: new T.Vector3(1, 1, 1) }, gradeShade: { value: new T.Vector3(1, 1, 1) }, gradeGrain: { value: 0 } },
     vertexShader: QUAD_VERT, fragmentShader: FINAL_FRAG,
   });
@@ -205,6 +250,13 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
   const draw = (m: T.Material, to: T.WebGLRenderTarget | null) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(postScene, postCam); };
   return {
     render(scene, camera, time, focus, xray) {
+      if (mat.uniforms.sea.value > 0) {
+        // 화면 한 점이 향하는 쪽(월드) — 앞으로 1 갈 때의 벡터라 깊이를 곱하면 그 점의 자리다
+        const u = mat.uniforms, e = camera.matrixWorld.elements, ty = 1 / camera.projectionMatrix.elements[5], tx = 1 / camera.projectionMatrix.elements[0];
+        (u.camPos.value as T.Vector3).setFromMatrixPosition(camera.matrixWorld);
+        (u.rayX.value as T.Vector3).set(e[0], e[1], e[2]).multiplyScalar(tx); (u.rayY.value as T.Vector3).set(e[4], e[5], e[6]).multiplyScalar(ty); (u.rayF.value as T.Vector3).set(-e[8], -e[9], -e[10]);
+        u.seaFine.value = level < 2 ? 1 : 0;
+      }
       renderer.getDrawingBufferSize(size);
       const k = sceneScale(), w = Math.max(1, Math.round(size.x * k)), h = Math.max(1, Math.round(size.y * k));
       fit(target, w, h);
@@ -264,6 +316,15 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       (u.gradeTint.value as T.Vector3).set(g.tint[0], g.tint[1], g.tint[2]);
       (u.gradeShade.value as T.Vector3).set(g.shade[0], g.shade[1], g.shade[2]);
       u.gradeGrain.value = g.grain;
+    },
+    setSea(sea) {
+      const u = mat.uniforms;
+      u.sea.value = sea ? 1 : 0;
+      if (!sea) return;
+      (u.seaBox.value as T.Vector4).set(sea.halfX, sea.floor, sea.top, sea.halfZ);
+      (u.seaDeep.value as T.Color).copy(sea.deep); (u.seaShallow.value as T.Color).copy(sea.shallow);
+      (u.seaLoss.value as T.Vector3).set(sea.loss[0], sea.loss[1], sea.loss[2]);
+      u.seaShore.value = sea.shore ? 1 : 0; u.seaAir.value = sea.air;
     },
     setLight(r, g, b) { (mat.uniforms.lightMul.value as T.Vector3).set(r, g, b); },
     setWater(murk, color) { mat.uniforms.murk.value = Math.max(0, Math.min(1, murk)); (mat.uniforms.murkColor.value as T.Color).copy(color); },

@@ -32,7 +32,8 @@ import { DECOR_GLB, FISH_GLB, GlbLibrary, bodyBounds, decorMotion, fishMotion, s
 import {disposeFishFace,faceMouth} from './faces.ts';
 import {mealSurface} from './meal-surface.ts';
 import {mealGrip as makeMealGrip} from './meal-grip.ts';
-import { WATER_LIGHT, waterLitTree } from "./waterlight.ts";
+import { WATER_LIGHT, releaseWaterMaps, waterLitTree } from "./waterlight.ts";
+import { SEA_FAR } from "./seaside.ts";
 import {modelTextureQuality} from './color-quality.ts';
 import { FOOD_LIFE, makeFood } from "./food.ts";
 import { makeMotes, type Motes } from "./murk.ts";
@@ -172,7 +173,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 물 맑기는 모든 재질이 보는 값 하나 — 미리보기(decor-preview)가 탁한 채로 남지 않게 되돌린다
     WATER_LIGHT.aquaClarity.value=1;if(observer)observer.disconnect();intersection?.disconnect();
     for(const off of unbind.splice(0))off();
-    post?.dispose();envMap?.dispose();habitat?.dispose();tunnel?.dispose();dome?.dispose();giants?.dispose();
+    post?.dispose();envMap?.dispose();habitat?.dispose();releaseWaterMaps();WATER_LIGHT.aquaTop.value=5.56;tunnel?.dispose();dome?.dispose();giants?.dispose();
     // 나눠 쓰는 GLB 형상 · 재질은 glb 가 센다(다른 수조 · 미리보기가 곧 다시 쓴다) — 여기선 지우지 않는다
     // ⚠ 단, 이 렌더러가 그것들에 단 dispose 리스너(three 내부 — 형상 · 재질 · 텍스처마다 렌더러의 닫힌 함수)는 renderer.dispose 가 안 뗀다.
     //   캐시가 들고 있는 형상이 닫은 렌더러를 끝까지 붙잡아(수조를 오갈 때마다 하나씩) WebGL 상태 · 프로그램이 통째로 남았다(2026-11-11).
@@ -323,6 +324,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   let bloodLevel=0,shakeAt=-9;const fogBase=new T.Color(0x063949),BLOOD_FOG=new T.Color(0x4a0710);
   /** 물 맑기(2026-11-12) — 물 0 과 100 이 거의 같아 보였다(안개 색만 (60−물)/100 × .55 로 조금 탁해졌다). 보여 주는 물 값(waterShown)이 목표(waterGoal)를 따라가서
    *  물을 갈면 2~3초에 걸쳐 맑아진다(예전엔 한 프레임에 바뀌었다). 더러워지는 쪽은 바로 — 물은 몇 시간에 걸쳐 조금씩 더러워진다. murkK = 탁함 0~1(물 60 아래에서만) */
+  let seaKey="";const seaDeep=new T.Color(),seaShallow=new T.Color();
   let waterGoal=-1,waterShown=-1,waterHab=-1,murkK=0;const waterTheme=new T.Color(),waterTopC=new T.Color(),ALGAE=new T.Color(0x3d4c37);
   // No instant generic skeleton: the intact replay body loses motion, settles,
   // and fades. This also avoids giving jellyfish/cephalopods fish skeletons.
@@ -840,7 +842,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     overK=dt>0?overK+((over?1:0)-overK)*Math.min(1,dt*2):(over?1:0);
     // 수조 칸의 모양 — 화면 비율과 상관없이 정한다(화면이 이 값으로 칸을 바꾸면 위의 내려다보기 각이 바뀌니 둘이 서로를 흔들지 않게). 0.3 rad 내려다볼 때의 앞모습 + 여유
     if(over&&!inTunnel&&!inDome){const r=(10*wide*1.04)/((11.8*tall*Math.cos(.3)+6*deep*Math.sin(.3))*1.08);if(Math.abs(r-shapeSent)>.02){shapeSent=r;events.shape?.(r);}}
-    {const far=Math.max(110,camD+6*deep+40);if(Math.abs(camera.far-far)>1){camera.far=far;camera.updateProjectionMatrix();}}
+    {const far=Math.max(habitat?.sea.shore?SEA_FAR:110,camD+6*deep+40);if(Math.abs(camera.far-far)>1){camera.far=far;camera.updateProjectionMatrix();}}
     panReach=Math.max(0,5*wide+.3-camD*half*camera.aspect*.96);panPerPx=2*camD*half*camera.aspect/Math.max(1,canvas.clientWidth);
     if(dt>0&&!start&&!sel&&!reduced.matches&&panReach>0&&elapsed-lastTouch>8)pan+=(panReach*.9*Math.sin(elapsed*.03)-pan)*Math.min(1,dt*.35);
     pan=clamp(pan,-panReach,panReach);const camX=pan;
@@ -944,6 +946,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(scene.fog instanceof T.Fog)scene.fog.color.copy(fogBase).lerp(BLOOD_FOG,bloodLevel*.045);
     };
     WATER_LIGHT.aquaTime.value=elapsed;
+    // 물이 찬 상자(2026-12-05) — 후처리가 깊이로 물속 거리 · 수면을 그리고, 재질은 깊이로 빛 그물을 흐린다. 수조를 늘리면 따라간다
+    if(habitat){const sk=`${wide},${deep},${tall},${murkK.toFixed(3)},${waterTheme.getHexString()},${waterTopC.getHexString()},${inTunnel},${inDome}`;
+      if(sk!==seaKey){seaKey=sk;const top=tallY(habitat.sea.top,tall);WATER_LIGHT.aquaTop.value=top;WATER_LIGHT.aquaFloorY.value=WORLD.floor;
+        seaDeep.copy(waterTheme).multiplyScalar(.55).lerp(ALGAE,murkK*.5);seaShallow.copy(waterTopC).lerp(ALGAE,murkK*.4);habitat.setSeaColors(seaDeep,seaShallow);
+        postNow.setSea({halfX:5*wide,halfZ:3*deep,floor:WORLD.floor-.4,top,deep:seaDeep,shallow:seaShallow,loss:habitat.sea.loss,shore:habitat.sea.shore,air:inDome?DOME_R+.4:inTunnel?TUNNEL_R+.3:0});}}
     // 1) 이번 프레임 길 → 늘리기 → 겹침 밀기 → 모래에 앉히기(fishstep.ts — 테스트와 같은 식)
     motion.feed=motion.feed&&elapsed-motion.feed.t<40?motion.feed:null;
     // 계절 헤엄 빠르기(2026-11-18, aquaevent.swimPaceAt) — 물고기 길은 수조 시계(elapsed)가 아니라 물고기 시계(fishT)로 계산한다.

@@ -2,7 +2,7 @@ import * as T from "three";
 import { ModelKit } from "./models.ts";
 import { makeDecor } from "./decor.ts";
 import { DECOR_GLB, GlbLibrary, decorMotion, swapBody } from "./glb.ts";
-import { WATER_LIGHT } from "./waterlight.ts";
+import { WATER_LIGHT, releaseWaterMaps } from "./waterlight.ts";
 import {modelColorTree,modelTextureQuality} from './color-quality.ts';
 
 /** A single on-demand viewer, never one WebGL context per shop tile. */
@@ -42,6 +42,6 @@ export function createDecorPreview(host: HTMLDivElement, key: string) {
     // 나눠 쓰는 GLB 형상 · 재질은 glb 가 센다(수조가 곧 다시 쓴다) — 여기선 지우지 않는다
     scene.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){if(o instanceof T.InstancedMesh)o.dispose();if(o.userData.glbShared)return;geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)textures.add(t);}}});
     geometries.add(kit.box);geometries.add(kit.sphere);geometries.add(kit.cylinder);kit.materials.forEach(m=>materials.add(m));
-    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();if(renderer.extensions.has("WEBGL_lose_context"))renderer.forceContextLoss();canvas.remove();
+    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());releaseWaterMaps();renderer.dispose();if(renderer.extensions.has("WEBGL_lose_context"))renderer.forceContextLoss();canvas.remove();
   }};
 }

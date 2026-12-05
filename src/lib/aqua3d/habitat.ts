@@ -1,8 +1,12 @@
 import * as T from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { WORLD, clamp } from "./world.ts";
+import { WORLD, clamp, tankTall } from "./world.ts";
 import { asset } from "../base.ts";
-import { CAUSTIC_GLSL, WATER_LIGHT } from "./waterlight.ts";
+import { CAUSTIC_GLSL, SUN_DIR, WATER_LIGHT, WAVE_GLSL, bindWater, waterLit, waterMaps } from "./waterlight.ts";
+import { reefGeometry, reefReach } from "./reef.ts";
+import { makeSeaside } from "./seaside.ts";
+import { tankAxes } from "./tiers.ts";
+import { tankDeep } from "./tunnel.ts";
 import { bubbleStream } from "./bubbles.ts";
 import {sampledBed,seabedRelief} from './seabed.ts';
 
@@ -272,9 +276,15 @@ export function rockObstacles(tierInput: number, wide = 1, deep = 1): { x: numbe
   }
   return out;
 }
+/** 모래 사진 타일 한 장이 덮는 길이 = 1 ÷ 이 값(월드 5.3칸) */
+const SAND_TILE = ".19", ROCK_TILE = ".135";
+/** 물가 파도(2026-12-05) — 모래 위로 물이 오르는 높이(수면 위 월드 칸). s = 물가를 따라 잰 자리. 빨리 오르고(주기의 30%) 천천히 빠진다. 두 파도가 겹치고 자리마다 때가 달라 물가가 손가락 모양으로 들쭉날쭉하다 */
+export const SWASH_GLSL = `float aquaSwashTop(float s){return .20+.16*texture2D(aquaWaveMap,vec2(s*.031,.37)).b;}
+float aquaSwash(float s,float t){float n=texture2D(aquaWaveMap,vec2(s*.031,.37)).b,m=texture2D(aquaWaveMap,vec2(s*.07,.83)).b;float a=fract(t*.135+n*.9),b=fract(t*.104+m*.7+.47);
+float u=smoothstep(0.,.30,a)*(1.-smoothstep(.34,.98,a)),v=smoothstep(0.,.30,b)*(1.-smoothstep(.34,.98,b));return .02+max(u*(.7+.3*m),v*.8)*(.20+.16*n);}`;
 export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: number) => number;
   /** 모래사장(8단계부터) — 높이 y(월드)의 물가 가로 위치(월드). 모래사장이 없으면 없다 */ shoreX?: (y: number, z?: number) => number;
-  /** 모래사장 위 쉼터 — 포유류가 눕는 자리(월드 x · 꼭대기 높이는 root 안 BEACH_TOP) */ beachRest?: { x: number; top: number }; setWater: (cleanliness: number) => void; animate: (seconds: number) => void; dispose: () => void };
+  /** 모래사장 위 쉼터 — 포유류가 눕는 자리(월드 x · 꼭대기 높이는 root 안 BEACH_TOP) */ beachRest?: { x: number; top: number }; /** 물이 찬 상자(root 안) — 장면이 늘린 크기로 바꿔 후처리(post.setSea)에 넘긴다. loss = 바닥에서 잃는 빛 */ sea: { top: number; shore: boolean; loss: readonly [number, number, number] }; /** 수조 밖 바다 · 하늘의 물빛(해변 단계) */ setSeaColors: (deep: T.Color, shallow: T.Color) => void; setWater: (cleanliness: number) => void; animate: (seconds: number) => void; dispose: () => void };
 /** 받아 둔 배경 그림(아직이면 null) — 11단계 돔의 앞 바다 벽이 같은 tank_9 를 한 번 더 받지 않고 빌려 쓴다(2026-11-11). 지우는 건 수조 몫 */
 export const habitatScenery = (h: Habitat | null): T.Texture | null => (h as (Habitat & { scenery?: () => T.Texture | null }) | null)?.scenery?.() ?? null;
 /** anisotropy: 모래를 비스듬히 볼 때 뭉개지지 않게(렌더러 최대값 — 4 를 넘기지 않는다) */
@@ -283,6 +293,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const artTier = clamp(Math.round(tierInput), 1, HABITAT_THEMES.length);
   const tier = Math.min(artTier, 6), theme = HABITAT_THEMES[artTier - 1], beach = hasBeach(artTier);
   const root = new T.Group(); root.name = `aquascape-${tier}`;
+  let disposed=false;
   // 옆으로 늘리면 root 가 가로로 늘어난다 — 바깥에서 묻는 x 는 늘어난 좌표다
   const bed=sampledBed((x,z)=>substrateHeight(x,z,tier,beach));
   const time = { value: 0 }, heightAt = (x: number, z: number) => WORLD.floor + (bed.sample(x / root.scale.x, z / root.scale.z) - WORLD.floor) * root.scale.y;
@@ -290,88 +301,58 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   sandTex.map.repeat.set(3, 1.8); sandTex.bump.repeat.set(3, 1.8);
   if (opts.anisotropy) sandTex.map.anisotropy = sandTex.bump.anisotropy = Math.min(4, opts.anisotropy);
   const rockMap = surfaceMap("rock");
-  // 절벽(2026-11-20) [사용자: "해변이나 절벽 구분을 좀 더 잘하고 실제 물처럼 느낄 수 있도록"] — 모래사장 경사는 수조 높이가 폭보다 커서 거의 서 있는데
-  // 위의 모래사장 · 바닥과 같은 모래 무늬라 전부 회색 모래 벽으로 보였다(물 밑인데도 마른 모래 색). 이제 가파른 면(늘인 수조 기준 기울기 약 40° 넘게)은
-  // 층이 진 바위 절벽(가로 지층 · 띠마다 다른 색 · 세로 갈라짐 · 물 밑 이끼), 완만한 곳만 모래. 물 밑 경사 · 절벽은 젖어 짙고 깊을수록 물 색(테마 water)에 잠기고,
-  // 물 밖 모래사장 · 절벽 꼭대기는 마른 밝은 땅이라 일렁이는 빛(caustics)을 받지 않는다. 절벽 면의 일렁임은 옆으로 투영한다(늘어진 줄무늬 없게). 셰이더 원문은 ASCII 만
-  const sand = new T.MeshStandardMaterial({ color: theme.sand, map: sandTex.map, bumpMap: sandTex.bump, bumpScale: .05, roughness: .9 });
+  // 이 단계의 기본 늘림 — 무늬 크기 · 자갈 크기를 월드에서 맞춘다(옆으로 늘리면 그만큼만 더 늘어난다)
+  const axes = tankAxes(artTier, tankTall(artTier), tankDeep(artTier)), SURFACE_Y = 5.56;
+  // 모래(2026-12-05) [사용자: "물 하고 해변쪽 훨씬 더 진짜처럼"] — 예전엔 계산한 물결무늬 한 장을 수조 크기로 늘여 붙여 나뭇결처럼 보였고, 색 · 거품이 전부 sin 이었다.
+  //  ① 무늬는 우리 배경 그림의 모래에서 뜬 사진 타일(ground_sand — 받기 전엔 계산한 모래)을 월드 길이로 붙인다. 크기가 다른 두 겹 + 넓은 얼룩이라 반복이 안 보인다
+  //  ② 잔물결은 색이 아니라 빛으로(법선) — 이랑의 앞뒤가 밝고 어둡다
+  //  ③ 물가 — 파도가 올라왔다 빠진다(aquaSwash: 빨리 오르고 천천히 빠진다 · 자리마다 때가 다르다). 물이 덮은 자리는 얇은 물막(매끈 · 가장자리 거품), 지나간 자리는 젖어 짙고, 그 위는 마른 모래
+  //  ④ 물 밑엔 빛 그물(CAUSTIC_GLSL) — 물고기 · 장식과 같은 무늬라 몸 위로 이어서 지나간다. 깊이에 따른 푸른빛은 후처리(post.ts)가 모든 물건에 같이 건다
+  //  가파른 면(둑 — 바위로 덮인다)은 짙은 바위빛이라 바위 틈으로 보여도 모래 벽이 아니다. 셰이더 원문은 ASCII 만
+  const sand = new T.MeshStandardMaterial({ color: theme.sand, map: sandTex.map, bumpMap: sandTex.bump, bumpScale: .35, roughness: .95 });
   sand.onBeforeCompile = shader => {
     shader.uniforms.aquaTime = time;
-    // 물이 더러우면 모래 위 일렁임도 흐려진다(장면이 물 상태로 aquaClarity 를 내린다 — 2026-11-12)
     shader.uniforms.aquaClarity = WATER_LIGHT.aquaClarity;
-    shader.uniforms.aquaBankStrength = { value: tier === 1 ? .32 : .72 };
-    // 모래사장(2026-11-15) — 경사 · 모래사장은 가장자리 어둡게(bank)를 끄고 밝은 모래색, 물 밖(수면 5.56 위) 마른 모래는 더 밝고 따뜻하게. 없으면 x0 = 99
-    shader.uniforms.aquaBeachX0 = { value: beach ? beachStart(beach) : 99 };
-    // 절벽 · 물빛(2026-11-20) — 물 색으로 물 밑 경사를 물들인다
-    // 물 색은 장면이 수조 단계 · 물 상태로 정하는 물고기 테 색(WATER_LIGHT.aquaRimColor)을 같이 본다 — 물이 탁하면 절벽도 같이 탁해진다
-    shader.uniforms.aquaWaterTint = WATER_LIGHT.aquaRimColor;
-    // 기울기는 늘인 수조(root 의 가로 · 높이 · 깊이 배율) 그대로 잰다 — 높이를 늘리면 같은 경사도 더 가팔라 보인다
-    shader.vertexShader = `varying vec3 vAquaPosition; varying vec3 vAquaN;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvAquaPosition = position; vec3 aquaS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vAquaN = normalize(normal / aquaS);");
-    shader.fragmentShader = `varying vec3 vAquaPosition; varying vec3 vAquaN; uniform float aquaTime; uniform float aquaClarity; uniform float aquaBankStrength; uniform float aquaBeachX0; uniform vec3 aquaWaterTint; float aquaWet=0.; float aquaDry=0.;\n${CAUSTIC_GLSL}\n${shader.fragmentShader}`
+    bindWater(shader.uniforms);
+    shader.uniforms.aquaShore = { value: beach ? 1 : 0 };
+    shader.vertexShader = `varying vec3 vAquaW; varying vec3 vAquaN;\n${shader.vertexShader}`
+      .replace("#include <uv_vertex>", `#include <uv_vertex>
+        vAquaW=(modelMatrix*vec4(position,1.)).xyz;
+        vMapUv=vAquaW.xz*${SAND_TILE}; vBumpMapUv=vMapUv;`)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 aquaS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vAquaN=normalize(normal/aquaS);");
+    shader.fragmentShader = `varying vec3 vAquaW; varying vec3 vAquaN; uniform float aquaTime; uniform float aquaClarity; uniform float aquaShore; float aquaFilm=0.; float aquaWet=0.; vec2 aquaRip=vec2(0.);\n${CAUSTIC_GLSL}\n${SWASH_GLSL}\n${shader.fragmentShader}`
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float bank=smoothstep(1.15,2.7,abs(vAquaPosition.x+.58*sin(vAquaPosition.z*.8)));
-        float beachK=smoothstep(aquaBeachX0,aquaBeachX0+.8,vAquaPosition.x);
-        diffuseColor.rgb *= mix(vec3(1.),vec3(.28,.34,.24),bank*aquaBankStrength*(1.-beachK));
-        diffuseColor.rgb *= mix(vec3(1.),vec3(1.18,1.12,1.0),beachK);
-        float dry=beachK*smoothstep(5.54,5.76,vAquaPosition.y);
-        float glint=pow(max(0.,sin(vAquaPosition.x*67.+vAquaPosition.z*43.)*cos(vAquaPosition.x*53.-vAquaPosition.z*71.)),14.);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.58,1.46,1.22)+vec3(.14,.13,.10)*glint, dry);
-        // shoreline swash zone: dynamic wave lap, glossy wet sand, lacy backwash foam, shallow turquoise tint
-        float sub=beachK*(1.-smoothstep(5.42,5.58,vAquaPosition.y));
-        float rip=sin(vAquaPosition.x*16.+sin(vAquaPosition.z*2.3)*1.6+sin(vAquaPosition.z*5.1)*.4);
-        diffuseColor.rgb *= 1.+rip*.085*sub;
-        float shallow=sub*smoothstep(4.2,5.52,vAquaPosition.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.78,1.06,1.08)+vec3(.02,.08,.09), shallow*.45);
-        float lap=5.59+.042*sin(aquaTime*1.05+vAquaPosition.z*1.55)+.016*sin(aquaTime*2.4+vAquaPosition.z*4.3);
-        float swash=5.64+.025*sin(aquaTime*.7+vAquaPosition.z*1.1);
-        float wet=beachK*smoothstep(5.48,5.56,vAquaPosition.y)*(1.-smoothstep(swash,swash+.22,vAquaPosition.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.56,.54,.50), wet*.88);
-        float foamN=.5+.5*sin(vAquaPosition.z*24.+aquaTime*1.5)*sin(vAquaPosition.z*10.3-aquaTime*.85);
-        float foam=beachK*(1.-smoothstep(.0,.038,abs(vAquaPosition.y-lap)))*(.6+.4*foamN);
-        float lace=beachK*smoothstep(lap-.09,lap-.01,vAquaPosition.y)*(1.-smoothstep(lap,lap+.02,vAquaPosition.y))*pow(foamN,2.2)*.55;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95,.98,.99), clamp(foam*.88+lace,0.,1.));
-        aquaWet=wet;
-        // 물 밑 모래는 곳곳이 축축하게 짙다 — 넓은 얼룩이 있어야 타일 반복이 안 보인다
-        float damp=.5+.5*sin(vAquaPosition.x*.9+sin(vAquaPosition.z*1.3)*1.4)*sin(vAquaPosition.z*1.1+vAquaPosition.x*.35);
-        diffuseColor.rgb *= mix(.8,1.06,damp);
-        // cliff: steep faces -> layered rock, gentle -> sand (see TS comment above)
-        float steep=beachK*(1.-smoothstep(.55,.78,vAquaN.y));
-        float wz=vAquaPosition.z, wy=vAquaPosition.y;
-        float lay=wy*2.2+sin(wz*.7+wy*.3)*.9+sin(wz*2.3+wy*1.1)*.28+sin(wz*6.1)*.06;
-        float id=floor(lay), band=fract(lay);
-        float h1=fract(sin(id*91.7)*437.1), h2=fract(sin(id*13.1+3.)*921.7);
-        float blk=.5+.5*sin(wz*(.9+h2)+h1*6.)*sin(wz*.37+id);
-        vec3 rock=mix(vec3(.40,.37,.33),vec3(.60,.55,.47),h1*.7+blk*.3);
-        rock=mix(rock,rock*vec3(1.08,.98,.86),step(.7,h2)*.6);
-        float ledge=smoothstep(.0,.05,band)*(1.-smoothstep(.05,.2,band));
-        rock*=1.-.3*ledge*step(.35,h2);
-        rock*=.86+.28*smoothstep(.15,.95,band);
-        float crack=1.-smoothstep(.0,.05,abs(sin(wz*5.3+sin(wy*1.9+vAquaPosition.x)*1.6)))*smoothstep(.55,.8,h1);
-        rock*=.6+.4*crack;
-        float grit=dot(diffuseColor.rgb,vec3(.333));
-        diffuseColor.rgb=mix(diffuseColor.rgb,rock*(.75+.5*grit),steep);
-        float above2=smoothstep(5.52,5.62,vAquaPosition.y);
-        // underwater: wet + water tint by depth; above water: dry, lighter
-        diffuseColor.rgb*=mix(1.,.72,steep*(1.-above2));
-        float sink=beachK*(1.-above2)*smoothstep(.0,4.5,5.56-vAquaPosition.y);
-        float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(lum),diffuseColor.rgb,.55)*.55+aquaWaterTint*.85,sink*.7);
-        diffuseColor.rgb*=mix(1.,1.12,steep*above2);
-        // algae on submerged rock, more toward the bottom
-        float moss=steep*(1.-above2)*smoothstep(.35,.85,sin(vAquaPosition.y*2.3+vAquaPosition.z*1.7)*.5+.5)*smoothstep(4.5,-1.,vAquaPosition.y);
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.78,.52),moss*.6);
-        aquaDry=beachK*above2;`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n        roughnessFactor = mix(roughnessFactor, .14, aquaWet);")
-      .replace("#include <dithering_fragment>", `
-      // RGB dispersion caustics under water; side projection on steep faces
-      { float stp=beachK*(1.-smoothstep(.55,.78,vAquaN.y));
-        float cg=mix(aquaCaustic(vAquaPosition.xz,aquaTime),aquaCaustic(vAquaPosition.zy*vec2(1.,1.3)+vec2(3.1,0.),aquaTime),stp);
-        vec2 cp=mix(vAquaPosition.xz,vAquaPosition.zy*vec2(1.,1.3)+vec2(3.1,0.),stp);
-        float cr=aquaCaustic(cp+vec2(.045,.02),aquaTime);
-        float cb=aquaCaustic(cp-vec2(.045,.025),aquaTime);
-        float df=.65+.55*smoothstep(-5.5,4.8,vAquaPosition.y);
-        gl_FragColor.rgb += vec3(cr*.22,cg*.29,cb*.27)*df*aquaClarity*(1.-aquaDry); }
-      #include <dithering_fragment>`);
+        float hw=vAquaW.y-aquaTop;
+        vec3 wide1=texture2D(aquaWaveMap,vAquaW.xz*.021).rgb;float wide2=texture2D(aquaWaveMap,vAquaW.xz*.083+.31).b;
+        vec3 coarse=texture2D(map,vMapUv*.29+vec2(.37,.71)).rgb;
+        diffuseColor.rgb*=mix(vec3(1.),coarse*1.75,.45)*mix(.80,1.14,wide1.b)*mix(.90,1.08,wide2);
+        float dryK=aquaShore*smoothstep(.0,.35,hw);
+        float ph=vAquaW.z*2.5+(wide1.r-.5)*9.+(wide2-.5)*4.+vAquaW.x*.22;
+        float am=mix(.34,.10,dryK)*smoothstep(.30,.62,wide2+.15);
+        aquaRip=vec2(cos(ph)*.12,cos(ph)+.35*cos(ph*2.+.6))*am;
+        diffuseColor.rgb*=1.-.10*(1.-dryK)*(.5-.5*sin(ph))*am*2.;
+        float steep=1.-smoothstep(.50,.74,vAquaN.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.16,.15)*(.6+.8*wide2),steep*aquaShore);
+        if(aquaShore>.5&&hw>-.5){
+          float s=vAquaW.z*.92+vAquaW.x*.38,sw=aquaSwash(s,aquaTime),hi=aquaSwashTop(s);
+          float over=smoothstep(-.03,.01,hw);
+          aquaFilm=over*(1.-smoothstep(sw-.035,sw,hw));
+          aquaWet=over*(1.-smoothstep(hi-.02,hi+.13+.10*wide2,hw));
+          float dry=smoothstep(hi+.05,hi+.34,hw);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.42,1.36,1.24),dry);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.48,.46),max(aquaWet,smoothstep(-.5,.0,hw)*(1.-over)*.35));
+          float l1=texture2D(aquaWaveMap,vAquaW.xz*.21+vec2(.012,.0)*aquaTime).a,l2=texture2D(aquaWaveMap,vAquaW.zx*.47-vec2(.0,.016)*aquaTime).a;
+          float lace=l1*.6+l2*.4,edge=exp(-pow((hw-sw+.02)/(.022+.02*wide2),2.)),back=smoothstep(sw-.26,sw-.02,hw)*aquaFilm;
+          float foam=over*clamp(edge*(.45+.75*lace)+back*smoothstep(.34,.78,lace)*.8,0.,1.);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.95,.96),foam*.92);aquaFilm*=1.-foam;
+        }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        normal=normalize(normal+(viewMatrix*vec4(-aquaRip.x,0.,-aquaRip.y,0.)).xyz*(1.-aquaFilm));`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n        roughnessFactor=mix(mix(roughnessFactor,.46,aquaWet*.8),.07,aquaFilm);")
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        { float dd=aquaDepth01(vAquaW.y),under=smoothstep(.01,-.10,vAquaW.y-aquaTop);
+          vec3 cs=aquaCaustic3(aquaDrop(vAquaW),aquaTime,dd*2.4)*aquaClarity*under*smoothstep(.1,.8,vAquaN.y);
+          totalEmissiveRadiance+=diffuseColor.rgb*cs*vec3(1.75,1.78,1.62)*(1.15-.45*dd); }`);
   };
   const terrain = new T.PlaneGeometry(10, 6, bed.nx, bed.nz); terrain.rotateX(-Math.PI / 2);
   const pos = terrain.attributes.position;
@@ -407,6 +388,53 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     const x0 = beachStart(beach);
     wall((t) => [x0 - .3 + t * (5 - x0 + .3), 2.995]).name = "beach-front-face";
   }
+  // 해변 암초(reef.ts) — 바닥에서 수면까지 서 있던 모래 벽을 바위로 덮는다. 무늬는 세 방향에서 비춰 붙이고(늘어지지 않는다) 윗면엔 모래가 앉고, 물가 아래엔 물때 · 바닷말 얼룩
+  let reefMat: T.MeshStandardMaterial | null = null;
+  if (beach) {
+    reefMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .88, vertexColors: true });
+    const rockTex = { value: rockMap.map as T.Texture }, sandC = new T.Color(theme.sand);
+    reefMat.userData.rockTex = rockTex;
+    reefMat.onBeforeCompile = shader => {
+      shader.uniforms.rockTex = rockTex; shader.uniforms.sandC = { value: sandC };
+      shader.vertexShader = `varying vec3 vRockW;varying vec3 vRockN;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRockW=(modelMatrix*vec4(position,1.)).xyz;vec3 rockS=vec3(dot(modelMatrix[0].xyz,modelMatrix[0].xyz),dot(modelMatrix[1].xyz,modelMatrix[1].xyz),dot(modelMatrix[2].xyz,modelMatrix[2].xyz));vRockN=normalize((modelMatrix*vec4(normal/rockS,0.)).xyz);");
+      shader.fragmentShader = `varying vec3 vRockW;varying vec3 vRockN;uniform sampler2D rockTex;uniform vec3 sandC;float rockH=0.;\n${shader.fragmentShader}`
+        .replace("#include <color_fragment>", `{
+          vec3 rn=normalize(vRockN),bw=pow(abs(rn),vec3(5.));bw/=bw.x+bw.y+bw.z;vec3 q=vRockW*${ROCK_TILE};
+          vec3 a=texture2D(rockTex,q.zy).rgb*bw.x+texture2D(rockTex,q.xz).rgb*bw.y+texture2D(rockTex,q.xy+.37).rgb*bw.z;
+          vec2 f=bw.x>bw.z?q.zy:q.xy;vec3 b=texture2D(rockTex,f*3.7+.2).rgb;
+          rockH=dot(a,vec3(.5))+dot(b,vec3(.22));
+          vec3 rk=a*mix(vec3(1.),b*4.2,.5);
+          rk=mix(rk,rk*vec3(1.22,1.04,.78),smoothstep(.45,.75,vColor.g));
+          float under=smoothstep(.05,-.5,vRockW.y-aquaTop);
+          vec3 alga=mix(vec3(.30,.36,.17),vec3(.46,.24,.29),smoothstep(.42,.60,vColor.b));
+          float grow=under*smoothstep(.38,.60,vColor.b+rn.y*.16+(rockH-.35)*.5)*(1.-aquaDepth01(vRockW.y)*.75);
+          rk=mix(rk,alga*(.45+rockH*1.1),grow*.62);
+          float top=smoothstep(.52,.86,rn.y+(rockH-.35)*.35);
+          rk=mix(rk,sandC*.62*(.8+.5*rockH),top*.72);
+          rk*=mix(1.,.62,smoothstep(.55,.0,abs(vRockW.y-aquaTop-.05)));
+          diffuseColor.rgb=rk*1.5*vColor.r;
+        }`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          { vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
+            vec3 gr=sign(det)*(dFdx(rockH)*r1+dFdy(rockH)*r2);normal=normalize(abs(det)*normal-.55*gr); }`);
+    };
+    waterLit(reefMat, false);
+    const reef = new T.Mesh(reefGeometry({ x0: beachStart(beach), shift: beachShift, shiftZ: BEACH_Z0, shiftK: BEACH_ZK, bank: BEACH_BANK, shelf: BEACH_SHELF, ground: (x, z) => substrateHeight(x, z, tier, beach), scale: [axes.x, axes.tall, axes.deep] }), reefMat);
+    reef.name = "shore-reef"; reef.raycast = () => {}; root.add(reef);
+  }
+  // 수조 밖 바다 · 하늘 · 모래톱(seaside.ts)
+  const seaside = beach ? makeSeaside({ bed: (x, z) => bed.sample(x, z), top: SURFACE_Y, sand, time, scale: [axes.x, axes.tall, axes.deep] }) : null;
+  if (seaside) root.add(...seaside.group.children);
+  // 사진 무늬 — 받으면 갈아 끼운다(받기 전 · 실패하면 계산한 무늬 그대로)
+  const ground: T.Texture[] = [];
+  if (typeof document !== "undefined") for (const name of beach ? ["ground_sand", "ground_rock"] : ["ground_sand"]) {
+    const tx = new T.TextureLoader().load(asset(`/aqua/tank/${name}.webp`), (texture) => {
+      if (disposed) { texture.dispose(); return; }
+      texture.colorSpace = T.SRGBColorSpace; texture.wrapS = texture.wrapT = T.RepeatWrapping; texture.anisotropy = Math.min(8, Math.max(1, opts.anisotropy ?? 1));
+      if (name === "ground_sand") { sand.map = texture; sand.bumpMap = texture; } else if (reefMat) reefMat.userData.rockTex.value = texture;
+    }, undefined, () => {});
+    ground.push(tx);
+  }
   // 바위 — 밝힌 무늬 + 색을 밝은 회갈색 쪽으로 당긴다(짙은 테마도 바위로 읽히게). 꼭대기엔 이끼 · 밑동엔 앙금(정점 색)
   const rockMat = new T.MeshStandardMaterial({ color: new T.Color(theme.rock).lerp(new T.Color(0xc9c6b4), .32), map: rockMap.map, bumpMap: rockMap.bump, bumpScale: .07, roughness: .9, vertexColors: true });
   const woodMat = new T.MeshStandardMaterial({ color: 0x716146, map: woodMap.map, bumpMap: woodMap.bump, bumpScale: .035, roughness: .86 });
@@ -441,18 +469,18 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   for (const s of [-1, 1]) {
     add(boxGeometry, seam, "glass-corner", [s * 5, .20, 3], [.035, 11.25, .055]);
     add(boxGeometry, seam, "glass-rear-corner", [s * 5, .20, -3], [.035, 11.25, .055]);
-    add(boxGeometry, frame, "top-side-rim", [s * 5, 5.82, 0], [.08, .10, 6.12]);
-    sideGlass.push(bake(new T.PlaneGeometry(6, 11.15), [s * 5, .22, 0], [1, 1, 1], [0, Math.PI / 2, 0]));
+    if (!beach) add(boxGeometry, frame, "top-side-rim", [s * 5, 5.82, 0], [.08, .10, 6.12]);
+    sideGlass.push(bake(new T.PlaneGeometry(6, beach ? 10.86 : 11.15), [s * 5, beach ? .11 : .22, 0], [1, 1, 1], [0, Math.PI / 2, 0]));
     // Narrow reflected highlights, rather than an opaque tint across the fish.
     add(boxGeometry, seam, "glass-reflection", [s * 4.97, .8, 2.6], [.018, 8.8, .12]);
   }
   // 옆 유리 — 4.5% 불투명에 클리어코트 물리 재질(양면 = 두 번 그리기)은 보이는 것에 비해 비쌌다. 기본 재질 · 한 번 그리기.
   // 양쪽 판은 한 형상(2026-11-12) — 같은 색 · 같은 불투명도라 겹치는 순서가 결과를 안 바꾼다(깊이도 안 쓴다)
   merged(sideGlass, new T.MeshBasicMaterial({ color: 0xc3e7db, transparent: true, opacity: .045, side: T.DoubleSide, forceSinglePass: true, depthWrite: false }), "side-glass");
-  for (const z of [-3, 3]) { add(boxGeometry, frame, "top-cross-rim", [0, 5.82, z], [10.12, .10, .08]); add(boxGeometry, frame, "base-cross-rim", [0, WORLD.floor - .05, z], [10.12, .055, .045]); }
+  for (const z of [-3, 3]) { if (!beach) add(boxGeometry, frame, "top-cross-rim", [0, 5.82, z], [10.12, .10, .08]); add(boxGeometry, frame, "base-cross-rim", [0, WORLD.floor - .05, z], [10.12, .055, .045]); }
 
   const emptyBackdrop = new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);emptyBackdrop.needsUpdate=true;
-  let disposed=false,photo:T.Texture|null=null;
+  let photo:T.Texture|null=null;
   // 먼 물 — 깊이 안개를 받는다(fog). 안개 거리는 장면이 매 프레임 카메라 거리에 맞춰 옮긴다
   const backdrop = new T.ShaderMaterial({ fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), low: { value: new T.Color(theme.water).multiplyScalar(.48) }, high: { value: new T.Color(theme.top) }, aquaTime: time, scenery:{value:emptyBackdrop},photoReady:{value:0},murk:{value:0} },
     vertexShader: "#include <fog_pars_vertex>\nattribute float wallShade;varying float vWallShade;varying vec2 vUv; void main(){vWallShade=wallShade;vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}",
@@ -481,12 +509,13 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   for(let i=0;i<reliefPos.count;i++){const x=reliefPos.getX(i),y=reliefPos.getY(i),edge=Math.min(1,Math.abs(x)/5.06);
     reliefPos.setZ(i,-.95*(1-edge*edge)+.08*Math.sin(x*2.8)*Math.sin(y*1.9)*edge);reliefUv.setXY(i,SCENE_U0+reliefUv.getX(i)*(1-2*SCENE_U0),.22+reliefUv.getY(i)*.78);}
   relief.setAttribute("wallShade",new T.Float32BufferAttribute(new Float32Array(reliefPos.count).fill(1),1));
-  relief.computeVertexNormals();add(relief, backdrop, "deep-water-backdrop", [0, .22, -3.06]);
+  relief.computeVertexNormals();if (beach) for (let i = 0; i < reliefPos.count; i++) if (reliefPos.getY(i) > SURFACE_Y - .24) reliefPos.setY(i, SURFACE_Y - .24); // 수면 위로 솟은 몫은 눌러 둔다(바다가 이어진다)
+  add(relief, backdrop, "deep-water-backdrop", [0, .22, -3.06]);
   // 옆벽 둘은 같은 재질이라 한 형상으로 굽는다(그리기 둘 → 하나, 2026-11-12). 격자 20 × 36(예전 28 × 72) — 물결 진폭 .035 라 칸 안 오차가 .002 안쪽
   const walls: T.BufferGeometry[] = [];
   for(const side of [-1,1]){
     const wall=new T.PlaneGeometry(6,11.3,20,36),uv=wall.attributes.uv as T.BufferAttribute,p=wall.attributes.position;
-    for(let i=0;i<p.count;i++){const u=uv.getX(i);uv.setXY(i,side<0?SCENE_U0+(1-u)*.16:1-SCENE_U0-u*.16,.22+uv.getY(i)*.78);p.setZ(i,.035*Math.sin(p.getX(i)*3)*Math.sin(p.getY(i)*2));}
+    for(let i=0;i<p.count;i++){const u=uv.getX(i);uv.setXY(i,side<0?SCENE_U0+(1-u)*.16:1-SCENE_U0-u*.16,.22+uv.getY(i)*.78);p.setZ(i,.035*Math.sin(p.getX(i)*3)*Math.sin(p.getY(i)*2));if(beach&&p.getY(i)>SURFACE_Y-.24)p.setY(i,SURFACE_Y-.24);}
     wall.setAttribute("wallShade",new T.Float32BufferAttribute(new Float32Array(p.count).fill(.74),1));wall.computeVertexNormals();
     // 유리(x = ±5) 바깥에 둔다 — 5.015 에 ±.035 로 굽이치면 벽이 유리 앞으로 튀어나온 자리마다 유리 빛이 빠져 검은 타원 격자가 보였다(2026-11-10)
     walls.push(bake(wall,[side*5.06,.22,0],[1,1,1],[0,-side*Math.PI/2,0]));
@@ -495,31 +524,25 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   if(typeof document!=="undefined")photo=new T.TextureLoader().load(asset(`/aqua/tank/tank_${Math.min(artTier, TANK_ART_MAX)}.webp`),texture=>{
     if(disposed){texture.dispose();return;}texture.colorSpace=T.SRGBColorSpace;backdrop.uniforms.scenery.value=texture;backdrop.uniforms.photoReady.value=1;
   },undefined,()=>{photo?.dispose();photo=null;});
-  // 수면 밑면 — 물리 기반 스넬의 창 + 4겹 너울 파도 + 해변 물가 포말 블렌딩
-  const water = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, forceSinglePass: true, depthWrite: false, uniforms: { aquaTime: time, tint: { value: new T.Color(theme.top) }, beachEdge: { value: beach ? beachStart(beach) + BEACH_BANK + .65 : 99 } },
-    vertexShader: "varying vec2 vUv;varying vec3 vWorld;varying vec3 vLocal;uniform float aquaTime;void main(){vUv=uv;vec3 p=position;p.z+=sin(p.x*2.4+aquaTime*1.1)*.022+cos(p.y*3.2-aquaTime*.85)*.018+sin((p.x+p.y)*4.6+aquaTime*1.6)*.008;vLocal=p;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec2 vUv;varying vec3 vWorld;varying vec3 vLocal;uniform float aquaTime;uniform vec3 tint;uniform float beachEdge;
+  // 수면 밑면(2026-12-05) — 물속에서 올려다보는 면만. 위에서 보는 수면은 후처리(post.ts)가 굴절 · 하늘 비침까지 그린다.
+  //  물결의 기울기(waves.ts)로 시선을 꺾어 본다: 가파르게 올려다보면 하늘이 보이고(스넬의 창), 비스듬하면 물속을 비추는 거울이다 — 물결이 일렁일 때마다 그 경계가 부서져 빛 조각이 된다(sparkle)
+  const water = new T.ShaderMaterial({ transparent: true, side: T.BackSide, forceSinglePass: true, depthWrite: false, uniforms: { aquaTime: time, aquaWaveMap: { value: waterMaps().wave }, sunDir: { value: SUN_DIR }, tint: { value: new T.Color(theme.top) }, low: { value: new T.Color(theme.water) } },
+    vertexShader: "varying vec3 vWorld;uniform float aquaTime;void main(){vec3 p=position;p.z+=sin(p.x*2.4+aquaTime*1.1)*.016+cos(p.y*3.2-aquaTime*.85)*.012+sin((p.x+p.y)*4.6+aquaTime*1.6)*.006;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: `varying vec3 vWorld;uniform float aquaTime;uniform sampler2D aquaWaveMap;uniform vec3 sunDir;uniform vec3 tint;uniform vec3 low;
+      ${WAVE_GLSL}
       void main(){
-        vec2 q=vWorld.xz;
-        float t=aquaTime;
-        float r1=sin(q.x*2.8+t*1.15+sin(q.y*2.1-t*.75)*1.4);
-        float r2=sin(q.y*3.4-t*.95+cos(q.x*2.3+t*.65)*1.3);
-        float r3=sin((q.x*.7-q.y*.7)*5.2+t*1.6);
-        float wave=(r1*r2)*.5+.5;
-        float ridge=pow(max(0.,1.-abs(r1+r2*.6+r3*.35)*.5),5.);
-        vec3 v=normalize(cameraPosition-vWorld);
-        float win=smoothstep(.16,.72,abs(v.y));
-        float tir=1.-win;
-        float sparkle=pow(max(0.,r1*r2*r3),10.)+pow(wave,14.)*.7;
-        vec3 deepRef=tint*.48+vec3(.04,.16,.24);
-        vec3 skyWin=mix(tint*1.35,vec3(.82,.97,1.),.55);
-        vec3 c=mix(deepRef,skyWin,win)+vec3(.55,.88,.95)*ridge*(.22+.32*tir)+vec3(.85,.96,1.)*sparkle*(.45+.55*win);
-        float shoreX=beachEdge+max(0.,-vLocal.y-${BEACH_Z0.toFixed(2)})*${BEACH_ZK.toFixed(2)};
-        float nearShore=smoothstep(shoreX-.85,shoreX+.05,vLocal.x);
-        float shoreFoam=nearShore*(1.-smoothstep(shoreX+.05,shoreX+.42,vLocal.x))*(.55+.45*sin(vLocal.y*18.+t*2.1));
-        c=mix(c,vec3(.93,.98,.99),shoreFoam*.85);
-        float alpha=clamp(.16+tir*.18+win*.16+ridge*.14+sparkle*.24+shoreFoam*.38,.14,.82);
-        alpha*=1.-smoothstep(shoreX+.12,shoreX+.52,vLocal.x);
+        vec3 v=normalize(cameraPosition-vWorld);float dist=length(cameraPosition-vWorld),far=smoothstep(16.,90.,dist);
+        vec2 s=aquaSlope(aquaWaveMap,vWorld.xz,aquaTime,far*.8)*2.6;
+        vec3 n=normalize(vec3(-s.x,1.,-s.y)),i=-v;
+        float ci=clamp(dot(i,n),0.,1.),k=1.-1.777*(1.-ci*ci);
+        float win=smoothstep(-.10,.16,k);
+        vec3 up=refract(i,-n,1.333);if(dot(up,up)<.01)up=normalize(vec3(i.x,.08,i.z));
+        vec3 skyC=aquaSkyLight(up,sunDir)*1.25+aquaGlint(up,sunDir)*.8;
+        float h=texture2D(aquaWaveMap,vWorld.xz*.047+vec2(.009,-.007)*aquaTime).b;
+        vec3 mirror=mix(low*1.1,tint*.72,smoothstep(.25,.8,h+s.x*.25));
+        float sparkle=pow(clamp(dot(normalize(vec3(s.x,.42,s.y)),normalize(vec3(-sunDir.x,.5,-sunDir.z))),0.,1.),22.);
+        vec3 c=mix(mirror,skyC,win)+mix(tint,vec3(1.,1.,.96),.6)*sparkle*.75;
+        float alpha=clamp(.50+win*.42+sparkle*.4,0.,.96)*mix(1.,.72,far);
         gl_FragColor=vec4(c,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -528,11 +551,13 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const surface = add(new T.PlaneGeometry(9.95, 5.94, 32, 20), water, "rippling-water-surface", [0, 5.56, 0]); surface.rotation.x = -Math.PI / 2;
   add(boxGeometry, new T.MeshBasicMaterial({ color: 0xcce9d8, transparent: true, opacity: .26, depthWrite: false }), "waterline-meniscus", [0, 5.54, 2.98], [9.95, .018, .025]);
   // 수면 위 하늘(2026-11-15) — 뒷벽 그림은 수면 바로 위(5.87)에서 끝나 그 위가 검은 빈 곳이었다. 범고래 · 물개가 뛰어오르면 검은 몸이 검은 바탕에 묻혔다.
-  //   뒷벽 위로 밝은 하늘빛 판(아래는 수면 가까이 옅은 빛 · 위로 갈수록 푸르게)을 잇는다. 안개를 안 받는다(물 밖이다). 옆으로 끌어 둘러봐도 끝이 안 보이게 넓게
-  const sky = new T.ShaderMaterial({ fog: false, depthWrite: true, uniforms: { lowC: { value: new T.Color(0xd9eef0) }, highC: { value: new T.Color(0x7fb2d6) } },
-    vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: "varying vec2 vUv;uniform vec3 lowC;uniform vec3 highC;void main(){float k=smoothstep(0.,1.,vUv.y);vec3 c=mix(lowC,highC,k);float glow=exp(-pow((vUv.x-.5)*2.2,2.))*(1.-vUv.y)*.18;gl_FragColor=vec4(c+glow,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
-  add(new T.PlaneGeometry(1, 1), sky, "sky-above-water", [0, 9.2, -3.1], [16, 7, 1]);
+  //  2026-12-05 — 네모난 판의 끝이 그대로 보였다. 해변 단계는 끝이 없는 하늘(seaside.ts), 나머지는 천장 등불처럼 가장자리로 갈수록 어둠에 스민다
+  if (!beach) {
+    const sky = new T.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, uniforms: { lowC: { value: new T.Color(0xcfe9ee) }, highC: { value: new T.Color(0x6f9fc0) } },
+      vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: "varying vec2 vUv;uniform vec3 lowC;uniform vec3 highC;void main(){vec2 q=vec2((vUv.x-.5)*2.,vUv.y);vec3 c=mix(lowC,highC,smoothstep(0.,.8,q.y));float a=(1.-smoothstep(.35,1.,abs(q.x)))*(1.-smoothstep(.25,1.,q.y));gl_FragColor=vec4(c,a*a*.92);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+    add(new T.PlaneGeometry(1, 1), sky, "sky-above-water", [0, 9.35, -3.12], [22, 7.6, 1]).renderOrder = -5;
+  }
   const led = new T.MeshBasicMaterial({ color: 0xe0f6df, toneMapped: false });
   // 모래사장 단계는 조명 막대를 안 단다(2026-11-18) — 막대가 수면 위 모래사장(5.82) 바로 위 5.98 을 가로질러 해변 보기에서 화면을 가렸다
   if (!beach) {
@@ -581,7 +606,10 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     const z = (random(i * 4 + 6) - .5) * 5.8;
     if(Math.abs(x)<1.3&&i%4) x=(i%2?1:-1)*(1.4+random(i+47)*3.2);
     const s = .012 + random(i * 4 + 7) ** 3 * (Math.abs(x)<1.3?.035:.10);
-    dummy.position.set(x, heightAt(x, z) + s * .3, z); dummy.scale.set(s * 1.3, s * .6, s); dummy.rotation.set(i, i * .7, i * .2); dummy.updateMatrix(); pebble.setMatrixAt(i, dummy.matrix);
+    // 자갈은 월드에서 둥글게(2026-12-05) — 수조가 커지며 가로로만 3배 넘게 늘어난 큰 돌이 모래 위에 흩어져 있었다. 해변 위엔 물가 · 뒤쪽에만 작게
+    const onLand = beach && bed.sample(x, z) > SURFACE_Y - .25, g = onLand ? .75 : 1.35;
+    dummy.position.set(x, heightAt(x, z) + s * .12, z); dummy.scale.set(s * 1.3 * g / axes.x, s * .62 * g / axes.tall, s * g / axes.deep); dummy.rotation.set(0, i * .7, 0);
+    if (onLand && i % 3) dummy.scale.setScalar(0); dummy.updateMatrix(); pebble.setMatrixAt(i, dummy.matrix);
   } root.add(pebble);
   // 뒷벽 유목 — 가지마다 24마디 × 7칸(336)이라 3단계 16가지가 5.4k 였다(2026-11-12 GPU 점검). 가지는 점 3~5개를 잇는 완만한 곡선이고
   // 뒷벽(z ≈ −2.5 ~ −2.9) 앞이라 화면에서 멀다 → 마디는 점 하나에 4개(3점 12 · 4점 16 · 5점 20), 단면은 굵은 줄기 6칸 · 잔가지 5칸
@@ -683,9 +711,12 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
   const ALGAE=new T.Color(0x3d4c37),algaeLow=ALGAE.clone().multiplyScalar(.5),waterLow=new T.Color(theme.water).multiplyScalar(.48),waterHigh=new T.Color(theme.top);
   // 물가 — 월드 높이 → root 안 높이 → 물가(root 안) → 월드 x(넓힌 만큼)
-  const shoreX = beach ? (y: number, z = 0) => shoreLocal(WORLD.floor + (y - WORLD.floor) / root.scale.y, z / root.scale.z, beach) * root.scale.x : undefined;
+  // 물속에선 암초 두께만큼 물린다(reefReach) — 물고기가 바위 속을 지나지 않게. 모래 턱 위(포유류가 걷는 높이)는 그대로
+  const shoreX = beach ? (y: number, z = 0) => { const ly = WORLD.floor + (y - WORLD.floor) / root.scale.y; return (shoreLocal(ly, z / root.scale.z, beach) - reefReach(ly, BEACH_SHELF, axes.x)) * root.scale.x; } : undefined;
   if (!BUILTIN_PROPS) for (const o of [...root.children]) if (BUILTIN_PROP_NAMES.includes(o.name)) { root.remove(o); o.traverse((m) => { if (m instanceof T.Mesh || m instanceof T.Points) { m.geometry.dispose(); } }); }
-  return { root, floor, heightAt, ...(beach ? { shoreX, beachRest: { x: 4.65, top: BEACH_TOP } } : {}), setWater(cleanliness) {
+  // 깊이에 따라 잃는 빛 — 큰 수조일수록 깊다. 붉은빛이 먼저 사라진다
+  const depthK = Math.min(1.6, .28 + .28 * axes.tall), loss = [.92 * depthK, .40 * depthK, .20 * depthK] as const;
+  return { root, floor, heightAt, sea: { top: SURFACE_Y, shore: !!beach, loss }, setSeaColors(deep, shallow) { seaside?.setColors(deep, shallow); }, ...(beach ? { shoreX, beachRest: { x: 4.65, top: BEACH_TOP } } : {}), setWater(cleanliness) {
     // 물이 갈리는 동안 프레임마다 불린다 — 색을 새로 만들지 않는다(2026-11-12)
     const murk=clamp((60-cleanliness)/100,0,.55);
     backdrop.uniforms.murk.value=murk;
@@ -694,6 +725,6 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   }, animate(seconds) {
     time.value = seconds;
     bubbles.update(seconds);
-  }, dispose(){disposed=true;photo?.dispose();emptyBackdrop.dispose();},
+  }, dispose(){disposed=true;photo?.dispose();ground.forEach(g=>g.dispose());emptyBackdrop.dispose();},
   scenery: () => (backdrop.uniforms.photoReady.value ? backdrop.uniforms.scenery.value as T.Texture : null) } as Habitat;
 }
