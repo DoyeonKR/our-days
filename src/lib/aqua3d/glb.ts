@@ -610,6 +610,15 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   })() : null;
   const yjAll = yj ? [yj.head, yj.bag, ...yj.knee, ...yj.ankle, ...yj.wrist, ...yj.fing.flat(2), ...yj.hair.flat()].filter((r): r is Rig => !!r) : [];
   let idleT = 0, idleW = 0, hairT = (inner.id % 7) * 1.3;
+  // 2026-12-07 [사용자: "이벤트 두개 캐릭터 움직임 더 부드럽게 … 모션도 더 많게"] — 걷는 몸이 프레임마다 잰 빠르기를 그대로 쓰면(몸 따라가기 · 프레임 간격이 흔들린다)
+  //   걸음 폭이 프레임마다 켜졌다 꺼져 다리가 한 프레임에 29° 씩 튀었다 → 0.25초로 고른 빠르기(spS) 하나로 걸음 폭 · 박자 · 멈춤을 정한다.
+  //   자유형 팔은 팔마다 제 박자(armPh) — 물 밖으로 나갈 땐 젓던 팔을 끝까지 돌려 몸 옆에 내려놓고, 들어올 땐 한 팔이 반 바퀴 돈 뒤 다른 팔이 따라 든다
+  //   (예전엔 팔 회전을 물/뭍 몫으로 slerp 해서 팔이 머리 위를 지나는 순간 반대쪽으로 한 프레임에 95° 뒤집혔다)
+  let stroking = true, spS = 0, kickPh = (inner.id % 11) * 0.7, glideS = 0, strokeW = 1;
+  const armPh = [crawlPh, crawlPh + Math.PI], parked = [false, false];
+  // 0 에서 꺾이지 않는 max(0, x) — 무릎 · 발목 · 팔꿈치가 0 을 지날 때 툭 꺾이지 않게(큰 x 에선 x − 0.12 쯤)
+  const pos0 = (x: number) => (x > 0 ? (x * x) / (x + 0.12) : 0);
+  const sstep = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   if (walker && body) {
     // 모델 좌표(root 기준)의 아래 끝 · 발끝 — root 의 월드 자리 · 회전 · 배율과 무관하게 inner 로컬에서만 잰다
     // (예전엔 swapBody 직후 갱신 전 root.matrixWorld 로 월드 Box3 를 잰 뒤 worldToLocal 로 되돌려, 비동기 GLB 교체 시점의 위치 · 방향에 따라 lift 가 11~20 단위로 튀어 해변 보행 시 하늘로 붕 떴다)
@@ -627,6 +636,35 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
     walkBase = { q: inner.quaternion.clone(), pos: inner.position.clone(), lift: Math.max(baseLift, footLift) };
   }
   const qa = new T.Quaternion(), qb = new T.Quaternion();
+  // 갓파 물속 발차기(2026-12-07) — 예전엔 엎드려 헤엄치는 동안 다리가 굳어 있었다. 빠를수록 크게 · 빠르게, 떠 있을 땐 살랑살랑(번갈아)
+  const kappaKick = (s: number) => (upright0 || !human ? 0 : 0.34 * (0.15 + 0.85 * sstep(0.05, 0.35, spS)) * Math.sin(kickPh + s * Math.PI) * (reducedMotion() ? 0.4 : 1));
+  // 갓파 서서 하는 동작(2026-12-07 — 예전엔 서 있으면 굳었다) — 0.8초 가만히 있으면 5.5초마다 한 동작: 둘러보기 · 손 흔들기 · 머리 접시 만지기 · 기지개 · 콩콩 뛰기.
+  //   다리는 건드리지 않는다(kappawalk: 서 있을 땐 다리가 안 움직인다). 동작 사이엔 숨 쉬듯 몸이 조금 오르내린다
+  let kLift = 0;
+  const kappaIdle = (u: number) => {
+    kLift = 0;
+    if (idleW < 0.002) return;
+    // 뿌리 뼈(spine_0)가 머리라 머리만 돌리려면 spine_1 에서 되돌린다(펭귄 고개 숙이기와 같은 방법) — 몸 · 다리는 그대로
+    const head = (ax: T.Vector3, a: number) => { if (spine[0] && spine[1] && a) { spine[0].bone.quaternion.multiply(qa.setFromAxisAngle(ax, a)); spine[1].bone.quaternion.premultiply(qb.setFromAxisAngle(ax, -a)); } };
+    const breath = Math.sin(hairT * 1.7) * idleW;
+    head(X, 0.05 * idleW * Math.sin(hairT * 0.41));
+    head(Z, 0.025 * breath);
+    if (idleT <= 0.8 || reducedMotion()) return;
+    const cyc = (idleT - 0.8) / 5.5, act = (Math.floor(cyc) + (inner.id % 5)) % 5, f = (cyc % 1) * 5.5;
+    const e0 = Math.max(0, Math.min(1, f / 0.7, (4.3 - f) / 0.7)), e = e0 * e0 * (3 - 2 * e0) * idleW * u;
+    if (e <= 0) return;
+    // 팔(내린 자세 기준, 2026-12-07 재서 정함) — fins[0] = 왼팔. Y 축(왼 +, 오른 −)이 앞으로 들기, X 축(왼 −, 오른 +)이 옆으로 들기
+    const arm = (s: number, fwd: number, out = 0, bend = 0) => {
+      const r = fins[s * 2], t = fins[s * 2 + 1], sd = s ? -1 : 1;
+      if (r) r.bone.quaternion.multiply(qa.setFromAxisAngle(Y, sd * fwd)).multiply(qb.setFromAxisAngle(X, -sd * out));
+      if (t && bend) t.bone.quaternion.multiply(qa.setFromAxisAngle(Y, sd * bend));
+    };
+    if (act === 0) head(X, 0.7 * Math.sin((f / 4.3) * Math.PI * 2) * e);
+    else if (act === 1) { arm(0, 0.3 * e, 2.5 * e, (0.6 + 0.45 * Math.sin(f * 7)) * e); head(X, 0.2 * e); }
+    else if (act === 2) { arm(1, 1.1 * e, 1.9 * e, 1.7 * e); head(Z, 0.18 * e); head(X, -0.15 * e); }
+    else if (act === 3) { const hold = Math.sin(Math.min(1, f / 2) * Math.PI / 2); arm(0, 0.3 * e, 2.8 * e * hold); arm(1, 0.3 * e, 2.8 * e * hold); head(Z, -0.15 * e * hold); }
+    else { const hop = Math.max(0, Math.sin(f * Math.PI * 1.6)); kLift = 0.05 * hop * hop * e; arm(0, 0, 0.6 * hop * e); arm(1, 0, 0.6 * hop * e); }
+  };
   return (time, effort, pose) => {
     // Respiration uses elapsed water time, not the locomotion beat (resting fish still ventilate).
     face?.animate(WATER_LIGHT.aquaTime.value || time);
@@ -903,31 +941,64 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       uprightS += (up - uprightS) * k;
       const u = uprightS < 0.002 ? 0 : uprightS;
       // 걸음 — 실제 이동 빠르기(몸길이/초)에 비례해 박자를 쌓아 제자리걸음/미끄러짐을 없앤다. 멈추면 기울기도 0 으로 돌아온다
-      const spNow = Math.max(0, speed ?? 0);
-      const walkAmp = u * Math.max(0, Math.min(1, (spNow - 0.03) / 0.14));
-      if (dt > 0 && walkAmp > 0.02) stepPh += dt * Math.min(8.5, Math.max(1.2, spNow * (upright0 ? 11 : human ? 10 : 12)));
-      const lean = Math.sin(stepPh) * (human ? 0.045 : 0.16) * walkAmp, bob = Math.abs(Math.sin(stepPh)) * (human ? 0.015 : 0.018) * walkAmp;
+      if (dt > 0) spS += (Math.max(0, Math.min(1.5, speed ?? 0)) - spS) * (1 - Math.exp(-Math.min(dt, 0.25) / 0.25));
+      // 펭귄은 예전 식 그대로(사용자가 고치라 한 건 갓파 · 유진뿐) — 고른 빠르기 · 매끄러운 문턱 · sin² 는 사람 몸에만
+      const spNow = human ? spS : Math.max(0, speed ?? 0);
+      if (human && !upright0 && dt > 0) { kickPh += dt * (2 + 5 * Math.min(1, spS / 0.5)) * (reducedMotion() ? 0.35 : 1); hairT += dt; }
+      const walkAmp = u * (human ? sstep(0.03, 0.17, spNow) : Math.max(0, Math.min(1, (spNow - 0.03) / 0.14)));
+      const cadence = Math.min(8.5, Math.max(1.2, spNow * (upright0 ? 11 : human ? 10 : 12)));
+      if (dt > 0) { if (human) stepPh += dt * walkAmp * cadence; else if (walkAmp > 0.02) stepPh += dt * cadence; }
+      // 오르내림은 걸음마다 한 번 — |sin| 은 발이 닿는 순간 꺾여 sin² 로(같은 높이 · 매끄럽다)
+      const lean = Math.sin(stepPh) * (human ? 0.045 : 0.16) * walkAmp, bob = (human ? Math.sin(stepPh) ** 2 * 0.015 : Math.abs(Math.sin(stepPh)) * 0.018) * walkAmp;
+      // 서 있는 몫 — 사람(갓파 · 유진)이 0.8초 가만히 서 있으면 동작을 한다. 걷기 시작하면 0.35초에 걸쳐 거둔다(그동안 동작 시계는 멈춘다)
+      const still = human && u > 0.9 && spNow < 0.06;
+      if (human && dt > 0) { if (still) idleT += dt; idleW += ((still ? 1 : 0) - idleW) * (1 - Math.exp(-dt / 0.35)); if (!still && idleW < 0.01) idleT = 0; }
       // 자유형(2026-11-26 [사용자: "사람이 자유영 하느 느낌으로 수영하는 모션도 취해야해"]) — 물고기 몸 물결 · 지느러미 젓기를 거두고
       //   팔을 번갈아 크게 돈다(옆 축 Z): 몸 옆(-X) → 물 밖으로 등 위(+Y)를 넘어 → 머리 앞(+X)으로 뻗고 → 배 밑(-Y)으로 당겨 → 다시 몸 옆. 넘기는 동안은 팔꿈치를 굽힌다.
       //   발은 빠르게 번갈아 차고(박자의 3배), 당기는 쪽으로 몸이 구르고(몸 축 X), 두 번 젓는 데 한 번 고개를 돌려 숨 쉰다. 땅 위(upright)로 갈수록 걷기로 넘어간다
       let roll = 0;
       if (swimmer) {
         for (const r of [...spine, ...fins, ...legs]) if (r) r.bone.quaternion.copy(r.base);
-        const w = 1 - u, rate = 2.3 + 2.2 * Math.min(1, (speed ?? 0) / 0.5);
-        if (dt > 0) crawlPh += dt * rate * (reducedMotion() ? 0.35 : 1);
-        if (w > 0) {
+        const w = 1 - u, rate = 2.3 + 2.2 * Math.min(1, spS / 0.5), rm = reducedMotion() ? 0.35 : 1, TAU2 = Math.PI * 2;
+        // 느리면(몸길이 0.06 ~ 0.18/초 아래) 젓지 않고 떠서 손을 젓는다(선헤엄) — 빠르기 몫은 0.5초로 고른다
+        if (dt > 0) glideS += ((1 - sstep(0.06, 0.18, spS)) * w - glideS) * (1 - Math.exp(-dt / 0.5));
+        if (w < 0.8 || glideS > 0.62) stroking = false; else if (glideS < 0.38) stroking = true; // 0.38 ~ 0.62 사이에선 하던 대로(젓기 ↔ 선헤엄이 들락날락하지 않게)
+        if (dt > 0) {
+          crawlPh += dt * rate * rm;
           for (let s = 0; s < 2; s++) {
-            const ph = crawlPh + s * Math.PI, arm = fins[s * 2], fore = fins[s * 2 + 1], side = s ? -1 : 1, rec = Math.max(0, Math.sin(ph));
-            if (arm) arm.bone.quaternion.multiply(qa.identity().slerp(qb.setFromAxisAngle(Z, -(ph % (Math.PI * 2))), w)).multiply(qa.setFromAxisAngle(Y, side * 0.24 * rec * w));
-            if (fore) fore.bone.quaternion.multiply(qa.setFromAxisAngle(Z, 0.92 * rec ** 1.4 * w));
+            const o = 1 - s, oth = ((armPh[o] % TAU2) + TAU2) % TAU2;
+            if (parked[s]) {
+              // 쉬는 팔은 몸 옆(한 바퀴의 끝)에 있다 — 젓기 시작하면 오른팔부터, 왼팔은 오른팔이 반 바퀴 돈 뒤에(두 팔이 늘 반 바퀴 어긋난다)
+              if (stroking && (s === 0 || (!parked[0] && oth >= Math.PI))) { parked[s] = false; if (s === 1) armPh[1] = armPh[0] - Math.PI; }
+              continue;
+            }
+            const before = armPh[s];
+            armPh[s] += dt * rate * rm * (stroking ? 1 : 1.8);
+            // 젓기를 멈추면 지금 바퀴를 끝까지 돌려(몸 옆) 내려놓는다
+            if (!stroking && Math.floor(armPh[s] / TAU2) > Math.floor(before / TAU2)) { armPh[s] = Math.floor(armPh[s] / TAU2) * TAU2; parked[s] = true; }
           }
-          for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) r.bone.quaternion.multiply(qa.setFromAxisAngle(Z, 0.26 * Math.sin(crawlPh * 3 + s * Math.PI) * w)); }
-          roll = 0.5 * Math.sin(crawlPh + Math.PI / 2) * w;
-          if (spine[0]) spine[0].bone.quaternion.multiply(qa.setFromAxisAngle(X, 0.75 * Math.max(0, Math.sin(crawlPh / 2)) ** 6 * w));
+          if (stroking && !parked[0] && !parked[1]) { const want = armPh[0] + Math.PI, d = Math.atan2(Math.sin(want - armPh[1]), Math.cos(want - armPh[1])); armPh[1] += d * (1 - Math.exp(-dt / 0.6)); }
+          kickPh += dt * (stroking ? rate * 3 : 2.4) * rm;
+          strokeW += ((parked[0] || parked[1] ? 0 : 1) - strokeW) * (1 - Math.exp(-dt / 0.4));
+        }
+        if (w > 0 || !parked[0] || !parked[1]) {
+          const scull = glideS;
+          for (let s = 0; s < 2; s++) {
+            const ph = armPh[s], arm = fins[s * 2], fore = fins[s * 2 + 1], side = s ? -1 : 1, rec = Math.max(0, Math.sin(ph)) ** 2;
+            // 팔 — 몸 옆 → 등 위로 넘겨 → 머리 앞 → 배 밑으로 당긴다(한 바퀴 그대로 — 물/뭍 몫으로 섞지 않는다). 선헤엄은 팔을 옆으로 벌려 앞뒤로 젓는다
+            if (arm) arm.bone.quaternion.multiply(qa.setFromAxisAngle(Z, -(((ph % TAU2) + TAU2) % TAU2))).multiply(qb.setFromAxisAngle(Y, side * (0.24 * rec * w + scull * (0.55 + 0.22 * Math.sin(crawlPh * 0.9 + s * Math.PI)))));
+            if (arm && scull > 0) arm.bone.quaternion.multiply(qa.setFromAxisAngle(Z, scull * 0.35 * Math.sin(crawlPh * 0.9 + s * 0.6)));
+            if (fore) fore.bone.quaternion.multiply(qa.setFromAxisAngle(Z, (0.92 * rec ** 0.7 + 0.5 * scull) * w));
+          }
+          // 다리 — 저을 땐 빠르게 번갈아 차고, 떠 있을 땐 천천히 크게(개구리처럼 아니라 느린 발차기)
+          for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) r.bone.quaternion.multiply(qa.setFromAxisAngle(Z, (0.26 * (1 - scull) + 0.2 * scull) * Math.sin(kickPh + s * Math.PI) * w)); }
+          roll = 0.5 * Math.sin(armPh[0] + Math.PI / 2) * w * (1 - scull) * strokeW;
+          // 숨쉬기 — 두 번 젓는 데 한 번 고개를 돌린다(젓는 동안만)
+          if (spine[0]) spine[0].bone.quaternion.multiply(qa.setFromAxisAngle(X, 0.75 * Math.max(0, Math.sin(armPh[0] / 2)) ** 6 * w * (1 - scull) * strokeW));
         }
       }
       if (u > 0) {
-        for (const r of [...spine, ...fins]) if (r) r.bone.quaternion.slerp(r.base, u);
+        for (const r of [...spine, ...fins]) if (r && !(swimmer && (r === fins[0] || r === fins[2]))) r.bone.quaternion.slerp(r.base, u);
         const tilt = (upright0 ? 0 : human ? -1.45 : -1.15) * u; // 갓파는 고개를 들어 앞을 본다(펭귄은 부리를 조금 숙인다)
         if (spine[0] && spine[1]) { spine[0].bone.quaternion.multiply(qa.setFromAxisAngle(Z, tilt)); spine[1].bone.quaternion.premultiply(qb.setFromAxisAngle(Z, -tilt)); }
         // 날개 — 몸 옆에 조금 벌려 들고 걸음마다 살짝 흔든다(좌우 반대 — 균형 잡기)
@@ -936,37 +1007,42 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
           const sw = Math.sin(stepPh) * walkAmp;
           if (spine[1] && upright0) spine[1].bone.quaternion.multiply(qa.setFromAxisAngle(X, -0.055 * sw));
           for (let s = 0; s < 2; s++) { const r = fins[s * 2], h = hang[s]; if (r && (h || upright0)) r.bone.quaternion.multiply(qa.identity().slerp(h ?? qa, u)).multiply(qb.setFromAxisAngle(Z, (s ? -1 : 1) * 0.42 * sw)); }
-          for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) { r.bone.quaternion.copy(r.base).multiply(qa.identity().slerp(s ? legHangR : legHang, u)).multiply(qb.setFromAxisAngle(Z, (s ? 1 : -1) * 0.5 * sw)); } }
+          for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) { if (!upright0) r.bone.quaternion.copy(r.base); /* 유진은 위에서 바탕 + 발차기(물 몫)로 이미 맞췄다 — 덮으면 물에서 나오는 순간 발차기가 툭 사라진다 */ r.bone.quaternion.multiply(qa.identity().slerp(s ? legHangR : legHang, u)).multiply(qb.setFromAxisAngle(Z, (s ? 1 : -1) * 0.5 * sw + kappaKick(s) * (1 - u))); } }
+          if (!upright0) kappaIdle(u);
         } else {
           for (let s = 0; s < 2; s++) { const r = fins[s * 2]; if (r) r.bone.quaternion.multiply(qa.setFromAxisAngle(X, (s ? 1 : -1) * (0.3 * u + 0.12 * Math.sin(stepPh) * walkAmp))); }
           // 펭귄 두 발 관절(leg_L · leg_R) — 서 있을 때 두 발을 번갈아 아장아장 내딛는다
           for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) r.bone.quaternion.copy(r.base).multiply(qa.setFromAxisAngle(Z, (s ? 1 : -1) * 0.36 * Math.sin(stepPh) * walkAmp)); }
         }
       }
+      if (human && !upright0 && u === 0) for (let s = 0; s < 2; s++) { const r = legs[s]; if (r) r.bone.quaternion.copy(r.base).multiply(qa.setFromAxisAngle(Z, kappaKick(s))); }
       if (yj) {
         for (const r of yjAll) r.bone.quaternion.copy(r.base);
-        const w = 1 - u, wa = Math.min(1, (speed ?? 0) / 0.12), still = u > 0.9 && (speed ?? 0) < 0.08;
+        const w = 1 - u, wa = sstep(0.03, 0.2, spS), wk = wa * wa; // 무릎 · 발목은 걷기 시작할 때 더 천천히(내딛던 다리가 처음부터 굽어 있어 한 번에 꺾였다)
         if (dt > 0) hairT += dt * (reducedMotion() ? 0.35 : 1);
-        // 서 있는 몫(idleW)은 천천히 오르내린다 — 동작 중에 걷기 시작하면 팔을 툭 떨어뜨리지 않고 0.35초에 걸쳐 내린다(그동안 동작 시계는 멈춘다)
-        if (dt > 0) { if (still) idleT += dt; idleW += ((still ? 1 : 0) - idleW) * (1 - Math.exp(-dt / 0.35)); if (!still && idleW < 0.01) idleT = 0; }
         let curl = 0.24 * u + 0.04 * w, arm = [0, 0], elbow = [0, 0], wrist = [0, 0], tilt = 0, yaw = 0;
-        // 서 있을 때 — 0.8초 가만히 있으면 6초마다 한 동작(둘러보기 · 머리 위 하트 · 손 흔들기, 사람마다 순서가 다르다)
+        // 서 있을 때 — 0.8초 가만히 있으면 6초마다 한 동작(둘러보기 · 머리 위 하트 · 손 흔들기 · 기지개 · 가방 들여다보기, 사람마다 순서가 다르다).
+        //   동작 사이엔 숨 쉬듯 어깨가 오르내리고 고개가 조금 움직인다
         if (idleT > 0.8 && !reducedMotion()) {
-          const cyc = (idleT - 0.8) / 6, act = (Math.floor(cyc) + (inner.id % 3)) % 3, f = (cyc % 1) * 6, e0 = Math.max(0, Math.min(1, f / 0.8, (4.6 - f) / 0.8)), e = e0 * e0 * (3 - 2 * e0) * idleW;
+          const cyc = (idleT - 0.8) / 6, act = (Math.floor(cyc) + (inner.id % 5)) % 5, f = (cyc % 1) * 6, e0 = Math.max(0, Math.min(1, f / 0.8, (4.6 - f) / 0.8)), e = e0 * e0 * (3 - 2 * e0) * idleW;
           if (act === 0) { yaw = 0.62 * Math.sin((f / 4.6) * Math.PI * 2) * e; tilt = 0.08 * e; }
           else if (act === 1) { arm = [2.22 * e, -2.22 * e]; elbow = [1.55 * e, -1.55 * e]; wrist = [0.22 * e, -0.22 * e]; curl += 0.35 * e; tilt = 0.14 * e; }
-          else { const wv = Math.sin(f * 7); arm = [2.5 * e, 0]; elbow = [(0.55 + 0.45 * wv) * e, 0]; wrist = [0.3 * Math.sin(f * 7 + 1) * e, 0]; curl -= 0.2 * e; yaw = 0.18 * e; }
+          else if (act === 2) { const wv = Math.sin(f * 7); arm = [2.5 * e, 0]; elbow = [(0.55 + 0.45 * wv) * e, 0]; wrist = [0.3 * Math.sin(f * 7 + 1) * e, 0]; curl -= 0.2 * e; yaw = 0.18 * e; }
+          else if (act === 3) { const hold = Math.sin(Math.min(1, f / 2.3) * Math.PI / 2); arm = [2.85 * e * hold, -2.85 * e * hold]; elbow = [0.25 * e, -0.25 * e]; wrist = [-0.3 * e, 0.3 * e]; curl -= 0.25 * e; tilt = -0.16 * e * hold; }
+          else { arm = [0, -0.35 * e]; elbow = [0, -1.25 * e]; curl += 0.15 * e; tilt = 0.32 * e; yaw = -0.3 * e + 0.08 * Math.sin(f * 2.2) * e; }
         }
+        const breath = idleW * Math.sin(hairT * 1.6);
+        tilt += 0.025 * breath; yaw += 0.04 * idleW * Math.sin(hairT * 0.37);
         for (let s = 0; s < 2; s++) {
-          const ph = crawlPh + s * Math.PI, fwd = s ? Math.cos(stepPh) : -Math.cos(stepPh); // fwd > 0: 그 다리를 앞으로 내딛는 중
+          const fwd = s ? Math.cos(stepPh) : -Math.cos(stepPh); // fwd > 0: 그 다리를 앞으로 내딛는 중
           // 다리 — 걸을 땐 내딛는 다리의 무릎을 굽히고 발끝을 든다. 자유형에선 무릎을 살짝 굽혀 차고 발끝을 편다
-          yj.knee[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Z, -(0.05 + 0.65 * Math.max(0, fwd) * wa) * u - 0.35 * Math.max(0, Math.sin(crawlPh * 3 + s * Math.PI)) * w));
-          yj.ankle[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Z, 0.28 * Math.max(0, fwd) * wa * u - 0.9 * w));
+          yj.knee[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Z, -(0.05 + 0.75 * pos0(fwd) * wk) * u - 0.35 * pos0(Math.sin(kickPh + s * Math.PI)) * w));
+          yj.ankle[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Z, 0.32 * pos0(fwd) * wk * u - 0.9 * w));
           // 팔 — 걸을 땐 팔꿈치를 조금 굽히고, 서서 하는 동작은 어깨를 옆으로 든다. 자유형에선 당길 때 손목을 젖힌다
           const side = s ? -1 : 1, rt = fins[s * 2], tp = fins[s * 2 + 1];
           if (rt && arm[s]) rt.bone.quaternion.multiply(qa.setFromAxisAngle(Y, arm[s]));
-          if (tp) tp.bone.quaternion.multiply(qa.setFromAxisAngle(Z, (0.2 + 0.18 * Math.max(0, -fwd) * wa) * u * (1 - Math.abs(arm[s]) / 2.5))).multiply(qb.setFromAxisAngle(Y, elbow[s]));
-          yj.wrist[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Y, wrist[s])).multiply(qb.setFromAxisAngle(Z, 0.3 * Math.max(0, -Math.sin(ph)) * w));
+          if (tp) tp.bone.quaternion.multiply(qa.setFromAxisAngle(Z, (0.2 + 0.2 * pos0(-fwd) * wa) * u * Math.max(0, 1 - Math.abs(arm[s]) / 2.5))).multiply(qb.setFromAxisAngle(Y, elbow[s]));
+          yj.wrist[s]?.bone.quaternion.multiply(qa.setFromAxisAngle(Y, wrist[s])).multiply(qb.setFromAxisAngle(Z, 0.3 * pos0(-Math.sin(armPh[s])) * w));
           // 손가락 — 마디마다 손바닥 쪽으로(엄지는 덜) 굽힌다
           yj.fing[s].forEach((fg, fi) => fg.forEach((r, k) => r?.bone.quaternion.multiply(qa.setFromAxisAngle(Y, -side * curl * (fi ? 1 : 0.5) * (k ? 1.15 : 0.7)))));
         }
@@ -983,7 +1059,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       }
       inner.quaternion.copy(walkBase.q).premultiply(qa.setFromAxisAngle(X, lean)).multiply(qb.setFromAxisAngle(Z, u * Math.PI / 2));
       if (roll) inner.quaternion.multiply(qa.setFromAxisAngle(X, roll));
-      inner.position.set(walkBase.pos.x, walkBase.pos.y + (walkBase.lift + bob) * u, walkBase.pos.z);
+      inner.position.set(walkBase.pos.x, walkBase.pos.y + (walkBase.lift + bob + (human && !upright0 ? kLift : 0)) * u, walkBase.pos.z);
       walkY = inner.position.y;
     }
     if (lure) lure.scale.setScalar((lure.userData.base as number) * (1 + 0.12 * Math.sin(clock.bob * 3.1)));

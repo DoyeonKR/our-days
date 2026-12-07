@@ -415,28 +415,55 @@ async function build() {
     const heel = [sd * (B.legX + .008), B.floor + .035, B.bodyZ - .07];
     legs[side] = {root: [sd * B.legX, B.crotchY + .06, B.bodyZ], knee, ank: [ank[0], B.floor + .06, ank[2]], toe: mix(heel, toe, .7)};
 
-    // 와이드 청바지 — 상단이 골반에 자연스럽게 맞물리고 무릎·발목 주름과 데님 워싱 강화
+    // 2026-12-07 [사용자: "유진 바지를 짧은 반바지로 변경해줄 수 있어 ?"] — 와이드 청바지 → 짧은 청반바지 + 맨다리.
+    //   다리(leg) 는 살갗으로 허벅지 → 무릎 → 종아리 → 발목까지 가늘어지고, 반바지(shorts) 는 그 위 가랑이 바로 아래까지 덮는 따로 된 통이다
+    //   (다리와 같은 뼈를 따라 움직여 걸을 때도 떠 있지 않다). 발목엔 짧은 흰 양말 테
+    const LEN = top[1] - ank[1], HEM = (top[1] - (B.crotchY - .068)) / LEN; // 반바지 밑단 = 다리 길이의 몇 할(약 .19)
+    const legR = (s) => {
+      const thigh = lerp(.064, .052, smooth(0, .44, s)), knee = .041, calf = .047, ankR = .027;
+      if (s < .44) return thigh;
+      if (s < .52) return lerp(.052, knee, smooth(.44, .52, s));
+      if (s < .66) return lerp(knee, calf, smooth(.52, .66, s));
+      return lerp(calf, ankR, smooth(.66, .97, s));
+    };
     m.sweep('leg' + side, (s) => {
       const c = mix(top, ank, s);
-      // 최상단(s < 0.16)에서 안쪽으로 살짝 모여 가랑이 틈 없이 이어짐
-      c[0] -= sd * .010 * smooth(.18, 0, s);
-      const topFlare = .008 * smooth(.18, 0, s);
-      const r = B.legR + topFlare + .005 * Math.sin(s * Math.PI) + .007 * smooth(.84, 1, s);
+      c[0] -= sd * .012 * Math.sin(Math.PI * clamp(s / .55)); // 허벅지 · 무릎이 조금 안으로
+      const calfBump = Math.exp(-(((s - .64) / .1) ** 2));
+      c[2] -= .007 * calfBump; // 종아리는 뒤로 볼록
+      const r = legR(s);
       return {
         c, u: [0, 0, 1], v: [1, 0, 0],
-        a: r * .94, b: r, e: 2.15,
-        r: (th) => 1 + .028 * Math.sin(th * 4 + s * 38) * (Math.exp(-(((s - .5) / .08) ** 2)) + smooth(.82, .97, s)) + .01 * Math.sin(th * 7 + s * 13),
+        a: r * (.96 + .06 * calfBump), b: r * .97, e: 2.0,
       };
     }, {
-      ns: 40, nt: 26, capStart: .028, capRings: 2, island: big(3), bone: 'leg' + side,
+      ns: 32, nt: 22, capStart: .02, capRings: 2, island: big(3), bone: 'leg' + side,
       paint: (p, n) => {
-        const thighFade = Math.exp(-(((p[1] - (B.floor + .62)) / .14) ** 2)) * smooth(.1, .7, n[2]);
-        const kneeFade = Math.exp(-(((p[1] - (B.floor + .46)) / .09) ** 2)) * smooth(0, .55, n[2]);
-        const sideSeam = smooth(.022, .005, Math.abs(Math.abs(p[0]) - (B.legX + B.legR * .97)));
-        const hemStitch = smooth(.008, .002, Math.abs(p[1] - (B.floor + .055)));
-        let col = denim(p, n, .12 + .28 * thighFade + .42 * kneeFade);
-        col = mix(col, JEANS.map((v) => v * .76), sideSeam * .65);
-        col = mix(col, [178, 165, 138], hemStitch * .45);
+        const kneeY = top[1] - LEN * .5;
+        const kneeTint = Math.exp(-(((p[1] - kneeY) / .03) ** 2)) * smooth(0, .6, n[2]);
+        const sock = smooth(ank[1] + .022, ank[1] + .012, p[1]);
+        let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
+        col = mix(col, [226, 176, 160], kneeTint * .35);
+        col = mix(col, [236, 234, 228].map((v) => v * (.93 + .06 * n3(p, 120, 2))), sock);
+        return col;
+      },
+    });
+    m.sweep('shorts' + side, (s) => {
+      const ls = s * HEM, c = mix(top, ank, ls);
+      c[0] -= sd * .012 * Math.sin(Math.PI * clamp(ls / .55)) + sd * .006 * smooth(.25, 0, s);
+      c[1] += .02 * (1 - s); // 위는 골반 통 안으로 조금 올라가 틈이 없다
+      const r = .086 + .006 * smooth(.6, 1, s) + .008 * smooth(.25, 0, s);
+      return {c, u: [0, 0, 1], v: [1, 0, 0], a: r * .95, b: r, e: 2.1,
+        r: (th) => 1 + .02 * Math.sin(th * 5 + s * 9) * smooth(.5, 1, s)};
+    }, {
+      ns: 12, nt: 26, capRings: 2, island: isl(), bone: 'shorts' + side,
+      paint: (p, n, st) => {
+        const hem = smooth(.86, .97, st[0]), fray = smooth(.95, 1, st[0]);
+        const sideSeam = smooth(.022, .005, Math.abs(Math.abs(p[0]) - (B.legX + .082)));
+        let col = denim(p, n, .2 + .2 * hem);
+        col = mix(col, JEANS.map((v) => v * .76), sideSeam * .6);
+        col = mix(col, [178, 165, 138], smooth(.004, .001, Math.abs(st[0] - .9)) * .5);
+        col = mix(col, [206, 210, 212], fray * .55);
         return col;
       },
     });
@@ -551,7 +578,7 @@ const W2 = (a, b, t) => [[BI[a], 1 - t + 1e-4], [BI[b], t + 1e-4]];
 const {glb, tris} = await bake('yujin', m, {
   fins, legs, extraBones: E, atlas: ATLAS, roughness: .60,
   compress: {textureSize: 2048, uvBits: 14},
-  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 와이드팬츠 통합 · 폐루프 크로스백 · 관절 126)',
+  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 + 2026-12-07 청반바지 · 맨다리 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 폐루프 크로스백 · 관절 126)',
   weight: (part, g, st, k) => {
     const s = st[0], h = part.H?.[k];
     const sideOf = (nm) => nm.slice(-1);
@@ -579,6 +606,7 @@ const {glb, tris} = await bake('yujin', m, {
       if (s < .42) return [[BI[LEG[sd]], top + 1e-4], [3, 1 - top + 1e-4]];
       return s < .58 ? W2(LEG[sd], 'knee_' + sd, smooth(.42, .58, s)) : s < .92 ? [[BI['knee_' + sd], 1]] : W2('knee_' + sd, 'ankle_' + sd, smooth(.92, 1, s));
     }
+    if (part.name.startsWith('shorts')) { const sd = sideOf(part.name), top = smooth(0, .7, s); return [[BI[LEG[sd]], top + 1e-4], [3, 1 - top + 1e-4]]; }
     if (part.name.startsWith('shoe')) { const sd = sideOf(part.name); return W2('ankle_' + sd, 'toe_' + sd, smooth(.55, .8, s)); }
     if (part.name === 'bag' || part.name === 'bagRing') return [[BI.bag, 1]];
     if (part.name === 'strap') {
