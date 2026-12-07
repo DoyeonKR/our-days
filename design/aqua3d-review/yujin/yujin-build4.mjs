@@ -677,12 +677,21 @@ async function build() {
     //   다리(leg) 는 살갗으로 허벅지 → 무릎 → 종아리 → 발목까지 가늘어지고, 반바지(shorts) 는 그 위 가랑이 바로 아래까지 덮는 따로 된 통이다
     //   (다리와 같은 뼈를 따라 움직여 걸을 때도 떠 있지 않다). 발목엔 짧은 흰 양말 테
     const LEN = top[1] - ank[1], HEM = (top[1] - (B.crotchY - .068)) / LEN; // 반바지 밑단 = 다리 길이의 몇 할(약 .19)
+    // 2026-12-07 [사용자: "신발은 컨버스 하이 로 해주고 양말은 무릎 아래까지 오는 패션으로"] — 무릎 아래까지 오는 흰 니삭스(SOCK_S 위 끝에 고무단),
+    //   발목을 덮는 캔버스 하이탑(SHAFT_S 아래 — 다리 끝을 신발 통 굵기로 키운다)
+    const SOCK_S = .55, SHAFT_S = .855, shaftY = top[1] - LEN * SHAFT_S, sockY = top[1] - LEN * SOCK_S;
     const legR = (s) => {
       const thigh = lerp(.064, .052, smooth(0, .44, s)), knee = .041, calf = .047, ankR = .027;
-      if (s < .44) return thigh;
-      if (s < .52) return lerp(.052, knee, smooth(.44, .52, s));
-      if (s < .66) return lerp(knee, calf, smooth(.52, .66, s));
-      return lerp(calf, ankR, smooth(.66, .97, s));
+      let r;
+      if (s < .44) r = thigh;
+      else if (s < .52) r = lerp(.052, knee, smooth(.44, .52, s));
+      else if (s < .66) r = lerp(knee, calf, smooth(.52, .66, s));
+      else r = lerp(calf, ankR, smooth(.66, .97, s));
+      r += .0025 * smooth(SOCK_S - .03, SOCK_S - .005, s) * smooth(SOCK_S + .025, SOCK_S + .005, s); // 양말 고무단
+      if (s > SOCK_S) r += .0012; // 양말 두께
+      r += (.038 - r) * smooth(SHAFT_S - .03, SHAFT_S - .005, s); // 하이탑 통
+      r += .0025 * smooth(SHAFT_S - .025, SHAFT_S - .008, s) * smooth(SHAFT_S + .015, SHAFT_S - .002, s); // 발목 테 쿠션
+      return r;
     };
     m.sweep('leg' + side, (s) => {
       const c = mix(top, ank, s);
@@ -699,12 +708,36 @@ async function build() {
       paint: (p, n) => {
         const kneeY = top[1] - LEN * .5;
         const kneeTint = Math.exp(-(((p[1] - kneeY) / .03) ** 2)) * smooth(0, .6, n[2]);
-        const sock = smooth(ank[1] + .022, ank[1] + .012, p[1]);
+        const sock = smooth(sockY + .004, sockY - .002, p[1]);
         let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
         col = mix(col, [226, 176, 160], kneeTint * .35);
-        const rib = .9 + .1 * Math.sin(Math.atan2(p[0] - sd * (B.legX + .008), p[2] - B.bodyZ) * 36);
-        const sockCol = [236, 234, 228].map((v) => v * (.93 + .06 * n3(p, 120, 2)) * rib);
-        col = mix(col, mix(sockCol, ACCENT, band(p[1] - (ank[1] + .019), .0016) * .8), sock);
+        // 니삭스 — 세로 골지, 고무단은 더 촘촘한 골 · 그 아래 가는 색 줄 둘, 종아리 뒤는 살짝 늘어난 결
+        const ang = Math.atan2(p[0] - sd * (B.legX + .008), p[2] - B.bodyZ);
+        const cuff = smooth(sockY - .034, sockY - .028, p[1]);
+        const rib = .9 + .1 * Math.sin(ang * (cuff > .5 ? 56 : 36));
+        let sockCol = [238, 236, 231].map((v) => v * (.93 + .06 * n3(p, 120, 2)) * rib * (1 - .05 * smooth(sockY - .02, sockY - .1, p[1]) * smooth(.2, -.6, n[2])));
+        sockCol = mix(sockCol, [52, 62, 96], Math.max(band(p[1] - (sockY - .042), .0022), band(p[1] - (sockY - .051), .0022)) * .85);
+        col = mix(col, sockCol, sock);
+        // 하이탑 캔버스 통 — 검정 캔버스 결 · 앞 끈 · 금속 끈 구멍 · 안쪽 복사뼈 동그란 패치 · 위 테 박음질
+        const shaft = smooth(shaftY + .002, shaftY - .002, p[1]);
+        if (shaft > 0) {
+          const weave = .92 + .08 * Math.sin(p[1] * 2400) * Math.sin((p[0] + p[2]) * 2400);
+          let cv = [40, 40, 45].map((v) => v * weave * (.9 + .14 * n3(p, 90, 2)));
+          const fz = p[2] - (B.bodyZ + .01), fx = p[0] - sd * (B.legX + .008);
+          const front = smooth(.02, .032, fz), mid = smooth(.009, .003, Math.abs(fx));
+          const lace = front * mid * smooth(.25, .75, Math.abs(Math.sin(p[1] * 260 + fx * 300)));
+          cv = mix(cv, [240, 239, 234], lace);
+          const eyeY = ((p[1] - shaftY) * 260 / Math.PI) % 1;
+          const eyelet = front * smooth(.0028, .0016, Math.min(Math.abs(Math.abs(fx) - .011), .01)) * smooth(.2, .05, Math.abs(Math.abs(eyeY) - .5));
+          cv = mix(cv, [178, 180, 186], eyelet * .9);
+          const inner = sd * fx < 0 ? 1 : 0, patchY = shaftY - .03;
+          const dPatch = Math.hypot(p[1] - patchY, Math.abs(fz + .005) * 1.1);
+          cv = mix(cv, [232, 230, 224], inner * smooth(.0118, .0106, dPatch) * smooth(-.3, .2, -Math.abs(n[2])));
+          cv = mix(cv, [120, 118, 116], inner * band(dPatch - .0116, .0007) * .7);
+          cv = mix(cv, [226, 224, 218], smooth(shaftY - .004, shaftY - .001, p[1]) * .85); // 테 안감
+          cv = mix(cv, [150, 150, 154], band(p[1] - (shaftY - .007), .0008) * .7);
+          col = mix(col, cv.map((v) => v * (.94 + .08 * smooth(-.5, .7, n[1]))), shaft);
+        }
         return col;
       },
     });
@@ -737,24 +770,26 @@ async function build() {
     }, {
       ns: 14, nt: 16, capStart: .02, capEnd: .025, capRings: 3, island: isl(), bone: 'shoe' + side,
       paint: (p, n) => {
-        // 운동화 — 흰 밑창(가는 회색 줄 · 바닥 고무 짙게) · 앞코 · 뒤축 스웨이드 덧댐 · 옆 두 줄 · 끈 구멍 · 흰 끈 · 빨간 뒤꿈치 탭
+        // 캔버스 하이탑 아랫부분 — 검정 캔버스 · 두툼한 흰 고무 밑창(가는 검정 줄) · 흰 고무 앞코(잔 무늬) · 흰 끈 · 금속 끈 구멍 · 뒤꿈치 고무 띠
         const along = (p[2] - heel[2]) / (toe[2] - heel[2]), lx = Math.abs(p[0] - sd * (B.legX + .009));
-        const sole = smooth(B.floor + .024, B.floor + .017, p[1]);
-        let col = [62, 62, 70].map((v) => v * (.9 + .12 * n3(p, 160, 2)));
-        const suede = Math.max(smooth(.78, .82, along), smooth(.2, .16, along)) * (1 - sole);
-        col = mix(col, [104, 98, 92].map((v) => v * (.9 + .15 * n3(p, 300, 1))), suede);
-        col = mix(col, [150, 150, 156], (band(along - .8, .006) + band(along - .18, .006)) * .5);
-        const stripe = smooth(.02, .03, lx) * (band(p[1] - (B.floor + .046 - .016 * along), .0018) + band(p[1] - (B.floor + .038 - .016 * along), .0018));
-        col = mix(col, [214, 212, 206], clamp(stripe) * smooth(.3, .4, along) * smooth(.75, .65, along));
+        const sole = smooth(B.floor + .03, B.floor + .024, p[1]);
+        const weave = .92 + .08 * Math.sin(p[1] * 2400) * Math.sin((p[0] + p[2]) * 2400);
+        let col = [40, 40, 45].map((v) => v * weave * (.9 + .14 * n3(p, 90, 2)));
         const top = smooth(B.floor + .05, B.floor + .06, p[1]) * smooth(.018, .008, lx);
-        const laceOn = top * smooth(.35, .42, along) * smooth(.78, .72, along);
-        col = mix(col, [236, 236, 232], laceOn * smooth(.2, .7, Math.abs(Math.sin(along * 70 + (p[0] - sd * B.legX) * 260))));
-        const eye = smooth(.0024, .0012, Math.hypot((lx - .011), ((along * 70) % 2 - 1) * .006)) * smooth(.35, .4, along) * smooth(.78, .74, along) * smooth(B.floor + .045, B.floor + .05, p[1]);
-        col = mix(col, [168, 170, 176], eye);
-        col = mix(col, ACCENT, smooth(.05, .03, along) * smooth(B.floor + .04, B.floor + .05, p[1]) * smooth(.012, .006, lx));
-        let soleCol = [226, 223, 216].map((v) => v * (.95 + .05 * n3(p, 200, 1)));
-        soleCol = mix(soleCol, [150, 148, 144], band(p[1] - (B.floor + .016), .0012));
-        soleCol = mix(soleCol, [88, 86, 84], smooth(B.floor + .007, B.floor + .003, p[1]));
+        const laceOn = top * smooth(.3, .38, along) * smooth(.74, .68, along);
+        col = mix(col, [240, 239, 234], laceOn * smooth(.25, .75, Math.abs(Math.sin(along * 70 + (p[0] - sd * B.legX) * 260))));
+        const eye = smooth(.0024, .0012, Math.hypot((lx - .011), ((along * 70) % 2 - 1) * .006)) * smooth(.3, .35, along) * smooth(.74, .7, along) * smooth(B.floor + .045, B.floor + .05, p[1]);
+        col = mix(col, [178, 180, 186], eye);
+        col = mix(col, [150, 150, 154], band(along - .76, .004) * (1 - sole) * .5); // 앞코 둘레 박음질
+        let soleCol = [236, 234, 226].map((v) => v * (.95 + .05 * n3(p, 200, 1)));
+        soleCol = mix(soleCol, [30, 30, 34], band(p[1] - (B.floor + .019), .0013) * .9);
+        soleCol = mix(soleCol, [96, 94, 92], smooth(B.floor + .006, B.floor + .002, p[1]));
+        // 앞코 고무 — 밑창에서 이어지는 흰 덮개, 잔 다이아몬드 결
+        const cap = smooth(.8, .84, along) * smooth(B.floor + .052, B.floor + .046, p[1]);
+        const dia = .93 + .07 * Math.sign(Math.sin(p[0] * 900 + p[2] * 900) * Math.sin(p[0] * 900 - p[2] * 900));
+        col = mix(col, soleCol.map((v) => v * dia), cap);
+        // 뒤꿈치 고무 띠
+        col = mix(col, [226, 224, 216], smooth(.08, .05, along) * smooth(B.floor + .05, B.floor + .045, p[1]) * smooth(.014, .008, lx));
         return mix(col, soleCol, sole).map((v) => v * (.94 + .08 * smooth(-.4, .8, n[1])));
       },
     });
