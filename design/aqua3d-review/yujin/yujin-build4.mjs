@@ -78,8 +78,11 @@ function faceRelief(x, y, feat) {
   return d;
 }
 // 피부 음영 — 사진은 정면 조명이라 하얗고 평평했다. 깊이를 따라 살짝 그늘 · 혈색을 칠한다(곱하기 · 섞기 비율).
-function faceShade(x, y, e) {
-  let k = 1 - .10 * smooth(.78, 1.0, e) * smooth(.925, .885, y) * smooth(.79, .82, y);   // 옆 · 아래 가장자리 → 머리카락 쪽 그늘(이마 위는 머리 스캔 살색과 이어져 빼다)
+function faceShade(x, y) {
+  // 옆 가장자리 → 머리카락 쪽 그늘. 얼굴 조각이 눈 높이에서 옆으로 튀어나와 바깥 스캔 피부(회색빛)와 네모 경계를 이뤘다 —
+  // 뺨 옆을 바깥 톤 쪽으로 넓게 어둡게 이어 경계를 지운다(이마 위 · 턱 아래는 빼다 — 가면 테두리처럼 보였다)
+  const sideU = Math.abs(x - FC) / .062;
+  let k = 1 - .22 * smooth(.62, 1.02, sideU) * smooth(.935, .9, y) * smooth(.8, .83, y);
   let blush = 0;
   for (const ex of EYES) {
     const side = Math.sign(ex - FC);
@@ -109,6 +112,76 @@ function sampleRaw(img, u, v) {
     (img.d[o00 + c] * (1 - fx) + img.d[o10 + c] * fx) * (1 - fy) +
     (img.d[o01 + c] * (1 - fx) + img.d[o11 + c] * fx) * fy
   );
+}
+
+// ── 얼굴 피부 바탕 고르기(2026-12-07) — 사진 아틀라스의 눈썹 ~ 눈 밑에 주변보다 회색빛이 도는 직사각형 띠가 있어
+//    정면에서 눈 옆에 네모난 경계로 보였다(예전 스캔에서 눈 부분만 덧붙인 자국). 피부의 저주파 색(작게 흐린 값)을
+//    얼굴 전체에 맞춘 매끄러운 다항식 색으로 바꾸고, 잔결(점 · 모공)과 진한 부위(눈 · 눈썹 · 속눈썹 · 콧구멍) · 입술은 원본 그대로 둔다.
+function evenFaceSkin(atlas) {
+  const W = atlas.w, X1 = Math.round(W * .4), Y1 = Math.round(atlas.h * .6);
+  const N = X1 * Y1, src = atlas.d;
+  const at = (x, y) => (y * W + x) * 3;
+  // 1) 피부로 볼 점 — 밝기가 얼굴 중간값 근처이고 붉지 않은 점
+  const L = new Float32Array(N);
+  for (let y = 0; y < Y1; y++) for (let x = 0; x < X1; x++) { const o = at(x, y); L[y * X1 + x] = .3 * src[o] + .59 * src[o + 1] + .11 * src[o + 2]; }
+  const sample = []; for (let i = 0; i < N; i += 7) sample.push(L[i]);
+  sample.sort((a, b) => a - b);
+  const med = sample[Math.floor(sample.length * .6)];
+  const skin = new Float32Array(N);
+  for (let y = 0; y < Y1; y++) for (let x = 0; x < X1; x++) {
+    const i = y * X1 + x, o = at(x, y), red = src[o] - src[o + 1];
+    skin[i] = L[i] > med * .82 && L[i] < med * 1.15 && red < 48 ? 1 : 0;
+  }
+  // 2) 작게 흐린 피부색(가려 낸 점만, 상자 흐림 두 번 ≈ 지름 3mm)
+  const blur = (vals, mask, r) => {
+    const tmpV = new Float32Array(N), tmpM = new Float32Array(N), outV = new Float32Array(N), outM = new Float32Array(N);
+    for (let y = 0; y < Y1; y++) { let sv = 0, sm = 0; for (let x = -r; x < X1 + r; x++) {
+      const xa = x + r, xb = x - r - 1;
+      if (xa >= 0 && xa < X1) { sv += vals[y * X1 + xa] * mask[y * X1 + xa]; sm += mask[y * X1 + xa]; }
+      if (xb >= 0 && xb < X1) { sv -= vals[y * X1 + xb] * mask[y * X1 + xb]; sm -= mask[y * X1 + xb]; }
+      if (x >= 0 && x < X1) { tmpV[y * X1 + x] = sv; tmpM[y * X1 + x] = sm; } } }
+    for (let x = 0; x < X1; x++) { let sv = 0, sm = 0; for (let y = -r; y < Y1 + r; y++) {
+      const ya = y + r, yb = y - r - 1;
+      if (ya >= 0 && ya < Y1) { sv += tmpV[ya * X1 + x]; sm += tmpM[ya * X1 + x]; }
+      if (yb >= 0 && yb < Y1) { sv -= tmpV[yb * X1 + x]; sm -= tmpM[yb * X1 + x]; }
+      if (y >= 0 && y < Y1) { outV[y * X1 + x] = sv; outM[y * X1 + x] = sm; } } }
+    return {v: outV, m: outM};
+  };
+  const ch = [0, 1, 2].map((c) => { const v = new Float32Array(N); for (let i = 0; i < N; i++) v[i] = src[at(i % X1, Math.floor(i / X1)) + c]; return v; });
+  const R = Math.max(4, Math.round(W / 220));
+  const local = ch.map((v) => { const a = blur(v, skin, R), b = blur(a.m.map((m, i) => (m ? a.v[i] / m : 0)), a.m.map((m) => (m > 0 ? 1 : 0)), R); return b.v.map((s, i) => (b.m[i] ? s / b.m[i] : 0)); });
+  const cover = blur(skin, new Float32Array(N).fill(1), R).v.map((s) => s / ((2 * R + 1) ** 2));
+  // 3) 얼굴 전체에 맞춘 매끄러운 색(4차 다항식, 피부 점만으로 최소제곱)
+  const terms = (u, v) => { const t = []; for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4 - a; b++) t.push(u ** a * v ** b); return t; };
+  const K = terms(0, 0).length;
+  const fit = [0, 1, 2].map((c) => {
+    const A = Array.from({length: K}, () => new Float64Array(K + 1));
+    for (let y = 0; y < Y1; y += 3) for (let x = 0; x < X1; x += 3) {
+      const i = y * X1 + x; if (!skin[i] || cover[i] < .6) continue;
+      const t = terms(x / X1 - .5, y / Y1 - .5), val = local[c][i];
+      for (let p = 0; p < K; p++) { for (let q = 0; q < K; q++) A[p][q] += t[p] * t[q]; A[p][K] += t[p] * val; }
+    }
+    for (let p = 0; p < K; p++) { A[p][p] += 1e-6; let piv = p; for (let r = p + 1; r < K; r++) if (Math.abs(A[r][p]) > Math.abs(A[piv][p])) piv = r; [A[p], A[piv]] = [A[piv], A[p]];
+      for (let r = 0; r < K; r++) if (r !== p) { const f = A[r][p] / A[p][p]; for (let q = p; q <= K; q++) A[r][q] -= f * A[p][q]; } }
+    return A.map((row, p) => row[K] / row[p]);
+  });
+  // 4) 다시 칠하기 — 피부 바탕만 바꾸고 진한 부위 · 입술은 그대로
+  const d = Buffer.from(src);
+  for (let y = 0; y < Y1; y++) for (let x = 0; x < X1; x++) {
+    const i = y * X1 + x, o = at(x, y);
+    const t = terms(x / X1 - .5, y / Y1 - .5);
+    const tgt = fit.map((f) => f.reduce((s, k, p) => s + k * t[p], 0));
+    const loc = local.map((v) => v[i]);
+    if (!(loc[0] > 0)) continue;
+    const dark = smooth(.86, .7, L[i] / (.3 * loc[0] + .59 * loc[1] + .11 * loc[2]));
+    const lip = smooth(10, 24, (src[o] - src[o + 1]) - (tgt[0] - tgt[1]));
+    const keep = Math.max(dark, lip, 1 - smooth(.25, .6, cover[i]));
+    for (let c = 0; c < 3; c++) {
+      const fixed = src[o + c] * clamp(tgt[c] / loc[c], .75, 1.3);
+      d[o + c] = Math.round(clamp(lerp(fixed, src[o + c], keep), 0, 255));
+    }
+  }
+  return {d, w: atlas.w, h: atlas.h};
 }
 
 // ── 3차 원본 GLB(3e9ded87)에서 머리 · 얼굴 메시와 2048px 아틀라스 무손실 추출 ──
@@ -173,6 +246,25 @@ async function loadBaseHead() {
   // ── 얼굴 입체(2026-12-07) — 스캔 얼굴은 폭 13cm 에 앞뒤 굴곡이 1cm 남짓인 평판이라 사진을 붙인 종이처럼 보였다.
   //    사진의 눈 · 코 · 입 자리(아틀라스 어두운 점으로 잰 값)에 맞춰 깊이를 더한다. 감싸기는 얼굴 둘레 머리카락에도
   //    같이 줘서 얼굴 가장자리가 머리 안으로 숨지 않게 하고, 경계 정합(아래)은 바뀐 깊이로 다시 맞춘다.
+  // 스캔 얼굴엔 눈 높이에 살짝 솟은 직사각형 띠(덧붙인 자국)가 있어 빛을 받으면 네모로 보였다 →
+  // 얼굴 깊이의 잔 굴곡을 먼저 펴고(가장자리 점은 머리와 맞물리게 고정) 그 위에 굴곡을 얹는다.
+  {
+    const nb = face.P.map(() => new Set()), edgeCount = new Map();
+    for (let t = 0; t < face.I.length; t += 3) for (let k = 0; k < 3; k++) {
+      const a = face.I[t + k], b = face.I[t + (k + 1) % 3];
+      nb[a].add(b); nb[b].add(a);
+      const key = a < b ? a + '_' + b : b + '_' + a; edgeCount.set(key, (edgeCount.get(key) || 0) + 1);
+    }
+    const fixed = new Uint8Array(face.P.length);
+    for (const [key, c] of edgeCount) if (c === 1) for (const v of key.split('_')) fixed[+v] = 1;
+    const z0 = face.P.map((p) => p[2]);
+    let z = z0.slice();
+    for (let it = 0; it < 60; it++) {
+      z = z.map((v, i) => { if (fixed[i] || !nb[i].size) return v; let sum = 0; for (const j of nb[i]) sum += z[j]; return lerp(v, sum / nb[i].size, .6); });
+    }
+    // 가장자리 근처는 원래 깊이로 서서히 돌아가게(머리 스캔과의 맞물림 유지)
+    face.P.forEach((p, i) => { p[2] = lerp(z0[i], z[i], smooth(1.0, .85, feOf(p[0], p[1]))); });
+  }
   for (const p of face.P) p[2] += faceRelief(p[0], p[1], 1);
   for (const p of head.P) {
     if (p[2] < -.215) continue;
@@ -180,6 +272,26 @@ async function loadBaseHead() {
     if (w > 0) p[2] += faceRelief(p[0], p[1], 0) * w;
   }
 
+  // 0) 얼굴 조각 가장자리가 머리 스캔보다 앞으로 나온 곳(왼쪽 눈 높이 — 3 ~ 6mm)은 눈 옆에 네모난 턱으로 빛을 받았다 →
+  //    가장자리에서 1.2cm 안쪽까지 바깥 머리 표면 높이로 서서히 내린다(뒤에 있는 곳은 머리가 덮으니 그대로)
+  {
+    const cnt = new Map();
+    for (let t = 0; t < face.I.length; t += 3) for (let k = 0; k < 3; k++) { const a = face.I[t + k], b = face.I[t + (k + 1) % 3], key = a < b ? a + '_' + b : b + '_' + a; cnt.set(key, (cnt.get(key) || 0) + 1); }
+    const bs = new Set(); for (const [key, c] of cnt) if (c === 1) for (const v of key.split('_')) bs.add(+v);
+    const outside = head.P.filter((p) => p[2] > -.2);
+    const edge = [...bs].map((b) => {
+      const q = face.P[b]; let bd = 9, bz = 0;
+      for (const p of outside) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; bz = p[2]; } }
+      return {x: q[0], y: q[1], dz: bd < .012 ? Math.min(.007, Math.max(0, q[2] - bz + .0008)) : 0};
+    });
+    const dz = face.P.map((p) => {
+      let bd = 9, sum = 0, w = 0;
+      for (const e of edge) { const d = Math.hypot(e.x - p[0], e.y - p[1]); if (d < bd) bd = d; }
+      for (const e of edge) { const d = Math.hypot(e.x - p[0], e.y - p[1]); if (d < bd + .006) { const ww = 1 / (d + .002); sum += e.dz * ww; w += ww; } }
+      return w ? sum / w * smooth(.012, 0, bd) : 0;
+    });
+    face.P.forEach((p, i) => { p[2] -= dz[i]; });
+  }
   // ── 얼굴-머리 경계 정합 (검은 틈 & 튀어나온 회색 스캔 조각 제거) ──
   // 1) 얼굴 면의 2D 깊이 격자 구축
   const G = 0.004, x0 = -0.10, y0 = 0.74, nx = 50, ny = 65;
@@ -196,10 +308,14 @@ async function loadBaseHead() {
   // 2) 스캔 머리(head)에서 얼굴 타원 안쪽/경계로 삐져나온 회색 조각 정점을 얼굴 뒤로 매끄럽게 밀기
   for (const p of head.P) {
     const e = feOf(p[0], p[1]);
-    if (e < 1.02 && p[2] > -0.215 && p[1] > B.chin + 0.005) {
+    if (e < 1.4 && p[2] > -0.215 && p[1] > B.chin + 0.005) {
       const zf = faceZ(p[0], p[1]);
       if (zf > -8 && p[2] > zf - 0.0014) {
-        const push = smooth(1.02, 0.93, e);
+        // 얼굴 조각은 눈 높이에서 타원(e=1)보다 넓다 — 조각이 덮는 자리의 머리 점은 e 와 상관없이 뒤로(계단 모양 겹침 제거)
+        const cover = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([a, b]) => faceZ(p[0] + a * G, p[1] + b * G) > -8).length / 4;
+        // 눈 높이 옆에서만 — 이마 위로 올리면 앞머리를 뒤로 밀어 얼굴 조각의 찢어진 윗변이 드러났다
+        const band = smooth(BROW_Y + .010, BROW_Y - .004, p[1]) * smooth(NOSE_Y - .020, NOSE_Y - .004, p[1]);
+        const push = Math.max(smooth(1.02, 0.93, e), cover * cover * band);
         p[2] = lerp(p[2], zf - 0.0018, push);
       }
     }
@@ -213,7 +329,7 @@ async function loadBaseHead() {
     }
   }
 
-  return {atlas, face, head};
+  return {atlas, faceAtlas: evenFaceSkin(atlas), face, head};
 }
 
 function skeleton(arms, legs, bagTop) {
@@ -238,7 +354,7 @@ function skeleton(arms, legs, bagTop) {
 }
 
 async function build() {
-  const {atlas, face: FM, head: HM} = await loadBaseHead();
+  const {atlas, faceAtlas, face: FM, head: HM} = await loadBaseHead();
   // 기본 색상 팔레트 (기존 3차 아틀라스 피부톤 기준 샘플링)
   const SKIN = sampleRaw(atlas, 0.21, 0.24); // 볼 중앙 피부톤
   const SKL = lum(SKIN);
@@ -260,11 +376,20 @@ async function build() {
     const neckAO = 1 - .22 * smooth(.72, .66, p[1]) * smooth(.15, .08, Math.hypot(p[0] - B.neck[0], p[2] - B.bodyZ));
     const hemAO = 1 - .18 * smooth(.21, .15, p[1]);
     const topHi = .92 + .22 * smooth(-.3, .85, n[1]) + .08 * smooth(.2, .9, n[2]);
-    return JACKET.map((v, k) =>
-      v * (.76 + .48 * g + .22 * (cl - .5)) * topHi * neckAO * hemAO +
+    // 2026-12-07 [사용자: "옷들의 디테일을 조금 더 업그레이드해줘 너무 단조로워"] — 플리스 털뭉치(위쪽이 밝고 아래가 어두운 작은 혹) · 섞인 회색 올
+    const h0 = n3(p, 240, 2), h1 = n3([p[0], p[1] + .0022, p[2]], 240, 2);
+    const nub = clamp((h1 - h0) * 7, -1, 1);
+    const fleck = smooth(.74, .84, n3([p[0] * 1.7, p[1] * .6, p[2] * 1.7], 300, 1));
+    const base = JACKET.map((v, k) =>
+      v * (.76 + .48 * g + .22 * (cl - .5)) * topHi * neckAO * hemAO * (1 + .16 * nub) +
       [8, 8, 11][k] * smooth(.58, .95, g)
     );
+    return mix(base, [74, 74, 82], fleck * .4);
   };
+  // 나일론 덧댐(어깨 요크 · 가슴 주머니) — 매끈하고 빛을 받으면 길게 반짝인다
+  const NYLON = [46, 50, 58], ACCENT = [158, 58, 52], TOPST = [118, 118, 124];
+  const nylon = (p, n) => NYLON.map((v) => v * (.82 + .3 * smooth(-.2, .9, n[1]) + .06 * n3(p, 40, 2)) + 26 * smooth(.55, .95, n[1]) * smooth(.3, .9, n[2]));
+  const band = (d, w) => smooth(w, w * .35, Math.abs(d));
 
   // ── 1) 얼굴 면 (기존 고해상도 아틀라스 + 외곽 검은 실선 클린업) ──
   const pad = 6 / ATLAS;
@@ -273,7 +398,7 @@ async function build() {
     island: [0, 0, .4, .6],
     paint: (p, n, st) => {
       const u = pad + (.4 - 2 * pad) * st[0], v = pad + (.6 - 2 * pad) * st[1];
-      let c = sampleRaw(atlas, u, v);
+      let c = sampleRaw(faceAtlas, u, v);
       const e = feOf(p[0], p[1]);
       // 외곽(뺨 끝 · 이마 끝)에서 눈/눈썹/코/입 밖의 어두운 실선/그늘 제거
       if (e > 0.84) {
@@ -282,11 +407,11 @@ async function build() {
         if (dark > 0) {
           // 안쪽 방향으로 살짝 당겨 샘플링한 피부톤과 자연스럽게 블렌딩
           const uIn = lerp(u, .20, .06), vIn = lerp(v, .28, .04);
-          const cleanSkin = mix(sampleRaw(atlas, uIn, vIn), SKIN, .35);
+          const cleanSkin = mix(sampleRaw(faceAtlas, uIn, vIn), SKIN, .35);
           c = mix(c, cleanSkin, dark * .92);
         }
       }
-      const sh = faceShade(p[0], p[1], e);
+      const sh = faceShade(p[0], p[1]);
       c = mix(c.map((v) => v * sh.k), [226, 148, 146], sh.blush);
       return c;
     },
@@ -318,16 +443,47 @@ async function build() {
   let slot = 0;
   const SLOTS = [];
   for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) SLOTS.push([c / 10, .6 + r * .4 / 5, (c + 1) / 10, .6 + (r + 1) * .4 / 5]);
+  // 몸통은 둘레 방향 해상도가 모자라(칸 높이 = 둘레) 주머니 · 지퍼가 옆으로 번졌다 → 두 줄 높이 칸을 따로 준다
+  const TORSO_ISL = [SLOTS[0][0], SLOTS[0][1], SLOTS[3][2], SLOTS[13][3]];
+  for (const k of [13, 12, 11, 10, 3, 2, 1, 0]) SLOTS.splice(k, 1);
   const isl = () => SLOTS[slot++];
   const big = (n = 2) => { const a = SLOTS[slot], b = SLOTS[slot + n - 1]; slot += n; return [a[0], a[1], b[2], b[3]]; };
 
   const zip = (p) => smooth(.0065, .0022, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
   const zipShadow = (p) => smooth(.018, .006, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
+  const yokeY = (x) => .585 - .05 * Math.abs(x - B.neck[0]);   // 어깨 요크 경계 — 가운데가 높고 어깨 끝으로 내려간다
+  const POCKET = {x: .078, y: .505, w: .036, h: .028};        // 왼쪽 가슴(+x) 지퍼 주머니
   const jacketPaint = (p, n) => {
     let col = fleece(p, n);
-    // 지퍼 양옆 미세 음영 + 중앙 메탈 지퍼 라인
+    const front = p[2] > B.bodyZ + .02, ax = Math.abs(p[0] - B.neck[0]);
+    // 어깨 요크 나일론 덧댐 + 경계 박음질
+    const yy = yokeY(p[0]);
+    if (p[1] > yy - .004) col = mix(col, nylon(p, n), smooth(yy - .004, yy + .002, p[1]));
+    col = mix(col, TOPST, band(p[1] - (yy - .007), .0016) * .55);
+    // 옆선 솔기(앞뒤가 만나는 곳) — 몸통 옆면에서 어둡게 한 줄
+    if (ax > .12 && p[1] < .6) col = col.map((v) => v * (1 - .35 * band(p[2] - (B.bodyZ + .012), .005)));
+    // 가슴 주머니 — 나일론 판 · 테두리 박음질 · 위 가로 지퍼 · 빨간 지퍼 끈
+    if (front) {
+      const dx = p[0] - POCKET.x, dy = p[1] - POCKET.y;
+      const inside = smooth(POCKET.w + .002, POCKET.w, Math.abs(dx)) * smooth(POCKET.h + .002, POCKET.h, Math.abs(dy));
+      if (inside > 0) col = mix(col, nylon(p, n).map((v) => v * .92), inside);
+      const edge = Math.max(band(Math.abs(dx) - POCKET.w + .003, .0013) * (Math.abs(dy) < POCKET.h ? 1 : 0),
+        band(Math.abs(dy) - POCKET.h + .003, .0013) * (Math.abs(dx) < POCKET.w ? 1 : 0));
+      col = mix(col, TOPST, edge * .7);
+      const zy = POCKET.y + POCKET.h - .008, onZip = band(p[1] - zy, .0022) * (Math.abs(dx) < POCKET.w - .004 ? 1 : 0);
+      col = mix(col, Math.sin(p[0] * 2600) > 0 ? [150, 152, 158] : [34, 34, 38], onZip * .9);
+      const pull = smooth(.006, .003, Math.hypot(dx - POCKET.w + .012, (p[1] - zy + .008) * .5));
+      col = mix(col, ACCENT, pull);
+      // 왼쪽 아래 밑단 위 작은 직조 라벨
+      const lab = smooth(.0012, 0, Math.abs(p[0] - .13) - .011) * smooth(.0012, 0, Math.abs(p[1] - .2) - .007);
+      col = mix(col, ACCENT.map((v) => v * (.9 + .15 * Math.sin(p[1] * 3000))), lab);
+    }
+    // 지퍼 — 양옆 미세 음영 · 테이프 · 엇갈린 이빨
     col = col.map((v) => v * (1 - .14 * zipShadow(p)));
-    return mix(col, [92, 92, 98], zip(p) * .92);
+    const tape = smooth(.0075, .0055, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
+    col = mix(col, [30, 30, 34], tape * .9);
+    const teeth = Math.sin(p[1] * 1900 + (p[0] > B.neck[0] ? Math.PI : 0)) > 0 ? [168, 170, 176] : [70, 70, 76];
+    return mix(col, teeth, zip(p) * .92);
   };
 
   // 몸통 — 자연스러운 드롭숄더 어깨 경사 & 허리 실루엣
@@ -351,7 +507,7 @@ async function build() {
       e: lerp(2.0, 2.5, k),
       r: (th) => 1 + k * .014 * Math.sin(th * 9 + y * 22) * smooth(.45, .18, y),
     };
-  }, {ns: 34, nt: 48, capStart: .02, capRings: 3, island: big(4), bone: 'body', paint: jacketPaint});
+  }, {ns: 34, nt: 48, capStart: .02, capRings: 3, island: TORSO_ISL, bone: 'body', paint: jacketPaint});
 
   m.sweep('collar', (s) => ({
     c: [B.neck[0], lerp(B.shoulderY + .005, B.chin - .02, s), B.neck[1] + .005],
@@ -458,6 +614,47 @@ async function build() {
     const base = mix(JEANS, JEANS_LT, clamp(light + .32 * (g - .5)));
     return base.map((v) => v * (.88 + .1 * tw + .09 * (n3(p, 9, 2) - .5)) * (.92 + .1 * smooth(-.6, .6, n[1])) * waistAO);
   };
+  // 청 디테일 — 앞주머니 곡선 · 리벳 · 지퍼 앞섶 J 박음질 · 뒷주머니 · 수염 주름 · 오렌지 스티치 · 닳은 자국
+  const STITCH = [204, 146, 70], RIVET = [176, 128, 74];
+  const jeanDetail = (p, n, col) => {
+    const ax = Math.abs(p[0] - B.neck[0]), front = p[2] > B.bodyZ + .015, back = p[2] < B.bodyZ - .015;
+    if (front) {
+      // 앞주머니 입구 — 허리선 가까이에서 옆으로 휘는 곡선, 안쪽은 그늘 · 바깥쪽 박음질
+      const f = (ax - .062) / .085;
+      if (f > -.05 && f < 1.05) {
+        const cy = .158 - .062 * Math.pow(clamp(f), 1.5);
+        col = col.map((v) => v * (1 - .45 * band(p[1] - cy, .0024)));
+        col = mix(col, STITCH, band(p[1] - (cy - .0062), .0011) * .8);
+        if (p[1] > cy) col = col.map((v) => v * .9);
+      }
+      col = mix(col, RIVET.map((v) => v * (.9 + .3 * smooth(-.3, .8, n[1]))), smooth(.0035, .002, Math.hypot(ax - .145, p[1] - .098)));
+      // 앞섶 J 박음질
+      const fx = p[0] - B.neck[0] - .017;
+      const jy = .118 + .01 * smooth(.0, .017, -fx);
+      col = mix(col, STITCH, band(fx, .0011) * (p[1] > jy ? 1 : 0) * .8);
+      col = col.map((v) => v * (1 - .3 * band(p[0] - B.neck[0], .0018) * (p[1] > .11 ? 1 : 0)));
+      // 수염 주름 — 사타구니 위쪽 앞면에 비스듬한 밝은 줄
+      const wm = smooth(.025, .045, ax) * smooth(.12, .075, ax) * smooth(.085, .1, p[1]) * smooth(.15, .13, p[1]);
+      const wh = smooth(.7, .98, Math.sin((p[1] + .5 * ax) * 330 + n3(p, 40, 1) * 2)) * wm;
+      col = mix(col, JEANS_LT.map((v) => v * 1.06), wh * .3);
+      // 허벅지 앞 닳은 자국(오른쪽 다리만 — 양쪽이 똑같으면 인쇄처럼 보인다)
+      const abr = smooth(.62, .8, n3([p[0], p[1] * .6, p[2]], 60, 2)) * smooth(.04, .03, Math.abs(p[1] - .045)) * (p[0] < B.neck[0] ? 1 : 0) * smooth(.3, .8, n[2]);
+      col = mix(col, [214, 220, 224], abr * .55);
+    }
+    if (back) {
+      // 뒷주머니 — 테두리 박음질 · 안쪽 V 장식 박음질
+      const dx = ax - .085, dy = p[1] - .1;
+      const inP = Math.abs(dx) < .038 && dy < .028 && dy > -.04 + .02 * Math.abs(dx) / .038;
+      if (inP) col = col.map((v) => v * .94);
+      const bot = -.04 + .02 * Math.abs(dx) / .038;
+      const rim = (Math.abs(Math.abs(dx) - .036) < .0014 && dy < .028 && dy > bot) || (Math.abs(dy - .026) < .0014 && Math.abs(dx) < .038) || (Math.abs(dy - bot - .002) < .0014 && Math.abs(dx) < .037);
+      if (rim) col = mix(col, STITCH, .75);
+      if (inP && Math.abs(dy - (-.008 + .5 * Math.abs(dx))) < .0011) col = mix(col, STITCH, .7);
+    }
+    // 바깥 옆선 오렌지 박음질
+    col = mix(col, STITCH, band(Math.abs(p[2] - B.bodyZ) - .004, .001) * smooth(.1, .13, ax) * .6);
+    return col;
+  };
   // hips: 바지통 상단 안쪽으로 매끄럽게 수렴(앞면 둥근 캡 노출 제거!)
   m.sweep('hips', (s) => ({
     c: [0, lerp(B.hemY + .05, B.crotchY + .048, s), B.bodyZ],
@@ -465,7 +662,7 @@ async function build() {
     a: lerp(.088, .068, s),
     b: lerp(.158, .132, s),
     e: 2.2,
-  }), {ns: 8, nt: 36, capEnd: .010, capRings: 2, island: isl(), bone: 'hips', paint: (p, n) => denim(p, n, .16)});
+  }), {ns: 8, nt: 36, capEnd: .010, capRings: 2, island: isl(), bone: 'hips', paint: (p, n) => jeanDetail(p, n, denim(p, n, .16))});
 
   const legs = {};
   for (const [side, sd] of [['R', -1], ['L', 1]]) {
@@ -505,7 +702,9 @@ async function build() {
         const sock = smooth(ank[1] + .022, ank[1] + .012, p[1]);
         let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
         col = mix(col, [226, 176, 160], kneeTint * .35);
-        col = mix(col, [236, 234, 228].map((v) => v * (.93 + .06 * n3(p, 120, 2))), sock);
+        const rib = .9 + .1 * Math.sin(Math.atan2(p[0] - sd * (B.legX + .008), p[2] - B.bodyZ) * 36);
+        const sockCol = [236, 234, 228].map((v) => v * (.93 + .06 * n3(p, 120, 2)) * rib);
+        col = mix(col, mix(sockCol, ACCENT, band(p[1] - (ank[1] + .019), .0016) * .8), sock);
         return col;
       },
     });
@@ -521,10 +720,12 @@ async function build() {
       paint: (p, n, st) => {
         const hem = smooth(.86, .97, st[0]), fray = smooth(.95, 1, st[0]);
         const sideSeam = smooth(.022, .005, Math.abs(Math.abs(p[0]) - (B.legX + .082)));
-        let col = denim(p, n, .2 + .2 * hem);
+        let col = jeanDetail(p, n, denim(p, n, .2 + .2 * hem));
         col = mix(col, JEANS.map((v) => v * .76), sideSeam * .6);
-        col = mix(col, [178, 165, 138], smooth(.004, .001, Math.abs(st[0] - .9)) * .5);
-        col = mix(col, [206, 210, 212], fray * .55);
+        // 밑단 두 줄 박음질 · 해진 올(둘레 방향으로 가는 흰 실)
+        col = mix(col, STITCH, Math.max(band(st[0] - .9, .0035), band(st[0] - .925, .0035)) * .6);
+        const thread = .5 + .5 * Math.sin(st[1] * Math.PI * 2 * 70 + n3(p, 300, 1) * 6);
+        col = mix(col, [218, 222, 226], fray * (.35 + .45 * thread));
         return col;
       },
     });
@@ -535,10 +736,26 @@ async function build() {
       return {c: add(c, [0, -.008 * s * s, 0]), u: [0, 1, 0], v: [1, 0, 0], a: .034 * (1 - .35 * s) + .004, b: w, e: 2.6};
     }, {
       ns: 14, nt: 16, capStart: .02, capEnd: .025, capRings: 3, island: isl(), bone: 'shoe' + side,
-      paint: (p) => {
-        const sole = smooth(B.floor + .018, B.floor + .008, p[1]);
-        const lace = smooth(.82, .95, Math.sin(p[2] * 900)) * smooth(B.floor + .045, B.floor + .06, p[1]) * smooth(.025, .01, Math.abs(Math.abs(p[0]) - B.legX - .01));
-        return mix(mix([58, 58, 64], [212, 209, 202], sole), [196, 196, 202], lace).map((v) => v * (.92 + .1 * n3(p, 80, 2)));
+      paint: (p, n) => {
+        // 운동화 — 흰 밑창(가는 회색 줄 · 바닥 고무 짙게) · 앞코 · 뒤축 스웨이드 덧댐 · 옆 두 줄 · 끈 구멍 · 흰 끈 · 빨간 뒤꿈치 탭
+        const along = (p[2] - heel[2]) / (toe[2] - heel[2]), lx = Math.abs(p[0] - sd * (B.legX + .009));
+        const sole = smooth(B.floor + .024, B.floor + .017, p[1]);
+        let col = [62, 62, 70].map((v) => v * (.9 + .12 * n3(p, 160, 2)));
+        const suede = Math.max(smooth(.78, .82, along), smooth(.2, .16, along)) * (1 - sole);
+        col = mix(col, [104, 98, 92].map((v) => v * (.9 + .15 * n3(p, 300, 1))), suede);
+        col = mix(col, [150, 150, 156], (band(along - .8, .006) + band(along - .18, .006)) * .5);
+        const stripe = smooth(.02, .03, lx) * (band(p[1] - (B.floor + .046 - .016 * along), .0018) + band(p[1] - (B.floor + .038 - .016 * along), .0018));
+        col = mix(col, [214, 212, 206], clamp(stripe) * smooth(.3, .4, along) * smooth(.75, .65, along));
+        const top = smooth(B.floor + .05, B.floor + .06, p[1]) * smooth(.018, .008, lx);
+        const laceOn = top * smooth(.35, .42, along) * smooth(.78, .72, along);
+        col = mix(col, [236, 236, 232], laceOn * smooth(.2, .7, Math.abs(Math.sin(along * 70 + (p[0] - sd * B.legX) * 260))));
+        const eye = smooth(.0024, .0012, Math.hypot((lx - .011), ((along * 70) % 2 - 1) * .006)) * smooth(.35, .4, along) * smooth(.78, .74, along) * smooth(B.floor + .045, B.floor + .05, p[1]);
+        col = mix(col, [168, 170, 176], eye);
+        col = mix(col, ACCENT, smooth(.05, .03, along) * smooth(B.floor + .04, B.floor + .05, p[1]) * smooth(.012, .006, lx));
+        let soleCol = [226, 223, 216].map((v) => v * (.95 + .05 * n3(p, 200, 1)));
+        soleCol = mix(soleCol, [150, 148, 144], band(p[1] - (B.floor + .016), .0012));
+        soleCol = mix(soleCol, [88, 86, 84], smooth(B.floor + .007, B.floor + .003, p[1]));
+        return mix(col, soleCol, sole).map((v) => v * (.94 + .08 * smooth(-.4, .8, n[1])));
       },
     });
   }
@@ -585,18 +802,39 @@ async function build() {
     return {c, u, v, a: .0055, b: .0155, e: 3};
   }, {
     ns: 56, nt: 8, island: isl(), bone: 'strap',
-    paint: (p) => {
-      const d = Math.sin(p[0] * 300) * Math.sin(p[1] * 300);
-      return mix(BAG, [32, 32, 36], smooth(.62, .92, d));
+    paint: (p, n, st) => {
+      // 웨빙 끈 — 촘촘한 결 · 양쪽 가장자리 박음질 · 가슴 앞 금속 길이 조절 고리
+      const across = Math.abs(Math.sin(2 * Math.PI * st[1]));
+      const weave = .9 + .1 * Math.sin(st[0] * 900 + across * 8);
+      let col = [196, 186, 162].map((v) => v * weave);
+      col = mix(col, [150, 136, 108], smooth(.8, .9, across) * .7);
+      col = mix(col, [236, 230, 214], band(across - .72, .05) * .5);
+      const slider = smooth(.012, .006, Math.abs(st[0] - .3));
+      return mix(col, [178, 166, 124].map((v) => v * (.85 + .3 * smooth(-.2, .8, n[1]))), slider);
     },
   });
 
   // 가방 본체 + 상단 연결 고리
-  const bagPaint = (p) => {
+  const bagPaint = (p, n) => {
+    // 누빔 가방 — 마름모 누빔(볼록한 칸 · 골 박음질) · 앞 덮개 · 금속 잠금쇠 · 위 지퍼 · 가장자리 파이핑
     const q = [(p[0] - bagC[0]) * 46, (p[1] - bagC[1]) * 46];
     const quilt = Math.abs(Math.sin(q[0] + q[1]) * Math.sin(q[0] - q[1]));
-    const dots = smooth(.75, .9, Math.sin(p[0] * 380) * Math.sin(p[1] * 380 + 1));
-    return mix(BAG.map((v) => v * (.82 + .22 * quilt)), [26, 26, 28], dots);
+    const seam = smooth(.12, .03, Math.min(Math.abs(Math.sin(q[0] + q[1])), Math.abs(Math.sin(q[0] - q[1]))));
+    let col = BAG.map((v) => v * (.8 + .26 * Math.sqrt(quilt)) * (.94 + .1 * smooth(-.4, .8, n[1])));
+    col = mix(col, [160, 150, 126], seam * .6);
+    const front = p[2] > bagC[2] + .012, dy = p[1] - bagC[1];
+    if (front) {
+      const flapEdge = .012 - .012 * ((p[0] - bagC[0]) / .07) ** 2;
+      if (dy > flapEdge) col = col.map((v) => v * 1.04);
+      col = col.map((v) => v * (1 - .3 * band(dy - flapEdge, .0022)));
+      col = mix(col, [190, 176, 140], band(dy - flapEdge - .004, .001) * .6);
+      const clasp = Math.hypot(p[0] - bagC[0], dy - flapEdge + .002);
+      col = mix(col, [196, 170, 104].map((v) => v * (.85 + .3 * smooth(-.2, .9, n[1]))), smooth(.0085, .007, clasp));
+      col = mix(col, [120, 100, 58], band(clasp - .0045, .0008));
+    }
+    col = mix(col, Math.sin(p[0] * 2400) > 0 ? [190, 180, 150] : [96, 88, 70], band(dy - .071, .0016) * .85);
+    const rimZ = Math.abs(p[2] - bagC[2]);
+    return mix(col, [150, 132, 100], band(rimZ - .003, .0025) * smooth(.02, .05, Math.abs(p[0] - bagC[0])) * .7);
   };
   m.sweep('bag', (s) => ({
     c: add(bagC, [0, lerp(.075, -.075, s), 0]),
