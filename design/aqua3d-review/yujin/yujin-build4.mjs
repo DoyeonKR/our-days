@@ -47,6 +47,55 @@ const FEAT = [
 const featW = (x, y) => Math.max(...FEAT.map(([cx, cy, rx, ry]) => smooth(1.25, .88, Math.hypot((x - cx) / rx, (y - cy) / ry))));
 const lum = (c) => .3 * c[0] + .59 * c[1] + .11 * c[2];
 
+// 얼굴 깊이 더하기(+z = 앞). feat=0 이면 둥글게 감싸기만(머리카락용).
+const FC = -.009, EYE_Y = .887, EYES = [-.0475, .028], BROW_Y = .906, NOSE_Y = .838, MOUTH_Y = .806;
+const gs = (x, y, cx, cy, rx, ry) => Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+function faceRelief(x, y, feat) {
+  const u = (x - FC) / .066;
+  // 옆으로 감싸기 — 가운데 0, 뺨 끝(볼 가장자리)에서 2.4cm 뒤로. 이마 위 · 턱 아래도 조금 둥글게
+  let d = -.024 * Math.min(u * u, 1.6) - .010 * smooth(.9, .965, y) * (1 - .4 * u * u) - .005 * smooth(.79, .765, y);
+  if (!feat) return d;
+  for (const ex of EYES) {
+    const side = Math.sign(ex - FC);
+    d -= .0030 * gs(x, y, ex, EYE_Y + .001, .0135, .0095);       // 눈두덩
+    d += .0030 * gs(x, y, ex, EYE_Y - .001, .0110, .0062);       // 눈알 · 눈꺼풀
+    d += .0024 * gs(x, y, ex + side * .004, BROW_Y, .019, .0075); // 눈썹뼈
+    d += .0042 * gs(x, y, FC + side * .036, .862, .016, .013);    // 광대
+    d -= .0016 * gs(x, y, FC + side * .021, .816, .006, .016);    // 팔자 주름 자리(얕게)
+    d += .0026 * gs(x, y, FC + side * .0105, NOSE_Y - .001, .0055, .0055); // 콧방울
+  }
+  // 콧대 — 눈 사이에서 코끝으로 갈수록 높아진다
+  const t = clamp((EYE_Y + .004 - y) / (EYE_Y + .004 - NOSE_Y));
+  d += (.0018 + .0040 * t * t) * gs(x, y, FC, y, .0062, 1) * smooth(NOSE_Y - .004, NOSE_Y + .010, y) * smooth(.895, .885, y);
+  d += .0030 * gs(x, y, FC, NOSE_Y + .003, .0072, .0075);        // 코끝
+  d -= .0006 * gs(x, y, FC, .824, .014, .006);                    // 코 밑
+  d -= .0010 * gs(x, y, FC, .818, .0032, .006);                   // 인중 골
+  d += .0028 * gs(x, y, FC - .001, MOUTH_Y + .006, .019, .0045);  // 윗입술
+  d += .0034 * gs(x, y, FC - .001, MOUTH_Y - .006, .016, .005);   // 아랫입술
+  d -= .0016 * gs(x, y, FC - .001, MOUTH_Y, .02, .0022);          // 입술 사이
+  d -= .0018 * gs(x, y, FC, .788, .014, .005);                    // 입술 아래 오목
+  d += .0034 * gs(x, y, FC, .773, .013, .009);                    // 턱끝
+  return d;
+}
+// 피부 음영 — 사진은 정면 조명이라 하얗고 평평했다. 깊이를 따라 살짝 그늘 · 혈색을 칠한다(곱하기 · 섞기 비율).
+function faceShade(x, y, e) {
+  let k = 1 - .10 * smooth(.78, 1.0, e) * smooth(.925, .885, y) * smooth(.79, .82, y);   // 옆 · 아래 가장자리 → 머리카락 쪽 그늘(이마 위는 머리 스캔 살색과 이어져 빼다)
+  let blush = 0;
+  for (const ex of EYES) {
+    const side = Math.sign(ex - FC);
+    k -= .05 * gs(x, y, ex - side * .004, EYE_Y + .007, .014, .006); // 눈두덩 위(쌍꺼풀 자리)
+    k -= .06 * gs(x, y, ex - side * .012, EYE_Y - .001, .005, .007); // 눈 안쪽 구석
+    k -= .09 * gs(x, y, FC + side * .009, NOSE_Y + .016, .0045, .017); // 콧대 옆
+    k -= .07 * gs(x, y, FC + side * .012, NOSE_Y - .001, .005, .005); // 콧방울 옆 주름
+    blush += gs(x, y, FC + side * .033, .848, .017, .012);
+  }
+  k -= .13 * gs(x, y, FC, .827, .012, .0045);                        // 코 밑 그늘
+  k -= .11 * gs(x, y, FC, .790, .013, .0045);                        // 아랫입술 밑
+  k -= .06 * smooth(.776, .764, y); // 턱 아래
+  k += .04 * gs(x, y, FC, NOSE_Y + .02, .004, .02) + .03 * gs(x, y, FC, .915, .02, .015); // 콧대 · 이마 빛
+  return {k, blush: Math.min(blush, 1) * .2};
+}
+
 const ATLAS = 4096;
 const HAIR_N = 12, HAIR_SEG = 6, HAIR_TOP = .79, HAIR_BOT = .46, HAIR_X = .16, HAIR_Z = -.39;
 
@@ -120,6 +169,16 @@ async function loadBaseHead() {
 
   const face = extractSub((u, v) => v <= 0.601 && u <= 0.401, 0, 0, .4, .6);
   const head = extractSub((u, v) => v <= 0.601 && u > 0.401, .4, 0, 1, .6);
+
+  // ── 얼굴 입체(2026-12-07) — 스캔 얼굴은 폭 13cm 에 앞뒤 굴곡이 1cm 남짓인 평판이라 사진을 붙인 종이처럼 보였다.
+  //    사진의 눈 · 코 · 입 자리(아틀라스 어두운 점으로 잰 값)에 맞춰 깊이를 더한다. 감싸기는 얼굴 둘레 머리카락에도
+  //    같이 줘서 얼굴 가장자리가 머리 안으로 숨지 않게 하고, 경계 정합(아래)은 바뀐 깊이로 다시 맞춘다.
+  for (const p of face.P) p[2] += faceRelief(p[0], p[1], 1);
+  for (const p of head.P) {
+    if (p[2] < -.215) continue;
+    const w = smooth(1.5, 1.0, feOf(p[0], p[1]));
+    if (w > 0) p[2] += faceRelief(p[0], p[1], 0) * w;
+  }
 
   // ── 얼굴-머리 경계 정합 (검은 틈 & 튀어나온 회색 스캔 조각 제거) ──
   // 1) 얼굴 면의 2D 깊이 격자 구축
@@ -227,6 +286,8 @@ async function build() {
           c = mix(c, cleanSkin, dark * .92);
         }
       }
+      const sh = faceShade(p[0], p[1], e);
+      c = mix(c.map((v) => v * sh.k), [226, 148, 146], sh.blush);
       return c;
     },
     bone: 'face', B: [], keepWinding: true, weld: 'face',
@@ -578,7 +639,7 @@ const W2 = (a, b, t) => [[BI[a], 1 - t + 1e-4], [BI[b], t + 1e-4]];
 const {glb, tris} = await bake('yujin', m, {
   fins, legs, extraBones: E, atlas: ATLAS, roughness: .60,
   compress: {textureSize: 2048, uvBits: 14},
-  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 + 2026-12-07 청반바지 · 맨다리 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 폐루프 크로스백 · 관절 126)',
+  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 + 2026-12-07 청반바지 · 맨다리 · 얼굴 입체 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 폐루프 크로스백 · 관절 126)',
   weight: (part, g, st, k) => {
     const s = st[0], h = part.H?.[k];
     const sideOf = (nm) => nm.slice(-1);
