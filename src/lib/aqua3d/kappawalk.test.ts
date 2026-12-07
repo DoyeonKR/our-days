@@ -12,7 +12,7 @@ import { habitOf } from "./habits.ts";
 
 await MeshoptDecoder.ready;
 const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) };
-async function run(key: string, upright: number, speed: number) {
+async function run(key: string, upright: number, speed: number, from = 120, to = 240) {
   const b = readFileSync(`public/aqua/models/fish/${key}.glb`);
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
   const holder = new T.Group(); holder.add(g.scene);
@@ -20,9 +20,9 @@ async function run(key: string, upright: number, speed: number) {
   const legs = ["leg_L", "leg_R"].map((n) => g.scene.getObjectByName(n));
   const L: number[] = [], R: number[] = [], downs: number[] = [];
   const dirs = [new T.Vector3(-0.88, -0.05, 0.17).normalize(), new T.Vector3(-0.88, -0.05, -0.17).normalize()];
-  for (let k = 0; k < 240; k++) {
+  for (let k = 0; k < to; k++) {
     anim(k / 60, 1, { dt: 1 / 60, amp: 0.12, effort: 0.12, speed, upright, hover: 1, ground: 1 } as never);
-    if (k > 120 && legs[0] && legs[1]) {
+    if (k > from && legs[0] && legs[1]) {
       holder.updateMatrixWorld(true);
       const w = legs.map((l, i) => dirs[i].clone().applyQuaternion(l!.getWorldQuaternion(new T.Quaternion())));
       L.push(w[0].x); R.push(w[1].x); downs.push(w[0].y, w[1].y);
@@ -38,12 +38,14 @@ async function run(key: string, upright: number, speed: number) {
 
 test("갓파 모델 셋 다 다리 뼈가 있고, 땅 위에선 곧게 서서 다리를 번갈아 내딛는다", async () => {
   for (const key of ["kappa", "juv_kappa", "fry_kappa"]) {
-    const lying = await run(key, 0, 0.3), stand = await run(key, 1, 0), walk = await run(key, 1, 0.3);
+    // 서 있으면 0.8초 뒤부터 5.5초 마디마다 동작 — 짝수 마디(처음)는 셔플댄스(다리를 번갈아 든다), 홀수 마디는 다리를 안 쓰는 동작
+    const lying = await run(key, 0, 0.3), stand = await run(key, 1, 0, 440, 640), dance = await run(key, 1, 0, 120, 240), walk = await run(key, 1, 0.3);
     assert.ok(walk.legs, `${key} leg_L · leg_R 뼈`);
     assert.ok(Math.abs(lying.headUp) < lying.along * 0.6, `${key} 물속에선 엎드린 자세 (${lying.headUp.toFixed(2)} / ${lying.along.toFixed(2)})`);
     assert.ok(stand.headUp > Math.abs(stand.along) * 1.5, `${key} 땅 위에선 머리가 위 (${stand.headUp.toFixed(2)} / ${stand.along.toFixed(2)})`);
     assert.ok(stand.down < -0.85, `${key} 다리가 곧게 아래로 (${stand.down.toFixed(2)})`);
-    assert.ok(stand.swing < 0.02, `${key} 서 있기만 하면 다리가 안 움직인다 (${stand.swing.toFixed(3)})`);
+    assert.ok(stand.swing < 0.02, `${key} 셔플이 아닌 마디에선 다리가 안 움직인다 (${stand.swing.toFixed(3)})`);
+    assert.ok(dance.swing > 0.3 && dance.corr < -0.5, `${key} 셔플 마디엔 다리를 번갈아 든다 (${dance.swing.toFixed(2)} · 상관 ${dance.corr.toFixed(2)})`);
     assert.ok(walk.swing > 0.4, `${key} 걸을 때 다리가 앞뒤로 (${walk.swing.toFixed(2)})`);
     assert.ok(walk.corr < -0.9, `${key} 두 다리가 번갈아 (상관 ${walk.corr.toFixed(2)})`);
   }

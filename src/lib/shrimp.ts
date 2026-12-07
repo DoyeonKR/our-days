@@ -99,7 +99,7 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   //   카드 그림은 모델을 찍은 것. 비 오는 날 단양 남한강의 때 손님(이벤트)으로만 온다. 강에 사는 물가 요괴: 바닥 · 가운데를 개구리처럼 차며 헤엄치고
   //   (팔로 젓고 다리로 찬다 — OTARIID), 방향을 홱홱 틀며(dart), 숨 쉬러 오르고 바위 · 모래사장에 올라가 쉰다. 누르면 물속에서 빙글 돈다(twirl)
   { key: "kappa", name: "갓파", grade: "신화", price: 59900, hours: 335.8, minTank: 5, size: 24, cm: 100, fresh: true, ornamental: false,
-    spots: [], habit: { lo: -3, hi: 1.2, speed: 0.26, reach: 0.9, depth: 1.8, haul: true, walk: true, breathe: 70, breathOnly: true, dart: 0.22, pace: 1.1, tilt: 0.35 } }, // walk — 땅 위에선 사람처럼 두 발로(2026-11-26)
+    spots: [], habit: { lo: -3, hi: 1.2, speed: 0.26, reach: 0.9, depth: 1.8, haul: true, walk: true, landStand: 0.45, breathe: 70, breathOnly: true, dart: 0.22, pace: 1.1, tilt: 0.35 } }, // walk — 땅 위에선 사람처럼 두 발로(2026-11-26)
   // 유진(2026-11-26 [사용자: "이걸 기준으로 너가 해당 여자의 전신 모습을 3d 모델링해줘 … 가장 낮은 곳에서 잡히고 확률은 0.1%"] — 본인 요청 · 공개 배포 동의) — 사람.
   //   머리는 사용자가 Tripo 로 만든 스캔 + 정면 사진, 몸은 서 있는 사진의 비율 · 옷 색으로 지었다(design/aqua3d-review/yujin/yujin-build.mjs). 카드 그림은 모델을 찍은 것.
   //   이벤트 물고기(lib/eventfish) — 청계천에서 던질 때마다 0.1%, 수조에 한 번 넣으면 끝. 물속에선 자유형(glb 의 HUMAN_SWIMMERS — 팔을 번갈아 돌리고 발차기 · 몸 돌리기 · 숨쉬기),
