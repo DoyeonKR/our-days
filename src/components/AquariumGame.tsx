@@ -727,8 +727,9 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
           {(["gear", "plant", "rock", "ornament"] as const).map((kind) => (
             <section key={kind} className="aqua-card">
               <header><strong>{KIND_LABEL[kind]}</strong>{kind === "gear" && <small>종류마다 가장 좋은 하나만 들어요</small>}</header>
+              {/* 짧게(2026-12-07) — 이미 더 좋은 것이 든 장비는 사도 안 들어서 줄 대신 이름만 한 줄로(보관함에 있으면 그대로 줄로 둔다) */}
               <ul className="aqua-shop is-flat">
-                {DECOR.filter((x) => x.kind === kind).map((x) => {
+                {DECOR.filter((x) => x.kind === kind && !(gearOutclassed(a, x.key) && !(a.bag[x.key] ?? 0))).map((x) => {
                   const better = gearOutclassed(a, x.key);
                   const combos = AQUA_COMBOS.filter((c) => c.a === x.key || c.b === x.key);
                   return (
@@ -750,6 +751,10 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
                   );
                 })}
               </ul>
+              {(() => {
+                const past = DECOR.filter((x) => x.kind === kind && gearOutclassed(a, x.key) && !(a.bag[x.key] ?? 0));
+                return past.length > 0 && <p className="aqua-note fish-later">이미 더 좋은 장비가 있어 사도 안 드는 것: {past.map((x) => x.name).join(" · ")}</p>;
+              })()}
             </section>
           ))}
         </>

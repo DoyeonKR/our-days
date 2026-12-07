@@ -52,6 +52,14 @@ test("낚시 — 뒤 낚시터일수록 한 번당 순이익이 줄지 않는다
   assert.equal(SPOTS[SPOTS.length - 1].key, "galapagos");
 });
 
+test("낚시 — 나중에 더한 세종기지 · 갈라파고스도 레벨 순서대로 더 번다(2026-12-07 — 예전 28 · 48 로 앞 낚시터보다 적었다)", () => {
+  const at = (k: string) => { const s = spotOf(k)!; return net(s, baitIndex(spotMinBait(s).key)); };
+  const order = ["palace", "sejong", "starsea", "abyss", "galapagos"];
+  const v = order.map(at);
+  for (let i = 1; i < order.length; i++) assert.ok(v[i] > v[i - 1], `${order[i]} ${v[i].toFixed(0)} > ${order[i - 1]} ${v[i - 1].toFixed(0)}`);
+  for (let i = 1; i < order.length; i++) assert.ok(spotOf(order[i])!.minLevel > spotOf(order[i - 1])!.minLevel, "레벨 순서");
+});
+
 // 심해는 시작 미끼(떡밥)가 본전 자리다. 발광 · 진주 · 별가루는 심해에서 도감(실러캔스 · 대왕오징어 · 크라켄)을 노리는 값이라
 // 손해를 감수한다 — 미끼 1% 규칙(사용자 결정)을 지키려고 심해 물고기 구성은 그대로 두었다(2026-11-11).
 test("낚시 — 비싼 미끼는 쓰라고 만든 낚시터에서 본전 이상(행운 25)", () => {

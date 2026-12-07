@@ -119,8 +119,8 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
         q1.copy(basis(d1, nn, qa)).multiply(l.r1); q2.copy(basis(d2, nn, qa)).multiply(l.r2); q3.copy(basis(s3, n3, qa)).multiply(l.r3); g1.slerp(q1, gl); g2.slerp(q2, gl); g3.slerp(q3, gl);
       }
       l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2); l.b[2].quaternion.copy(qa.copy(g2).invert()).multiply(g3);
-      // 판 끝 — 물을 밀 때 뒤로 휜다
-      const flex = sw * thrust * clampN((stroke(mod1(swim + 0.03), 1) - stroke(mod1(swim - 0.03), 1)) * -0.9, -0.4, 0.4); l.b[3].quaternion.setFromAxisAngle(up.copy(FORE_EDGE).setZ(FORE_EDGE.z * l.side).normalize(), -l.side * flex * 0.7);
+      // 판 끝 — 물을 밀 때 뒤로 휜다(2026-12-07 조금 더 — 시트의 헤엄 칸은 끝이 말려 있다)
+      const flex = sw * thrust * clampN((stroke(mod1(swim + 0.03), 1) - stroke(mod1(swim - 0.03), 1)) * -1.3, -0.55, 0.55); l.b[3].quaternion.setFromAxisAngle(up.copy(FORE_EDGE).setZ(FORE_EDGE.z * l.side).normalize(), -l.side * flex * 0.85);
     }
     /* ── 뒷지느러미 ── */
     const hp = Q[7], hi = q4.copy(hp).invert();

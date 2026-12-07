@@ -1144,8 +1144,10 @@ export function claimFishGoal(st: IslandState, id: string, today: string): GearR
 }
 
 /** 팔 때 받는 하트 — 그 낚시터 숙련도 ★4 면 +5%. 화면의 '팔기' 값도 이걸 본다(둘이 갈리면 버튼과 받은 하트가 다르다) */
-/** 깊은 바다 물고기 값(2026-11-14) — 전설이 드물어진 뒤에도 뒤 낚시터일수록 더 벌게(울릉도 1 → 용궁사 1.15 → 거진항 1.3 → 심해 1.45). 파는 값 · 담을 때 받는 절반에 붙는다 */
-export const SPOT_VALUE: Readonly<Record<string, number>> = { palace: 1.15, sejong: 1.22, starsea: 1.3, abyss: 1.45 };
+/** 깊은 바다 물고기 값(2026-11-14) — 전설이 드물어진 뒤에도 뒤 낚시터일수록 더 벌게(울릉도 1 → 용궁사 1.15 → 거진항 1.3 → 심해 1.45). 파는 값 · 담을 때 받는 절반에 붙는다
+ *  2026-12-07 — 나중에 더한 두 곳이 앞 낚시터보다 덜 벌었다(행운 25 · 가장 싼 미끼 한 번당: 세종기지 Lv29 28 < 용궁사 Lv25 72, 갈라파고스 Lv40 48 < 심해 Lv36 97).
+ *  세종기지 · 갈라파고스 물고기는 싸고 흔한 종이 많아서다 → 세종 2.7 · 갈라파고스 2.3 으로 레벨 순서대로 늘게(econbalance.test) */
+export const SPOT_VALUE: Readonly<Record<string, number>> = { palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3 };
 export const spotValue = (at: string | undefined) => (at ? SPOT_VALUE[at] ?? 1 : 1);
 /** 한 마리의 값 — 등급 · 단계 값 × 낚시터 값 */
 export const catchValue = (c: Pick<FishCatch, "difficulty" | "at" | "deep">) => coinValue(c.difficulty) * spotValue(c.at) * (c.deep ? DEEP_VALUE : 1);
