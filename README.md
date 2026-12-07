@@ -1474,6 +1474,40 @@ commit;
 ```
 같은 내용을 새 migration 파일로도 남긴다(§7). 앱 · 알림 함수는 이 커밋을 되돌려 배포한다(daily-reminders 는 그 전 판의 `_shared` 셋으로 다시).
 
+## 10.34 낚시터 주인 10종 전용 3D 모델 (2026-12-07)
+
+[사용자: "지금 새로 올라온 기준 이미지 보고 모델 업데이트 해볼 수 있을까 ?"] 새 기준 시트(`design/aqua3d-review/boss-refs/boss_<key>-sheet.png`)로 주인 10종의 전용 모델을 V4 로 지었다. 잡아서 수조에 넣은 왕관 물고기가 종 모습 대신 주인 모습으로 헤엄치고, 레이드 · 수집 화면의 주인 그림(`bossArt`)도 전용 카드로 바뀐다. DB · 엣지 함수 · 네이티브 변경 없음. 잠금: `bosslook.test`(모델 파일 · 리비전 바이트) · `bossart.test`(카드).
+
+| 무엇 | 어디 |
+|---|---|
+| 주인 | 돌쇠 · 느티나무 잉어 · 홍련 할멈 · 댐 밑의 쏘가리 · 돌아온 은빛 · 계곡의 은둔자 · 밀림의 그림자 · 얼음 밑 산천어 · 도담 가물치 · 용궁 문지기 |
+| 모델 | `public/aqua/models/boss/boss_<key>.glb`(V4 — 뼈 10개, boss_geomeun 과 같은 구조라 fishMotion 그대로) |
+| 카드 | `public/aqua/fish/boss_<key>.webp` · `sm/` |
+| 연결 | `fishingworld.ts` BOSSES.art · `aquaimages.ts` BOSS_IMAGE_KEYS · `aqua3d/bosslook.ts` LOOKS · `aqua3d/model-revisions.ts` BOSS_MODEL_REVISIONS |
+| 절차 | `design/aqua3d-review/BOSS-MODELS.md` 'V4 주인 10종' |
+
+- 아직 시트가 없는 주인: 뱃머리 영감 · 빙벽 밑의 대왕오징어 · 별을 삼킨 자 · 심연의 크라켄 · 다윈의 청새치 — 종 모습 그대로다.
+- 얼음 밑 산천어는 원본 시트로 지으면 은빛 배가 배경으로 깎여 손질한 시트(`boss_eoreum-sheet-prep.png`)로 지었다(BOSS-MODELS.md).
+- 확인: 검수 그림 10장 · 게임 렌더러 촬영(`tools/shoot.mjs survey … dir=/public/aqua/models/boss`, 헤엄 8칸). ⚠ 진짜 폰 수조에서 왕관 물고기로는 아직 못 봤다.
+
+**롤백**: 앱 코드와 그림 파일만 바뀌었다 — 되돌리는 커밋 하나를 main 에 올리면 된다. 되돌리면 주인 10종은 수조 · 레이드 화면에서 다시 종 모습 · 종 그림으로 나온다. 저장 데이터는 건드리지 않았다.
+
+## 10.35 갈라파고스 3종 새 시트로 다시 짓기 (2026-12-07)
+
+[사용자: "갈라파고스 3종 새 시트로 모델 다시 짓기"] 새 기준 시트(`design/aqua3d-review/galapagos/sheets/<key>-sheet.png`)와 어긋난 세 종을 각자의 조각 빌더로 다시 지었다(V4 아님 — 다리 · 껍데기 · 지느러미 관절이 있는 몸이라). 정원장어는 시트와 맞아 그대로다. DB · 엣지 함수 · 네이티브 변경 없음.
+
+| 종 | 예전 | 지금 | 바꾼 곳 |
+|---|---|---|---|
+| 갈라파고스 바닷가재 | 붉은 주황 | 올리브 녹갈색 바탕 · 크림 점 · 적갈색 더듬이 채찍(시트 색을 재서 맞췄다) | `galapagos/sculpt/crustaceans-build.mjs` 팔레트 |
+| 대왕조개 | 베이지 껍데기 · 얼룩진 파랑 외투막 | 회백색 껍데기 · 주름 골은 짙은 회색 · 주름 조금 더 깊게 · 외투막은 청록 가장자리 띠(남색 점) · 금빛 점 · 가운데 그물무늬 파랑 · 물구멍 테두리 베이지 | `galapagos/sculpt/molluscs-build.mjs` |
+| 갈라파고스 바다사자 | 위에서 볼 때 앞지느러미가 노처럼 커 보였다(헤엄 되돌리기에서 옆으로 곧게 펴고 · 수면 돛 자세에서 한쪽을 높이 들었다) | 판 길이 .4 → .34 · 폭 0.9배, 되돌리기 때도 뒤로 35° 넘게 젖힘, 돛 자세 낮춤. 몸은 그대로 | `galapagos/sculpt/sealion-build.mjs` · `src/lib/aqua3d/sealionmotion.ts` |
+
+- 세 종 × 세 모습(성체 · 어린 것 · 새끼) GLB · 카드(`tools/card.mjs`) · 등록(`tools/register.mjs` — models.json · model-revisions · style-approvals · approved-fish · profiles).
+- ⚠ 움직임 코드는 물개(`galapagos_fur_seal` 등 바다사자 뼈를 쓰는 몸)도 같이 쓴다 — 물개의 헤엄도 지느러미를 뒤로 더 젖힌다. 물개 모델 자체는 다시 짓지 않았다.
+- 확인: 게임 렌더러 촬영(`tools/shoot.mjs survey` · 바다사자 헤엄 위에서 8칸) 전후 비교, 테스트 2510 통과 · tsc · eslint. ⚠ 진짜 폰 수조에서는 아직 못 봤다.
+
+**롤백**: 앱 코드 · 그림 · 모델 파일만 바뀌었다 — 되돌리는 커밋 하나를 main 에 올리면 된다. 저장 데이터는 건드리지 않았다.
+
 ## 11. 알아둘 점 / 트러블슈팅
 
 - **푸시는 기기마다** 설정→🔔에서 "이 기기에서 푸시 켜기" 한 번씩. 테스트는 켠 기기에서만 표시.

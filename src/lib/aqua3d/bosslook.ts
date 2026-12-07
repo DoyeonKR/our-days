@@ -21,6 +21,17 @@ export type BossLook = {
 const LOOKS: Record<string, BossLook> = {
   sanho: { art: "boss_sanho", model: "boss_sanho", shell: { c: [220, 238], ax: [114, -24], side: [18, 66] }, coral: true },
   geomeun: { art: "boss_geomeun", model: "boss_geomeun" },
+  // V4(시트 → 시각 외피, 2026-12-07) — design/aqua3d-review/boss-v4-promote.mjs
+  dolsoe: { art: "boss_dolsoe", model: "boss_dolsoe" },
+  neuti: { art: "boss_neuti", model: "boss_neuti" },
+  hongryeon: { art: "boss_hongryeon", model: "boss_hongryeon" },
+  dammit: { art: "boss_dammit", model: "boss_dammit" },
+  gwihyang: { art: "boss_gwihyang", model: "boss_gwihyang" },
+  eunjasa: { art: "boss_eunjasa", model: "boss_eunjasa" },
+  geurimja: { art: "boss_geurimja", model: "boss_geurimja" },
+  eoreum: { art: "boss_eoreum", model: "boss_eoreum" },
+  dodam: { art: "boss_dodam", model: "boss_dodam" },
+  munji: { art: "boss_munji", model: "boss_munji" },
 };
 
 /** 수조 물고기의 주인 모습 — 왕관 이름과 종(모습 key)이 맞는 주인이 전용 모습을 가졌으면 */

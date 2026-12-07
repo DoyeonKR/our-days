@@ -17,9 +17,10 @@ export const isSealionRig = (inner: T.Object3D) => hasBones(inner, ["neck_1", "b
 /** 짓는 자세에서 지느러미 면의 앞날 방향(왼쪽) — 빌더의 blade · hb 틀과 같다 */
 const FORE_EDGE = new T.Vector3(0.85, -0.08, 0.5), HIND_EDGE = new T.Vector3(0.3, 0.55, 0.5);
 
-/** 앞지느러미 한 바퀴 — u, 올림(rad, + 위), 앞뒤(rad, + 앞, −1.5 면 뒤로 붙음), 비틀기(앞날 들기). 0 ~ 0.36 추진 · 0.36 ~ 0.68 활공 · 0.68 ~ 1 되돌리기 */
+/** 앞지느러미 한 바퀴 — u, 올림(rad, + 위), 앞뒤(rad, + 앞, −1.5 면 뒤로 붙음), 비틀기(앞날 들기). 0 ~ 0.36 추진 · 0.36 ~ 0.68 활공 · 0.68 ~ 1 되돌리기
+ *  되돌릴 때도 옆으로 곧게(앞뒤 0) 펴지 않고 뒤로 35° 넘게 젖혀 둔다(2026-12-07 — 위에서 보면 지느러미 하나가 몸 폭만큼 튀어나와 커 보였다. 시트의 위 모습은 뒤로 45°) */
 const STROKE: readonly (readonly [number, number, number, number])[] = [
-  [0, 0.34, 0.22, 0.1], [0.1, 0.1, 0.1, -0.35], [0.2, -0.52, -0.28, -0.6], [0.28, -0.95, -0.9, -0.42], [0.37, -0.82, -1.3, -0.1], [0.5, -0.48, -1.46, 0], [0.67, -0.4, -1.42, 0.06], [0.8, -0.12, -0.7, 0.42], [0.91, 0.2, -0.06, 0.36],
+  [0, 0.3, -0.6, 0.1], [0.1, 0.08, -0.66, -0.35], [0.2, -0.52, -0.8, -0.6], [0.28, -0.95, -1.08, -0.42], [0.37, -0.82, -1.3, -0.1], [0.5, -0.48, -1.46, 0], [0.67, -0.4, -1.42, 0.06], [0.8, -0.12, -1.05, 0.42], [0.91, 0.18, -0.72, 0.36],
 ];
 function stroke(u: number, c: 1 | 2 | 3) {
   const n = STROKE.length; let i = 0; while (i < n - 1 && u >= STROKE[i + 1][0]) i++;
@@ -102,9 +103,9 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
       // 헤엄 — 어깨 틀에서. 안쪽 마디는 작게, 끝은 늦게 따라온다. 도는 쪽 안쪽 지느러미는 벌려 방향타로
       const inside = clamp01(l.side * turn * 1.2), u = swim, lag = mod1(swim - 0.055), lag2 = mod1(swim - 0.1), hold = 1 - thrust, gp = -0.42, gs = -1.4;
       const phi = lerp(stroke(u, 1), gp, hold), psi = lerp(stroke(u, 2), gs, hold), ph2 = lerp(stroke(lag, 1), gp, hold), ps2 = lerp(stroke(lag, 2), gs, hold), ph3 = lerp(stroke(lag2, 1), gp, hold), ps3 = lerp(stroke(lag2, 2), gs, hold), fe = lerp(stroke(u, 3), 0, hold);
-      // 수면에 모로 누워 쉴 땐 위쪽 지느러미를 돛처럼 들고(sail), 아래쪽은 배에 붙인다(hug)
+      // 수면에 모로 누워 쉴 땐 위쪽 지느러미를 돛처럼 들고(sail), 아래쪽은 배에 붙인다(hug). 돛은 낮게(2026-12-07 — 높이 들면 위에서 볼 때 카메라 쪽으로 다가와 한쪽 지느러미만 커 보였다)
       const sail = l.side > 0 ? raft : 0, hug = l.side > 0 ? 0 : raft, mixA = (a: number, up2: number, down: number) => lerp(lerp(a, up2, sail), down, hug);
-      const a1 = mixA(phi * 0.75 - 0.22, 0.35, -0.9), b1 = mixA(psi * 0.7, 0, -1.0) + 0.35 * inside, a2 = mixA(ph2 * 0.95 - 0.06, 0.7, -1.0) - 0.25 * inside, b2 = mixA(ps2 * 0.9, -0.1, -1.3) + 0.6 * inside, a3 = mixA(ph3, 0.95 + 0.1 * Math.sin(clk * 0.9), -0.95) - 0.3 * inside, b3 = mixA(ps3, -0.25, -1.4) + 0.75 * inside;
+      const a1 = mixA(phi * 0.75 - 0.22, 0.2, -0.9), b1 = mixA(psi * 0.7, 0, -1.0) + 0.35 * inside, a2 = mixA(ph2 * 0.95 - 0.06, 0.45, -1.0) - 0.25 * inside, b2 = mixA(ps2 * 0.9, -0.1, -1.3) + 0.6 * inside, a3 = mixA(ph3, 0.6 + 0.1 * Math.sin(clk * 0.9), -0.95) - 0.3 * inside, b3 = mixA(ps3, -0.25, -1.4) + 0.75 * inside;
       dirOf(a1, b1, l.side, s1); dirOf(a2, b2, l.side, s2); dirOf(a3, b3, l.side, s3); faceOf(s3, fe, l.side, n3);
       g1.copy(basis(s1, n3, qa)).multiply(l.f1); g2.copy(basis(s2, n3, qa)).multiply(l.f2); g3.copy(basis(s3, n3, qa)).multiply(l.r3);
       if (gl > 0.001) {

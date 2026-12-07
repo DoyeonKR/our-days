@@ -35,7 +35,7 @@ function spec(key) {
     [.4, .192, -.158, .154, 2.05], [.5, .196, -.124, .138, 2], [.59, .206, -.096, .13, 2], [.67, .224, -.08, .134, 2], [.74, .238, -.074, .14, 2], [.81, .238, -.07, .138, 2.1], [.872, .212, -.064, .118, 2.15], [.922, .168, -.054, .09, 2.2], [.962, .132, -.042, .067, 2.3], [.988, .106, -.026, .045, 2.3], [1, .076, .014, .012, 2]];
   const A0 = fur ? furA : lion, A = kind ? A0.map((r) => { const [a, b, c] = kind.body(r[0], r); return [r[0], a, b, c, r[4]]; }) : A0, P = A.map((r, i) => r.map((q, k) => m(q, pup[i][k]))), F = kind?.face ?? {muz: 1, crest: 0, ear: 1};
   const s = m(1, .86), S = [.375, m(-.085, -.07), m(.135, .112)], E = addV(S, [-.085 * s, -.105 * s, .095 * s]), W = addV(E, [.035 * s, -.115 * s, .105 * s]);
-  const fl = kind ? L3(kind.fl, 1, g * .6) : fur ? 1.06 : 1, blade = frame(W, [-.5, -.42, .76], [.85, -.08, .5]), bl = .4 * s * fl, bw = s * m(1, 1.05), T1 = toWorld(blade, [bl * .5, -.012, 0]), T2 = toWorld(blade, [bl, -.045, 0]);
+  const fl = kind ? L3(kind.fl, 1, g * .6) : fur ? 1.06 : 1, blade = frame(W, [-.5, -.42, .76], [.85, -.08, .5]), bl = .34 * s * fl, bw = .9 * s * m(1, 1.05), T1 = toWorld(blade, [bl * .5, -.012, 0]), T2 = toWorld(blade, [bl, -.045, 0]);
   const H = [-.6, m(-.005, 0), m(.052, .045)], K = addV(H, [-.095, -.06 * s, .07 * s]), hb = frame(K, [-.74, -.2, .64], [.3, .55, .5]), hl = .34 * s * fl, HT1 = toWorld(hb, [hl * .5, 0, 0]), HT2 = toWorld(hb, [hl, 0, 0]);
   return {
     key, g, fur, muz: m(F.muz, 1 + (F.muz - 1) * .25), crest: F.crest * clamp(1 - g * 2), mane: (kind?.mane ?? 0) * (1 - g), P, S, E, W, blade, bl, T1, T2, H, K, hb, hl, HT1, HT2, s,
@@ -50,7 +50,7 @@ function spec(key) {
 function makeSdf(S) {
   const torsoT = tube(S.P), bladeT = tube(S.bladeRows), hindT = tube(S.hindRows), g = S.g;
   const torso = (p) => torsoT([p[0], p[1], p[2]]);
-  // 앞지느러미 — 끝으로 갈수록 뒤로 휘고, 뒷날은 손가락마다 살짝 물결
+  // 앞지느러미 — 끝으로 갈수록 뒤로 휘고, 뒷날은 손가락마다 살짝 물결. 판 길이 .4 → .34 · 폭 0.9배(2026-12-07 시트 — 위에서 볼 때 몸길이의 4분의 1쯤, 예전엔 노처럼 커 보였다)
   const fore = (p) => { let d = smin(roundCone(p, S.S, S.E, .1 * S.s, .074 * S.s), roundCone(p, S.E, S.W, .072 * S.s, .052 * S.s), .05); const q = toLocal(S.blade, p); if (q[0] > -.08) { q[1] += .00 + .15 * Math.max(0, q[0]) ** 2; if (q[1] < -.03) q[1] += .0035 * Math.cos(q[0] * 62); d = smin(d, bladeT(q), .03); } return d; };
   const hind = (p) => { let d = roundCone(p, S.H, S.K, .062 * S.s, .036 * S.s); const q = toLocal(S.hb, p); if (q[0] > -.08) { const u = clamp(q[0] / S.hl), w = .072 * S.s; q[0] -= .022 * S.s * u * (Math.cos(q[1] / w * Math.PI * 2.05) - .4); d = smin(d, hindT(q), .024); } return d; };
   const foreG = (p) => p[0] > -.2 && p[0] < .62 && p[2] > .0, hindG = (p) => p[0] < -.4;

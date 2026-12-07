@@ -38,9 +38,9 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  fry_goliath_grouper:'cdb2467af864',
  juv_goliath_grouper:'8e099cb90e01',
  goliath_grouper:'c535e50740f9',
- fry_galapagos_sea_lion:'81d38b9f3ac6',
- juv_galapagos_sea_lion:'4102e97794d8',
- galapagos_sea_lion:'579494b4108e',
+ fry_galapagos_sea_lion:'86a95b561a7b',
+ juv_galapagos_sea_lion:'269acdf5c57b',
+ galapagos_sea_lion:'1715bc30c842',
  fry_marine_iguana:'07ae350b8f65',
  juv_marine_iguana:'0c1e71cc7dd4',
  marine_iguana:'ac04b3ed070b',
@@ -77,9 +77,9 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  fry_loggerhead_turtle:'2bc2b8bf217b',
  juv_loggerhead_turtle:'f19e8f65d56e',
  loggerhead_turtle:'1365da12c231',
- fry_giant_clam:'e6159c4d1437',
- juv_giant_clam:'9c17af45f27a',
- giant_clam:'a63a8cc0eb18',
+ fry_giant_clam:'ebda33f26b2d',
+ juv_giant_clam:'52e9f004c3ff',
+ giant_clam:'c1e52fe25386',
  fry_ribbon_eel:'6e7be145bf7a',
  juv_ribbon_eel:'297fd4633aee',
  ribbon_eel:'33440914e4d8',
@@ -95,9 +95,9 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  fry_clown_triggerfish:'f4a7dd765145',
  juv_clown_triggerfish:'a6bd820fa702',
  clown_triggerfish:'3aefab86376a',
- fry_galapagos_lobster:'94d7e93f52f6',
- juv_galapagos_lobster:'9eb4a09e41f3',
- galapagos_lobster:'36189afb8c9f',
+ fry_galapagos_lobster:'afc042ec2555',
+ juv_galapagos_lobster:'fb1954611c84',
+ galapagos_lobster:'4a2e44b40335',
  fry_red_lipped_batfish:'4314855ff7ee',
  juv_red_lipped_batfish:'b925ce0ab776',
  red_lipped_batfish:'4c8c74cbb5d6',
@@ -488,6 +488,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
 /** 주인 모델(public/aqua/models/boss/, 2026-11-15) — 같은 규칙(바이트 해시) */
 export const BOSS_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
  boss_sanho:'865dbb2b6640',boss_geomeun:'788d7345e218',
+ boss_dolsoe:'844c8fa32d18',boss_neuti:'e6da56a6d9dc',boss_hongryeon:'4b09503df509',boss_dammit:'c8fed40e46c0',boss_gwihyang:'4ad28529c4dd',boss_eunjasa:'2c24c2e81775',boss_geurimja:'a16e740447bb',boss_eoreum:'af3155940cc6',boss_dodam:'a8d77be48104',boss_munji:'f90d6f1c01a1',
 });
 export function bossRevisionQuery(key:string):string {
  const revision=BOSS_MODEL_REVISIONS[key];return revision?`?v=${revision}`:'';
