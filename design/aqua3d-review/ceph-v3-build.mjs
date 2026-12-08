@@ -30,6 +30,8 @@ export const CEPH_ART = {
   giant_squid: {hub: [0.66, 0.38], crown: 0.06, mantle: [0.33, 0.37, 0.26, 0.1]},
   fry_giant_squid: {hub: [0.62, 0.35], crown: 0.06, mantle: [0.32, 0.33, 0.21, 0.09]},
   juv_giant_squid: {hub: [0.61, 0.38], crown: 0.06, mantle: [0.33, 0.36, 0.24, 0.09]},
+  // 빙벽 밑의 대왕오징어(주인, 2026-12-08) — boss-refs/sheet-side-card.mjs 가 시트 옆모습에서 오린 카드(public/aqua/fish/boss_bingbyeok.webp)에서 잰 값. 촉완은 늘어지지 않고 앞으로 곧게
+  boss_bingbyeok: {hub: [0.5, 0.49], crown: 0.03, mantle: [0.263, 0.49, 0.138, 0.045]},
 };
 export const CEPH_KEYS = Object.keys(CEPH_ART);
 /** 팔 길이(그림 폭 대비) · 팔 뿌리 굵기(외투막 반높이 대비) · 촉완 — 오징어류는 그림에서 팔이 퍼진 폭에 맞춰 눈으로 고른 값 */
@@ -39,6 +41,7 @@ const ARMS = {
   kraken: {root: .52, fan: .6}, fry_kraken: {root: .48, fan: .72}, juv_kraken: {root: .50, fan: .65},
   squid: {len: .24, root: .32, tent: .36}, fry_squid: {len: .22, root: .32, tent: .32}, juv_squid: {len: .24, root: .32, tent: .36},
   giant_squid: {len: .28, root: .34, tent: 1.0, droop: true}, fry_giant_squid: {len: .26, root: .34, tent: .9, droop: true}, juv_giant_squid: {len: .27, root: .34, tent: .95, droop: true},
+  boss_bingbyeok: {len: .16, root: .34, tent: .39, fin: .2, span: 1.1},
 };
 const octo = (key) => /octopus|kraken/.test(key);
 /** 문어 · 크라켄 팔의 빨판 쪽을 그림 평면에서 앞(벌어진 쪽)으로 돌린 각(rad) */
@@ -293,7 +296,7 @@ async function build(key) {
       armInfo.push({a, P, rad, L, tentacle: true});
     }
     // 지느러미 한 쌍 — 외투막 끝 양옆에 편 얇은 판(위 · 아래 두 면), 조금 들린다
-    const fl = (B.x1 - B.x0) * (AR.droop ? .28 : .36), xa = B.x0 + (B.x1 - B.x0) * .01, span = B.mry * (AR.droop ? 1.25 : 1.45);
+    const fl = (B.x1 - B.x0) * (AR.fin ?? (AR.droop ? .28 : .36)), xa = B.x0 + (B.x1 - B.x0) * .01, span = B.mry * (AR.span ?? (AR.droop ? 1.25 : 1.45));
     for (const sz of [1, -1]) {
       const nu = lo ? 6 : 10, nv = lo ? 4 : 6, top = [], bot = [];
       for (let i = 0; i <= nu; i++) { const t = i / nu, x = xa + t * fl, {c, r} = bodyAt(x), w = span * Math.sin(Math.PI * Math.min(1, t * 1.1)) ** .7 * (1 - .15 * t), rowT = [], rowB = [];

@@ -32,6 +32,12 @@ const LOOKS: Record<string, BossLook> = {
   eoreum: { art: "boss_eoreum", model: "boss_eoreum" },
   dodam: { art: "boss_dodam", model: "boss_dodam" },
   munji: { art: "boss_munji", model: "boss_munji" },
+  // 2026-12-08 — 뱃머리 영감 · 다윈의 청새치 · 별을 삼킨 자는 V4, 빙벽 밑의 대왕오징어는 두족류 v3(ceph-v3-build — 팔 움직임이 그대로).
+  //   심연의 크라켄은 그림(카드)만 — 시트 옆모습이 비스듬한 자세라 모델은 종 크라켄 그대로다
+  baetmeori: { art: "boss_baetmeori", model: "boss_baetmeori" },
+  darwin: { art: "boss_darwin", model: "boss_darwin" },
+  byeol: { art: "boss_byeol", model: "boss_byeol" },
+  bingbyeok: { art: "boss_bingbyeok", model: "boss_bingbyeok" },
 };
 
 /** 수조 물고기의 주인 모습 — 왕관 이름과 종(모습 key)이 맞는 주인이 전용 모습을 가졌으면 */

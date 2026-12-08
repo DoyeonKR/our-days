@@ -45,3 +45,13 @@ sanho · geomeun 뒤의 주인은 위의 boss-build 가 아니라 물고기 V4 �
 V4 GLB 는 boss_geomeun 과 뼈 10개 이름 · 길이 정규화 · 앞 방향(+x) · 압축이 같아 `glb.load("boss")` → fishMotion 을 그대로 탄다.
 
 **eoreum 시트 손질**: 은빛 배가 연회색 배경과 거의 같아 빌더의 배경 채우기가 배까지 먹었다(배에 구멍 · 떠 있는 지느러미). `boss-refs/sheet-bg-prep.mjs <시트> <출력> 3` 이 이웃 색 차이 3 이하로 배경만 따라 칠해 남색 기운이 도는 검정(8,8,26)으로 바꾼다. 무채색으로 칠하면 안 된다 — 빌더가 94% 넘게 무채색 배경인 세로줄을 칸 구분선으로 보고 지워서 얇은 지느러미 · 꼬리가 사라진다(채도 18 이면 배경으로는 채워지되 구분선으로는 안 센다). `v4-build.mjs` 는 고치지 않았다.
+
+## 나머지 5종 (2026-12-08, README §10.43)
+
+| 주인 | 방법 |
+|---|---|
+| baetmeori 뱃머리 영감 | V4 · `boss-refs/boss_baetmeori-sheet.png` |
+| darwin 다윈의 청새치 | V4 · `boss-refs/boss_darwin-sheet-prep.png` — `node design/aqua3d-review/boss-refs/sheet-respace.mjs boss_darwin-sheet.png boss_darwin-sheet-prep.png 614,1289,1638,2066`(칸이 x 로 겹쳐 벌렸다) |
+| byeol 별을 삼킨 자 | V4 · `boss-refs/boss_byeol-sheet-prep.png` — `sheet-bg-prep.mjs … 3`(어두운 배경) |
+| bingbyeok 빙벽 밑의 대왕오징어 | `sheet-side-card.mjs boss_bingbyeok-sheet.png bingbyeok 1150`(카드) → `node design/aqua3d-review/ceph-v3-build.mjs boss_bingbyeok` → `ceph-v3/stage/boss_bingbyeok.glb` 를 `public/aqua/models/boss/` 로 복사, 리비전은 직접 sha256 앞 12자 |
+| simyeon 심연의 크라켄 | 카드만 — `sheet-side-card.mjs boss_simyeon-sheet.png simyeon 760` |

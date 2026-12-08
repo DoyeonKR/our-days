@@ -489,6 +489,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
 export const BOSS_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
  boss_sanho:'865dbb2b6640',boss_geomeun:'788d7345e218',
  boss_dolsoe:'844c8fa32d18',boss_neuti:'e6da56a6d9dc',boss_hongryeon:'4b09503df509',boss_dammit:'c8fed40e46c0',boss_gwihyang:'4ad28529c4dd',boss_eunjasa:'2c24c2e81775',boss_geurimja:'a16e740447bb',boss_eoreum:'af3155940cc6',boss_dodam:'a8d77be48104',boss_munji:'f90d6f1c01a1',
+ boss_baetmeori:'c1251a3ba7a1',boss_darwin:'113f22397c7d',boss_byeol:'2668f7b63515',boss_bingbyeok:'7494b3af02f7',
 });
 export function bossRevisionQuery(key:string):string {
  const revision=BOSS_MODEL_REVISIONS[key];return revision?`?v=${revision}`:'';

@@ -37,6 +37,13 @@ export const GEAR = [
   ["net_silver", "은실 뜰채", "Elegant landing net with a polished silver hoop and shimmering silver-thread mesh."],
   ["net_gold", "황금 뜰채", "Luxurious landing net with an ornate gold hoop and fine golden mesh, small gems on the handle."],
   ["net_moon", "달빛 뜰채", "Legendary landing net: hoop shaped like a crescent moon, mesh woven from glowing moonlight, soft silver sparkles."],
+  // 봉돌(2026-12-08 — 그림은 design/fishing-sinkers/ · 파일 이름이 key)
+  ["sinker_0", "가벼운 봉돌", "Small round split-shot lead sinker with a slot, matte pale grey."],
+  ["sinker_1", "납 봉돌", "Teardrop lead fishing sinker with a small brass eye ring, matte grey."],
+  ["sinker_2", "쇠 봉돌", "Hexagonal bar iron fishing sinker with a steel swivel ring, dark gunmetal."],
+  ["sinker_3", "황동 봉돌", "Bell-shaped polished brass fishing sinker with an engraved band and a brass ring."],
+  ["sinker_4", "심해 봉돌", "Heavy torpedo-shaped deep-sea sinker, dark steel with a glowing cyan band and a ring."],
+  ["sinker_5", "해구 봉돌", "Legendary trench sinker: angular dark armour-like metal plates with glowing blue circuit lines."],
 ];
 
 export const BAIT_ART = [

@@ -1634,6 +1634,24 @@ commit;
 
 **롤백**: 모델 · 그림 · 빌더 파일만 바뀌었다. 되돌리는 커밋 하나를 main 에 올리면 §10.40 의 운동화 · 발목 양말로 돌아간다(model-revisions 가 같이 되돌아가 폰도 옛 모델을 다시 받는다). 저장 데이터는 건드리지 않았다.
 
+## 10.43 나머지 주인 5종 · 봉돌 아이콘 (2026-12-08)
+
+[사용자: 주인 시트 5장 · 봉돌 6장을 올린 뒤 "둘 다 진행"] §10.34 에서 시트가 없던 다섯 주인과 낚시 장비의 봉돌 그림. DB · 엣지 함수 · 네이티브 변경 없음. 잠금: `bossart.test`(이제 주인 17종 모두 전용 그림) · `bosslook.test`(모델 파일 · 리비전 바이트) · `fishing.test`(그림 파일).
+
+| 주인 | 지은 방법 | 결과 |
+|---|---|---|
+| 뱃머리 영감 | V4(`v4-build.mjs`, 원본 시트) | 모델 + 카드 |
+| 다윈의 청새치 | V4 — 옆모습 주둥이와 위 모습 가슴지느러미가 x 로 겹쳐 빌더가 두 칸을 하나로 봤다. `boss-refs/sheet-respace.mjs` 로 칸 사이를 벌린 시트(`boss_darwin-sheet-prep.png`)로 지었다 | 모델 + 카드 |
+| 별을 삼킨 자 | V4 — 어두운 남색 배경이라 `boss-refs/sheet-bg-prep.mjs … 3` 으로 배경을 칠한 시트(`boss_byeol-sheet-prep.png`) | 모델 + 카드. 지느러미 사이에 갇힌 배경이 어두운 결로 남는다(우주빛 몸이라 그대로 둔다) |
+| 빙벽 밑의 대왕오징어 | 두족류 v3(`ceph-v3-build.mjs boss_bingbyeok`) — 물고기 뼈로 지으면 팔이 안 움직인다. `boss-refs/sheet-side-card.mjs` 가 시트 옆모습을 카드로 오리고, 그 카드에서 잰 값(`CEPH_ART` · `ARMS` 의 boss_bingbyeok — 촉완은 늘어지지 않고 곧게, 지느러미는 `fin` · `span` 으로 작게)으로 지었다. 팔 움직임은 GLB 표시(cephalopod-v3)로 정해져 그대로 탄다 | 모델 + 카드 |
+| 심연의 크라켄 | 카드만(`sheet-side-card.mjs` — 팔 사이에 갇힌 배경도 지운다). 시트 옆모습이 비스듬한 자세라 모델을 짓지 않았다 | 레이드 · 주인 창 그림만 전용, 수조는 종 크라켄 모델 그대로 |
+
+- 봉돌 6종: `design/fishing-sinkers/sinker_0~5.png` → `public/fishing/sinker_*.webp`(장비 그림과 같은 512 · 410 채움) · `fishingimages.ts` 에 key. 낚시 › 장비의 봉돌 줄이 이름 상자 대신 그림을 보여 준다. `scripts/fishing-art.mjs` 의 GEAR 표에도 봉돌 여섯 줄을 넣었다.
+- ⚠ `scripts/fishing-art.mjs sync` 는 GEAR 표에 없는 key 를 `fishingimages.ts` 에서 지운다 — 릴(reel_0~4)은 표에 없어 sync 를 돌리면 릴 그림이 빠진다(이번엔 sync 를 안 돌리고 손으로 넣었다).
+- 확인: V4 검수 그림 · 게임 렌더러 촬영(`tools/shoot.mjs survey … dir=/public/aqua/models/boss`, 헤엄 · 위 · 앞), 테스트 · tsc · eslint. ⚠ 진짜 폰 수조 · 레이드 화면에서는 아직 못 봤다.
+
+**롤백**: 앱 코드 · 그림 · 모델 파일만 바뀌었다 — 되돌리는 커밋 하나를 main 에 올리면 다섯 주인은 종 모습 · 종 그림으로, 봉돌은 이름 상자로 돌아간다. 저장 데이터는 건드리지 않았다.
+
 ## 11. 알아둘 점 / 트러블슈팅
 
 - **푸시는 기기마다** 설정→🔔에서 "이 기기에서 푸시 켜기" 한 번씩. 테스트는 켠 기기에서만 표시.
