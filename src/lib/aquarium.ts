@@ -15,6 +15,7 @@
  * ⚠ 섬 엔진은 타입만 부른다 — 값으로 부르면 이 파일을 쓰는 화면이 섬 엔진까지 싣는다. */
 import { isEventFamily } from "./eventfish.ts";
 import { ACTIVE_SHRIMP } from "./shrimp.ts";
+import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES } from "./galapagos.ts";
 import { mealPairs, nextMealTime, pickMeal } from "./predation.ts";
 import { adoptMorphs, morphOf as bookMorph, noteMorph, readMorphBook, rollMorph, type Morph, type MorphBook } from "./aquamorph.ts";
@@ -177,7 +178,7 @@ const BASE_FAMILIES: readonly AquaFamily[] = [
   { key: "kraken", name: "크라켄", price: 150000, hours: 600, minTank: 6, size: 48, youngName: "새끼", finals: [s("kraken", "크라켄", "태초")] },
 ];
 /** 계열 표 — 새우류 · 갈라파고스 50종을 값어치 순서로 끼운다(뒤 계열일수록 비싸다) */
-export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES].reduce<AquaFamily[]>((list, f) => {
+export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES, ...ACTIVE_IMUGI].reduce<AquaFamily[]>((list, f) => {
   const fam: AquaFamily = { key: f.key, name: f.name, price: f.price, hours: f.hours, minTank: f.minTank, size: f.size, youngName: "새끼", finals: [s(f.key, f.name, f.grade)] };
   const i = list.findIndex((x) => x.price > f.price);
   list.splice(i < 0 ? list.length : i, 0, fam);
@@ -188,6 +189,7 @@ export const ALL_SPECIES: readonly AquaSpecies[] = FAMILIES.flatMap((f) => [...f
 export const FISH_BASE_CM: Readonly<Record<string, number>> = {
   ...Object.fromEntries(ACTIVE_SHRIMP.map((f) => [f.key, f.cm])),
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.cm])),
+  ...Object.fromEntries(ACTIVE_IMUGI.map((f) => [f.key, f.cm])),
   // 해양 포유류(2026-11-13) — 다 큰 몸길이
   spotted_seal: 160, fur_seal: 150, steller_sea_lion: 280, japanese_sea_lion: 230, sea_otter: 130, otter: 110, orca: 650,
   guppy: 5, tetra: 4, goldfish: 22, betta: 7, angel: 15, clown: 9, discus: 18, koi: 65, ray: 45, arowana: 85,
@@ -809,7 +811,8 @@ const addDex = (dex: readonly string[], key: string) => (dex.includes(key) ? [..
 /** 짝이 있는 계열(다 큰 물고기 둘 이상) — 알을 낳을 수 있다 */
 export function breedPairs(a: Pick<AquaState, "fish">): string[] {
   const n = new Map<string, number>();
-  for (const f of a.fish) if (f.stage === 2) n.set(f.family, (n.get(f.family) ?? 0) + 1);
+  // 이무기의 못 개체는 알을 낳지 않는다(lib/imugifamilies — 2% 를 알로 건너뛰지 못하게)
+  for (const f of a.fish) if (f.stage === 2 && !isImugiFamily(f.family)) n.set(f.family, (n.get(f.family) ?? 0) + 1);
   return [...n].filter(([, c]) => c >= 2).map(([k]) => k).sort();
 }
 

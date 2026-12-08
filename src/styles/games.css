@@ -1901,3 +1901,35 @@ details.aqua-eaten-log[open] > summary.aqua-eaten-log-head { margin-bottom: 6px;
 .fish-today-out { flex: none; padding: 0 8px; border-radius: 999px; background: rgba(255,255,255,.1); }
 .fish-today-out.is-stored, .fish-today-out.is-netted { background: rgba(56,189,248,.25); }
 .fish-today-out.is-slipped { background: rgba(251,113,133,.25); }
+
+/* 이무기의 못(§10.44) — 레이드와 같은 전체 화면 틀. 안개 · 부적 테 · 물결 · 비늘빛 */
+.imugi-pond { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; gap: 12px; padding: calc(var(--game-safe-top, 0px) + 10px) 14px calc(var(--game-safe-bottom, 0px) + 14px); overflow: hidden; color: #eef6f2; background: radial-gradient(ellipse at 50% 60%, #1f4a45 0, #0d2425 55%, #050d0f 100%); touch-action: manipulation; user-select: none; -webkit-user-select: none; animation: fish-fever-in .25s ease-out both; }
+.imugi-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.imugi-head div { display: grid; min-width: 0; }
+.imugi-head strong { font-size: 20px; line-height: 26px; }
+.imugi-head small { font-size: 13px; line-height: 18px; opacity: .8; }
+.imugi-card { margin: auto 0; display: grid; justify-items: center; gap: 10px; padding: 22px 18px; border-radius: 22px; background: rgba(8, 24, 24, .72); border: 1px solid rgba(180, 230, 210, .22); text-align: center; }
+.imugi-card b { font-size: 19px; line-height: 26px; }
+.imugi-card p { font-size: 15px; line-height: 22px; margin: 0; }
+.imugi-card small { font-size: 13px; line-height: 19px; opacity: .8; }
+.imugi-count { font-weight: 700; color: #ffe08a; }
+.imugi-note { color: #ffb4a8; }
+.imugi-btn { min-height: 48px; padding: 0 22px; border-radius: 999px; border: 0; font-size: 16px; font-weight: 700; color: #072220; background: linear-gradient(180deg, #ffe7a3, #f2c45a); }
+.imugi-btn:disabled { opacity: .5; }
+.imugi-btn.is-soft { color: #eef6f2; background: rgba(255, 255, 255, .14); }
+.imugi-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.imugi-art { display: block; width: min(200px, 56vw); aspect-ratio: 1; }
+.imugi-art img { width: 100%; height: 100%; object-fit: contain; }
+.imugi-stage { position: relative; flex: 1; display: grid; place-items: center; border-radius: 26px; overflow: hidden; background: radial-gradient(circle at 50% 50%, #2a6b62 0, #123a38 60%, #08191a 100%); cursor: pointer; outline: none; }
+.imugi-fog { position: absolute; inset: -20%; background: radial-gradient(circle at 30% 40%, rgba(220, 240, 235, .32), transparent 45%), radial-gradient(circle at 70% 65%, rgba(220, 240, 235, .26), transparent 50%); animation: imugi-fog 9s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes imugi-fog { from { translate: -4% 0; } to { translate: 4% 2%; } }
+.imugi-target, .imugi-ripple, .imugi-scale { position: absolute; width: min(70vw, 300px); aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+.imugi-target { border: 4px dashed #ffe08a; box-shadow: 0 0 18px rgba(255, 224, 138, .5); }
+.imugi-ripple { border: 3px solid rgba(200, 245, 235, .85); }
+.imugi-scale { width: min(40vw, 160px); background: radial-gradient(circle, rgba(255, 230, 150, .1), transparent 70%); transition: background .12s, box-shadow .12s; }
+.imugi-stage.is-glow .imugi-scale { background: radial-gradient(circle, #fff6c8 0, #ffd36a 35%, rgba(255, 200, 80, 0) 72%); box-shadow: 0 0 60px rgba(255, 215, 110, .7); }
+.imugi-timer { position: absolute; left: 16px; right: 16px; top: 14px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); }
+.imugi-timer b { display: block; height: 100%; border-radius: 3px; background: #9be7d4; }
+.imugi-hint { position: absolute; bottom: 18px; left: 12px; right: 12px; margin: 0; text-align: center; font-size: 16px; line-height: 22px; font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.fish-chip.is-imugi { border-color: #9be7d4; }
+@media (prefers-reduced-motion: reduce) { .imugi-fog { animation: none; } .imugi-scale { transition: none; } }

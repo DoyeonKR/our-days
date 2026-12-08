@@ -21,6 +21,8 @@ import { BaitIcon, CrownIcon, FishMark, JunkIcon, MoonIcon, NetMark, RestIcon } 
 import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
 import { tickRound, type TickCtx } from "@/components/fishing/roundTick";
 import PrepSheet from "@/components/fishing/PrepSheet";
+import ImugiPond from "@/components/ImugiPond";
+import { IMUGI_SPOT_NAME, imugiVisible } from "@/lib/imugi";
 import FishFever from "@/components/FishFever";
 import FishCoopHelp from "@/components/FishCoopHelp";
 import { coopBonus, coopChance, coopRoundId, wantHelp } from "@/lib/fishcoop";
@@ -284,6 +286,8 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   const [awakeView, setAwakeView] = useState(false);
   /** 주인 레이드(2026-11-11) — 찌낚시 대신 전용 판. 열려 있으면 그 판의 준비값 */
   /** seen = 판을 열 때 본 출현 번호(caught) — 저장할 때 바뀌었으면 상대가 먼저 잡은 것이다 */
+  // 이무기의 못(§10.44) — 스위치(IMUGI_ON)가 켜졌을 때만 들어가는 칩이 보인다
+  const [imugiOpen, setImugiOpen] = useState(false);
   const [raid, setRaid] = useState<(RaidSetup & { key: string; seen: number }) | null>(null);
   const raidResult = useRef<Raid | null>(null);
   const raidRef = useRef(raid);
@@ -1773,6 +1777,11 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                       <b>{todayLabel}</b>
                     </button>
                   )}
+                  {imugiVisible() && (
+                    <button type="button" className="tap fish-chip is-imugi" aria-label={`${IMUGI_SPOT_NAME} 열기`} onClick={() => setImugiOpen(true)}>
+                      <b>못</b>
+                    </button>
+                  )}
                 </div>
                 {boss && fs.level >= boss.level && (
                   <button type="button" className={`tap fish-chip ${activeBoss ? "is-on" : ""}`} aria-label={`낚시터의 주인 ${boss.name} ${bossRec?.until && bossWhy && !bossWhy.startsWith("오늘") ? "쉬는 중" : `체력 ${Math.round(bossHp(bossRec, today) * 100)}%`}`} onClick={() => { setAwakeView(false); setWorldSheet("boss"); }}>
@@ -2101,6 +2110,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
       {tab === "rank" && <FishRank myName={myName} onContest={() => { setTab("more"); setMsg(null); }} />}
 
       {trophy && <TrophySheet card={trophy} onClose={() => setTrophy(null)} />}
+      {imugiOpen && <ImugiPond st={st} who={who} couple={!!coupleId} today={today || kstDate(clock())} now={clock} luck={eff.luck} busy={busy} act={act} onClose={() => setImugiOpen(false)} />}
       {tankOpen && <AquariumGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => { setTankOpen(false); void load(); }} onOpenIsland={onOpenIsland} onFish={() => { setTankOpen(false); void load(); }} />}
     </div>,
   );

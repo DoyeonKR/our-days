@@ -5,6 +5,8 @@
  *    (두 기기 · 쪼갠 정산 · 한 번 정산이 같은 결과. aquarium.ts 의 tickAqua 가 성장 · 알 사건과 시간 순서대로 끼워 넣는다).
  *  · 화면은 소식(news 의 ate)을 보고 3D 수조에서 사냥 장면을 다시 그린다(scene.ts — 다가가 물고 피가 번진다). 순수 · three 없음. */
 
+import { isImugiFamily } from "./imugifamilies.ts";
+
 /** 사냥하는 계열 — 실제로 물고기를 잡아먹는 종(상어 · 가물치 · 쏘가리 · 메기 · 뱀장어 · 아로와나 · 두족류 · 심해 포식자 · 대형 회유어 …). 걸러 먹는 고래상어 · 넓은주둥이상어 · 만타는 아니다 */
 export const PREDATORS: ReadonlySet<string> = new Set([
   "great_white", "hammerhead", "blue_shark", "leopard_shark", "nurse_shark",
@@ -34,7 +36,8 @@ export const isPredator = (family: string) => PREDATORS.has(family);
 /** 이 둘이 상성이 안 맞나 — pred 가 prey 를 먹을 수 있나 */
 export function canEat(pred: MealFish, prey: MealFish): boolean {
   if (pred.id === prey.id || !isPredator(pred.family) || pred.stage === 0) return false;
-  if (prey.crown || prey.family === pred.family) return false;
+  // 이무기의 못 개체는 안 먹힌다(2% 로 어렵게 담은 것 — lib/imugifamilies)
+  if (prey.crown || prey.family === pred.family || isImugiFamily(prey.family)) return false;
   return prey.cm > 0 && pred.cm > 0 && prey.cm <= pred.cm * PREY_RATIO;
 }
 /** 수조 안의 상성이 안 맞는 짝(사냥꾼, 먹이) — id 순으로 정렬(두 기기가 같은 순서) */

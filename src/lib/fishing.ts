@@ -17,6 +17,7 @@
  *  · 꽝 [사용자: "일정 확률로 바다 쓰레기(꽝)도 낚을 수 있는 재미 포인트 … 쓰레기의 종류는 여러개"] — 끌어올리기 전까진 물고기와 똑같다. 낚시터마다 다른 쓰레기가 있고 수집함에 남는다.
  *  · ⚠ 섬 엔진은 타입만 부른다. 뽑기는 호출자가 넘긴 seed 로만(같은 입력 = 같은 결과, 테스트 가능). */
 import { ACTIVE_SHRIMP, withShrimp } from "./shrimp.ts";
+import { ACTIVE_IMUGI } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES, GALAPAGOS_POOL } from "./galapagos.ts";
 import { EVENT_FISH, EVENT_SEED, isEventFamily } from "./eventfish.ts";
 import type { IslandState } from "./island.ts";
@@ -50,7 +51,7 @@ export const FREE_WORMS = 20;
 /** 민물 · 바다 — 강과 늪엔 민물고기만, 바다엔 바닷물고기만 산다[사용자: "강이나 특정 습지 이런대는 민물고기만 나오도록하고 바다에는 바닷물고기 … 꼭 한국의 특정지역"]. */
 export type FishWater = "river" | "lake" | "valley" | "wetland" | "hall" | "sea";
 export const WATER_NAME: Readonly<Record<FishWater, string>> = { river: "강", lake: "호수", valley: "계곡", wetland: "늪", hall: "열대관", sea: "바다" };
-export const FRESH_FAMILIES: ReadonlySet<string> = new Set(["guppy", "tetra", "sweetfish", "goldfish", "betta", "catfish", "angel", "discus", "koi", "ray", "arowana", "salmon", "crucian", "pale_chub", "chinese_minnow", "smelt", "bullhead", "common_carp", "masu_salmon", "snakehead", "mandarin_fish", "perch_kkeokji", "eel", "lenok", "bitterling", "shiri", "sturgeon", "loach", "dark_chub", "sleeper", "gudgeon", "skygazer", "rainbow_trout", "grass_carp", "bluegill", "largemouth_bass", "char", "ricefish", "arapaima", "oscar", "molly", "platy", "zebra_danio", "pleco", "corydoras", "gourami", "redtail_catfish", "piranha", "electric_eel", "otter", ...ACTIVE_SHRIMP.filter((f) => f.fresh).map((f) => f.key)]);
+export const FRESH_FAMILIES: ReadonlySet<string> = new Set(["guppy", "tetra", "sweetfish", "goldfish", "betta", "catfish", "angel", "discus", "koi", "ray", "arowana", "salmon", "crucian", "pale_chub", "chinese_minnow", "smelt", "bullhead", "common_carp", "masu_salmon", "snakehead", "mandarin_fish", "perch_kkeokji", "eel", "lenok", "bitterling", "shiri", "sturgeon", "loach", "dark_chub", "sleeper", "gudgeon", "skygazer", "rainbow_trout", "grass_carp", "bluegill", "largemouth_bass", "char", "ricefish", "arapaima", "oscar", "molly", "platy", "zebra_danio", "pleco", "corydoras", "gourami", "redtail_catfish", "piranha", "electric_eel", "otter", ...ACTIVE_SHRIMP.filter((f) => f.fresh).map((f) => f.key), ...ACTIVE_IMUGI.map((f) => f.key)]);
 /** 관상어 — 한국 강 · 늪에 사는 물고기가 아니다. 어울리는 곳(청계천 관상어 거리 · 국립생태원 열대관)에만 둔다[사용자: "관상어는 빼고 … 맞지 않다면 적절한 곳에 배치해"]. */
 export const ORNAMENTAL_FAMILIES: ReadonlySet<string> = new Set(["guppy", "tetra", "goldfish", "betta", "angel", "discus", "ray", "arowana", "arapaima", "oscar", "molly", "platy", "zebra_danio", "pleco", "corydoras", "gourami", "redtail_catfish", "piranha", "electric_eel", ...ACTIVE_SHRIMP.filter((f) => f.ornamental).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.ornamental).map((f) => f.key)]);
 /** common — 이 낚시터에서 '흔한 물고기'로 치는 미끼 단계(없으면 이 낚시터의 가장 싼 미끼 단계). 미끼 1% 규칙은 이 단계 위의 계열에만 걸린다.
@@ -379,7 +380,7 @@ export type CatchOpts = { bait?: number; method?: MethodKey; junk?: boolean; whe
 export type FishDepth = 0 | 1 | 2;
 export const DEPTH_NAMES = ["표층", "중층", "바닥"] as const;
 export const SURFACE_FAMILIES: ReadonlySet<string> = new Set(["yujin", "polar_bear", "guppy", "ricefish", "pale_chub", "zebra_danio", "molly", "anchovy", "saury", "sweetfish", "gourami", "kissing_gourami", "betta", "halfbeak", "skygazer", "snakehead", "salmon", "koi", "sea_otter", "dolphinfish", "arowana", "blue_shark", "sunfish", "marlin", "manta", "swordfish", "astral", "clione", "salp"]);
-export const BOTTOM_FAMILIES: ReadonlySet<string> = new Set(["corydoras", "lanternfish", "goby", "loach", "hatchetfish", "bullhead", "mudskipper", "sleeper", "gudgeon", "scorpionfish", "pleco", "catfish", "flounder", "shiri", "rockfish", "sailfin_sandfish", "starfish", "cod", "mandarin_fish", "blobfish", "perch_kkeokji", "cutlassfish_pollock", "nurse_shark", "moray", "leopard_shark", "skate", "croaker", "eel", "ray", "viperfish", "octopus", "goosefish", "gulper_eel", "electric_eel", "redtail_catfish", "sturgeon", "frilled_shark", "anglerfish", "oarfish", "coelacanth", "megamouth", "giant_squid", "kraken", "toothfish", ...ACTIVE_SHRIMP.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.habit.hug !== undefined).map((f) => f.key)]);
+export const BOTTOM_FAMILIES: ReadonlySet<string> = new Set(["corydoras", "lanternfish", "goby", "loach", "hatchetfish", "bullhead", "mudskipper", "sleeper", "gudgeon", "scorpionfish", "pleco", "catfish", "flounder", "shiri", "rockfish", "sailfin_sandfish", "starfish", "cod", "mandarin_fish", "blobfish", "perch_kkeokji", "cutlassfish_pollock", "nurse_shark", "moray", "leopard_shark", "skate", "croaker", "eel", "ray", "viperfish", "octopus", "goosefish", "gulper_eel", "electric_eel", "redtail_catfish", "sturgeon", "frilled_shark", "anglerfish", "oarfish", "coelacanth", "megamouth", "giant_squid", "kraken", "toothfish", ...ACTIVE_SHRIMP.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...ACTIVE_IMUGI.filter((f) => f.bottom).map((f) => f.key)]);
 export const familyDepth = (family: string): FishDepth => (SURFACE_FAMILIES.has(family) ? 0 : BOTTOM_FAMILIES.has(family) ? 2 : 1);
 /** 맞춘 수심의 계열이 받는 무게 배수 · 다른 수심 계열의 배수 — 같은 미끼 단계 안에서만(단계의 몫 = 미끼 1% 규칙은 그대로).
  *  [사용자 2026-11-13: "수심 마다 잡히는 물고기도 달라져야해"] 다른 수심의 물고기는 4분의 1 로 줄인다. 어군에 맞히면 맞춘 수심이 더 세다 */
@@ -417,6 +418,12 @@ const SIZE_SEED = 0x1b873593;
 function sizedCatch<T extends FishCatch>(c: T, luck: number, cast: number, seed: number, trophy = 0): T {
   const r = rng((seed ^ SIZE_SEED) >>> 0);
   return { ...c, cm: rollCm(c.family, c.stage, luck, cast, r(), r(), trophy) };
+}
+/** 정해진 계열 · 모습으로 한 마리(이무기의 못 — lib/imugi.ts 가 계열을 따로 뽑는다). 등급 · 세기 · 길이는 다른 낚시와 같은 식. 모르는 계열이면 null */
+export function fixedCatch(family: string, stage: 0 | 1 | 2, at: string, luck: number, cast: number, seed: number): FishCatch | null {
+  const fam = familyOf(family);
+  if (!fam) return null;
+  return sizedCatch({ family: fam.key, stage, ...difficultyOf(fam, stage), at }, luck, cast, seed);
 }
 /** 무엇이 무는가 — 행운 · 캐스팅 · 미끼 · 방식이 다 큰 물고기와 귀한 쪽으로 기울인다. 미끼 등급을 넘는 물고기는 물지 않는다. 순수.
  *  junk: true 면 일정 확률로 쓰레기(별도 뽑기 — 쓰레기를 켜도 물고기 뽑기 순서는 그대로다). */
@@ -958,8 +965,10 @@ export const xpValue = (difficulty: number) => Math.round(10 * 1.5 ** difficulty
 /** 고래류(범고래 · 밍크 · 귀신 · 혹등 · 향유 · 흰수염)는 수조에 담는 확률이 절반(2026-11-19 [사용자: "고래류 포획률은 더 낮춰줘 반으로"]) — 버튼에 보이는 확률도 같은 값 */
 export const isWhale = (family?: string) => !!family && /^(orca|[a-z]+_whale)$/.test(family) && family !== "whale_shark";
 export const WHALE_CAPTURE = 0.5;
+/** 이무기의 못 개체를 수조에 담는 확률(2026-12-08 [사용자: "수조에 등록될 확률은 매우낮게"] → "2% + 실패 누적 보장") — 보장은 lib/imugi.ts 의 IMUGI_BOND */
+export const IMUGI_CAPTURE = 0.02;
 /** 수조 담기 확률을 고정하는 이벤트 물고기(2026-11-27 [사용자: "유진이 낚시 잡힐 확률 5%로 올리고 수조에 넣을 확률을 0.5% 낮춰"]) — 능력치 · 솜씨 · 끈끈 미끼 · 함께 끌어올리기 · 피버와 무관하게 이 값. 버튼에 보이는 확률도 같은 값 */
-export const FIXED_CAPTURE: Readonly<Record<string, number>> = { yujin: 0.005 };
+export const FIXED_CAPTURE: Readonly<Record<string, number>> = { yujin: 0.005, ...Object.fromEntries(ACTIVE_IMUGI.map((f) => [f.key, IMUGI_CAPTURE])) };
 export const pinCapture = (family: string | undefined, chance: number): number => (family && family in FIXED_CAPTURE ? FIXED_CAPTURE[family] : chance);
 export function captureChance(catchStat: number, difficulty: number, quality: number, perfectHook: boolean, method: MethodKey = "float", bonus = 0, family?: string): number {
   const p = 0.55 + (catchStat - difficulty * 9) * 0.02 + quality * 0.1 + (perfectHook ? 0.05 : 0) + methodOf(method).capture + bonus;
@@ -1147,7 +1156,8 @@ export function claimFishGoal(st: IslandState, id: string, today: string): GearR
 /** 깊은 바다 물고기 값(2026-11-14) — 전설이 드물어진 뒤에도 뒤 낚시터일수록 더 벌게(울릉도 1 → 용궁사 1.15 → 거진항 1.3 → 심해 1.45). 파는 값 · 담을 때 받는 절반에 붙는다
  *  2026-12-07 — 나중에 더한 두 곳이 앞 낚시터보다 덜 벌었다(행운 25 · 가장 싼 미끼 한 번당: 세종기지 Lv29 28 < 용궁사 Lv25 72, 갈라파고스 Lv40 48 < 심해 Lv36 97).
  *  세종기지 · 갈라파고스 물고기는 싸고 흔한 종이 많아서다 → 세종 2.7 · 갈라파고스 2.3 으로 레벨 순서대로 늘게(econbalance.test) */
-export const SPOT_VALUE: Readonly<Record<string, number>> = { palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3 };
+// yongyeon(이무기의 못, 2026-12-08) — 던질 때마다 영웅 이상이라 값을 낮춘다: 커플 하루 6번이 하루 순수입의 5% 안(imugi.test)
+export const SPOT_VALUE: Readonly<Record<string, number>> = { palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3, yongyeon: 0.36 };
 export const spotValue = (at: string | undefined) => (at ? SPOT_VALUE[at] ?? 1 : 1);
 /** 한 마리의 값 — 등급 · 단계 값 × 낚시터 값 */
 export const catchValue = (c: Pick<FishCatch, "difficulty" | "at" | "deep">) => coinValue(c.difficulty) * spotValue(c.at) * (c.deep ? DEEP_VALUE : 1);

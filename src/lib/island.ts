@@ -1659,6 +1659,8 @@ export type IslandState = {
   bossCall?: Record<string, unknown>;
   /** 수조 조명(2026-11-18) — 산 조명 · 켠 조명. 옵셔널. 하트로 산 것이라 옛 앱이 다시 짓는 s.aquarium · s.aquaPlus 가 아니라 맨 위 칸. 읽기 · 쓰기는 lib/aqualight 한 곳 */
   aquaLight?: Record<string, unknown>;
+  /** 이무기의 못(2026-12-08) — 오늘 사람마다 던진 수 · 개체마다 놓친 인연 · 정하지 않은 개체. 옵셔널. 읽기 · 쓰기는 lib/imugi 한 곳 */
+  imugi?: Record<string, unknown>;
   log: string[];
 };
 

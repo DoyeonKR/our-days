@@ -149,6 +149,13 @@ async function prepareAndRegister(key, sheetPath, { rotateTopBottom = true, forc
       start = -1;
     }
   }
+  // 한 칸 안에서 가는 지느러미가 몸과 떨어져 칸이 4개보다 많이 잡히면(2026-12-08 이무기의 못 시트 — 앞모습 가슴지느러미),
+  // 가장 가까운 이웃끼리 합쳐 4칸으로 줄인다. 칸 사이 간격(80px 안팎)보다 조각 사이 간격이 좁을 때만 맞는다 — 예전엔 여기서 멈췄다
+  while (groups.length > 4) {
+    let best = 0;
+    for (let i = 1; i < groups.length - 1; i++) if (groups[i + 1][0] - groups[i][1] < groups[best + 1][0] - groups[best][1]) best = i;
+    groups.splice(best, 2, [groups[best][0], groups[best + 1][1]]);
+  }
   if (groups.length !== 4 && groups.length !== 3) {
     throw new Error(`${key}: expected 3 or 4 separated view columns, got ${JSON.stringify(groups)}`);
   }

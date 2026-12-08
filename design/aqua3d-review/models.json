@@ -55840,6 +55840,1068 @@
         "infos": 2
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
+    },
+    "fry_water_imugi": {
+      "kind": "fish",
+      "family": "water_imugi",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_water_imugi.glb",
+      "triangles": 2784,
+      "bytes": 77008,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "c644f9b5a2ad04a3f8ae83679187219e835f0e2e899dc0c2c76d140c9b18f0fc",
+      "sha256": "aacfe23ccde2e40263fc7b2f752acfc5af8913c5973c5237571e06c45b86fcfd",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_water_imugi": {
+      "kind": "fish",
+      "family": "water_imugi",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_water_imugi.glb",
+      "triangles": 2784,
+      "bytes": 77008,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "34924d1058296fa9261a5e28e56e2c84f9fda41ecf4b8f4b22a9c4cc2bb158b9",
+      "sha256": "aacfe23ccde2e40263fc7b2f752acfc5af8913c5973c5237571e06c45b86fcfd",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "water_imugi": {
+      "kind": "fish",
+      "family": "water_imugi",
+      "form": "adult",
+      "file": "public/aqua/models/fish/water_imugi.glb",
+      "triangles": 2784,
+      "bytes": 77008,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "67d100e3a5a52590e94e64051197fca4544a1d1619294b69ecab9e808c9d6b9b",
+      "sha256": "aacfe23ccde2e40263fc7b2f752acfc5af8913c5973c5237571e06c45b86fcfd",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "fry_sansin_sturgeon": {
+      "kind": "fish",
+      "family": "sansin_sturgeon",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_sansin_sturgeon.glb",
+      "triangles": 2996,
+      "bytes": 79592,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "d442188864a2ab8d207baf34b01e15adf18c238d9c944e2fe7d53a53625719cd",
+      "sha256": "4d69f505d90b2ea2671af087bebeac71399ca65f50089af85dc98b271b267c5e",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_sansin_sturgeon": {
+      "kind": "fish",
+      "family": "sansin_sturgeon",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_sansin_sturgeon.glb",
+      "triangles": 2996,
+      "bytes": 79592,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "224f7b7467454ac6757e9751a7d5ab37adf71c4c10f7d6be6d4a4f9eed675464",
+      "sha256": "4d69f505d90b2ea2671af087bebeac71399ca65f50089af85dc98b271b267c5e",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "sansin_sturgeon": {
+      "kind": "fish",
+      "family": "sansin_sturgeon",
+      "form": "adult",
+      "file": "public/aqua/models/fish/sansin_sturgeon.glb",
+      "triangles": 2996,
+      "bytes": 79592,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "ea75016c34a762a36a53420e2a810e9c8647169e47dfce387bd54cd551a1e6e2",
+      "sha256": "4d69f505d90b2ea2671af087bebeac71399ca65f50089af85dc98b271b267c5e",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "fry_unmu_trout": {
+      "kind": "fish",
+      "family": "unmu_trout",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_unmu_trout.glb",
+      "triangles": 2968,
+      "bytes": 77396,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "938bee176328fcf04da917245337cbf8246aa1bfc2ea07b080104ff629e709ff",
+      "sha256": "5aa9ca714e7ff549592b3e580e8d6b1bdc5830b92eae9380e02f173a436c0cc0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_unmu_trout": {
+      "kind": "fish",
+      "family": "unmu_trout",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_unmu_trout.glb",
+      "triangles": 2968,
+      "bytes": 77396,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "1f1446b638dc039b261913acf48ea33de07305889e61d1e4d9b14a90346eec5b",
+      "sha256": "5aa9ca714e7ff549592b3e580e8d6b1bdc5830b92eae9380e02f173a436c0cc0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "unmu_trout": {
+      "kind": "fish",
+      "family": "unmu_trout",
+      "form": "adult",
+      "file": "public/aqua/models/fish/unmu_trout.glb",
+      "triangles": 2968,
+      "bytes": 77396,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "6dd27423aad62fbc38f45e520b8de4121456eeba9510dd31eed53db28b99488e",
+      "sha256": "5aa9ca714e7ff549592b3e580e8d6b1bdc5830b92eae9380e02f173a436c0cc0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "fry_yeouiju_goldfish": {
+      "kind": "fish",
+      "family": "yeouiju_goldfish",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_yeouiju_goldfish.glb",
+      "triangles": 3286,
+      "bytes": 109132,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "1d365eb0ae96c87679101bde4bc40e2364d55993d5ef3bb5787b3ef1b2d25aee",
+      "sha256": "bb6761509e9cdfbaca2bc750e743c238abfcb85cba1d2914a21f335552004c84",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_yeouiju_goldfish": {
+      "kind": "fish",
+      "family": "yeouiju_goldfish",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_yeouiju_goldfish.glb",
+      "triangles": 3286,
+      "bytes": 109132,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "d75e092504562a0a51c56438ab367e5b9b86c2829d76679d80472baacfabe398",
+      "sha256": "bb6761509e9cdfbaca2bc750e743c238abfcb85cba1d2914a21f335552004c84",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "yeouiju_goldfish": {
+      "kind": "fish",
+      "family": "yeouiju_goldfish",
+      "form": "adult",
+      "file": "public/aqua/models/fish/yeouiju_goldfish.glb",
+      "triangles": 3286,
+      "bytes": 109132,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "5d444a57d3405b065cc0f3c08717cd9f66c8b5afb0a7a54f64a795001c1bd7d5",
+      "sha256": "bb6761509e9cdfbaca2bc750e743c238abfcb85cba1d2914a21f335552004c84",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "fry_dokkaebi_ricefish": {
+      "kind": "fish",
+      "family": "dokkaebi_ricefish",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_dokkaebi_ricefish.glb",
+      "triangles": 2904,
+      "bytes": 84196,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "a1ce73270354517b81a7e5aabe99507ecb590c628a25c16cc61f5760fdad68fb",
+      "sha256": "aed5f64741bd2051b83b7cd57d65507464c861215d3b0e579312d53ef9d154f3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_dokkaebi_ricefish": {
+      "kind": "fish",
+      "family": "dokkaebi_ricefish",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_dokkaebi_ricefish.glb",
+      "triangles": 2904,
+      "bytes": 84196,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "4cf831f14b33c6168e52828e07c57011842fb60a771c65d996916754194e7fe1",
+      "sha256": "aed5f64741bd2051b83b7cd57d65507464c861215d3b0e579312d53ef9d154f3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "dokkaebi_ricefish": {
+      "kind": "fish",
+      "family": "dokkaebi_ricefish",
+      "form": "adult",
+      "file": "public/aqua/models/fish/dokkaebi_ricefish.glb",
+      "triangles": 2904,
+      "bytes": 84196,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "b09f7e3736db7dfd097639648b9dd6fb56e6ff023cf850fa07b534509b7c846c",
+      "sha256": "aed5f64741bd2051b83b7cd57d65507464c861215d3b0e579312d53ef9d154f3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "fry_angae_catfish": {
+      "kind": "fish",
+      "family": "angae_catfish",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_angae_catfish.glb",
+      "triangles": 3124,
+      "bytes": 75544,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "01c1201f661b6ae15f90b26ba28863d509a2f170f8859cf34379b25fb64019c2",
+      "sha256": "101f954539304420bc84468f4164c859c8198dbb873bcd170fbc3b47843c2ed0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "juv_angae_catfish": {
+      "kind": "fish",
+      "family": "angae_catfish",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_angae_catfish.glb",
+      "triangles": 3124,
+      "bytes": 75544,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "4eade42d6d6c3e6d10b602442315a965b712b569070b35f7c85d984d9d6491c1",
+      "sha256": "101f954539304420bc84468f4164c859c8198dbb873bcd170fbc3b47843c2ed0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "angae_catfish": {
+      "kind": "fish",
+      "family": "angae_catfish",
+      "form": "adult",
+      "file": "public/aqua/models/fish/angae_catfish.glb",
+      "triangles": 3124,
+      "bytes": 75544,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "galapagos",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "7a636acd9d404ddf2117a419d73b4cab7ad470efe325e34cfe97d38c6b3d2500",
+      "sha256": "101f954539304420bc84468f4164c859c8198dbb873bcd170fbc3b47843c2ed0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-08",
+      "approval": "user_requested_2026-12-08",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
     }
   },
   "structuralValidation": "passed",

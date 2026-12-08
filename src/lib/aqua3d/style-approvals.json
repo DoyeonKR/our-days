@@ -2593,6 +2593,78 @@
     "kissing_gourami": {
       "sourceHash": "4ee77b5dd29da755ac197140bc91a40b5178b20c4facc94630d81495bc35bfb5",
       "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+    },
+    "water_imugi": {
+      "sourceHash": "67d100e3a5a52590e94e64051197fca4544a1d1619294b69ecab9e808c9d6b9b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+    },
+    "juv_water_imugi": {
+      "sourceHash": "34924d1058296fa9261a5e28e56e2c84f9fda41ecf4b8f4b22a9c4cc2bb158b9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+    },
+    "fry_water_imugi": {
+      "sourceHash": "c644f9b5a2ad04a3f8ae83679187219e835f0e2e899dc0c2c76d140c9b18f0fc",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+    },
+    "sansin_sturgeon": {
+      "sourceHash": "ea75016c34a762a36a53420e2a810e9c8647169e47dfce387bd54cd551a1e6e2",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/sansin_sturgeon-inspect.webp"
+    },
+    "juv_sansin_sturgeon": {
+      "sourceHash": "224f7b7467454ac6757e9751a7d5ab37adf71c4c10f7d6be6d4a4f9eed675464",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/sansin_sturgeon-inspect.webp"
+    },
+    "fry_sansin_sturgeon": {
+      "sourceHash": "d442188864a2ab8d207baf34b01e15adf18c238d9c944e2fe7d53a53625719cd",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/sansin_sturgeon-inspect.webp"
+    },
+    "unmu_trout": {
+      "sourceHash": "6dd27423aad62fbc38f45e520b8de4121456eeba9510dd31eed53db28b99488e",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/unmu_trout-inspect.webp"
+    },
+    "juv_unmu_trout": {
+      "sourceHash": "1f1446b638dc039b261913acf48ea33de07305889e61d1e4d9b14a90346eec5b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/unmu_trout-inspect.webp"
+    },
+    "fry_unmu_trout": {
+      "sourceHash": "938bee176328fcf04da917245337cbf8246aa1bfc2ea07b080104ff629e709ff",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/unmu_trout-inspect.webp"
+    },
+    "yeouiju_goldfish": {
+      "sourceHash": "5d444a57d3405b065cc0f3c08717cd9f66c8b5afb0a7a54f64a795001c1bd7d5",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/yeouiju_goldfish-inspect.webp"
+    },
+    "juv_yeouiju_goldfish": {
+      "sourceHash": "d75e092504562a0a51c56438ab367e5b9b86c2829d76679d80472baacfabe398",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/yeouiju_goldfish-inspect.webp"
+    },
+    "fry_yeouiju_goldfish": {
+      "sourceHash": "1d365eb0ae96c87679101bde4bc40e2364d55993d5ef3bb5787b3ef1b2d25aee",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/yeouiju_goldfish-inspect.webp"
+    },
+    "dokkaebi_ricefish": {
+      "sourceHash": "b09f7e3736db7dfd097639648b9dd6fb56e6ff023cf850fa07b534509b7c846c",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/dokkaebi_ricefish-inspect.webp"
+    },
+    "juv_dokkaebi_ricefish": {
+      "sourceHash": "4cf831f14b33c6168e52828e07c57011842fb60a771c65d996916754194e7fe1",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/dokkaebi_ricefish-inspect.webp"
+    },
+    "fry_dokkaebi_ricefish": {
+      "sourceHash": "a1ce73270354517b81a7e5aabe99507ecb590c628a25c16cc61f5760fdad68fb",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/dokkaebi_ricefish-inspect.webp"
+    },
+    "angae_catfish": {
+      "sourceHash": "7a636acd9d404ddf2117a419d73b4cab7ad470efe325e34cfe97d38c6b3d2500",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/angae_catfish-inspect.webp"
+    },
+    "juv_angae_catfish": {
+      "sourceHash": "4eade42d6d6c3e6d10b602442315a965b712b569070b35f7c85d984d9d6491c1",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/angae_catfish-inspect.webp"
+    },
+    "fry_angae_catfish": {
+      "sourceHash": "01c1201f661b6ae15f90b26ba28863d509a2f170f8859cf34379b25fb64019c2",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/angae_catfish-inspect.webp"
     }
   }
 }

@@ -4,6 +4,7 @@
  *  모든 계산은 (id, 시각, 몸길이, 옵션) 만으로 정해진다 — 두 사람 기기에서 같은 시각이면 같은 자리다. Math.random 을 쓰지 않는다. */
 import { ACTIVE_SHRIMP } from "../shrimp.ts";
 import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
+import { ACTIVE_IMUGI } from "../imugifamilies.ts";
 export type FishHabit = {
   /** 몸 중심이 오가는 높이 */
   lo: number;
@@ -104,7 +105,7 @@ const DEEP = floor(0.22, 0.06, 0.68, 1.4, { bob: 0.08, pace: 0.45 });
 const DRIFT = swim(-2.5, 3.4, 0.035, 0.3, 1, { tilt: 0, pace: 0.5, jet: 2.8, feeds: false });
 const AMBUSH = swim(-1.8, 1, 0.18, 0.8, 1.7, { rest: 0.35, hop: 1.2, pace: 0.9 });
 
-export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
+const BASE_HABITS: Readonly<Record<string, FishHabit>> = {
   // 새우류 · 갈라파고스 50종
   ...Object.fromEntries(ACTIVE_SHRIMP.map((f) => [f.key, f.habit])),
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.habit])),
@@ -277,6 +278,11 @@ export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
   sunfish: swim(0.6, 3, 0.06, 0.7, 1.4, { pace: 0.4, tilt: 0.05 }),
   marlin: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),
   swordfish: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),
+};
+/** 이무기의 못 개체(lib/imugifamilies)는 몸을 지은 바탕 물고기의 습성을 빌린다 */
+export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
+  ...BASE_HABITS,
+  ...Object.fromEntries(ACTIVE_IMUGI.filter((f) => BASE_HABITS[f.like]).map((f) => [f.key, BASE_HABITS[f.like]])),
 };
 
 /** 표에 없는 물고기의 기본 — 옛 움직임과 비슷하게 가운데를 돈다 */
