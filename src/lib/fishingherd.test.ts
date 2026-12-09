@@ -169,6 +169,7 @@ test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까�
   assert.match(g, /herdPtr\.current !== null && herdPtr\.current !== e\.pointerId/, "끌기 중 두 번째 손가락 탭으로 대시");
   assert.match(g, /now - herdTapAt\.current <= 280/, "한 손 더블탭으로 대시");
   assert.match(g, /const lift = HERD_LIFT \* \(1 - 0\.65 \* t\)/, "아래 물가에서 오프셋 완화");
+  assert.match(g, /herdDashRef\.current = true;[\s\S]{0,120}pointerEvents:\s*"auto"/, "휘두르기 버튼은 pointer-events:none HUD 안에서 클릭을 받아야 한다");
   const p = code("src/components/FishingPanels.tsx");
   assert.match(p, /onlyUnseen/, "도감 미획득만 필터");
   assert.match(p, /onGoSpot\?\.\(s\.key|onGoSpot\(s\.key/, "도감에서 낚시터 · 추천 미끼 원탭 이동");

@@ -1963,6 +1963,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                   disabled={(herdS.dashCd ?? 0) > 0}
                   onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
                   style={{
+                    pointerEvents: "auto",
                     marginTop: 4, minHeight: 38, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 800,
                     border: "1px solid rgba(160,244,255,.55)",
                     background: (herdS.dashCd ?? 0) > 0 ? "rgba(10,30,44,.55)" : "linear-gradient(135deg, rgba(46,204,218,.92), rgba(24,142,196,.92))",
