@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ALL_FORMS, ALL_SPECIES, FAMILIES, FISH_BASE_CM, fishCm, aquaOf, familyOf, fishName, speciesOf } from "./aquarium.ts";
+import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
+import { rollImugi } from "./imugi.ts";
 import { bossPhase } from "./fishing.ts";
 import { BAITS, FRESH_FAMILIES, ORNAMENTAL_FAMILIES, RODS, SPOTS, poolFor, catchArt, catchTable, catchableCount, coinValue, recordCoins, bossCatch, bossLost, bossOpen, bossTune, bossWon, currentSpot, effectiveStats, expedFor, fishingOf, rollCatch, sellCatch, startFight, stepFight, storeBlock, tryStore } from "./fishing.ts";
 import { BOSSES, BOSS_RETURN_DAYS, BOSS_TRIES, TIMED_CHANCE, TIMED_FISH, TIMED_ONLY, bossBeaten, bossBlock, bossHp, bossHurt, bossLeft, bossStarted, expedAdd, fishTimeOf, fishWxOf, kgOf, newExpedition, noteSize, rollCm, timedMatches, weekOf, type FishMoment } from "./fishingworld.ts";
@@ -382,12 +384,12 @@ test("잡을 수 있는 물고기 — 실제 뽑기로 잰 표 · 때 손님이 
   assert.match(src, /setWorldSheet\("fish"\)/);
   assert.match(src, /<FishListSheet/);
   const panel = code("src/components/FishingPanels.tsx");
-  for (const f of FAMILIES) assert.ok(SPOTS.some((s) => s.pool.some(([k]) => k === f.key)) || TIMED_FISH.some((t) => t.species === f.key) || EVENT_FISH.some((e) => e.species === f.key), f.key);
+  for (const f of FAMILIES) assert.ok(SPOTS.some((s) => s.pool.some(([k]) => k === f.key)) || TIMED_FISH.some((t) => t.species === f.key) || EVENT_FISH.some((e) => e.species === f.key) || isImugiFamily(f.key), f.key);
   assert.match(panel, /모든 물고기/);
 });
 
-test("모든 어종 — 240종이 도감에 있고, 낚시터에서 실제로 잡히고, 상어 · 횟감이 빠지지 않는다", () => {
-  assert.equal(ALL_SPECIES.length, 240);
+test("모든 어종 — 248종이 도감에 있고, 낚시터에서 실제로 잡히고, 상어 · 횟감이 빠지지 않는다", () => {
+  assert.equal(ALL_SPECIES.length, 248); // 240 + 이무기의 못 8(2026-12-09)
   for (const k of ["nurse_shark", "leopard_shark", "blue_shark", "hammerhead", "great_white", "megamouth", "flounder", "rockfish", "sea_bream", "sea_bass", "salmon", "yellowtail", "croaker", "striped_jack"]) {
     assert.ok(speciesOf(k), k);
     assert.ok(SPOTS.some((s) => s.pool.some(([f]) => f === k)), k);
@@ -398,9 +400,9 @@ test("모든 어종 — 240종이 도감에 있고, 낚시터에서 실제로 �
   assert.doesNotMatch(code("src/components/FishRank.tsx"), /SPOTS/);
 });
 
-test("모델 하나 = 물고기 하나 — 648폼이 도감에 있고, 낚시로 전부 만날 수 있다", () => {
-  assert.equal(ALL_FORMS.length, 648);
-  assert.equal(new Set(ALL_FORMS.map((x) => x.key)).size, 648);
+test("모델 하나 = 물고기 하나 — 672폼이 도감에 있고, 낚시로 전부 만날 수 있다", () => {
+  assert.equal(ALL_FORMS.length, 672); // 648 + 이무기의 못 8 × 3
+  assert.equal(new Set(ALL_FORMS.map((x) => x.key)).size, 672);
   for (const f of ALL_FORMS) if (f.family !== "sea_turtle") assert.ok(FISH_GLB.has(f.key), f.key);
   const seen = new Set<string>();
   const times = ["dawn", "day", "dusk", "night"] as const, wxs = ["rain", "snow", "clear", null] as const;
@@ -411,6 +413,8 @@ test("모델 하나 = 물고기 하나 — 648폼이 도감에 있고, 낚시로
     seen.add(catchArt(rollCatch(spot, 40, 1, seed, { bait: BAITS.length - 1, method: "lure", when: { time, wx } })));
     seen.add(catchArt(rollCatch(spot, 1, 0.4, seed, { bait: BAITS.length - 1, when: { time, wx } })));
   } }
+  // 이무기의 못(SPOTS 밖) — 부적 솜씨를 바꿔 가며
+  for (let i = 0; i < 20000; i++) { const c = rollImugi(i * 131 + 11, (i % 11) / 10, 0.5, 20); if (c) seen.add(catchArt(c)); }
   const missing = ALL_FORMS.filter((x) => !seen.has(x.key)).map((x) => x.key);
   assert.deepEqual(missing, [], "낚시로 못 만나는 모습");
 });
@@ -552,9 +556,10 @@ test("섬 시간 — 2시간마다 하루가 돌고 해질녘 · 밤이 매번 �
 });
 // 2026-11-26 [사용자: "북극곰은 왜 안보여 ? 모든물고기 목록에"] — '모든 물고기' 목록(낚시터 pool + 때 손님 + 이벤트)이 모든 계열을 담는다
 test("모든 물고기 목록 — 모든 계열이 어느 낚시터 칸엔가 나온다(북극곰 · 갓파 포함)", () => {
-  const listed = new Set([...SPOTS.flatMap((s) => s.pool.map(([k]) => k)), ...TIMED_FISH.filter((t) => FAMILIES.some((f) => f.key === t.species)).map((t) => t.species), ...EVENT_FISH.map((e) => e.species)]);
+  const listed = new Set([...SPOTS.flatMap((s) => s.pool.map(([k]) => k)), ...TIMED_FISH.filter((t) => FAMILIES.some((f) => f.key === t.species)).map((t) => t.species), ...EVENT_FISH.map((e) => e.species), ...ACTIVE_IMUGI.map((f) => f.key)]);
   for (const f of FAMILIES) assert.ok(listed.has(f.key), `${f.key} 가 목록에 없다`);
   assert.ok(listed.has("polar_bear") && listed.has("kappa"));
   const panels = readFileSync(join(process.cwd(), "src/components/FishingPanels.tsx"), "utf8");
   assert.ok(panels.includes("...events.map((e) => e.species)"), "이벤트 물고기를 목록에 넣는다");
+  assert.ok(panels.includes("ACTIVE_IMUGI.map((f) => f.key)"), "이무기의 못 개체를 목록에 넣는다");
 });

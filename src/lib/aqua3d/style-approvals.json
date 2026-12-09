@@ -2665,6 +2665,30 @@
     "fry_angae_catfish": {
       "sourceHash": "01c1201f661b6ae15f90b26ba28863d509a2f170f8859cf34379b25fb64019c2",
       "sheet": "design/aqua3d-review/galapagos/v4-refs/angae_catfish-inspect.webp"
+    },
+    "baengnyeon_koi": {
+      "sourceHash": "64be172356ea79af8f55cd94b03e18229ef9bebdcd84352ae3d342fd38a4b2e9",
+      "sheet": "public/aqua/fish/kohaku_koi.webp"
+    },
+    "juv_baengnyeon_koi": {
+      "sourceHash": "ebacc04c880a62982362045cd7460f43ccc6cd2e2d6d74617ac76d0e20a915e9",
+      "sheet": "public/aqua/fish/kohaku_koi.webp"
+    },
+    "fry_baengnyeon_koi": {
+      "sourceHash": "879fb56e2aea47ff782509d7d74b92b2a711b1fc5c3d2d47a3650801856e6485",
+      "sheet": "public/aqua/fish/kohaku_koi.webp"
+    },
+    "geumbi_mandarin": {
+      "sourceHash": "61629e3a1e14fe5eb7d82ad2a2b570ff55dd8d45adb55a88cc94f34e91815872",
+      "sheet": "public/aqua/fish/mandarin_fish.webp"
+    },
+    "juv_geumbi_mandarin": {
+      "sourceHash": "fe4ec4afb9f8d1d426eb7e7bbd5120801b21b74d2ed0790cea8ab596c4375ff7",
+      "sheet": "public/aqua/fish/mandarin_fish.webp"
+    },
+    "fry_geumbi_mandarin": {
+      "sourceHash": "ad71c2ae804e4ce7d360f8e27a095c2b1c910251d2b7291f10828dc3ef93f8cb",
+      "sheet": "public/aqua/fish/mandarin_fish.webp"
     }
   }
 }

@@ -26,6 +26,9 @@ import { BOSSES, BOSS_RETURN_DAYS, EXPED_NAME, artName, EXPED_TOGETHER, MOON_FIS
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
 import { REQUEST_ALL_BONUS, type FishRequest } from "@/lib/fishrequest";
 import { DEPTH_FILTERS, matchDepthFilter, matchFishQuery, type DepthFilter } from "@/lib/fishfilter";
+import { ACTIVE_IMUGI } from "@/lib/imugifamilies";
+import { IMUGI_DAILY, IMUGI_SPOT_NAME } from "@/lib/imugi";
+import { IMUGI_CAPTURE } from "@/lib/fishing";
 
 export function GearPic({ k, label }: { k: string; label: string }) {
   if (FISHING_IMAGE_KEYS.has(k)) {
@@ -484,6 +487,8 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
       return { s, guests, moons, events, keys };
     }).filter((sec) => sec.keys.length > 0);
   }, [view, depthFilter, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** 이무기의 못(§10.44) — SPOTS 밖의 낚시터라 따로 한 칸. 미끼 없이 부적으로만 잡는다 */
+  const pondKeys = view === "all" ? ACTIVE_IMUGI.map((f) => f.key).filter((k) => matchDepthFilter(k, depthFilter) && matchFishQuery(k, query)) : [];
   return (
     <SheetShell title="잡을 수 있는 물고기" onClose={onClose}>
       <div className="fish-rank-switch" role="group" aria-label="보기">
@@ -537,8 +542,8 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
         </>
       ) : (
         <>
-          <p className="fish-how">{FAMILIES.length}종 · 도감 {ALL_FORMS.filter((x) => seen.has(x.key)).length}/{ALL_FORMS.length}칸{(depthFilter !== "all" || query.trim()) ? ` · 검색 결과 ${spotSections.reduce((n, sec) => n + sec.keys.length, 0)}종` : ""}</p>
-          {spotSections.length === 0 ? (
+          <p className="fish-how">{FAMILIES.length}종 · 도감 {ALL_FORMS.filter((x) => seen.has(x.key)).length}/{ALL_FORMS.length}칸{(depthFilter !== "all" || query.trim()) ? ` · 검색 결과 ${spotSections.reduce((n, sec) => n + sec.keys.length, 0) + pondKeys.length}종` : ""}</p>
+          {spotSections.length === 0 && pondKeys.length === 0 ? (
             <p className="aqua-note mt-2">조건에 맞는 물고기가 없어요. 수심이나 검색어를 바꿔 보세요.</p>
           ) : spotSections.map(({ s, guests, moons, events, keys }) => (
               <section key={s.key}>
@@ -566,6 +571,22 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
                 </ul>
               </section>
           ))}
+          {pondKeys.length > 0 && (
+            <section>
+              <h3 className="fish-sheet-title">{IMUGI_SPOT_NAME} <small>민물 · 모든 주인을 토벌하면 열려요</small></h3>
+              <ul className="fish-timed">
+                {pondKeys.map((k) => (
+                  <li key={k} className={seenOf(k) ? "" : "is-unseen"}>
+                    <span className="fish-boss-pic"><FishArt artKey={famArt(k, seen)} /></span>
+                    <span className="min-w-0 flex-1">
+                      <strong>{familyName(k)}</strong>
+                      <small>부적으로만 · 하루 {IMUGI_DAILY}번 · 수조에 담길 확률 {Math.round(IMUGI_CAPTURE * 100)}% · 도감 {seenOf(k)}/{totalOf(k)}칸</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
     </SheetShell>

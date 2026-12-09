@@ -1,4 +1,4 @@
-// 이무기의 못(README §10.44) — 스위치가 꺼진 채로 규칙을 잰다. 계열 표에 없을 때도 되는 것(횟수 · 정하지 않은 개체 · 인연 · 열림 · 경제)을 본다.
+// 이무기의 못(README §10.44) — 스위치를 켠 뒤(2026-12-09)의 규칙: 계열 표 · 고정 확률 · 횟수 · 정하지 않은 개체 · 인연 · 열림 · 경제.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createIsland, type IslandState } from "./island.ts";
 import { FIXED_CAPTURE, IMUGI_CAPTURE, SPOT_VALUE, fishingOf, type FishCatch } from "./fishing.ts";
 import { BOSSES, type BossRecord } from "./fishingworld.ts";
-import { FAMILIES, GRADES, saleValue } from "./aquarium.ts";
+import { FAMILIES, GRADES, TANKS, addFish, saleValue } from "./aquarium.ts";
 import { canEat } from "./predation.ts";
 import { breedPairs } from "./aquarium.ts";
 import { ACTIVE_IMUGI, IMUGI_FAMILIES, IMUGI_ON } from "./imugifamilies.ts";
@@ -22,14 +22,15 @@ function ok<T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> {
   return r as Extract<T, { ok: true }>;
 }
 
-test("스위치가 꺼져 있으면 계열 표 · 고정 확률 어디에도 안 들어간다(그림 · 모델이 오기 전)", () => {
-  assert.equal(IMUGI_ON, false);
-  assert.equal(ACTIVE_IMUGI.length, 0);
+test("스위치가 켜지면(2026-12-09) 여덟 종이 계열 표 · 고정 확률에 들어간다", () => {
+  assert.equal(IMUGI_ON, true);
+  assert.equal(ACTIVE_IMUGI.length, 8);
   for (const f of IMUGI_FAMILIES) {
-    assert.ok(!FAMILIES.some((x) => x.key === f.key), f.key);
-    assert.ok(!(f.key in FIXED_CAPTURE), f.key);
+    assert.equal(FAMILIES.filter((x) => x.key === f.key).length, 1, f.key);
+    assert.equal(FIXED_CAPTURE[f.key], IMUGI_CAPTURE, f.key);
   }
-  assert.equal(rollImugi(1, 0.5, 0.5, 10), null);
+  const c = rollImugi(1, 0.5, 0.5, 10);
+  assert.ok(c && IMUGI_FAMILIES.some((f) => f.key === c.family));
 });
 
 test("개체 표 — 여덟 종 · 영웅 이상 · key 가 기존 계열과 겹치지 않는다 · 습성을 빌릴 물고기가 있다", () => {
@@ -38,7 +39,7 @@ test("개체 표 — 여덟 종 · 영웅 이상 · key 가 기존 계열과 겹
   assert.equal(keys.size, 8);
   for (const f of IMUGI_FAMILIES) {
     assert.ok(GRADES.indexOf(f.grade) >= GRADES.indexOf("영웅"), f.key);
-    assert.ok(!FAMILIES.some((x) => x.key === f.key), `${f.key} 는 이미 있는 계열`);
+    assert.equal(FAMILIES.filter((x) => x.key === f.key).length, 1, `${f.key} 는 이미 있는 계열과 겹친다`);
     assert.ok(FAMILIES.some((x) => x.key === f.like), `${f.key} 의 바탕 ${f.like}`);
   }
   assert.equal(IMUGI_FAMILIES.filter((f) => f.grade === "태초").length, 1);
@@ -87,8 +88,10 @@ test("정하지 않은 개체가 있으면 다시 던질 수 없다 · 같은 �
   assert.equal(imugiDecide(st, "a", "sell", 0.5, T0, DAY, { who: "a", couple: false }).ok, false);
 });
 
-test("담지 못한 경우(계열 표에 없음 · 수조가 참)엔 개체도 인연도 그대로 남는다", () => {
-  const st = ok(imugiCast(opened(), "a", DAY, fish(), 1)).state;
+test("담지 못한 경우(수조가 참)엔 개체도 인연도 그대로 남는다", () => {
+  let full = opened();
+  for (let i = 0; i < TANKS[0].fish; i++) full = addFish(full, "guppy", 0, undefined, T0);
+  const st = ok(imugiCast(full, "a", DAY, fish(), 1)).state;
   const r = imugiDecide(st, "a", "store", 0, T0, DAY, { who: "a", couple: false });
   assert.equal(r.ok, false);
   assert.ok(imugiPending(st, "a"));
@@ -185,4 +188,13 @@ test("못의 개체는 주간 원정에 세지 않는다 — 원정 칸 · 원�
   assert.deepEqual(r.state.fishing?.exped, before);
   assert.equal(r.expedCoins, 0);
   assert.equal(r.state.coins, st.coins + r.coins + (r.sizeCoins ?? 0));
+});
+
+test("다 큰 개체는 종을 갖고 온다 — 그림 · 도감이 다 큰 모습을 쓴다(2026-12-09)", () => {
+  let adult: FishCatch | null = null;
+  for (let i = 0; i < 400 && !adult; i++) { const c = rollImugi(i * 17 + 5, 0.5, 0.5, 10); if (c?.stage === 2) adult = c; }
+  assert.ok(adult && adult.species === adult.family, JSON.stringify(adult));
+  const st = ok(imugiCast(opened(), "a", DAY, fish("water_imugi", 2), 1)).state;
+  assert.equal(imugiPending(st, "a")?.species, "water_imugi");
+  assert.equal(imugiPending(ok(imugiCast(opened(), "a", DAY, fish("water_imugi", 1), 1)).state, "a")?.species, undefined);
 });

@@ -7,7 +7,7 @@
  *    팔기 · 수조가 차서 못 담은 것은 인연을 쓰지도 쌓지도 않는다. 인연은 섬(커플) 하나에 개체마다.
  *  · 저장은 섬 맨 위 칸 `imugi`(옛 앱이 s.fishing 을 다시 지어도 남는다). 날짜는 앞으로만(laterDay — 폰 날짜를 되돌려 다시 열 수 없다). 순수. */
 import type { IslandState } from "./island.ts";
-import { GRADES, type Grade } from "./aquarium.ts";
+import { GRADES, familyOf, type Grade } from "./aquarium.ts";
 import { BOSSES, laterDay } from "./fishingworld.ts";
 import { IMUGI_CAPTURE, fixedCatch, rng, sellCatch, tryStore, type CatchWho, type FishCatch, type FishResult } from "./fishing.ts";
 import { IMUGI_FAMILIES, IMUGI_ON, isImugiFamily, type ImugiFamily } from "./imugifamilies.ts";
@@ -35,8 +35,10 @@ function pendingOf(v: unknown): ImugiPending | null {
   if (!isObj(v) || typeof v.family !== "string" || !isImugiFamily(v.family)) return null;
   if (v.stage !== 0 && v.stage !== 1 && v.stage !== 2) return null;
   if (typeof v.grade !== "string" || !(GRADES as readonly string[]).includes(v.grade) || !Number.isFinite(v.difficulty) || !Number.isFinite(v.id)) return null;
+  // 다 큰 모습의 종은 계열에서 다시 정한다(못의 개체는 계열마다 한 종 — 저장값을 믿지 않는다)
+  const species = v.stage === 2 ? familyOf(v.family)?.finals[0]?.key : undefined;
   return { family: v.family, stage: v.stage, grade: v.grade as Grade, difficulty: Number(v.difficulty), id: Math.floor(Number(v.id)), at: IMUGI_SPOT_KEY,
-    ...(Number.isFinite(v.cm) && Number(v.cm) > 0 ? { cm: Number(v.cm) } : {}) };
+    ...(species ? { species } : {}), ...(Number.isFinite(v.cm) && Number(v.cm) > 0 ? { cm: Number(v.cm) } : {}) };
 }
 
 /** 저장값 읽기 — 모양을 검사하고 상한을 다시 건다 */

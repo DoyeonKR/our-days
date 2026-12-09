@@ -379,7 +379,9 @@ export type CatchOpts = { bait?: number; method?: MethodKey; junk?: boolean; whe
  *  사는 수심은 수조의 습성(aqua3d/habits — 바닥에 붙는 종 · 높이)과 같은 갈래다(fishingdepth.test 가 견준다). 목록에 없는 계열은 중층 */
 export type FishDepth = 0 | 1 | 2;
 export const DEPTH_NAMES = ["표층", "중층", "바닥"] as const;
-export const SURFACE_FAMILIES: ReadonlySet<string> = new Set(["yujin", "polar_bear", "guppy", "ricefish", "pale_chub", "zebra_danio", "molly", "anchovy", "saury", "sweetfish", "gourami", "kissing_gourami", "betta", "halfbeak", "skygazer", "snakehead", "salmon", "koi", "sea_otter", "dolphinfish", "arowana", "blue_shark", "sunfish", "marlin", "manta", "swordfish", "astral", "clione", "salp"]);
+const SURFACE_BASE = ["yujin", "polar_bear", "guppy", "ricefish", "pale_chub", "zebra_danio", "molly", "anchovy", "saury", "sweetfish", "gourami", "kissing_gourami", "betta", "halfbeak", "skygazer", "snakehead", "salmon", "koi", "sea_otter", "dolphinfish", "arowana", "blue_shark", "sunfish", "marlin", "manta", "swordfish", "astral", "clione", "salp"];
+/** 이무기의 못 개체는 몸을 빌린 물고기의 수심을 따른다(도깨비불 송사리 · 백련 잉어 — 표층) */
+export const SURFACE_FAMILIES: ReadonlySet<string> = new Set([...SURFACE_BASE, ...ACTIVE_IMUGI.filter((f) => SURFACE_BASE.includes(f.like)).map((f) => f.key)]);
 export const BOTTOM_FAMILIES: ReadonlySet<string> = new Set(["corydoras", "lanternfish", "goby", "loach", "hatchetfish", "bullhead", "mudskipper", "sleeper", "gudgeon", "scorpionfish", "pleco", "catfish", "flounder", "shiri", "rockfish", "sailfin_sandfish", "starfish", "cod", "mandarin_fish", "blobfish", "perch_kkeokji", "cutlassfish_pollock", "nurse_shark", "moray", "leopard_shark", "skate", "croaker", "eel", "ray", "viperfish", "octopus", "goosefish", "gulper_eel", "electric_eel", "redtail_catfish", "sturgeon", "frilled_shark", "anglerfish", "oarfish", "coelacanth", "megamouth", "giant_squid", "kraken", "toothfish", ...ACTIVE_SHRIMP.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...ACTIVE_IMUGI.filter((f) => f.bottom).map((f) => f.key)]);
 export const familyDepth = (family: string): FishDepth => (SURFACE_FAMILIES.has(family) ? 0 : BOTTOM_FAMILIES.has(family) ? 2 : 1);
 /** 맞춘 수심의 계열이 받는 무게 배수 · 다른 수심 계열의 배수 — 같은 미끼 단계 안에서만(단계의 몫 = 미끼 1% 규칙은 그대로).
@@ -423,7 +425,9 @@ function sizedCatch<T extends FishCatch>(c: T, luck: number, cast: number, seed:
 export function fixedCatch(family: string, stage: 0 | 1 | 2, at: string, luck: number, cast: number, seed: number): FishCatch | null {
   const fam = familyOf(family);
   if (!fam) return null;
-  return sizedCatch({ family: fam.key, stage, ...difficultyOf(fam, stage), at }, luck, cast, seed);
+  // 다 큰 모습은 종을 정해야 도감 · 그림이 그 모습을 쓴다(빠지면 어린 모습 그림으로 보이고 도감 칸이 안 찼다 — 2026-12-09)
+  const species = stage === 2 ? fam.finals[0]?.key : undefined;
+  return sizedCatch({ family: fam.key, stage, ...(species ? { species } : {}), ...difficultyOf(fam, stage, species), at }, luck, cast, seed);
 }
 /** 무엇이 무는가 — 행운 · 캐스팅 · 미끼 · 방식이 다 큰 물고기와 귀한 쪽으로 기울인다. 미끼 등급을 넘는 물고기는 물지 않는다. 순수.
  *  junk: true 면 일정 확률로 쓰레기(별도 뽑기 — 쓰레기를 켜도 물고기 뽑기 순서는 그대로다). */

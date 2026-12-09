@@ -59,7 +59,7 @@ test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이�
   // 갓파(2026-11-26 — polar/kappa-build.mjs)
   const polarKeys=['polar_bear','walrus','emperor_penguin','beluga','kappa','yujin','gentoo_penguin','chinstrap_penguin','adelie_penguin','toothfish','icefish','clione','sea_pig','giant_isopod','antarctic_urchin','salp','bottlenose_dolphin','manatee'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of polarKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
   // 이무기의 못 6계열(2026-12-08 — V4, 스위치는 아직 꺼짐 · §10.44)
-  const imugiKeys=['water_imugi','sansin_sturgeon','unmu_trout','yeouiju_goldfish','dokkaebi_ricefish','angae_catfish'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of imugiKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
+  const imugiKeys=['water_imugi','sansin_sturgeon','unmu_trout','yeouiju_goldfish','baengnyeon_koi','geumbi_mandarin','dokkaebi_ricefish','angae_catfish'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of imugiKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
   assert.equal(files.filter(f=>f.kind==='fish').length,384+mammalKeys.length+shrimpKeys.length+orcaKeys.length+crabKeys.length+whaleKeys.length+polarKeys.length+150+imugiKeys.length);
   assert.equal(files.filter(f=>f.kind==='decor').length,37);
   for (const { key, path } of files) {

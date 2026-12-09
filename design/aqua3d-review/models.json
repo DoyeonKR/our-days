@@ -56902,6 +56902,582 @@
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-12-08 이무기의 못 새로 지음(design/aqua3d-review/imugi/sheets)"
+    },
+    "baengnyeon_koi": {
+      "kind": "fish",
+      "family": "baengnyeon_koi",
+      "form": "adult",
+      "file": "public/aqua/models/fish/baengnyeon_koi.glb",
+      "triangles": 2382,
+      "bytes": 48636,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "64be172356ea79af8f55cd94b03e18229ef9bebdcd84352ae3d342fd38a4b2e9",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 3000,
+        "bytes": 300000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "b1520139b53054075e6891e5a0f83c4613c6ae793c723a450eeccda9c8df924f",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 1033
+        },
+        {
+          "name": "anal_fin",
+          "start": 1033,
+          "end": 1345
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1345,
+          "end": 1481
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1481,
+          "end": 1551
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1551,
+          "end": 1621
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — kohaku_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+    },
+    "juv_baengnyeon_koi": {
+      "kind": "fish",
+      "family": "baengnyeon_koi",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_baengnyeon_koi.glb",
+      "triangles": 2334,
+      "bytes": 47116,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "ebacc04c880a62982362045cd7460f43ccc6cd2e2d6d74617ac76d0e20a915e9",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 3000,
+        "bytes": 300000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "3afe7234e34cd8d288c1cb8e267d337e1a213bc805b84357268d29733a1fd6c6",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 997
+        },
+        {
+          "name": "anal_fin",
+          "start": 997,
+          "end": 1273
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1273,
+          "end": 1397
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1397,
+          "end": 1467
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1467,
+          "end": 1537
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — juv_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+    },
+    "fry_baengnyeon_koi": {
+      "kind": "fish",
+      "family": "baengnyeon_koi",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_baengnyeon_koi.glb",
+      "triangles": 2302,
+      "bytes": 53340,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "879fb56e2aea47ff782509d7d74b92b2a711b1fc5c3d2d47a3650801856e6485",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 3000,
+        "bytes": 300000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "bac1bdab17cf86e41af116066b0349cecb7e936d8082fd7e747dc51884a1c178",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 985
+        },
+        {
+          "name": "anal_fin",
+          "start": 985,
+          "end": 1273
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1273,
+          "end": 1401
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1401,
+          "end": 1471
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1471,
+          "end": 1541
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — fry_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+    },
+    "geumbi_mandarin": {
+      "kind": "fish",
+      "family": "geumbi_mandarin",
+      "form": "adult",
+      "file": "public/aqua/models/fish/geumbi_mandarin.glb",
+      "triangles": 2506,
+      "bytes": 79092,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "61629e3a1e14fe5eb7d82ad2a2b570ff55dd8d45adb55a88cc94f34e91815872",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 800000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "f0fb6e2bb1a56de4249fcf2326fc8921782202f98aad4de5bfb0a75364f89ce2",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 1045
+        },
+        {
+          "name": "anal_fin",
+          "start": 1045,
+          "end": 1273
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1273,
+          "end": 1389
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1389,
+          "end": 1459
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1459,
+          "end": 1529
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+    },
+    "juv_geumbi_mandarin": {
+      "kind": "fish",
+      "family": "geumbi_mandarin",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_geumbi_mandarin.glb",
+      "triangles": 2492,
+      "bytes": 68412,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "fe4ec4afb9f8d1d426eb7e7bbd5120801b21b74d2ed0790cea8ab596c4375ff7",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 800000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "2ddf098622964c8c3b5f3125e6b58df46cfe74d29c155e608c8c9f93efa711a6",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 1057
+        },
+        {
+          "name": "anal_fin",
+          "start": 1057,
+          "end": 1417
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1417,
+          "end": 1525
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1525,
+          "end": 1595
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1595,
+          "end": 1665
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — juv_mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+    },
+    "fry_geumbi_mandarin": {
+      "kind": "fish",
+      "family": "geumbi_mandarin",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_geumbi_mandarin.glb",
+      "triangles": 2574,
+      "bytes": 65208,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip"
+      ],
+      "anatomyKind": "fish",
+      "textureSize": [
+        512,
+        512
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "ad71c2ae804e4ce7d360f8e27a095c2b1c910251d2b7291f10828dc3ef93f8cb",
+      "approval": "user_requested_2026-12-09",
+      "limits": {
+        "triangles": 3000,
+        "bytes": 300000
+      },
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      },
+      "sha256": "296ee6b5ec6d44e6207dd7674d588b9ecb831f748057646f4defa4f3ace4853e",
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 512,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "wholeBodyPlate": false,
+      "regions": [
+        {
+          "name": "closed_body",
+          "start": 0,
+          "end": 697
+        },
+        {
+          "name": "dorsal_fin",
+          "start": 697,
+          "end": 1045
+        },
+        {
+          "name": "anal_fin",
+          "start": 1045,
+          "end": 1177
+        },
+        {
+          "name": "caudal_fin",
+          "start": 1177,
+          "end": 1289
+        },
+        {
+          "name": "pectoral_R",
+          "start": 1289,
+          "end": 1359
+        },
+        {
+          "name": "pectoral_L",
+          "start": 1359,
+          "end": 1429
+        }
+      ],
+      "swimmingMode": "body-caudal",
+      "referenceRotation": 0,
+      "referenceDorsal": false,
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-09",
+      "activation": "existing game species",
+      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
+      "remodel": "2026-12-09 임시 — fry_mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
     }
   },
   "structuralValidation": "passed",
