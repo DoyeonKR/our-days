@@ -445,12 +445,16 @@ export function triggerHerdDash(s: Herd, tx: number, ty: number, tune: HerdTune)
   }
   dx /= dl; dy /= dl;
   const hitR = tune.netR * 1.75;
+  const [x0, x1] = HERD_AREA.x, [y0, y1] = HERD_AREA.y;
   let hits = 0;
   const fish = s.fish.map((f) => {
     const nf = { ...f };
     if (herdDist(f, s.nx, s.ny) <= hitR) {
-      nf.stun = Math.max(nf.stun ?? 0, 0.72);
+      nf.stun = Math.max(nf.stun ?? 0, 0.78);
       nf.stam = Math.max(0, nf.stam - 0.28);
+      // 와류 흡입: 물결 충격에 걸린 물고기가 그물 쪽으로 살짝 끌려온다
+      nf.x = clamp(nf.x + (s.nx - nf.x) * 0.22, x0, x1);
+      nf.y = clamp(nf.y + (s.ny - nf.y) * 0.22, y0, y1);
       if (!f.haul.junk) hits++;
     }
     return nf;
@@ -578,7 +582,7 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
     // 트인 물에선 그물 밑으로 빠져나간다 — 구석 · 여울 포켓 · 기절 · 지쳤을 때 붙잡힌다
     const trapped = herdPinned(f) || inPkt || stunned || f.stam < HERD_TIRED;
     const inside = herdDist(f, h.nx, h.ny) <= tune.netR && trapped;
-    const gain = inPkt || stunned ? 1.45 : 1;
+    const gain = stunned ? 2.1 : inPkt ? 1.45 : 1;
     f.dwell = inside ? f.dwell + dt * gain : Math.max(0, f.dwell - dt * 1.5);
   }
 }

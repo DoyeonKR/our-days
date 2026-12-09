@@ -1164,18 +1164,23 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     planFever();
     herdPtr.current = null;
     herdTapAt.current = 0;
+    herdFlick.current = { x: 0.5, y: 0.8, t: 0 };
     setHerdS(h);
     fx?.aim({ x: h.nx, y: h.ny, r: tune.netR });
     setPhase("aim");
   }
   /** 그물이 따라갈 곳 — 손가락보다 조금 위(가림 방지). 아래 물가(y 0.86) 근처에선 오프셋을 부드럽게 줄여 홈 바에 닿지 않고도 끝까지 닿게 한다 */
   const HERD_LIFT = 0.09;
-  function herdPoint(x: number, y: number) {
+  function herdPoint(x: number, y: number, resetFlick = false) {
     const t = Math.max(0, Math.min(1, (y - 0.76) / 0.18));
     const lift = HERD_LIFT * (1 - 0.65 * t);
     herdAt.current = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y - lift)) };
     const { x: nx, y: ny } = herdAt.current;
     const now = performance.now();
+    if (resetFlick) {
+      herdFlick.current = { x: nx, y: ny, t: now };
+      return;
+    }
     const prev = herdFlick.current;
     const dt = now - prev.t;
     if (herdDown.current && dt > 12 && dt <= 110 && Math.hypot(nx - prev.x, (ny - prev.y) * 1.25) >= 0.14) {
@@ -1328,8 +1333,8 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
         loseRound("empty");
       }
     } else if (phase === "aim") {
-      // 누른 곳으로 그물이 따라간다(빠르기 상한). 키보드는 방향키로 끈다
-      if (x !== undefined && y !== undefined) { herdDown.current = true; herdPoint(x, y); }
+      // 누른 곳으로 그물이 따라간다(빠르기 상한). 키보드는 방향키로 끈다 — 첫 누르기는 플릭 기준점만 리셋(오발 방지)
+      if (x !== undefined && y !== undefined) { herdDown.current = true; herdPoint(x, y, true); }
     } else if (phase === "fight") {
       holdRef.current = true;
       setHolding(true);
@@ -2096,7 +2101,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                 )}
               </div>
             )}
-            {stamp && <Stamp key={`stamp-${stamp.id}`} text={stamp.text} tone={stamp.tone} high={phase === "fight" || phase === "aim" || phase === "glow"} />}
+            {stamp && <Stamp key={`stamp-${stamp.id}`} text={stamp.text} tone={stamp.tone} high={phase === "fight" || phase === "glow"} />}
           </div>
 
           <button type="button" className="tap fish-loadout" aria-haspopup="dialog" disabled={playing} onClick={() => setSheetOpen(true)}>

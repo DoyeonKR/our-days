@@ -150,8 +150,8 @@ export class FishFx {
   private crankA = 0;
   /** 뜰채 겨누기(2026-11-13) — 손가락을 누르고 있는 동안의 조준 원(px). 떼면 내리친다(화면이 aim(null)) */
   private aimAt: { x: number; y: number; rx: number; ry: number } | null = null;
-  /** 뜰채 물살 궤적(최근 10프레임) · 이동 속도(동적 기울기용) */
-  private aimTrail: { x: number; y: number; dash: boolean }[] = [];
+  /** 뜰채 물살 궤적(시간 기반 페이드아웃) · 이동 속도(동적 기울기용) */
+  private aimTrail: { x: number; y: number; dash: boolean; t: number }[] = [];
   private aimVel = { x: 0, y: 0 };
   /** 뜰채 v2 수면 연출 상태(여울 포켓 · 물살 · 황금 거품 · 대시 · 충격파 · 붙잡기 진행률) */
   private herdV2: {
@@ -792,10 +792,12 @@ export class FishFx {
         this.aimVel.y = 0;
       }
       this.aimAt = { x: nx, y: ny, rx: at.r * this.W, ry: this.aimRy(at.r) };
+      // 오래된 궤적(0.42초 이상)은 자연스럽게 비운다
+      while (this.aimTrail.length && this.t - this.aimTrail[0].t > 0.42) this.aimTrail.shift();
       const last = this.aimTrail[this.aimTrail.length - 1];
-      if (!last || Math.hypot(nx - last.x, ny - last.y) >= 3 * this.u) {
-        this.aimTrail.push({ x: nx, y: ny, dash: !!this.herdV2?.dashing });
-        if (this.aimTrail.length > 12) this.aimTrail.shift();
+      if (!last || Math.hypot(nx - last.x, ny - last.y) >= 2.5 * this.u) {
+        this.aimTrail.push({ x: nx, y: ny, dash: !!this.herdV2?.dashing, t: this.t });
+        if (this.aimTrail.length > 16) this.aimTrail.shift();
       }
     } else {
       this.aimAt = null;
@@ -3048,20 +3050,26 @@ export class FishFx {
         }
         c.restore();
       }
-      // 물살 궤적 리본(Wake Trail) — 그물을 휘저을수록 수면에 하얀-청록 물결 궤적이 따라온다
+      // 물살 궤적 리본(Wake Trail) — 그물을 휘저을수록 수면에 하얀-청록 물결 궤적이 따라오고 멈추면 0.42초 만에 잦아든다
       if (!this.reduced && this.aimTrail.length >= 2) {
         const u = this.u;
         c.save();
         c.lineCap = "round";
         for (let i = 1; i < this.aimTrail.length; i++) {
           const a0 = this.aimTrail[i - 1], a1 = this.aimTrail[i];
-          const k = i / this.aimTrail.length;
-          c.strokeStyle = a1.dash ? "rgba(125,244,255,.85)" : "rgba(224,248,255,.55)";
-          c.lineWidth = (a1.dash ? 18 : 9) * u * k;
-          c.globalAlpha = k * (a1.dash ? 0.55 : 0.28);
+          const age = clamp(1 - (this.t - a1.t) / 0.42, 0, 1);
+          if (age <= 0.02) continue;
+          const k = (i / this.aimTrail.length) * age;
+          c.strokeStyle = a1.dash ? "rgba(103,232,249,.92)" : "rgba(210,246,255,.78)";
+          c.lineWidth = (a1.dash ? 22 : 13) * u * k;
+          c.globalAlpha = k * (a1.dash ? 0.68 : 0.42);
           c.beginPath();
           c.moveTo(a0.x, a0.y);
           c.lineTo(a1.x, a1.y);
+          c.stroke();
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = (a1.dash ? 7 : 3.5) * u * k;
+          c.globalAlpha = k * (a1.dash ? 0.62 : 0.34);
           c.stroke();
         }
         c.restore();

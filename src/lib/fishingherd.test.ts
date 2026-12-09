@@ -186,10 +186,14 @@ test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 
   const d = triggerHerdDash(near, 0.7, 0.66, tune);
   assert.ok(d.shock && d.shock.hits === 1 && d.shock.left > 0.3, "휘두르기 발동 시 수면 충격파 및 명중 수 기록");
   assert.equal(d.dashHits, 1, "누적 기절 명중 카운트 증가");
-  const after = stepHerd(stepHerd(d, 0.25, 0.7, 0.66, tune), 0.25, 0.7, 0.66, tune);
+  assert.ok(d.fish[0].x < near.fish[0].x, "물결 충격에 걸린 물고기가 그물 쪽으로 와류 흡입된다");
+  const stunnedDwell = stepHerd({ ...d, dashLeft: 0, nx: d.fish[0].x, ny: d.fish[0].y }, 0.2, d.fish[0].x, d.fish[0].y, tune);
+  assert.ok(stunnedDwell.fish[0].dwell > 0.35, `기절 콤보 2.1배 붙잡기 가속 (${stunnedDwell.fish[0].dwell.toFixed(3)})`);
+  const after = stepHerd(stepHerd({ ...d, fish: [{ ...d.fish[0], need: 10 }] }, 0.25, 0.7, 0.66, tune), 0.25, 0.7, 0.66, tune);
   assert.equal(after.shock, null, "충격파는 수명이 다하면 사라진다");
   const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /herdFlick/, "빠른 스와이프(플릭) 휘두르기 지원");
+  assert.match(g, /herdPoint\(x, y, true\)/, "첫 터치 시 플릭 기준점 리셋으로 오발 방지");
+  assert.match(g, /high=\{phase === "fight" \|\| phase === "glow"\}/, "뜰채 스탬프가 상단 휘두르기 버튼을 가리지 않는다");
   const fx = code("src/lib/fishingfx.ts");
   assert.match(fx, /!this\.aimAt && this\.view\.phase !== "aim"/, "플레이 중 오른쪽 아래 중복 대기 뜰채 숨김");
   assert.match(fx, /aimTrail/, "뜰채 물살 궤적 및 대시 잔상");

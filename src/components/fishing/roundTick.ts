@@ -182,33 +182,31 @@ export function tickHerd(k: TickCtx, dt: number): void {
   const tune = herdTuneRef.current;
   if (!cur || !tune || roundEnded.current || herdCaught.current) return;
   const at = herdAt.current;
+  const prevHits = cur.dashHits ?? 0;
+  let dashFired = false;
   if (herdDashRef?.current) {
     herdDashRef.current = false;
     const dashed = triggerHerdDash(cur, at.x, at.y, tune);
     if (dashed !== cur) {
       cur = dashed;
-      const hits = cur.lastHitCount ?? 0;
-      fxn?.herdDashBurst(cur.nx, cur.ny, hits);
-      if (hits > 0) {
-        showStamp(hits >= 2 ? `${hits}마리 기절!` : "철썩! 기절!", hits >= 2 ? "gold" : "hit");
-        buzz([24, 18, 48]);
-      } else {
-        buzz(22);
-      }
+      dashFired = true;
     }
   }
   const prevBonus = cur.bonuses ?? 0;
-  const prevHits = cur.dashHits ?? 0;
   const next = stepHerd(cur, dt, at.x, at.y, tune);
   herdRef.current = next;
   setHerdS(next);
   // 개발 빌드에서만 — 콘솔 · 자동 확인에서 판 상태를 본다(배포 빌드엔 이 분기가 없다)
   if (process.env.NODE_ENV !== "production") (window as { __fishHerd?: Herd }).__fishHerd = next;
-  if ((next.dashHits ?? 0) > prevHits) {
-    const gained = (next.dashHits ?? 0) - prevHits;
-    fxn?.herdDashBurst(next.nx, next.ny, gained);
-    showStamp(gained >= 2 ? `${gained}마리 기절!` : "철썩! 기절!", gained >= 2 ? "gold" : "hit");
-    buzz([22, 16, 44]);
+  const gainedHits = (next.dashHits ?? 0) - prevHits;
+  if (dashFired || gainedHits > 0) {
+    fxn?.herdDashBurst(next.nx, next.ny, gainedHits);
+    if (gainedHits > 0) {
+      showStamp(gainedHits >= 2 ? `${gainedHits}마리 기절!` : "철썩! 기절!", gainedHits >= 2 ? "gold" : "hit");
+      buzz([24, 18, 48]);
+    } else {
+      buzz(22);
+    }
   }
   if ((next.bonuses ?? 0) > prevBonus) {
     showStamp("황금 거품! +2초", "gold");
