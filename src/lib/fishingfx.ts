@@ -3076,8 +3076,20 @@ export class FishFx {
         if (hv.lasso && hv.lasso.pts.length >= 3 && hv.lasso.pct > 0.12) {
           const pts = hv.lasso.pts;
           const pct = clamp(hv.lasso.pct, 0, 1);
+          let cx = 0, cy = 0;
+          for (const p of pts) { cx += p.x; cy += p.y; }
+          cx = (cx / pts.length) * this.W;
+          cy = (cy / pts.length) * this.H;
           c.save();
+          // 중심 수렴 충전 호 — 원을 돌릴수록 회오리 충전이 눈에 보인다
+          c.strokeStyle = pct > 0.65 ? "rgba(253,224,71,.95)" : "rgba(103,232,249,.85)";
+          c.lineWidth = 3.0 * u;
           c.lineCap = "round";
+          c.globalAlpha = 0.55 + pct * 0.4;
+          c.beginPath();
+          c.ellipse(cx, cy, 24 * u, 18 * u, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          c.stroke();
+          // 실시간 올가미 에너지 궤적선
           c.lineJoin = "round";
           c.strokeStyle = pct > 0.65 ? "rgba(253,224,71,.95)" : "rgba(103,232,249,.88)";
           c.lineWidth = (3.5 + pct * 3.5) * u;

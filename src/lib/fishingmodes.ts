@@ -349,6 +349,7 @@ export const deepSurvivedGrab = (de: Pick<Deep, "grab" | "status">) => de.status
  *  · 황금 거품(bubble): 수면에 떠오르는 거품을 스치면 주변 물고기를 잠시 유인 + 남은 시간 +2초 · 솜씨 보너스. */
 export const HERD_TIME_S = 25;
 export const HERD_DASH_CD = 2.6;
+export const HERD_VORTEX_CD = 3.6;
 export const HERD_DASH_LEN = 0.22;
 export const HERD_DASH_MULT = 2.4;
 /** 물고기가 헤엄치는 수면 칸(화면 비율) — 예전 뜰채와 같은 칸. 세로 거리는 1.25 를 곱해 잰다(4:5) */
@@ -368,7 +369,7 @@ export type Herd = {
   flow?: { x: number; y: number };
   dashCd?: number; dashLeft?: number; dashDx?: number; dashDy?: number;
   shock?: HerdShock | null; dashHits?: number; lastHitCount?: number;
-  vortex?: HerdVortex | null; combo?: number; vortexCount?: number;
+  vortex?: HerdVortex | null; vortexCd?: number; combo?: number; vortexCount?: number;
   bubble?: HerdBubble | null; nextBubble?: number;
   lureAt?: { x: number; y: number; left: number } | null;
   bonuses?: number; rngState?: number;
@@ -409,7 +410,7 @@ export function startHerd(spot: FishSpot, luck: number, bait: number, seed: numb
   return {
     t: 0, left: HERD_TIME_S, nx: 0.5, ny: 0.8, fish, status: "on", caught: -1, quality: 0, acc: 0,
     pockets, flow, dashCd: 0, dashLeft: 0, dashDx: 0, dashDy: 0, shock: null, dashHits: 0, lastHitCount: 0,
-    vortex: null, combo: 0, vortexCount: 0,
+    vortex: null, vortexCd: 0, combo: 0, vortexCount: 0,
     bubble: null, nextBubble: 4.5, lureAt: null, bonuses: 0, rngState: (seed * 53 + 17) >>> 0,
   };
 }
@@ -426,9 +427,9 @@ export const herdInPocket = (f: Pick<HerdFish, "x" | "y">, pockets?: readonly He
 /** 그물 중심과의 거리(세로 1.25 배) */
 export const herdDist = (f: Pick<HerdFish, "x" | "y">, x: number, y: number) => Math.hypot(f.x - x, (f.y - y) * HY);
 
-/** 뜰채 v3: 올가미 회오리 발동(순수) — 물고기 주위를 감싸 돌면 소용돌이가 터져 중앙으로 빨아들이고 대량 기절 + 포획 진행 점프 */
+/** 뜰채 v3: 올가미 회오리 발동(순수) — 3.6초 쿨타임. 살아 있는 물고기만 중앙으로 55% 강력 흡입 + 1.45초 대량 기절 + 포획 찬스 점프(쓰레기는 바깥으로 밀어냄) */
 export function triggerHerdVortex(s: Herd, cx: number, cy: number, r: number): Herd {
-  if (s.status !== "on") return s;
+  if (s.status !== "on" || (s.vortexCd ?? 0) > 0) return s;
   const [x0, x1] = HERD_AREA.x, [y0, y1] = HERD_AREA.y;
   const vx = clamp(cx, x0, x1), vy = clamp(cy, y0, y1);
   const vr = clamp(r, 0.16, 0.27);
@@ -436,13 +437,19 @@ export function triggerHerdVortex(s: Herd, cx: number, cy: number, r: number): H
   const fish = s.fish.map((f) => {
     const nf = { ...f };
     if (herdDist(f, vx, vy) <= vr) {
-      nf.stun = Math.max(nf.stun ?? 0, 1.35);
-      nf.stam = Math.max(0, nf.stam - 0.45);
-      // 소용돌이 중앙으로 55% 강력 흡입
-      nf.x = clamp(nf.x + (vx - nf.x) * 0.55, x0, x1);
-      nf.y = clamp(nf.y + (vy - nf.y) * 0.55, y0, y1);
-      if (!f.haul.junk) {
-        nf.dwell = Math.min(nf.need * 0.92, nf.dwell + nf.need * 0.38);
+      if (f.haul.junk) {
+        // 쓰레기는 회오리 바깥으로 살짝 밀어내 억울한 쓰레기 포획을 줄인다
+        const jdx = nf.x - vx, jdy = (nf.y - vy) * HY;
+        const jd = Math.hypot(jdx, jdy) || 1;
+        nf.x = clamp(nf.x + (jdx / jd) * 0.06, x0, x1);
+        nf.y = clamp(nf.y + ((jdy / jd) * 0.06) / HY, y0, y1);
+      } else {
+        nf.stun = Math.max(nf.stun ?? 0, 1.45);
+        nf.stam = Math.max(0, nf.stam - 0.45);
+        // 소용돌이 중앙으로 55% 강력 흡입 + 포획 찬스(최대 85%까지 점프 → 덮치기/슬램으로 마무리!)
+        nf.x = clamp(nf.x + (vx - nf.x) * 0.55, x0, x1);
+        nf.y = clamp(nf.y + (vy - nf.y) * 0.55, y0, y1);
+        nf.dwell = Math.min(nf.need * 0.85, nf.dwell + nf.need * 0.42);
         caught++;
       }
     }
@@ -451,9 +458,10 @@ export function triggerHerdVortex(s: Herd, cx: number, cy: number, r: number): H
   return {
     ...s,
     fish,
-    vortex: { x: vx, y: vy, r: vr, left: 1.15, max: 1.15, caught },
+    vortex: { x: vx, y: vy, r: vr, left: 1.25, max: 1.25, caught },
+    vortexCd: HERD_VORTEX_CD,
     combo: (s.combo ?? 0) + (caught > 0 ? 1 : 0),
-    vortexCount: (s.vortexCount ?? 0) + 1,
+    vortexCount: (s.vortexCount ?? 0) + (caught > 0 ? 1 : 0),
     dashCd: caught > 0 ? Math.min(s.dashCd ?? 0, 0.25) : s.dashCd,
   };
 }
@@ -518,6 +526,7 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
   h.t += dt;
   h.left -= dt;
   if ((h.dashCd ?? 0) > 0) h.dashCd = Math.max(0, (h.dashCd ?? 0) - dt);
+  if ((h.vortexCd ?? 0) > 0) h.vortexCd = Math.max(0, (h.vortexCd ?? 0) - dt);
   if (h.shock) {
     h.shock = h.shock.left - dt > 0 ? { ...h.shock, left: h.shock.left - dt } : null;
   }
@@ -585,6 +594,7 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
     h.bubble = null;
     h.nextBubble = 6.0;
   }
+  const effNetR = tune.netR * ((h.combo ?? 0) >= 2 ? 1.12 : 1);
   for (const f of h.fish) {
     if ((f.stun ?? 0) > 0) f.stun = Math.max(0, (f.stun ?? 0) - dt);
     const inPkt = herdInPocket(f, h.pockets);
@@ -592,8 +602,8 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
     const dx = f.x - h.nx, dy = (f.y - h.ny) * HY, d = Math.hypot(dx, dy) || 1e-6;
     let wx: number, wy: number, sp: number;
     const scared = d < f.fleeR;
-    if (h.vortex && herdDist(f, h.vortex.x, h.vortex.y) <= h.vortex.r * 1.15) {
-      // 올가미 회오리 활성 중 — 소용돌이 중심으로 나선형으로 빨려들며 빙글빙글 돎
+    if (h.vortex && !f.haul.junk && herdDist(f, h.vortex.x, h.vortex.y) <= h.vortex.r * 1.15) {
+      // 올가미 회오리 활성 중 — 살아 있는 물고기만 소용돌이 중심으로 나선형 흡입
       const vdx = h.vortex.x - f.x, vdy = (h.vortex.y - f.y) * HY;
       const vd = Math.hypot(vdx, vdy) || 1e-6;
       wx = (vdx / vd) * 0.72 + (-vdy / vd) * 0.69;
@@ -637,7 +647,7 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
     f.x = x; f.y = y;
     // 트인 물에선 그물 밑으로 빠져나간다 — 구석 · 여울 포켓 · 기절 · 지쳤을 때 붙잡힌다
     const trapped = herdPinned(f) || inPkt || stunned || f.stam < HERD_TIRED;
-    const inside = herdDist(f, h.nx, h.ny) <= tune.netR && trapped;
+    const inside = herdDist(f, h.nx, h.ny) <= effNetR && trapped;
     const gain = stunned ? 2.1 : inPkt ? 1.45 : 1;
     f.dwell = inside ? f.dwell + dt * gain : Math.max(0, f.dwell - dt * 1.5);
   }

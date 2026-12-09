@@ -213,7 +213,7 @@ function Stamp({ text, tone, high }: { text: string; tone: StampTone; high: bool
 const COACH: Record<MethodKey, readonly string[]> = {
   float: ["화면을 눌러 던져요. 돌리다 위로 튕기면 더 멀리 가요", "찌가 크게 잠기면 바로 눌러요. 살짝 흔들릴 땐 참아요", "누르면 줄이 감겨요. 빨간 칸에 닿기 전에 손을 떼요"],
   lure: ["던진 뒤 고리가 겹칠 때 톡 눌러 물고기를 꾀어요", "물면 손가락을 물고기 반대쪽으로 끌어요", "좌우로 버티면 다 큰 물고기가 잘 올라와요"],
-  scoop: ["손가락으로 그물을 끌고 다녀요(그물은 손가락보다 조금 위). 물고기는 그물이 다가오면 달아나요", "트인 물에선 그물 밑으로 빠져나가요. 물가 · 구석으로 몰아 붙이면 그물에 붙잡혀요 — 잠깐 붙잡아 두면 건져요", "오래 쫓기면 지쳐서 어디서든 붙잡혀요. 빛 고리가 있는 그림자가 물고기, 없으면 쓰레기예요"],
+  scoop: ["물고기 주위를 손가락으로 빙글 감싸 돌면(원 그리기) 올가미 회오리가 터져 물고기를 중앙으로 빨아들이고 기절시켜요", "기절하거나 청록 여울 · 구석에 몰린 물고기에게 휙! 긋거나 두 번 탭(휘두르기)으로 덮치면 단숨에 낚아채요", "빛 고리가 있는 그림자가 물고기, 없으면 쓰레기예요. 황금 거품을 터뜨리면 시간 +2초와 유인 보너스를 얻어요"],
   deep: ["입질에 챔질한 뒤 손가락으로 릴을 돌려요", "바늘이 초록 칸에 있게 속도를 맞춰요", "물고기가 파고들면 잠깐 멈춰요. 미끼는 2개 써요"],
   light: ["밤바다(저녁 7시 ~ 새벽 5시)에서만 켤 수 있어요. 던지면 찌에 등불이 켜져요", "누르면 불이 밝아지고 떼면 어두워져요. 초록 칸에 두면 무리가 모여요 — 너무 밝으면 놀라 흩어져요", "다 모이면 무리가 불빛으로 솟구쳐요. 그 순간 손가락을 위로 휙 튕겨 채요(키보드는 ↑). 일찍 채면 흩어져요"],
 };
@@ -1198,8 +1198,13 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     } else if (dt >= 95 || !herdDown.current) {
       herdFlick.current = { x: nx, y: ny, t: now };
     }
-    // 뜰채 v3: 원형 감싸 돌기(올가미 회오리) 감지 — 235° 이상 감싸면 소용돌이 폭발!
+    // 뜰채 v3: 원형 감싸 돌기(올가미 회오리) 감지 — 쿨타임이 0일 때 235° 이상 감싸면 소용돌이 폭발!
     if (herdDown.current) {
+      if ((herdRef.current?.vortexCd ?? 0) > 0) {
+        herdLoopPts.current = [];
+        herdLassoRef.current = null;
+        return;
+      }
       const pts = herdLoopPts.current;
       const last = pts[pts.length - 1];
       if (!last || Math.hypot(nx - last.x, (ny - last.y) * 1.25) >= 0.024) {
@@ -1629,6 +1634,14 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
       setRodX(rodXRef.current);
       return;
     }
+    if (phase === "aim" && (e.key === "v" || e.key === "V" || e.key === "Shift")) {
+      e.preventDefault();
+      if (e.type === "keydown" && !e.repeat) {
+        const h = herdRef.current;
+        if (h && (h.vortexCd ?? 0) <= 0) herdVortexRef.current = { x: h.nx, y: h.ny, r: 0.22 };
+      }
+      return;
+    }
     if (phase === "aim" && (e.key === " " || e.key === "Enter")) {
       e.preventDefault();
       if (e.type === "keydown" && !e.repeat) herdDashRef.current = true;
@@ -1745,9 +1758,9 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     : lightS.bright > lightBandNow.hi ? "너무 밝아요! 손을 떼세요"
     : lightS.bright < lightBandNow.lo ? "어두워요 — 눌러서 불을 밝혀요"
     : "좋아요! 그 밝기로 모아요";
-  /** 처음 하는 법 — 뜰채는 2026-11-14 몰아서 건지기로 바뀌어 새 키(옛 안내를 본 사람도 한 번 더 본다) */
-  const coachId = method === "scoop" ? "fish_scoop_herd" : `fish_${method}`;
-  const hint = phase === "ready" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 던지기` : method === "scoop" ? "눌러서 시작 — 그물로 몰아 건져요" : "눌러서 던지기 · 돌리면 더 멀리"))
+  /** 처음 하는 법 — 뜰채는 v3 올가미 회오리 + 슬램 콤보로 개편되어 새 키(기존 유저도 1회 안내) */
+  const coachId = method === "scoop" ? "fish_scoop_v3" : `fish_${method}`;
+  const hint = phase === "ready" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 던지기` : method === "scoop" ? "눌러서 시작 — 원 그려 회오리 · 휙! 휘두르기" : "눌러서 던지기 · 돌리면 더 멀리"))
     : phase === "charge" ? (spinLive && spinLive.turns > 0.5 ? (castTiming(spinLive) > 0 ? "지금! 위로 휙!" : (spinLive.burns ?? 0) > 0 && (spinLive.heat ?? 0) === 0 && spinLive.energy < 0.6 ? "과열! 힘이 빠졌어요" : spinLive.rate * spinLive.dir > SPIN_HI ? "너무 빨라요! 힘이 빠져요" : spinGain(spinLive.rate) >= 0.9 ? "좋아요! 고르게 계속" : "조금 더 빠르게") : "")
     : phase === "sink" ? "미끼가 가라앉아요 — 어군(노란 띠)에서 누르세요"
     : phase === "wait" ? (depthPick !== null ? `${Math.round(depthPick.meters * 10) / 10}m ${DEPTH_NAMES[depthPick.zone]}에서 — ${method === "deep" ? "줄이 크게 당겨질 때까지" : "찌가 크게 잠길 때까지"}` : method === "deep" ? "줄이 크게 당겨질 때까지 기다려요" : "찌가 크게 잠길 때까지 기다려요")
@@ -2028,6 +2041,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
             {phase === "aim" && herdS && (() => {
               const bestP = herdBest(herdS).p;
               const cd = herdS.dashCd ?? 0;
+              const vcd = herdS.vortexCd ?? 0;
               const cdPct = cd > 0 ? Math.max(0, Math.min(100, (1 - cd / HERD_DASH_CD) * 100)) : 100;
               const combo = herdS.combo ?? 0;
               return (
@@ -2042,8 +2056,9 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                       style={{
                         pointerEvents: "auto",
                         flex: 1,
+                        whiteSpace: "nowrap",
                         position: "relative", overflow: "hidden",
-                        minHeight: 40, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 900,
+                        minHeight: 40, padding: "8px 12px", borderRadius: 999, fontSize: 13, fontWeight: 900,
                         border: cd > 0 ? "1px solid rgba(160,244,255,.35)" : "1px solid rgba(186,250,255,.85)",
                         background: cd > 0
                           ? `linear-gradient(90deg, rgba(46,204,218,.38) ${cdPct}%, rgba(8,26,40,.62) ${cdPct}%)`
@@ -2053,11 +2068,19 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                         cursor: cd > 0 ? "default" : "pointer",
                       }}
                     >
-                      {cd > 0 ? `휘두르기 충전 중 ${cd.toFixed(1)}s` : "휘두르기! (원 그려 회오리 · 휙 긋기)"}
+                      {cd > 0 ? `휘두르기 ${cd.toFixed(1)}s` : combo >= 1 ? "휘두르기! (휙 긋기)" : "휘두르기! (휙 긋기 · 두 번 탭)"}
                     </button>
+                    <span style={{
+                      flex: "none", padding: "7px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900,
+                      background: vcd > 0 ? "rgba(8,26,40,.68)" : "rgba(14,116,144,.9)",
+                      border: vcd > 0 ? "1px solid rgba(148,210,230,.35)" : "1px solid rgba(254,240,138,.78)",
+                      color: vcd > 0 ? "rgba(200,228,240,.72)" : "#fef08a",
+                    }}>
+                      {vcd > 0 ? `회오리 ${vcd.toFixed(1)}s` : "원 그려 회오리"}
+                    </span>
                     {combo >= 1 && (
                       <span style={{
-                        flex: "none", padding: "6px 11px", borderRadius: 999, fontSize: 12, fontWeight: 900,
+                        flex: "none", padding: "7px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900,
                         background: combo >= 2 ? "linear-gradient(135deg, #f59e0b, #ef4444)" : "rgba(14,116,144,.88)",
                         border: "1px solid rgba(254,240,138,.75)", color: "#ffffff",
                         boxShadow: "0 0 10px rgba(251,191,36,.45)",
@@ -2113,7 +2136,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                   ) : phase === "landed" ? (
                     <>
                       <p className="aqua-note">
-                        {method === "scoop" ? `${perfectHook ? "단숨에 몰아 건졌어요! " : ""}몰이 솜씨 ${pct(quality)}` : method === "deep" ? `${deepRecord ? `가장 깊은 기록 ${deepRecord}m! ` : ""}${Math.round(deepMeters.current)}m에서 끌어올림 · 솜씨 ${pct(quality)}${gentle ? " · 천천히 올려 담기 +6%" : ""}` : method === "light" ? `${perfectHook ? "정확한 챔질! " : ""}불빛 · 챔질 · 줄 다루기 ${pct(quality)}` : `${perfectHook ? "정확한 챔질! " : ""}줄 다루기 ${pct(quality)}`} · 경험치 +{xpValue(fish.difficulty)}
+                        {method === "scoop" ? `${(herdS?.vortexCount ?? 0) > 0 ? "회오리로 단숨에 건졌어요! " : perfectHook ? "단숨에 몰아 건졌어요! " : ""}몰이 솜씨 ${pct(quality)}` : method === "deep" ? `${deepRecord ? `가장 깊은 기록 ${deepRecord}m! ` : ""}${Math.round(deepMeters.current)}m에서 끌어올림 · 솜씨 ${pct(quality)}${gentle ? " · 천천히 올려 담기 +6%" : ""}` : method === "light" ? `${perfectHook ? "정확한 챔질! " : ""}불빛 · 챔질 · 줄 다루기 ${pct(quality)}` : `${perfectHook ? "정확한 챔질! " : ""}줄 다루기 ${pct(quality)}`} · 경험치 +{xpValue(fish.difficulty)}
                       </p>
                       {coopHelpedNow && <b className="fish-coop-badge">함께 끌어올렸어요 · 담기 확률 +15%p</b>}
                       {coopWaiting && <p className="fish-coop-wait" aria-live="polite">상대가 뜰채를 드는 중이에요 · 건지면 확률이 올라가요</p>}
