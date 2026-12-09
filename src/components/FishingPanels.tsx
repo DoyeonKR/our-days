@@ -460,17 +460,18 @@ const famArt = (key: string, seen: ReadonlySet<string>) => {
 };
 
 /** 잡을 수 있는 물고기 — 지금 여기서 무는 것(확률은 실제 뽑기로 잰다)과 모든 어종이 어디서 잡히는지 */
-export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen, done, onClose }: { spot: FishSpot; baitIdx: number; method: MethodKey; luck: number; moment: FishMoment; level: number; seen: ReadonlySet<string>; done?: readonly string[]; onClose: () => void }) {
+export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen, done, baits, onGoSpot, onClose }: { spot: FishSpot; baitIdx: number; method: MethodKey; luck: number; moment: FishMoment; level: number; seen: ReadonlySet<string>; done?: readonly string[]; baits?: Readonly<Record<string, number>>; onGoSpot?: (spotKey: string, recBaitIdx?: number) => void; onClose: () => void }) {
   const [view, setView] = useState<"now" | "all">("now");
   const [depthFilter, setDepthFilter] = useState<DepthFilter>("all");
+  const [onlyUnseen, setOnlyUnseen] = useState(false);
   const [query, setQuery] = useState("");
-  const rows = useMemo(() => catchTable(spot, luck, baitIdx, method, moment, 3000, done), [spot, luck, baitIdx, method, done, moment.time, moment.wx, moment.moon?.full]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filteredRows = useMemo(
-    () => rows.filter((r) => matchDepthFilter(r.family, depthFilter) && matchFishQuery(r.family, query)),
-    [rows, depthFilter, query],
-  );
   const seenOf = (family: string) => ALL_FORMS.filter((x) => x.family === family && seen.has(x.key)).length;
   const totalOf = (family: string) => ALL_FORMS.filter((x) => x.family === family).length;
+  const rows = useMemo(() => catchTable(spot, luck, baitIdx, method, moment, 3000, done), [spot, luck, baitIdx, method, done, moment.time, moment.wx, moment.moon?.full]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filteredRows = useMemo(
+    () => rows.filter((r) => matchDepthFilter(r.family, depthFilter) && matchFishQuery(r.family, query) && (!onlyUnseen || seenOf(r.family) < totalOf(r.family))),
+    [rows, depthFilter, query, onlyUnseen, seen], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const placed = new Set(SPOTS.flatMap((s) => s.pool.map(([k]) => k)));
   const famOfSpecies = (sp: string) => FAMILIES.find((x) => x.key === sp || x.finals.some((y) => y.key === sp))?.key;
   const spotSections = useMemo(() => {
@@ -483,12 +484,13 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
         .filter((x): x is { fam: string; m: (typeof MOON_FISH)[number] } => !!x.fam && !spotPool.has(x.fam) && !guests.some((f) => f.key === x.fam));
       const events = EVENT_FISH.filter((e) => e.spot === s.key && !spotPool.has(e.species) && !guests.some((f) => f.key === e.species) && !moons.some((x) => x.fam === e.species));
       const keys = [...s.pool.map(([k]) => k), ...guests.map((f) => f.key), ...moons.map((x) => x.fam), ...events.map((e) => e.species)]
-        .filter((k) => matchDepthFilter(k, depthFilter) && matchFishQuery(k, query));
+        .filter((k) => matchDepthFilter(k, depthFilter) && matchFishQuery(k, query) && (!onlyUnseen || seenOf(k) < totalOf(k)));
       return { s, guests, moons, events, keys };
     }).filter((sec) => sec.keys.length > 0);
-  }, [view, depthFilter, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, depthFilter, query, onlyUnseen, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   /** 이무기의 못(§10.44) — SPOTS 밖의 낚시터라 따로 한 칸. 미끼 없이 부적으로만 잡는다 */
-  const pondKeys = view === "all" ? ACTIVE_IMUGI.map((f) => f.key).filter((k) => matchDepthFilter(k, depthFilter) && matchFishQuery(k, query)) : [];
+  const pondKeys = view === "all" ? ACTIVE_IMUGI.map((f) => f.key).filter((k) => matchDepthFilter(k, depthFilter) && matchFishQuery(k, query) && (!onlyUnseen || seenOf(k) < totalOf(k))) : [];
+  const hasBait = (idx: number) => idx === 0 || (baits?.[BAITS[idx]?.key] ?? 0) > 0;
   return (
     <SheetShell title="잡을 수 있는 물고기" onClose={onClose}>
       <div className="fish-rank-switch" role="group" aria-label="보기">
@@ -499,6 +501,7 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
         {DEPTH_FILTERS.map(([k, label]) => (
           <button key={k} type="button" role="radio" aria-checked={depthFilter === k} className={`tap ${depthFilter === k ? "is-on" : ""}`} onClick={() => setDepthFilter(k)}>{label}</button>
         ))}
+        <button type="button" aria-pressed={onlyUnseen} className={`tap ${onlyUnseen ? "is-on" : ""}`} onClick={() => setOnlyUnseen((v) => !v)}>미획득만</button>
       </div>
       <div className="mt-2">
         <input
@@ -542,29 +545,39 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
         </>
       ) : (
         <>
-          <p className="fish-how">{FAMILIES.length}종 · 도감 {ALL_FORMS.filter((x) => seen.has(x.key)).length}/{ALL_FORMS.length}칸{(depthFilter !== "all" || query.trim()) ? ` · 검색 결과 ${spotSections.reduce((n, sec) => n + sec.keys.length, 0) + pondKeys.length}종` : ""}</p>
+          <p className="fish-how">{FAMILIES.length}종 · 도감 {ALL_FORMS.filter((x) => seen.has(x.key)).length}/{ALL_FORMS.length}칸{(depthFilter !== "all" || onlyUnseen || query.trim()) ? ` · 검색 결과 ${spotSections.reduce((n, sec) => n + sec.keys.length, 0) + pondKeys.length}종` : ""}</p>
           {spotSections.length === 0 && pondKeys.length === 0 ? (
             <p className="aqua-note mt-2">조건에 맞는 물고기가 없어요. 수심이나 검색어를 바꿔 보세요.</p>
           ) : spotSections.map(({ s, guests, moons, events, keys }) => (
               <section key={s.key}>
-                <h3 className="fish-sheet-title">{s.name} <small>{WATER_NAME[s.water]}{level < s.minLevel ? ` · Lv.${s.minLevel}` : ""}</small></h3>
+                <h3 className="fish-sheet-title fish-sheet-title-row">
+                  <span>{s.name} <small>{WATER_NAME[s.water]}{level < s.minLevel ? ` · Lv.${s.minLevel}` : ""}</small></span>
+                  {onGoSpot && level >= s.minLevel && s.key !== spot.key && (
+                    <button type="button" className="tap fish-go-btn" onClick={() => onGoSpot(s.key)}>이동</button>
+                  )}
+                </h3>
                 <ul className="fish-timed">
                   {keys.map((k) => {
                     const ev = events.find((e) => e.species === k);
                     const g = guests.some((f) => f.key === k) ? TIMED_FISH.find((t) => t.spot === s.key && t.species === k) : undefined;
                     const mn = moons.find((x) => x.fam === k)?.m;
+                    const recBait = familyBaitTier(k);
+                    const unlocked = level >= s.minLevel;
                     return (
                       <li key={k} className={seenOf(k) ? "" : "is-unseen"}>
                         <span className="fish-boss-pic"><FishArt artKey={famArt(k, seen)} /></span>
                         <span className="min-w-0 flex-1">
                           <strong>{familyName(k)}</strong>
                           <small>
-                            {DEPTH_NAMES[familyDepth(k)]} · {BAITS[familyBaitTier(k)].name}부터 · 도감 {seenOf(k)}/{totalOf(k)}칸
+                            {DEPTH_NAMES[familyDepth(k)]} · {BAITS[recBait].name}부터{unlocked && !hasBait(recBait) ? "(보유 없음)" : ""} · 도감 {seenOf(k)}/{totalOf(k)}칸
                             {ev ? ` · 이벤트 · 던질 때마다 ${+(ev.chance * 100).toFixed(1)}%` : ""}
                             {g ? ` · ${timedLabel(g)}${g.always ? "" : "에만"}${g.rare ? ` · 와도 ${Math.round(g.rare * 100)}%만` : ""}` : ""}
                             {mn ? ` · ${timedLabel(mn)}에만` : ""}
                           </small>
                         </span>
+                        {onGoSpot && unlocked && (s.key !== spot.key || (hasBait(recBait) && baitIdx < recBait)) && (
+                          <button type="button" className="tap fish-go-btn" onClick={() => onGoSpot(s.key, recBait)}>잡으러 가기</button>
+                        )}
                       </li>
                     );
                   })}

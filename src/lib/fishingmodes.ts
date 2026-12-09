@@ -425,7 +425,21 @@ export function triggerHerdDash(s: Herd, tx: number, ty: number, tune: HerdTune)
   if (s.status !== "on" || (s.dashCd ?? 0) > 0) return s;
   const gx = clamp(tx, HERD_AREA.x[0], HERD_AREA.x[1]), gy = clamp(ty, HERD_AREA.y[0], HERD_AREA.y[1]);
   let dx = gx - s.nx, dy = (gy - s.ny) * HY, dl = Math.hypot(dx, dy);
-  if (dl < 1e-4) { dx = 0; dy = -1; dl = 1; }
+  if (dl < 0.025) {
+    // 손가락이 그물 바로 위일 때(버튼 탭 · 제자리 더블탭)는 가장 가까운 물고기 쪽으로 돌진
+    const real = s.fish.filter((f) => !f.haul.junk);
+    const pool = real.length ? real : s.fish;
+    let best: HerdFish | null = null, bestD = Infinity;
+    for (const f of pool) {
+      const fd = herdDist(f, s.nx, s.ny);
+      if (fd < bestD) { bestD = fd; best = f; }
+    }
+    if (best && bestD > 1e-4) {
+      dx = best.x - s.nx; dy = (best.y - s.ny) * HY; dl = Math.hypot(dx, dy);
+    } else {
+      dx = 0; dy = -1; dl = 1;
+    }
+  }
   dx /= dl; dy /= dl;
   const hitR = tune.netR * 1.75;
   const fish = s.fish.map((f) => {

@@ -153,3 +153,23 @@ test("뜰채 v2 — 여울 포켓 안에서는 구석처럼 빠르게 붙잡히�
   assert.ok(popped.left > 16.5, `시간 +2초 보너스 (${popped.left.toFixed(2)})`);
   assert.ok(popped.lureAt && popped.lureAt.left > 0.8, "물고기 유인 발동");
 });
+
+test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까운 물고기 쪽으로 돌진 · 멀티터치/더블탭 · 아래 물가 도달 보정 · 도감 원탭 이동", () => {
+  const spot = SPOTS.find((s) => s.key === "brook")!;
+  const tune = herdTune(1, { power: 5, line: 5 });
+  const h0 = startHerd(spot, 5, 0, 29);
+  const targetRight: Herd = {
+    ...h0, nx: 0.4, ny: 0.65,
+    fish: [{ ...h0.fish[0], haul: { ...h0.fish[0].haul, junk: undefined }, x: 0.7, y: 0.65, vx: 0, vy: 0, stam: 1, dwell: 0 }],
+  };
+  // 그물 바로 위(0.4, 0.65)에서 대시 발동 시 위(0, -1)가 아니라 오른쪽 물고기(+1, 0)로 돌진해야 한다
+  const d = triggerHerdDash(targetRight, 0.4, 0.65, tune);
+  assert.ok((d.dashDx ?? 0) > 0.9 && Math.abs(d.dashDy ?? 0) < 0.2, `스마트 대시 방향 (${d.dashDx}, ${d.dashDy})`);
+  const g = code("src/components/FishingGame.tsx");
+  assert.match(g, /herdPtr\.current !== null && herdPtr\.current !== e\.pointerId/, "끌기 중 두 번째 손가락 탭으로 대시");
+  assert.match(g, /now - herdTapAt\.current <= 280/, "한 손 더블탭으로 대시");
+  assert.match(g, /const lift = HERD_LIFT \* \(1 - 0\.65 \* t\)/, "아래 물가에서 오프셋 완화");
+  const p = code("src/components/FishingPanels.tsx");
+  assert.match(p, /onlyUnseen/, "도감 미획득만 필터");
+  assert.match(p, /onGoSpot\?\.\(s\.key|onGoSpot\(s\.key/, "도감에서 낚시터 · 추천 미끼 원탭 이동");
+});

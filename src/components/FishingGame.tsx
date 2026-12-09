@@ -42,7 +42,7 @@ import { noteTrophy, trophyCard, type TrophyCard } from "@/lib/fishtrophy";
 import { feverArts, rollFever, upgradeCatch, upgradeChance } from "@/lib/fishingfever";
 import { Coin } from "@/components/island/UiIcon";
 import { NET_MAX, familyOf, fishArtKey, fishName, releaseReward, syncAqua } from "@/lib/aquarium";
-import { TANK_FULL, bossRecOf, bossWhy as bossWhyOf, bossWinTier, claimFishGoal, sellPrice, tryNet, tryStoreSwap } from "@/lib/fishing";
+import { BAITS, TANK_FULL, bossRecOf, bossWhy as bossWhyOf, bossWinTier, claimFishGoal, sellPrice, tryNet, tryStoreSwap } from "@/lib/fishing";
 import { awakeBossAt, spotLookOf, withMasteryLuck } from "@/lib/fishmastery";
 import { gearStats, wornLooks } from "@/lib/fishlooks";
 import { asset } from "@/lib/base";
@@ -58,7 +58,7 @@ import { BOSS_TRIES, EXPED_NAME, TIME_ICON, TIME_NAME, WX_ICON, WX_NAME, bossAt,
 import { lightBand, lightTune, startLight, type Light, type LightTune } from "@/lib/fishinglight";
 import { FX_GRADE_LIGHT, FishFx, landingPoint, type FxLost } from "@/lib/fishingfx";
 import {
-  HERD_DASH_CD, HERD_TIME_S, herdBest, herdTune, startHerd, type Herd, type HerdTune, DEEP_GENTLE, DEEP_GENTLE_BONUS, GRAB_CHANCE, GRAB_METERS, deepGrabbing, deepBand, deepTune, lureLanded, lureTune, startDeep, startLure, startSway, swayTune, tapLure,
+  HERD_TIME_S, herdBest, herdTune, startHerd, type Herd, type HerdTune, DEEP_GENTLE, DEEP_GENTLE_BONUS, GRAB_CHANCE, GRAB_METERS, deepGrabbing, deepBand, deepTune, lureLanded, lureTune, startDeep, startLure, startSway, swayTune, tapLure,
   type Deep, type DeepTune, type Lure, type LureTune, type Sway, type SwayTune, type TapGrade,
 } from "@/lib/fishingmodes";
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
@@ -416,6 +416,9 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   const herdDashRef = useRef(false);
   /** 뜰채 — 손가락(마우스)이 눌려 있나. 안 눌린 마우스의 움직임으로 그물이 따라가지 않게 */
   const herdDown = useRef(false);
+  /** 뜰채 — 그물을 끌고 있는 손가락 id(두 번째 손가락 탭은 휘두르기 대시, 떼도 끌기가 안 끊긴다) · 더블탭 시각 */
+  const herdPtr = useRef<number | null>(null);
+  const herdTapAt = useRef(0);
   const noteId = useRef(0);
 
   const roundBait = useRef(0);
@@ -1158,14 +1161,18 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     herdDashRef.current = false;
     herdAt.current = { x: h.nx, y: h.ny };
     planFever();
+    herdPtr.current = null;
+    herdTapAt.current = 0;
     setHerdS(h);
     fx?.aim({ x: h.nx, y: h.ny, r: tune.netR });
     setPhase("aim");
   }
-  /** 그물이 따라갈 곳 — 손가락보다 조금 위(손가락이 그물과 물고기를 가리지 않게) */
+  /** 그물이 따라갈 곳 — 손가락보다 조금 위(가림 방지). 아래 물가(y 0.86) 근처에선 오프셋을 부드럽게 줄여 홈 바에 닿지 않고도 끝까지 닿게 한다 */
   const HERD_LIFT = 0.09;
   function herdPoint(x: number, y: number) {
-    herdAt.current = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y - HERD_LIFT)) };
+    const t = Math.max(0, Math.min(1, (y - 0.76) / 0.18));
+    const lift = HERD_LIFT * (1 - 0.65 * t);
+    herdAt.current = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y - lift)) };
   }
 
   function press(x?: number, y?: number) {
@@ -1468,7 +1475,10 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   /** 손가락을 뗐다 — 던지는 동안엔 던지기를 시작한 손가락만 던진다(두 번째 손가락을 떼도 던지거나 미끼를 쓰지 않는다) */
   function fingerUp(id: number) {
     if (otherFinger(id)) return;
-    if (phase === "aim") { herdDown.current = false; return; } // 뜰채는 떼도 그물이 그 자리에 선다(떼는 순간이 판정이 아니다)
+    if (phase === "aim") {
+      if (herdPtr.current === null || herdPtr.current === id) { herdDown.current = false; herdPtr.current = null; }
+      return;
+    } // 뜰채는 떼도 그물이 그 자리에 선다(다른 손가락 탭을 떼도 끌기는 유지)
     if (id === castPtr.current) castPtr.current = null;
     release();
   }
@@ -1729,6 +1739,17 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
             onPointerDown={(e) => {
               if (phase === "fever" || phase === "reveal" || phase === "landed" || phase === "scoop") return;
               if (otherFinger(e.pointerId)) return; // 던지는 동안 두 번째 손가락은 돌리기 · 튕김 · 놓기 어디에도 안 친다
+              if (phase === "aim") {
+                // 뜰채: 끄는 도중 두 번째 손가락 탭 → 끌기를 끊지 않고 즉시 휘두르기 대시! 한 손 더블탭(280ms)도 대시 발동
+                if (herdPtr.current !== null && herdPtr.current !== e.pointerId) {
+                  herdDashRef.current = true;
+                  return;
+                }
+                const now = deviceClock();
+                if (now - herdTapAt.current <= 280) herdDashRef.current = true;
+                herdTapAt.current = now;
+                herdPtr.current = e.pointerId;
+              }
               // 이 누르기가 던지기를 시작한다 — 그 손가락만 따라간다(레이드 화면이 손가락마다 따로 보는 것과 같은 생각)
               if (phase === "ready" || phase === "lost" || phase === "result") castPtr.current = e.pointerId;
               e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -1739,6 +1760,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
             }}
             onPointerMove={(e) => {
               if (otherFinger(e.pointerId)) return;
+              if (phase === "aim" && herdPtr.current !== null && e.pointerId !== herdPtr.current) return;
               const box = e.currentTarget.getBoundingClientRect();
               drag(e.clientX - box.left, e.clientY - box.top, box.width, box.height);
             }}
@@ -1941,14 +1963,14 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                   disabled={(herdS.dashCd ?? 0) > 0}
                   onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
                   style={{
-                    marginTop: 4, padding: "5px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700,
+                    marginTop: 4, minHeight: 38, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 800,
                     border: "1px solid rgba(160,244,255,.55)",
                     background: (herdS.dashCd ?? 0) > 0 ? "rgba(10,30,44,.55)" : "linear-gradient(135deg, rgba(46,204,218,.92), rgba(24,142,196,.92))",
                     color: (herdS.dashCd ?? 0) > 0 ? "rgba(210,235,245,.65)" : "#ffffff",
                     cursor: (herdS.dashCd ?? 0) > 0 ? "default" : "pointer",
                   }}
                 >
-                  {(herdS.dashCd ?? 0) > 0 ? `휘두르기 ${(herdS.dashCd ?? 0).toFixed(1)}s` : `휘두르기 대시 (${Math.round((1 - (herdS.dashCd ?? 0) / HERD_DASH_CD) * 100)}%)`}
+                  {(herdS.dashCd ?? 0) > 0 ? `휘두르기 ${(herdS.dashCd ?? 0).toFixed(1)}s` : "휘두르기 (두 번 탭 가능)"}
                 </button>
               </div>
             )}
@@ -2066,7 +2088,41 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
             <span aria-hidden className="fish-loadout-more">▾</span>
           </button>
 
-          {worldSheet === "fish" && <FishListSheet spot={spot} baitIdx={baitIndex(bait.key)} method={method} luck={eff.luck} moment={moment} level={fs.level} seen={formsSeen(st)} done={eventDone(st)} onClose={() => setWorldSheet(null)} />}
+          {worldSheet === "fish" && (
+            <FishListSheet
+              spot={spot}
+              baitIdx={baitIndex(bait.key)}
+              method={method}
+              luck={eff.luck}
+              moment={moment}
+              level={fs.level}
+              seen={formsSeen(st)}
+              done={eventDone(st)}
+              baits={fs.baits}
+              onGoSpot={(spotKey, recBaitIdx) => {
+                setSpotPick(spotKey);
+                savePrefs({ spot: spotKey });
+                setBossPick(null);
+                setAwakeView(false);
+                const targetSpot = SPOTS.find((s) => s.key === spotKey);
+                let note = targetSpot ? `${targetSpot.name}로 옮겼어요` : "낚시터를 옮겼어요";
+                if (recBaitIdx !== undefined) {
+                  const rec = BAITS[recBaitIdx];
+                  if (rec && (recBaitIdx === 0 || (fs.baits[rec.key] ?? 0) > 0)) {
+                    setBaitPick(rec.key);
+                    setCraftPick(null);
+                    savePrefs({ spot: spotKey, bait: rec.key, craft: null });
+                    note = `${targetSpot?.name ?? spotKey} · ${rec.name}로 맞췄어요`;
+                  } else if (rec) {
+                    note = `${targetSpot?.name ?? spotKey}로 옮겼어요 (추천 미끼: ${rec.name})`;
+                  }
+                }
+                setMsg(note);
+                setWorldSheet(null);
+              }}
+              onClose={() => setWorldSheet(null)}
+            />
+          )}
           {worldSheet === "moon" && <MoonSheet spot={spot} now={clock()} moment={moment} baitGrade={bait.maxGrade} onClose={() => setWorldSheet(null)} />}
           {worldSheet === "timed" && <TimedSheet spot={spot} moment={moment} baitGrade={bait.maxGrade} now={clock()} onClose={() => setWorldSheet(null)} />}
           {worldSheet === "boss" && boss && (
