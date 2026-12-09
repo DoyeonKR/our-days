@@ -1861,7 +1861,7 @@ DB 표(`game_*` · `board_*` · `tetris_results`)는 한동안 그대로 뒀다�
     · `merge_weekly_board(p_week default null)` — 이번 주(또는 지난 주) 1~20위 + 우리 줄. 닉네임 · 점수만(아이디 없음), 내 최고 · 상대 최고는 우리 줄에만. 그 밖의 주는 빈 결과.
     · 도우미 `private.merge_week_start` · `merge_week_rule` · `merge_weekly_plausible` · `merge_weekly_totals` — 아무도 직접 못 부른다.
   - 검증(스크래치 폴더의 PGlite — 레포에 안 남긴다): `scripts/rls-verify.mjs` 통과(보이는 행 · 쓰기 시도 차이 0 · 두 번 적용 멱등 · 신규 bootstrap 같은 정책 81개). 동작 38가지 — 이번 주 ended 거짓 · 지난 주 ended 참 · 주 · 규칙이 앱과 같음(7시각 + 200주) · 범위 식 570칸이 앱과 같음 · anon 거부 · 커플 없음 PT403 · 지난/다음 주 · 다른 규칙 · 상한 넘음 · 링크 · 빈 닉네임 PT422 · 20초 · 하루 200 PT429 · 합 · 순위 · 남의 줄엔 최고 없음 · 직접 넣기 · 고치기 · 지우기 거부 · 나간 상대는 합에서 빠짐. 화면은 로컬 모드(연동 없음)에서 375 · 320px 로 규칙 카드 · 같은 출발 · 넓은 밭 5×5 · 돌밭 판 · 결과 판까지 봤다(320px 에선 도구 줄이 두 줄로 접힌다).
-    ⚠ 못 본 것: PostgREST 를 거친 호출, 커플 연동 화면(올리기 성공 · 순위 줄 · 보상 띠), 진짜 폰. 안 한 것: 계정 내보내기(§10.11)에 `merge_weekly_runs` 를 넣지 않았다(계정 삭제는 auth.users · couples 연쇄 삭제로 지워진다).
+    ⚠ 못 본 것: PostgREST 를 거친 호출, 커플 연동 화면(올리기 성공 · 순위 줄 · 보상 띠), 진짜 폰. ~~안 한 것: 계정 내보내기(§10.11)에 `merge_weekly_runs` 를 넣지 않았다~~(2026-12-08 `ACCOUNT_EXPORT_TABLES` 에 `merge_weekly_runs` · `season_runs` 추가, 계정 삭제는 auth.users · couples 연쇄 삭제로 지워진다).
   - **롤백**(SQL 편집기 — 되돌리는 커밋은 이미 적용된 migration 을 되돌리지 못한다). 앱을 되돌린 **뒤에** 실행한다(새 앱이 RPC 를 부른다). 표를 지우면 도전 기록이 사라진다 — 먼저 백업. 같은 내용을 새 migration 파일로도 남긴다(§7). 섬 상태의 `weekPaid` 는 옛 앱이 모르는 칸이라 남겨 둬도 된다.
     ```sql
     begin;

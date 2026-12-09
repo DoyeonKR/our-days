@@ -44,6 +44,8 @@ test("계정 내보내기: 현재 앱에서 쓰는 관계·기록·설정 테이
     "deco_entries",
     "couple_logs",
     "notify_prefs",
+    "merge_weekly_runs",
+    "season_runs",
   ]) {
     assert.ok(ACCOUNT_EXPORT_TABLES.includes(name as (typeof ACCOUNT_EXPORT_TABLES)[number]));
   }

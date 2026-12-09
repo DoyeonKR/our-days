@@ -39,6 +39,9 @@ export const ACCOUNT_EXPORT_TABLES = [
   "fish_catches",
   "merge_scores",
   "merge_runs",
+  // 2026-12-08 — 합치기 주간 도전판 · 시즌 순위 기록도 내보내기 포함(둘 다 RLS 가 우리 커플 행만 select 허용)
+  "merge_weekly_runs",
+  "season_runs",
   // 모험 표 넷(adventure_*)은 2026-11-15 모험을 걷으며 내렸다(migration 20261114040000_drop_adventure — 백업은 private.adventure_backup)
   // 2026-11-13 타임캡슐 편지 — RLS 가 내가 쓴 편지와 열린 편지만 보여 준다(봉인된 상대 편지는 내보내기에도 안 온다)
   "time_capsules",

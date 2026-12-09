@@ -477,6 +477,7 @@ export default function DecoBook({
         nameOf: nameOfWriter,
       },
     );
+    if (w.closed) return;
     w.document.open();
     w.document.write(html);
     w.document.close();
