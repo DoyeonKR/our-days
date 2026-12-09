@@ -420,6 +420,10 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   const herdPtr = useRef<number | null>(null);
   const herdTapAt = useRef(0);
   const herdFlick = useRef({ x: 0.5, y: 0.8, t: 0 });
+  /** 뜰채 v3: 원형 감싸 돌기(올가미 회오리) 감지용 궤적과 발동 큐 */
+  const herdVortexRef = useRef<{ x: number; y: number; r: number } | null>(null);
+  const herdLassoRef = useRef<{ pts: { x: number; y: number }[]; pct: number } | null>(null);
+  const herdLoopPts = useRef<{ x: number; y: number }[]>([]);
   const noteId = useRef(0);
 
   const roundBait = useRef(0);
@@ -788,7 +792,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     // 방식별 처리는 fishing/roundTick(2026-11-20 정리) — 화면의 ref · setState 를 그대로 넘긴다
     const tick: TickCtx = {
       pausedRef, roundEnded, fxRef, keySpin, castAngRef, traceRef, spinRef, lureRef, lureTuneRef, fishRef, lightStrike, lightRef, lightTuneRef, holdRef, lightQ, effRef, planFeverRef, tuneRef, fightRef,
-      herdRef, herdTuneRef, herdCaught, markHerdCaught: () => { herdCaught.current = true; }, herdAt, herdDashRef, gradeRef, timers, methodRef, swayRef, swayTuneRef, rodXRef, coopAskRef, deepRef, deepTuneRef, spinAcc, backAcc, spinNow, backNow, releasingRef, reelDir, reelDirShown, deepMeters, rowRef,
+      herdRef, herdTuneRef, herdCaught, markHerdCaught: () => { herdCaught.current = true; }, herdAt, herdDashRef, herdVortexRef, herdLassoRef, gradeRef, timers, methodRef, swayRef, swayTuneRef, rodXRef, coopAskRef, deepRef, deepTuneRef, spinAcc, backAcc, spinNow, backNow, releasingRef, reelDir, reelDirShown, deepMeters, rowRef,
       fightHpRef, bossChunkRef, bossPhaseRef, bossEffRef, setSpinLive, setCharge, setLureS, setLightS, setPerfectHook, setFight, setPhase, setHerdS, setFish, setSwayS, setReleasing, setReelDirS, setDeepS, setSpin, setDeepRecord, setBossRage,
       loseRound, landRound, feverNow, deepPend, showStamp, act, buzz, dice, clock,
     };
@@ -1165,6 +1169,9 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     herdPtr.current = null;
     herdTapAt.current = 0;
     herdFlick.current = { x: 0.5, y: 0.8, t: 0 };
+    herdVortexRef.current = null;
+    herdLassoRef.current = null;
+    herdLoopPts.current = [];
     setHerdS(h);
     fx?.aim({ x: h.nx, y: h.ny, r: tune.netR });
     setPhase("aim");
@@ -1179,6 +1186,8 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     const now = performance.now();
     if (resetFlick) {
       herdFlick.current = { x: nx, y: ny, t: now };
+      herdLoopPts.current = [{ x: nx, y: ny }];
+      herdLassoRef.current = null;
       return;
     }
     const prev = herdFlick.current;
@@ -1188,6 +1197,47 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
       herdFlick.current = { x: nx, y: ny, t: now + 180 };
     } else if (dt >= 95 || !herdDown.current) {
       herdFlick.current = { x: nx, y: ny, t: now };
+    }
+    // 뜰채 v3: 원형 감싸 돌기(올가미 회오리) 감지 — 235° 이상 감싸면 소용돌이 폭발!
+    if (herdDown.current) {
+      const pts = herdLoopPts.current;
+      const last = pts[pts.length - 1];
+      if (!last || Math.hypot(nx - last.x, (ny - last.y) * 1.25) >= 0.024) {
+        pts.push({ x: nx, y: ny });
+        if (pts.length > 24) pts.shift();
+        if (pts.length >= 6) {
+          let cx = 0, cy = 0;
+          for (const p of pts) { cx += p.x; cy += p.y; }
+          cx /= pts.length; cy /= pts.length;
+          let sumR = 0, angSum = 0;
+          let prevA = Math.atan2((pts[0].y - cy) * 1.25, pts[0].x - cx);
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            sumR += Math.hypot(p.x - cx, (p.y - cy) * 1.25);
+            if (i > 0) {
+              const a = Math.atan2((p.y - cy) * 1.25, p.x - cx);
+              let da = a - prevA;
+              if (da > Math.PI) da -= Math.PI * 2;
+              else if (da < -Math.PI) da += Math.PI * 2;
+              angSum += da;
+              prevA = a;
+            }
+          }
+          const avgR = sumR / pts.length;
+          if (avgR >= 0.052) {
+            const pct = Math.min(1, Math.abs(angSum) / 4.1);
+            if (Math.abs(angSum) >= 4.1) {
+              herdVortexRef.current = { x: cx, y: cy, r: Math.max(0.16, Math.min(0.27, avgR * 1.35)) };
+              herdLoopPts.current = [{ x: nx, y: ny }];
+              herdLassoRef.current = null;
+            } else {
+              herdLassoRef.current = { pts: pts.slice(), pct };
+            }
+          } else {
+            herdLassoRef.current = null;
+          }
+        }
+      }
     }
   }
 
@@ -1492,7 +1542,12 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   function fingerUp(id: number) {
     if (otherFinger(id)) return;
     if (phase === "aim") {
-      if (herdPtr.current === null || herdPtr.current === id) { herdDown.current = false; herdPtr.current = null; }
+      if (herdPtr.current === null || herdPtr.current === id) {
+        herdDown.current = false;
+        herdPtr.current = null;
+        herdLoopPts.current = [];
+        herdLassoRef.current = null;
+      }
       return;
     } // 뜰채는 떼도 그물이 그 자리에 선다(다른 손가락 탭을 떼도 끌기는 유지)
     if (id === castPtr.current) castPtr.current = null;
@@ -1698,7 +1753,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     : phase === "wait" ? (depthPick !== null ? `${Math.round(depthPick.meters * 10) / 10}m ${DEPTH_NAMES[depthPick.zone]}에서 — ${method === "deep" ? "줄이 크게 당겨질 때까지" : "찌가 크게 잠길 때까지"}` : method === "deep" ? "줄이 크게 당겨질 때까지 기다려요" : "찌가 크게 잠길 때까지 기다려요")
     : phase === "bite" ? "지금! 누르세요!"
     : phase === "lure" ? "고리가 겹칠 때 톡! 치세요"
-    : phase === "aim" ? (herdS && herdBest(herdS).p > 0.05 ? "붙잡았어요! 놓치지 말고 그대로 눌러 두세요" : "구석 · 청록 여울로 몰고, 휘두르기로 기절시켜요")
+    : phase === "aim" ? (herdS && herdBest(herdS).p > 0.05 ? "붙잡았어요! 놓치지 말고 그대로 눌러 두세요" : "원을 그려 회오리로 묶고, 휙! 휘둘러 단숨에 건져요")
     : phase === "glow" ? lightHint
     : phase === "fight" ? fightHint
     : phase === "lost" || phase === "result" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 다시 던지기 · 오늘 ${bossTriesLeft(bossRec, who, today)}번 남음` : "눌러서 다시 던지기")) : "";
@@ -1974,29 +2029,43 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
               const bestP = herdBest(herdS).p;
               const cd = herdS.dashCd ?? 0;
               const cdPct = cd > 0 ? Math.max(0, Math.min(100, (1 - cd / HERD_DASH_CD) * 100)) : 100;
+              const combo = herdS.combo ?? 0;
               return (
                 <div className="fish-lure-hud">
                   <div className="fish-meter is-time" aria-hidden><em>시간</em><span><b style={{ width: `${Math.max(0, herdS.left / HERD_TIME_S) * 100}%` }} /></span></div>
                   <div className="fish-meter is-catch" aria-hidden><em><NetMark /> 붙잡기</em><span><b style={{ width: `${bestP * 100}%`, background: bestP > 0.7 ? "linear-gradient(90deg, #fde047, #fb923c)" : undefined }} /></span></div>
-                  <button
-                    type="button"
-                    disabled={cd > 0}
-                    onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
-                    style={{
-                      pointerEvents: "auto",
-                      position: "relative", overflow: "hidden",
-                      marginTop: 4, minHeight: 40, padding: "8px 16px", borderRadius: 999, fontSize: 13, fontWeight: 900,
-                      border: cd > 0 ? "1px solid rgba(160,244,255,.35)" : "1px solid rgba(186,250,255,.85)",
-                      background: cd > 0
-                        ? `linear-gradient(90deg, rgba(46,204,218,.38) ${cdPct}%, rgba(8,26,40,.62) ${cdPct}%)`
-                        : "linear-gradient(135deg, rgba(56,222,232,.96), rgba(20,148,208,.96))",
-                      boxShadow: cd > 0 ? "none" : "0 0 14px rgba(80,230,245,.42)",
-                      color: cd > 0 ? "rgba(220,242,250,.82)" : "#ffffff",
-                      cursor: cd > 0 ? "default" : "pointer",
-                    }}
-                  >
-                    {cd > 0 ? `휘두르기 충전 중 ${cd.toFixed(1)}s` : "휘두르기! (휙 긋기 · 두 번 탭)"}
-                  </button>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+                    <button
+                      type="button"
+                      disabled={cd > 0}
+                      onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
+                      style={{
+                        pointerEvents: "auto",
+                        flex: 1,
+                        position: "relative", overflow: "hidden",
+                        minHeight: 40, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 900,
+                        border: cd > 0 ? "1px solid rgba(160,244,255,.35)" : "1px solid rgba(186,250,255,.85)",
+                        background: cd > 0
+                          ? `linear-gradient(90deg, rgba(46,204,218,.38) ${cdPct}%, rgba(8,26,40,.62) ${cdPct}%)`
+                          : "linear-gradient(135deg, rgba(56,222,232,.96), rgba(20,148,208,.96))",
+                        boxShadow: cd > 0 ? "none" : "0 0 14px rgba(80,230,245,.42)",
+                        color: cd > 0 ? "rgba(220,242,250,.82)" : "#ffffff",
+                        cursor: cd > 0 ? "default" : "pointer",
+                      }}
+                    >
+                      {cd > 0 ? `휘두르기 충전 중 ${cd.toFixed(1)}s` : "휘두르기! (원 그려 회오리 · 휙 긋기)"}
+                    </button>
+                    {combo >= 1 && (
+                      <span style={{
+                        flex: "none", padding: "6px 11px", borderRadius: 999, fontSize: 12, fontWeight: 900,
+                        background: combo >= 2 ? "linear-gradient(135deg, #f59e0b, #ef4444)" : "rgba(14,116,144,.88)",
+                        border: "1px solid rgba(254,240,138,.75)", color: "#ffffff",
+                        boxShadow: "0 0 10px rgba(251,191,36,.45)",
+                      }}>
+                        {combo >= 2 ? `${combo}연타!` : "콤보!"}
+                      </span>
+                    )}
+                  </div>
                 </div>
               );
             })()}

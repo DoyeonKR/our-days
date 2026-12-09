@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SPOTS } from "./fishing.ts";
-import { HERD_AREA, HERD_DASH_CD, HERD_TIME_S, herdBest, herdInPocket, herdPinned, herdTune, startHerd, stepHerd, triggerHerdDash, type Herd } from "./fishingmodes.ts";
+import { HERD_AREA, HERD_DASH_CD, HERD_TIME_S, herdBest, herdInPocket, herdPinned, herdTune, startHerd, stepHerd, triggerHerdDash, triggerHerdVortex, type Herd } from "./fishingmodes.ts";
 
 const root = join(import.meta.dirname, "../..");
 const code = (f: string) => readFileSync(join(root, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
@@ -198,4 +198,31 @@ test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 
   assert.match(fx, /!this\.aimAt && this\.view\.phase !== "aim"/, "플레이 중 오른쪽 아래 중복 대기 뜰채 숨김");
   assert.match(fx, /aimTrail/, "뜰채 물살 궤적 및 대시 잔상");
   assert.match(fx, /herdDashBurst\(/, "대시 물보라 · 충격파 · 미세 진동 연출");
+});
+
+test("뜰채 v3 게임 방식 개편 — 올가미 회오리(원형 감싸 돌기) 대량 흡입 · 기절 · 슬램 즉시 포획 점프", () => {
+  const spot = SPOTS.find((s) => s.key === "brook")!;
+  const tune = herdTune(1, { power: 5, line: 5 });
+  const h0 = startHerd(spot, 5, 0, 53);
+  const clustered: Herd = {
+    ...h0, nx: 0.5, ny: 0.66,
+    fish: [
+      { ...h0.fish[0], haul: { ...h0.fish[0].haul, junk: undefined }, x: 0.42, y: 0.64, vx: 0, vy: 0, stam: 1, dwell: 0, stun: 0 },
+      { ...h0.fish[1], haul: { ...h0.fish[1].haul, junk: undefined }, x: 0.58, y: 0.68, vx: 0, vy: 0, stam: 1, dwell: 0, stun: 0 },
+    ],
+  };
+  // 1) 올가미 회오리 발동 → 중앙으로 강력 흡입 + 1.35초 기절 + 포획 진행 즉시 점프 + 콤보 증가
+  const vx = triggerHerdVortex(clustered, 0.5, 0.66, 0.22);
+  assert.ok(vx.vortex && vx.vortex.caught === 2, "회오리 안에 든 2마리 포착");
+  assert.ok((vx.fish[0].stun ?? 0) >= 1.3 && (vx.fish[1].stun ?? 0) >= 1.3, "대량 기절 적용");
+  assert.ok(Math.abs(vx.fish[0].x - 0.5) < Math.abs(0.42 - 0.5), "소용돌이 중심으로 흡입");
+  assert.ok(vx.fish[0].dwell > 0.25 && (vx.combo ?? 0) >= 1, "회오리 즉시 포획 진행 점프 및 콤보 상승");
+  // 2) 기절한 물고기에 슬램 대시 덮치기 → 한 방에 +65% 이상 점프해 단숨에 포획 완료!
+  const slammed = triggerHerdDash({ ...vx, dashCd: 0, nx: vx.fish[0].x, ny: vx.fish[0].y }, vx.fish[0].x, vx.fish[0].y, tune);
+  assert.ok(slammed.fish[0].dwell >= slammed.fish[0].need, "회오리 기절 + 슬램 대시 콤보로 단숨에 포획 완료");
+  assert.ok((slammed.combo ?? 0) >= 2, "연속 콤보 증가");
+  const g = code("src/components/FishingGame.tsx");
+  assert.match(g, /herdVortexRef\.current = \{/, "원형 스와이프(올가미 회오리) 감지 및 발동");
+  const fx = code("src/lib/fishingfx.ts");
+  assert.match(fx, /herdVortexBurst\(/, "회오리 폭발 물보라 · 3중 충격파 연출");
 });

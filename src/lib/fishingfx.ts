@@ -160,6 +160,8 @@ export class FishFx {
     bubble?: { x: number; y: number; r: number; life: number; maxLife: number } | null;
     lureAt?: { x: number; y: number; left: number } | null;
     shock?: { x: number; y: number; left: number; max: number; hits: number } | null;
+    vortex?: { x: number; y: number; r: number; left: number; max: number; caught: number } | null;
+    lasso?: { pts: readonly { x: number; y: number }[]; pct: number } | null;
     dashing?: boolean;
     dashDx?: number;
     dashDy?: number;
@@ -818,6 +820,15 @@ export class FishFx {
     this.splash(x, y, hits > 0 ? 18 + hits * 6 : 10, hits > 0 ? 1.05 : 0.72);
     this.ring(x, y, 18, hits > 0 ? 185 : 130, 0.42, hits > 0 ? 3.2 : 2.2, hits > 0 ? "#fde68a" : "#7ee8fa");
     if (hits > 0) this.shake = Math.max(this.shake, Math.min(7, 3.5 + hits * 1.5));
+  }
+
+  /** 뜰채 v3 올가미 회오리 폭발 — 대형 물보라 + 3중 충격파 + 강한 진동 */
+  herdVortexBurst(cx: number, cy: number, r: number, caught: number) {
+    const x = cx * this.W, y = cy * this.H;
+    this.splash(x, y, 22 + caught * 6, 1.25);
+    this.ring(x, y, r * this.W * 0.4, 210, 0.55, 3.8, "#67e8f9");
+    this.ring(x, y, r * this.W * 0.2, 165, 0.48, 3.0, "#fde047");
+    this.shake = Math.max(this.shake, caught > 0 ? 8.5 : 5.5);
   }
 
   /** 건진 그물을 그 자리에서 들어 올리기 시작한다 — 내리친 그물(net)의 자리를 이어받는다 */
@@ -3020,6 +3031,68 @@ export class FishFx {
             c.lineWidth = 1.8 * u;
             c.stroke();
           }
+          c.restore();
+        }
+        if (hv.vortex && hv.vortex.max > 0) {
+          const vx = hv.vortex.x * this.W, vy = hv.vortex.y * this.H;
+          const vrx = hv.vortex.r * this.W, vry = this.aimRy(hv.vortex.r);
+          const fade = clamp(hv.vortex.left / hv.vortex.max, 0, 1);
+          const spin = this.reduced ? 0 : this.t * 7.5;
+          c.save();
+          c.translate(vx, vy);
+          c.scale(1, vry / Math.max(1, vrx));
+          // 외부 흡입 광채 링
+          c.strokeStyle = hv.vortex.caught > 0 ? "rgba(253,224,71,.92)" : "rgba(103,232,249,.88)";
+          c.lineWidth = 3.5 * u;
+          c.globalAlpha = fade * 0.85;
+          c.beginPath();
+          c.arc(0, 0, vrx * (0.92 + 0.08 * Math.sin(this.t * 14)), 0, 6.29);
+          c.stroke();
+          // 3중 회전 나선 팔(Spiral Arms)
+          for (let arm = 0; arm < 3; arm++) {
+            const baseA = spin + (arm * Math.PI * 2) / 3;
+            c.strokeStyle = arm === 0 ? "#fde047" : "#67e8f9";
+            c.lineWidth = 3.0 * u;
+            c.globalAlpha = fade * 0.82;
+            c.beginPath();
+            for (let s = 0; s <= 16; s++) {
+              const frac = s / 16;
+              const rr = vrx * (0.12 + frac * 0.86);
+              const aa = baseA + frac * 2.5;
+              const px = Math.cos(aa) * rr, py = Math.sin(aa) * rr;
+              if (s === 0) c.moveTo(px, py);
+              else c.lineTo(px, py);
+            }
+            c.stroke();
+          }
+          // 소용돌이 중심 코어
+          c.fillStyle = "rgba(255,255,255,.9)";
+          c.globalAlpha = fade * 0.75;
+          c.beginPath();
+          c.arc(0, 0, 8 * u, 0, 6.29);
+          c.fill();
+          c.restore();
+        }
+        if (hv.lasso && hv.lasso.pts.length >= 3 && hv.lasso.pct > 0.12) {
+          const pts = hv.lasso.pts;
+          const pct = clamp(hv.lasso.pct, 0, 1);
+          c.save();
+          c.lineCap = "round";
+          c.lineJoin = "round";
+          c.strokeStyle = pct > 0.65 ? "rgba(253,224,71,.95)" : "rgba(103,232,249,.88)";
+          c.lineWidth = (3.5 + pct * 3.5) * u;
+          c.globalAlpha = 0.45 + pct * 0.5;
+          c.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const px = pts[i].x * this.W, py = pts[i].y * this.H;
+            if (i === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.stroke();
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 1.6 * u;
+          c.globalAlpha = 0.4 + pct * 0.45;
+          c.stroke();
           c.restore();
         }
         if (hv.shock && hv.shock.max > 0) {

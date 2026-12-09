@@ -9,7 +9,7 @@ import { GRADES } from "@/lib/aquarium";
 import { BOSS_PHASE_NAME, bossPhase, bossTune, catchArt, deepestOf, fightLevel, fightQuality, noteDeepest, shadowSize, startFight, stepFight, traceTick, type CastSpin, type CastTrace, type Fight, type FightTune, type FishCatch, type FishResult, type GearResult, type MethodKey } from "@/lib/fishing";
 import { bossLeft, bossOf } from "@/lib/fishingworld";
 import { lightBand, lightFightTune, lightHook, lightQuality, lightTotalQuality, stepLight, type Light, type LightTune } from "@/lib/fishinglight";
-import { HERD_TIME_S, HERD_TIRED, deepGrabbing, deepQuality, deepSurvivedGrab, herdBest, herdInPocket, herdPinned, lureQuality, lureRing, stepDeep, stepHerd, stepLure, stepSway, swayQuality, triggerHerdDash, type Deep, type DeepTune, type Herd, type HerdTune, type Lure, type LureTune, type Sway, type SwayTune } from "@/lib/fishingmodes";
+import { HERD_TIME_S, HERD_TIRED, deepGrabbing, deepQuality, deepSurvivedGrab, herdBest, herdInPocket, herdPinned, lureQuality, lureRing, stepDeep, stepHerd, stepLure, stepSway, swayQuality, triggerHerdDash, triggerHerdVortex, type Deep, type DeepTune, type Herd, type HerdTune, type Lure, type LureTune, type Sway, type SwayTune } from "@/lib/fishingmodes";
 import type { LostKey, Phase, StampTone } from "@/components/FishingGame";
 
 export type TickCtx = {
@@ -39,6 +39,8 @@ export type TickCtx = {
   markHerdCaught: () => void;
   herdAt: { current: { x: number; y: number } };
   herdDashRef?: { current: boolean };
+  herdVortexRef?: { current: { x: number; y: number; r: number } | null };
+  herdLassoRef?: { current: { pts: { x: number; y: number }[]; pct: number } | null };
   gradeRef: { current: number };
   timers: { current: ReturnType<typeof setTimeout>[] };
   methodRef: { current: MethodKey };
@@ -174,14 +176,26 @@ export function tickLantern(k: TickCtx, dt: number): void {
   return;
 }
 
-/** 뜰채 v2 — 여울 포켓 · 물살 · 휘두르기 대시 · 황금 거품 */
+/** 뜰채 v3 — 올가미 회오리 · 휘두르기 슬램 콤보 · 여울 포켓 · 황금 거품 */
 export function tickHerd(k: TickCtx, dt: number): void {
-  const { fxRef, roundEnded, fishRef, herdRef, herdTuneRef, herdCaught, markHerdCaught, herdAt, herdDashRef, gradeRef, timers, setPerfectHook, setHerdS, setFish, loseRound, landRound, feverNow, showStamp, buzz } = k;
+  const { fxRef, roundEnded, fishRef, herdRef, herdTuneRef, herdCaught, markHerdCaught, herdAt, herdDashRef, herdVortexRef, herdLassoRef, gradeRef, timers, setPerfectHook, setHerdS, setFish, loseRound, landRound, feverNow, showStamp, buzz } = k;
   const fxn = fxRef.current;
   let cur = herdRef.current;
   const tune = herdTuneRef.current;
   if (!cur || !tune || roundEnded.current || herdCaught.current) return;
   const at = herdAt.current;
+  if (herdVortexRef?.current) {
+    const v = herdVortexRef.current;
+    herdVortexRef.current = null;
+    const vxed = triggerHerdVortex(cur, v.x, v.y, v.r);
+    if (vxed !== cur) {
+      cur = vxed;
+      const caughtN = cur.vortex?.caught ?? 0;
+      fxn?.herdVortexBurst(cur.vortex?.x ?? v.x, cur.vortex?.y ?? v.y, cur.vortex?.r ?? v.r, caughtN);
+      showStamp(caughtN >= 2 ? `${caughtN}마리 회오리!` : caughtN === 1 ? "회오리 포획!" : "소용돌이!", caughtN > 0 ? "gold" : "hit");
+      buzz(caughtN > 0 ? [35, 22, 35, 22, 85] : [25, 20, 45]);
+    }
+  }
   const prevHits = cur.dashHits ?? 0;
   let dashFired = false;
   if (herdDashRef?.current) {
@@ -202,7 +216,9 @@ export function tickHerd(k: TickCtx, dt: number): void {
   if (dashFired || gainedHits > 0) {
     fxn?.herdDashBurst(next.nx, next.ny, gainedHits);
     if (gainedHits > 0) {
-      showStamp(gainedHits >= 2 ? `${gainedHits}마리 기절!` : "철썩! 기절!", gainedHits >= 2 ? "gold" : "hit");
+      const combo = next.combo ?? 0;
+      const txt = gainedHits >= 2 ? `${gainedHits}마리 기절!` : combo >= 2 ? `${combo}연타! 철썩!` : "철썩! 기절!";
+      showStamp(txt, gainedHits >= 2 || combo >= 2 ? "gold" : "hit");
       buzz([24, 18, 48]);
     } else {
       buzz(22);
@@ -221,7 +237,11 @@ export function tickHerd(k: TickCtx, dt: number): void {
   })));
   fxn?.aim({ x: next.nx, y: next.ny, r: tune.netR });
   const best = herdBest(next);
-  fxn?.setHerdV2({ pockets: next.pockets, flow: next.flow, bubble: next.bubble, lureAt: next.lureAt, shock: next.shock, dashing: (next.dashLeft ?? 0) > 0, dashDx: next.dashDx, dashDy: next.dashDy, progress: best.p });
+  fxn?.setHerdV2({
+    pockets: next.pockets, flow: next.flow, bubble: next.bubble, lureAt: next.lureAt,
+    shock: next.shock, vortex: next.vortex, lasso: herdLassoRef?.current ?? null,
+    dashing: (next.dashLeft ?? 0) > 0, dashDx: next.dashDx, dashDy: next.dashDy, progress: best.p,
+  });
   if (next.status === "on" && best.i >= 0 && !next.fish[best.i].haul.junk) {
     const c = next.fish[best.i].haul;
     fishRef.current = c;
@@ -238,7 +258,7 @@ export function tickHerd(k: TickCtx, dt: number): void {
     setPerfectHook(good);
     fxn?.plunge(next.nx, next.ny, tune.netR, 0.2);
     fxn?.netLand(true, gradeRef.current);
-    showStamp(good ? "단숨에!" : "건졌다!", good ? "gold" : "hit");
+    showStamp((next.vortexCount ?? 0) > 0 ? "회오리 단숨에!" : good ? "단숨에!" : "건졌다!", good ? "gold" : "hit");
     buzz([30, 30, 110]);
     timers.current.push(setTimeout(() => {
       fxRef.current?.aim(null);
