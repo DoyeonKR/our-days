@@ -9,7 +9,7 @@ import { GRADES } from "@/lib/aquarium";
 import { BOSS_PHASE_NAME, bossPhase, bossTune, catchArt, deepestOf, fightLevel, fightQuality, noteDeepest, shadowSize, startFight, stepFight, traceTick, type CastSpin, type CastTrace, type Fight, type FightTune, type FishCatch, type FishResult, type GearResult, type MethodKey } from "@/lib/fishing";
 import { bossLeft, bossOf } from "@/lib/fishingworld";
 import { lightBand, lightFightTune, lightHook, lightQuality, lightTotalQuality, stepLight, type Light, type LightTune } from "@/lib/fishinglight";
-import { HERD_TIME_S, deepGrabbing, deepQuality, deepSurvivedGrab, herdBest, lureQuality, lureRing, stepDeep, stepHerd, stepLure, stepSway, swayQuality, triggerHerdDash, type Deep, type DeepTune, type Herd, type HerdTune, type Lure, type LureTune, type Sway, type SwayTune } from "@/lib/fishingmodes";
+import { HERD_TIME_S, HERD_TIRED, deepGrabbing, deepQuality, deepSurvivedGrab, herdBest, herdInPocket, herdPinned, lureQuality, lureRing, stepDeep, stepHerd, stepLure, stepSway, swayQuality, triggerHerdDash, type Deep, type DeepTune, type Herd, type HerdTune, type Lure, type LureTune, type Sway, type SwayTune } from "@/lib/fishingmodes";
 import type { LostKey, Phase, StampTone } from "@/components/FishingGame";
 
 export type TickCtx = {
@@ -187,23 +187,43 @@ export function tickHerd(k: TickCtx, dt: number): void {
     const dashed = triggerHerdDash(cur, at.x, at.y, tune);
     if (dashed !== cur) {
       cur = dashed;
-      buzz(22);
+      const hits = cur.lastHitCount ?? 0;
+      fxn?.herdDashBurst(cur.nx, cur.ny, hits);
+      if (hits > 0) {
+        showStamp(hits >= 2 ? `${hits}마리 기절!` : "철썩! 기절!", hits >= 2 ? "gold" : "hit");
+        buzz([24, 18, 48]);
+      } else {
+        buzz(22);
+      }
     }
   }
   const prevBonus = cur.bonuses ?? 0;
+  const prevHits = cur.dashHits ?? 0;
   const next = stepHerd(cur, dt, at.x, at.y, tune);
   herdRef.current = next;
   setHerdS(next);
   // 개발 빌드에서만 — 콘솔 · 자동 확인에서 판 상태를 본다(배포 빌드엔 이 분기가 없다)
   if (process.env.NODE_ENV !== "production") (window as { __fishHerd?: Herd }).__fishHerd = next;
+  if ((next.dashHits ?? 0) > prevHits) {
+    const gained = (next.dashHits ?? 0) - prevHits;
+    fxn?.herdDashBurst(next.nx, next.ny, gained);
+    showStamp(gained >= 2 ? `${gained}마리 기절!` : "철썩! 기절!", gained >= 2 ? "gold" : "hit");
+    buzz([22, 16, 44]);
+  }
   if ((next.bonuses ?? 0) > prevBonus) {
     showStamp("황금 거품! +2초", "gold");
     buzz([20, 20, 45]);
   }
-  fxn?.setShoal(next.fish.map((f) => ({ id: f.id, x: f.x, y: f.y, h: Math.atan2(f.vy, f.vx || 1e-6), z: 1, reach: true, size: shadowSize(f.haul), grade: GRADES.indexOf(f.haul.grade), junk: !!f.haul.junk })));
+  fxn?.setShoal(next.fish.map((f) => ({
+    id: f.id, x: f.x, y: f.y, h: Math.atan2(f.vy, f.vx || 1e-6), z: 1, reach: true, size: shadowSize(f.haul), grade: GRADES.indexOf(f.haul.grade), junk: !!f.haul.junk,
+    stun: (f.stun ?? 0) > 0,
+    trapped: herdPinned(f) || herdInPocket(f, next.pockets),
+    tired: f.stam < HERD_TIRED,
+    dwell: f.need > 0 ? Math.min(1, f.dwell / f.need) : 0,
+  })));
   fxn?.aim({ x: next.nx, y: next.ny, r: tune.netR });
   const best = herdBest(next);
-  fxn?.setHerdV2({ pockets: next.pockets, flow: next.flow, bubble: next.bubble, lureAt: next.lureAt, dashing: (next.dashLeft ?? 0) > 0, progress: best.p });
+  fxn?.setHerdV2({ pockets: next.pockets, flow: next.flow, bubble: next.bubble, lureAt: next.lureAt, shock: next.shock, dashing: (next.dashLeft ?? 0) > 0, dashDx: next.dashDx, dashDy: next.dashDy, progress: best.p });
   if (next.status === "on" && best.i >= 0 && !next.fish[best.i].haul.junk) {
     const c = next.fish[best.i].haul;
     fishRef.current = c;

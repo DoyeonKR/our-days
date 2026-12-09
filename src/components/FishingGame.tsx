@@ -58,7 +58,7 @@ import { BOSS_TRIES, EXPED_NAME, TIME_ICON, TIME_NAME, WX_ICON, WX_NAME, bossAt,
 import { lightBand, lightTune, startLight, type Light, type LightTune } from "@/lib/fishinglight";
 import { FX_GRADE_LIGHT, FishFx, landingPoint, type FxLost } from "@/lib/fishingfx";
 import {
-  HERD_TIME_S, herdBest, herdTune, startHerd, type Herd, type HerdTune, DEEP_GENTLE, DEEP_GENTLE_BONUS, GRAB_CHANCE, GRAB_METERS, deepGrabbing, deepBand, deepTune, lureLanded, lureTune, startDeep, startLure, startSway, swayTune, tapLure,
+  HERD_DASH_CD, HERD_TIME_S, herdBest, herdTune, startHerd, type Herd, type HerdTune, DEEP_GENTLE, DEEP_GENTLE_BONUS, GRAB_CHANCE, GRAB_METERS, deepGrabbing, deepBand, deepTune, lureLanded, lureTune, startDeep, startLure, startSway, swayTune, tapLure,
   type Deep, type DeepTune, type Lure, type LureTune, type Sway, type SwayTune, type TapGrade,
 } from "@/lib/fishingmodes";
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
@@ -419,6 +419,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   /** 뜰채 — 그물을 끌고 있는 손가락 id(두 번째 손가락 탭은 휘두르기 대시, 떼도 끌기가 안 끊긴다) · 더블탭 시각 */
   const herdPtr = useRef<number | null>(null);
   const herdTapAt = useRef(0);
+  const herdFlick = useRef({ x: 0.5, y: 0.8, t: 0 });
   const noteId = useRef(0);
 
   const roundBait = useRef(0);
@@ -1173,6 +1174,16 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     const t = Math.max(0, Math.min(1, (y - 0.76) / 0.18));
     const lift = HERD_LIFT * (1 - 0.65 * t);
     herdAt.current = { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y - lift)) };
+    const { x: nx, y: ny } = herdAt.current;
+    const now = performance.now();
+    const prev = herdFlick.current;
+    const dt = now - prev.t;
+    if (herdDown.current && dt > 12 && dt <= 110 && Math.hypot(nx - prev.x, (ny - prev.y) * 1.25) >= 0.14) {
+      herdDashRef.current = true;
+      herdFlick.current = { x: nx, y: ny, t: now + 180 };
+    } else if (dt >= 95 || !herdDown.current) {
+      herdFlick.current = { x: nx, y: ny, t: now };
+    }
   }
 
   function press(x?: number, y?: number) {
@@ -1954,27 +1965,36 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                 </b>
               </div>
             )}
-            {phase === "aim" && herdS && (
-              <div className="fish-lure-hud">
-                <div className="fish-meter is-time" aria-hidden><em>시간</em><span><b style={{ width: `${Math.max(0, herdS.left / HERD_TIME_S) * 100}%` }} /></span></div>
-                <div className="fish-meter is-catch" aria-hidden><em><NetMark /> 붙잡기</em><span><b style={{ width: `${herdBest(herdS).p * 100}%` }} /></span></div>
-                <button
-                  type="button"
-                  disabled={(herdS.dashCd ?? 0) > 0}
-                  onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
-                  style={{
-                    pointerEvents: "auto",
-                    marginTop: 4, minHeight: 38, padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 800,
-                    border: "1px solid rgba(160,244,255,.55)",
-                    background: (herdS.dashCd ?? 0) > 0 ? "rgba(10,30,44,.55)" : "linear-gradient(135deg, rgba(46,204,218,.92), rgba(24,142,196,.92))",
-                    color: (herdS.dashCd ?? 0) > 0 ? "rgba(210,235,245,.65)" : "#ffffff",
-                    cursor: (herdS.dashCd ?? 0) > 0 ? "default" : "pointer",
-                  }}
-                >
-                  {(herdS.dashCd ?? 0) > 0 ? `휘두르기 ${(herdS.dashCd ?? 0).toFixed(1)}s` : "휘두르기 (두 번 탭 가능)"}
-                </button>
-              </div>
-            )}
+            {phase === "aim" && herdS && (() => {
+              const bestP = herdBest(herdS).p;
+              const cd = herdS.dashCd ?? 0;
+              const cdPct = cd > 0 ? Math.max(0, Math.min(100, (1 - cd / HERD_DASH_CD) * 100)) : 100;
+              return (
+                <div className="fish-lure-hud">
+                  <div className="fish-meter is-time" aria-hidden><em>시간</em><span><b style={{ width: `${Math.max(0, herdS.left / HERD_TIME_S) * 100}%` }} /></span></div>
+                  <div className="fish-meter is-catch" aria-hidden><em><NetMark /> 붙잡기</em><span><b style={{ width: `${bestP * 100}%`, background: bestP > 0.7 ? "linear-gradient(90deg, #fde047, #fb923c)" : undefined }} /></span></div>
+                  <button
+                    type="button"
+                    disabled={cd > 0}
+                    onPointerDown={(e) => { e.stopPropagation(); herdDashRef.current = true; }}
+                    style={{
+                      pointerEvents: "auto",
+                      position: "relative", overflow: "hidden",
+                      marginTop: 4, minHeight: 40, padding: "8px 16px", borderRadius: 999, fontSize: 13, fontWeight: 900,
+                      border: cd > 0 ? "1px solid rgba(160,244,255,.35)" : "1px solid rgba(186,250,255,.85)",
+                      background: cd > 0
+                        ? `linear-gradient(90deg, rgba(46,204,218,.38) ${cdPct}%, rgba(8,26,40,.62) ${cdPct}%)`
+                        : "linear-gradient(135deg, rgba(56,222,232,.96), rgba(20,148,208,.96))",
+                      boxShadow: cd > 0 ? "none" : "0 0 14px rgba(80,230,245,.42)",
+                      color: cd > 0 ? "rgba(220,242,250,.82)" : "#ffffff",
+                      cursor: cd > 0 ? "default" : "pointer",
+                    }}
+                  >
+                    {cd > 0 ? `휘두르기 충전 중 ${cd.toFixed(1)}s` : "휘두르기! (휙 긋기 · 두 번 탭)"}
+                  </button>
+                </div>
+              );
+            })()}
             {phase === "fight" && method === "deep" && band && (
               <DeepDial handle={dialApi} spin={spin} lo={band.lo} hi={band.hi} warn={!diving && (deepS?.warnLeft ?? 0) > 0} dive={diving} guide={dialGuide} line={lineColor} reelDir={reelDirS} release={releasing} />
             )}

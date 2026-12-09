@@ -360,11 +360,13 @@ export type HerdPocket = { x: number; y: number; r: number };
 export type HerdBubble = { x: number; y: number; r: number; life: number; maxLife: number };
 export type HerdFish = { id: number; haul: FishCatch; x: number; y: number; vx: number; vy: number; stam: number; dwell: number; need: number; flee: number; fleeR: number; tire: number; wx: number; wy: number; ph: number; side: number; stun?: number };
 export type HerdStatus = "on" | "caught" | "out";
+export type HerdShock = { x: number; y: number; left: number; max: number; hits: number };
 export type Herd = {
   t: number; left: number; nx: number; ny: number; fish: HerdFish[]; status: HerdStatus; caught: number; quality: number; acc: number;
   pockets?: HerdPocket[];
   flow?: { x: number; y: number };
   dashCd?: number; dashLeft?: number; dashDx?: number; dashDy?: number;
+  shock?: HerdShock | null; dashHits?: number; lastHitCount?: number;
   bubble?: HerdBubble | null; nextBubble?: number;
   lureAt?: { x: number; y: number; left: number } | null;
   bonuses?: number; rngState?: number;
@@ -404,7 +406,8 @@ export function startHerd(spot: FishSpot, luck: number, bait: number, seed: numb
   const flow = { x: Math.cos(fang) * 0.035, y: Math.sin(fang) * 0.022 };
   return {
     t: 0, left: HERD_TIME_S, nx: 0.5, ny: 0.8, fish, status: "on", caught: -1, quality: 0, acc: 0,
-    pockets, flow, dashCd: 0, dashLeft: 0, dashDx: 0, dashDy: 0, bubble: null, nextBubble: 4.5, lureAt: null, bonuses: 0, rngState: (seed * 53 + 17) >>> 0,
+    pockets, flow, dashCd: 0, dashLeft: 0, dashDx: 0, dashDy: 0, shock: null, dashHits: 0, lastHitCount: 0,
+    bubble: null, nextBubble: 4.5, lureAt: null, bonuses: 0, rngState: (seed * 53 + 17) >>> 0,
   };
 }
 /** 구석 — 두 벽까지 이만큼 안(거리 단위) */
@@ -442,15 +445,27 @@ export function triggerHerdDash(s: Herd, tx: number, ty: number, tune: HerdTune)
   }
   dx /= dl; dy /= dl;
   const hitR = tune.netR * 1.75;
+  let hits = 0;
   const fish = s.fish.map((f) => {
     const nf = { ...f };
     if (herdDist(f, s.nx, s.ny) <= hitR) {
-      nf.stun = Math.max(nf.stun ?? 0, 0.65);
+      nf.stun = Math.max(nf.stun ?? 0, 0.72);
       nf.stam = Math.max(0, nf.stam - 0.28);
+      if (!f.haul.junk) hits++;
     }
     return nf;
   });
-  return { ...s, fish, dashCd: HERD_DASH_CD, dashLeft: HERD_DASH_LEN, dashDx: dx, dashDy: dy };
+  return {
+    ...s,
+    fish,
+    dashCd: HERD_DASH_CD,
+    dashLeft: HERD_DASH_LEN,
+    dashDx: dx,
+    dashDy: dy,
+    shock: { x: s.nx, y: s.ny, left: 0.44, max: 0.44, hits },
+    dashHits: (s.dashHits ?? 0) + hits,
+    lastHitCount: hits,
+  };
 }
 
 function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
@@ -458,6 +473,9 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
   h.t += dt;
   h.left -= dt;
   if ((h.dashCd ?? 0) > 0) h.dashCd = Math.max(0, (h.dashCd ?? 0) - dt);
+  if (h.shock) {
+    h.shock = h.shock.left - dt > 0 ? { ...h.shock, left: h.shock.left - dt } : null;
+  }
   if (h.lureAt) {
     h.lureAt = h.lureAt.left - dt > 0 ? { ...h.lureAt, left: h.lureAt.left - dt } : null;
   }
@@ -483,13 +501,21 @@ function herdTick(h: Herd, tx: number, ty: number, tune: HerdTune) {
     const sp = tune.netSpeed * HERD_DASH_MULT * dt;
     h.nx = clamp(h.nx + (h.dashDx ?? 0) * sp, x0, x1);
     h.ny = clamp(h.ny + ((h.dashDy ?? 0) * sp) / HY, y0, y1);
-    // 대시 도중 닿는 물고기에게도 물결 충격
-    const hitR = tune.netR * 1.35;
+    // 대시 도중 닿는 물고기에게도 물결 충격 + 쿨타임 보너스 단축
+    const hitR = tune.netR * 1.38;
+    let midHits = 0;
     for (const f of h.fish) {
       if ((f.stun ?? 0) <= 0 && herdDist(f, h.nx, h.ny) <= hitR) {
-        f.stun = 0.55;
-        f.stam = Math.max(0, f.stam - 0.2);
+        f.stun = 0.65;
+        f.stam = Math.max(0, f.stam - 0.22);
+        if (!f.haul.junk) midHits++;
       }
+    }
+    if (midHits > 0) {
+      h.dashHits = (h.dashHits ?? 0) + midHits;
+      h.lastHitCount = midHits;
+      h.dashCd = Math.max(0.4, (h.dashCd ?? 0) - 0.35);
+      h.shock = { x: h.nx, y: h.ny, left: 0.4, max: 0.4, hits: midHits };
     }
   } else {
     const ex = gx - h.nx, ey = (gy - h.ny) * HY, ed = Math.hypot(ex, ey);

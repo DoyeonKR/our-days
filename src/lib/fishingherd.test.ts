@@ -174,3 +174,24 @@ test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까�
   assert.match(p, /onlyUnseen/, "도감 미획득만 필터");
   assert.match(p, /onGoSpot\?\.\(s\.key|onGoSpot\(s\.key/, "도감에서 낚시터 · 추천 미끼 원탭 이동");
 });
+
+test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 플릭 스와이프 · 중복 대기 뜰채 제거 · 물살 궤적", () => {
+  const spot = SPOTS.find((s) => s.key === "brook")!;
+  const tune = herdTune(1, { power: 5, line: 5 });
+  const h0 = startHerd(spot, 5, 0, 41);
+  const near: Herd = {
+    ...h0, nx: 0.5, ny: 0.66,
+    fish: [{ ...h0.fish[0], haul: { ...h0.fish[0].haul, junk: undefined }, x: 0.5 + tune.netR, y: 0.66, vx: 0, vy: 0, stam: 1, dwell: 0, stun: 0 }],
+  };
+  const d = triggerHerdDash(near, 0.7, 0.66, tune);
+  assert.ok(d.shock && d.shock.hits === 1 && d.shock.left > 0.3, "휘두르기 발동 시 수면 충격파 및 명중 수 기록");
+  assert.equal(d.dashHits, 1, "누적 기절 명중 카운트 증가");
+  const after = stepHerd(stepHerd(d, 0.25, 0.7, 0.66, tune), 0.25, 0.7, 0.66, tune);
+  assert.equal(after.shock, null, "충격파는 수명이 다하면 사라진다");
+  const g = code("src/components/FishingGame.tsx");
+  assert.match(g, /herdFlick/, "빠른 스와이프(플릭) 휘두르기 지원");
+  const fx = code("src/lib/fishingfx.ts");
+  assert.match(fx, /!this\.aimAt && this\.view\.phase !== "aim"/, "플레이 중 오른쪽 아래 중복 대기 뜰채 숨김");
+  assert.match(fx, /aimTrail/, "뜰채 물살 궤적 및 대시 잔상");
+  assert.match(fx, /herdDashBurst\(/, "대시 물보라 · 충격파 · 미세 진동 연출");
+});

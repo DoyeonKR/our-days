@@ -17,7 +17,7 @@ type FxView = { phase: FxPhase; charge: number; tension: number; dist: number; h
   /** 심해: 초당 바퀴(음수면 줄을 푸는 중) */ spin: number;
   /** 심해(2026-11-14): 이번 판 수심(m — 0 이면 예전 120m 수심계) · 대왕오징어 습격 중 · 미끼가 가라앉는 중(화면의 수심 눈금이 따로 있어 캔버스 수심계를 숨긴다) */ deepM?: number; grab?: boolean; sinking?: boolean;
   /** 던지기 전 돌린 각도 — 찌가 낚싯대 끝에서 이만큼 돈다 */ castAng: number };
-type FxShoalFish = { id: number; x: number; y: number; h: number; z: number; reach: boolean; size: number; grade: number; junk: boolean };
+type FxShoalFish = { id: number; x: number; y: number; h: number; z: number; reach: boolean; size: number; grade: number; junk: boolean; stun?: boolean; trapped?: boolean; tired?: boolean; dwell?: number };
 
 import { FX_WEATHER_MAX, FxWeatherLayer, type FxWeather, type WxEnv } from "./fishingfxweather.ts";
 export { FX_WEATHER_MAX };
@@ -150,13 +150,19 @@ export class FishFx {
   private crankA = 0;
   /** 뜰채 겨누기(2026-11-13) — 손가락을 누르고 있는 동안의 조준 원(px). 떼면 내리친다(화면이 aim(null)) */
   private aimAt: { x: number; y: number; rx: number; ry: number } | null = null;
-  /** 뜰채 v2 수면 연출 상태(여울 포켓 · 물살 · 황금 거품 · 대시 · 붙잡기 진행률) */
+  /** 뜰채 물살 궤적(최근 10프레임) · 이동 속도(동적 기울기용) */
+  private aimTrail: { x: number; y: number; dash: boolean }[] = [];
+  private aimVel = { x: 0, y: 0 };
+  /** 뜰채 v2 수면 연출 상태(여울 포켓 · 물살 · 황금 거품 · 대시 · 충격파 · 붙잡기 진행률) */
   private herdV2: {
     pockets?: readonly { x: number; y: number; r: number }[];
     flow?: { x: number; y: number };
     bubble?: { x: number; y: number; r: number; life: number; maxLife: number } | null;
     lureAt?: { x: number; y: number; left: number } | null;
+    shock?: { x: number; y: number; left: number; max: number; hits: number } | null;
     dashing?: boolean;
+    dashDx?: number;
+    dashDy?: number;
     progress?: number;
   } | null = null;
   private hang = { x: 0, y: 0, vx: 0, vy: 0, init: false };
@@ -776,13 +782,40 @@ export class FishFx {
 
   /** 뜰채 겨누기 — 손가락을 누르고 있는 동안 그물 크기의 조준 원을 보여 준다(x · y 는 화면 비율, r 은 netRadius). null 이면 지운다 */
   aim(at: { x: number; y: number; r: number } | null) {
-    this.aimAt = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: at.x * this.W, y: at.y * this.H, rx: at.r * this.W, ry: this.aimRy(at.r) } : null;
-    if (!at) this.herdV2 = null;
+    if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+      const nx = at.x * this.W, ny = at.y * this.H;
+      if (this.aimAt) {
+        this.aimVel.x = lerp(this.aimVel.x, nx - this.aimAt.x, 0.35);
+        this.aimVel.y = lerp(this.aimVel.y, ny - this.aimAt.y, 0.35);
+      } else {
+        this.aimVel.x = 0;
+        this.aimVel.y = 0;
+      }
+      this.aimAt = { x: nx, y: ny, rx: at.r * this.W, ry: this.aimRy(at.r) };
+      const last = this.aimTrail[this.aimTrail.length - 1];
+      if (!last || Math.hypot(nx - last.x, ny - last.y) >= 3 * this.u) {
+        this.aimTrail.push({ x: nx, y: ny, dash: !!this.herdV2?.dashing });
+        if (this.aimTrail.length > 12) this.aimTrail.shift();
+      }
+    } else {
+      this.aimAt = null;
+      this.aimTrail = [];
+      this.aimVel = { x: 0, y: 0 };
+      this.herdV2 = null;
+    }
   }
 
   /** 뜰채 v2 수면 연출 상태 갱신 */
   setHerdV2(v: typeof this.herdV2) {
     this.herdV2 = v;
+  }
+
+  /** 뜰채 v2 휘두르기 대시/기절 타격 물보라 · 충격파 · 미세 진동 */
+  herdDashBurst(nx: number, ny: number, hits: number) {
+    const x = nx * this.W, y = ny * this.H;
+    this.splash(x, y, hits > 0 ? 18 + hits * 6 : 10, hits > 0 ? 1.05 : 0.72);
+    this.ring(x, y, 18, hits > 0 ? 185 : 130, 0.42, hits > 0 ? 3.2 : 2.2, hits > 0 ? "#fde68a" : "#7ee8fa");
+    if (hits > 0) this.shake = Math.max(this.shake, Math.min(7, 3.5 + hits * 1.5));
   }
 
   /** 건진 그물을 그 자리에서 들어 올리기 시작한다 — 내리친 그물(net)의 자리를 이어받는다 */
@@ -2407,9 +2440,9 @@ export class FishFx {
       const m = 1 - k;
       return { x: m * m * b.x + 2 * m * k * ctrl.x + k * k * tip.x, y: m * m * b.y + 2 * m * k * ctrl.y + k * k * tip.y };
     };
-    // 뜰채 낚시는 낚싯대 대신 뜰채를 든다 — 물을 가리지 않게 구석에, 내리칠 땐 손에서 떠난다
+    // 뜰채 낚시는 낚싯대 대신 뜰채를 든다 — 물을 가리지 않게 구석에, 몰이 중(aimAt)이거나 내리칠 땐 손에서 떠난다
     if (this.view.method === "scoop") {
-      if (!this.net && !this.lift && this.view.phase !== "landed" && this.view.phase !== "scoop" && this.view.phase !== "result") {
+      if (!this.net && !this.lift && !this.aimAt && this.view.phase !== "aim" && this.view.phase !== "landed" && this.view.phase !== "scoop" && this.view.phase !== "result") {
         const size = this.W * 0.42;
         this.netPic(c, this.W * 0.93 + Math.sin(this.t * 1.2) * 2 * u, this.H * 0.93 + Math.cos(this.t * 0.9) * 2 * u, size, 0, 1);
       }
@@ -2789,6 +2822,51 @@ export class FishFx {
         c.stroke();
       }
       c.restore();
+      // 뜰채 v2: 포획 가능(구석 · 여울 · 지침) 타겟 링 · 기절 별빛 · 물고기 위 포획 진행 링
+      if (!f.junk && f.reach) {
+        const u = this.u;
+        if (f.stun) {
+          c.save();
+          const ry = L * 0.22;
+          c.strokeStyle = "rgba(254,240,138,.9)";
+          c.lineWidth = 1.6 * u;
+          c.beginPath();
+          c.ellipse(x, y - L * 0.28, L * 0.36, ry * 0.52, 0, 0, 6.29);
+          c.stroke();
+          for (let s = 0; s < 3; s++) {
+            const ang = this.t * 7.5 + (s * Math.PI * 2) / 3;
+            const sx = x + Math.cos(ang) * L * 0.36;
+            const sy = y - L * 0.28 + Math.sin(ang) * ry * 0.52;
+            c.fillStyle = s % 2 === 0 ? "#fef08a" : "#ffffff";
+            c.beginPath();
+            c.arc(sx, sy, 2.6 * u, 0, 6.29);
+            c.fill();
+          }
+          c.restore();
+        } else if (f.trapped || f.tired) {
+          c.save();
+          const pulse = 0.85 + 0.15 * Math.sin(this.t * 8 + f.id);
+          c.strokeStyle = f.tired ? "rgba(253,224,71,.85)" : "rgba(110,247,228,.88)";
+          c.lineWidth = 2.0 * u;
+          c.setLineDash([5 * u, 4 * u]);
+          c.globalAlpha = 0.72 * pulse;
+          c.beginPath();
+          c.ellipse(x, y, L * 0.62 * pulse, L * 0.34 * pulse, 0, 0, 6.29);
+          c.stroke();
+          c.restore();
+        }
+        if ((f.dwell ?? 0) > 0.04) {
+          const p = clamp(f.dwell ?? 0, 0, 1);
+          c.save();
+          c.strokeStyle = p > 0.7 ? "#fde047" : "#67e8f9";
+          c.lineWidth = 3.2 * u;
+          c.lineCap = "round";
+          c.beginPath();
+          c.ellipse(x, y, L * 0.68, L * 0.38, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+          c.stroke();
+          c.restore();
+        }
+      }
     }
   }
 
@@ -2891,22 +2969,32 @@ export class FishFx {
           const eddyImg = this.fxImg("fx_eddy_pocket");
           for (const pk of hv.pockets) {
             const px = pk.x * this.W, py = pk.y * this.H, prx = pk.r * this.W, pry = this.aimRy(pk.r);
-            const pulse = 0.96 + 0.04 * Math.sin(this.t * 2.2 + pk.x * 9);
+            const hasFish = this.shoal.some((f) => !f.junk && Math.hypot(f.x - pk.x, (f.y - pk.y) * 1.25) <= pk.r);
+            const pulse = (hasFish ? 1.04 : 0.96) + (hasFish ? 0.06 : 0.04) * Math.sin(this.t * (hasFish ? 5.6 : 2.2) + pk.x * 9);
             if (eddyImg) {
               c.save();
               c.translate(px, py);
               c.scale(1, pry / Math.max(1, prx));
-              c.rotate(this.reduced ? 0 : this.t * 0.38 + pk.x * 6);
-              c.globalAlpha = 0.72;
+              c.rotate(this.reduced ? 0 : this.t * (hasFish ? 1.15 : 0.38) + pk.x * 6);
+              c.globalAlpha = hasFish ? 0.94 : 0.72;
               const d = prx * 2.3 * pulse;
               c.drawImage(eddyImg, -d * 0.5, -d * 0.5, d, d);
               c.restore();
             } else {
-              c.fillStyle = "rgba(72,226,214,.14)";
+              c.fillStyle = hasFish ? "rgba(110,255,220,.26)" : "rgba(72,226,214,.14)";
               c.beginPath(); c.ellipse(px, py, prx * pulse, pry * pulse, 0, 0, 6.29); c.fill();
-              c.strokeStyle = "rgba(180,248,242,.45)";
-              c.lineWidth = 1.4 * u;
+              c.strokeStyle = hasFish ? "rgba(253,230,138,.88)" : "rgba(180,248,242,.45)";
+              c.lineWidth = (hasFish ? 2.4 : 1.4) * u;
               c.stroke();
+            }
+            if (hasFish) {
+              c.save();
+              c.strokeStyle = "rgba(254,240,138,.92)";
+              c.lineWidth = 2.4 * u;
+              c.beginPath();
+              c.ellipse(px, py, prx * 1.06 * pulse, pry * 1.06 * pulse, 0, 0, 6.29);
+              c.stroke();
+              c.restore();
             }
           }
         }
@@ -2932,6 +3020,22 @@ export class FishFx {
           }
           c.restore();
         }
+        if (hv.shock && hv.shock.max > 0) {
+          const sk = hv.shock, sx = sk.x * this.W, sy = sk.y * this.H;
+          const k = clamp(1 - sk.left / sk.max, 0, 1);
+          const rx = aim.rx * (0.85 + k * (sk.hits > 0 ? 1.85 : 1.35));
+          const ry = aim.ry * (0.85 + k * (sk.hits > 0 ? 1.85 : 1.35));
+          c.save();
+          c.strokeStyle = sk.hits > 0 ? "rgba(254,240,138,.95)" : "rgba(125,244,255,.92)";
+          c.lineWidth = (sk.hits > 0 ? 4.2 : 3.0) * u * (1 - k * 0.65);
+          c.globalAlpha = (1 - k) * 0.95;
+          c.beginPath(); c.ellipse(sx, sy, rx, ry, 0, 0, 6.29); c.stroke();
+          c.strokeStyle = "rgba(255,255,255,.85)";
+          c.lineWidth = 1.6 * u;
+          c.globalAlpha = (1 - k) * 0.65;
+          c.beginPath(); c.ellipse(sx, sy, rx * 0.72, ry * 0.72, 0, 0, 6.29); c.stroke();
+          c.restore();
+        }
         if (hv.lureAt) {
           const lr = hv.lureAt, lx = lr.x * this.W, ly = lr.y * this.H, k = 1 - lr.left / 1.2;
           c.strokeStyle = "rgba(240,250,255,.78)";
@@ -2944,39 +3048,79 @@ export class FishFx {
         }
         c.restore();
       }
+      // 물살 궤적 리본(Wake Trail) — 그물을 휘저을수록 수면에 하얀-청록 물결 궤적이 따라온다
+      if (!this.reduced && this.aimTrail.length >= 2) {
+        const u = this.u;
+        c.save();
+        c.lineCap = "round";
+        for (let i = 1; i < this.aimTrail.length; i++) {
+          const a0 = this.aimTrail[i - 1], a1 = this.aimTrail[i];
+          const k = i / this.aimTrail.length;
+          c.strokeStyle = a1.dash ? "rgba(125,244,255,.85)" : "rgba(224,248,255,.55)";
+          c.lineWidth = (a1.dash ? 18 : 9) * u * k;
+          c.globalAlpha = k * (a1.dash ? 0.55 : 0.28);
+          c.beginPath();
+          c.moveTo(a0.x, a0.y);
+          c.lineTo(a1.x, a1.y);
+          c.stroke();
+        }
+        c.restore();
+      }
       // 겨누는 중 — 실제 뜰채가 수면에 잠긴 채 손가락을 따라 움직이며, 수면 파문으로 닿는 범위를 자연스럽게 보여준다
-      let col = hv?.dashing ? "#93f5ff" : "rgba(240,250,255,.92)";
+      let col = hv?.dashing ? "#93f5ff" : (hv?.progress ?? 0) > 0.05 ? "#fde047" : "rgba(240,250,255,.92)";
       let overFish = false;
       for (const f of this.shoal) {
         if (!f.reach || f.junk) continue;
         const dx = (f.x * this.W - aim.x) / aim.rx, dy = (f.y * this.H - aim.y) / aim.ry;
         if (dx * dx + dy * dy <= 1) { col = FX_GRADE_LIGHT[clamp(f.grade, 0, 7)]; overFish = true; break; }
       }
+      const dashScale = hv?.dashing ? 1.08 : 1;
+      const progPulse = (hv?.progress ?? 0) > 0.05 ? 1 + 0.04 * Math.sin(this.t * 16) : 1;
       // 수면 파문 링(실제 판정 범위와 동일한 타원)
-      this.reticle(c, aim.x, aim.y, aim.rx, aim.ry, col, overFish || hv?.dashing ? 0.95 : 0.7);
+      this.reticle(c, aim.x, aim.y, aim.rx * progPulse, aim.ry * progPulse, col, overFish || hv?.dashing || (hv?.progress ?? 0) > 0.05 ? 0.96 : 0.72);
       // 실제 장착한 뜰채(또는 실사 뜰채) 스프라이트를 물 위에 띄워 표시 — 조준 테가 정확히 aim 중심에 놓이게 보정
       const liveNet = this.netArt?.img ?? this.fxImg("fx_scoop_net");
       if (liveNet) {
-        const netSize = aim.rx * 3.15;
+        const netSize = aim.rx * 3.15 * dashScale;
         const hp = this.netHoop(netSize);
-        const sway = this.reduced ? 0 : Math.sin(this.t * 3.1) * 0.025 + (hv?.dashing ? -0.1 : 0);
+        const velTilt = clamp(this.aimVel.x * 0.018, -0.24, 0.24);
+        const dashTilt = hv?.dashing ? clamp((hv.dashDx ?? 0) * 0.28 - 0.14, -0.35, 0.35) : 0;
+        const sway = this.reduced ? 0 : Math.sin(this.t * 3.1) * 0.025 + velTilt + dashTilt;
+        // 대시 중 고스트 잔상 2겹
+        if (!this.reduced && hv?.dashing && this.aimTrail.length >= 3) {
+          for (const back of [2, 1]) {
+            const pt = this.aimTrail[Math.max(0, this.aimTrail.length - 1 - back * 2)];
+            c.save();
+            c.translate(pt.x - hp.x, pt.y - hp.y);
+            c.rotate(sway);
+            c.globalAlpha = back === 2 ? 0.2 : 0.38;
+            c.drawImage(liveNet, -netSize * 0.5, -netSize * 0.5, netSize, netSize);
+            c.restore();
+          }
+        }
         c.save();
         c.translate(aim.x - hp.x, aim.y - hp.y);
         c.rotate(sway);
-        c.globalAlpha = hv?.dashing ? 0.96 : 0.88;
+        c.globalAlpha = hv?.dashing ? 0.98 : 0.9;
         c.drawImage(liveNet, -netSize * 0.5, -netSize * 0.5, netSize, netSize);
         c.restore();
       }
-      // 붙잡기 진행 호(arc) — 그물 바깥 테두리에 부드러운 빛 물결 게이지
+      // 붙잡기 진행 호(arc) — 그물 바깥 테두리에 부드러운 빛 물결 게이지 + 끝점 빛방울
       if (hv && (hv.progress ?? 0) > 0.02) {
-        const u = this.u;
+        const u = this.u, p = clamp(hv.progress ?? 0, 0, 1);
+        const endA = -Math.PI / 2 + Math.PI * 2 * p;
+        const rx = aim.rx + 4 * u, ry = aim.ry + 4 * u;
         c.save();
-        c.strokeStyle = "rgba(255,244,180,.92)";
-        c.lineWidth = 3 * u;
+        c.strokeStyle = p > 0.72 ? "#fde047" : "rgba(255,244,180,.94)";
+        c.lineWidth = (p > 0.72 ? 4.2 : 3.2) * u;
         c.lineCap = "round";
         c.beginPath();
-        c.ellipse(aim.x, aim.y, aim.rx + 4 * u, aim.ry + 4 * u, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(hv.progress ?? 0, 0, 1));
+        c.ellipse(aim.x, aim.y, rx, ry, 0, -Math.PI / 2, endA);
         c.stroke();
+        c.fillStyle = "#ffffff";
+        c.beginPath();
+        c.arc(aim.x + Math.cos(endA) * rx, aim.y + Math.sin(endA) * ry, 4.2 * u, 0, 6.29);
+        c.fill();
         c.restore();
       }
     }
