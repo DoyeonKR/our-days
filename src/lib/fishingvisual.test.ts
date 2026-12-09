@@ -188,7 +188,7 @@ test("심해 다이얼 — 바늘은 스풀 위, 그라디언트 id 는 useId, C
 test("뜰채 — 그물 원이 늘 보이고 손가락보다 위에서 따라간다 · 붙잡기 막대는 뜰채 아이콘", () => {
   const game = strip(read("src/components/FishingGame.tsx") + read("src/components/fishing/roundTick.ts"));
   assert.match(game, /fxn\?\.aim\(\{ x: next\.nx, y: next\.ny, r: tune\.netR \}\)/);
-  assert.match(game, /y: Math\.max\(0, Math\.min\(1, y - HERD_LIFT\)\)/, "손가락이 그물을 가리지 않게");
+  assert.match(game, /const lift = HERD_LIFT \* \(1 - 0\.65 \* t\);[\s\S]{0,60}y: Math\.max\(0, Math\.min\(1, y - lift\)\)/, "손가락이 그물을 가리지 않게(아래 물가에선 부드럽게 완화)");
   assert.match(game, /if \(herdDown\.current\) herdPoint\(x \/ w, y \/ h\)/, "안 눌린 마우스로는 안 따라간다");
   assert.match(game, /<em><NetMark \/> 붙잡기<\/em>/);
   const fx = strip(read("src/lib/fishingfx.ts"));

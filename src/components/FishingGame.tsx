@@ -1739,6 +1739,8 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
             onPointerDown={(e) => {
               if (phase === "fever" || phase === "reveal" || phase === "landed" || phase === "scoop") return;
               if (otherFinger(e.pointerId)) return; // 던지는 동안 두 번째 손가락은 돌리기 · 튕김 · 놓기 어디에도 안 친다
+              // 이 누르기가 던지기를 시작한다 — 그 손가락만 따라간다(레이드 화면이 손가락마다 따로 보는 것과 같은 생각)
+              if (phase === "ready" || phase === "lost" || phase === "result") castPtr.current = e.pointerId;
               if (phase === "aim") {
                 // 뜰채: 끄는 도중 두 번째 손가락 탭 → 끌기를 끊지 않고 즉시 휘두르기 대시! 한 손 더블탭(280ms)도 대시 발동
                 if (herdPtr.current !== null && herdPtr.current !== e.pointerId) {
@@ -1750,8 +1752,6 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                 herdTapAt.current = now;
                 herdPtr.current = e.pointerId;
               }
-              // 이 누르기가 던지기를 시작한다 — 그 손가락만 따라간다(레이드 화면이 손가락마다 따로 보는 것과 같은 생각)
-              if (phase === "ready" || phase === "lost" || phase === "result") castPtr.current = e.pointerId;
               e.currentTarget.setPointerCapture?.(e.pointerId);
               const box = e.currentTarget.getBoundingClientRect();
               const x = e.clientX - box.left, y = e.clientY - box.top;
