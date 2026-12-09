@@ -214,4 +214,6 @@ test("앱 — 순위 올리기는 커플 · 닉네임 · 지금 달 · 늘었을
   const sheet = read("components/SeasonSheet.tsx");
   assert.match(sheet, /claimSeason\(st, tier, gameNow\(\), uid \?\? "me", isMissed\)/);
   assert.match(sheet, /normalizeNick\(draft\)/, "서버와 같은 닉네임 규칙으로 먼저 거른다");
+  assert.match(sheet, /tab === "prev" \? prevMonth\(nowMonth\) : null/, "지난 달 시즌 순위도 조회할 수 있다");
+  assert.match(sheet, /if \(tab === "cur"\) await syncSeasonRank/, "지난 달 탭에서는 현재 달 점수를 올리지 않는다");
 });

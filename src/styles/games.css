@@ -607,7 +607,9 @@ html:has(.aqua-shell), html:has(.aqua-shell) body { background: #03121f !importa
 .aqua-bag { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .aqua-bag button { min-width: 0; padding: 4px; border-radius: 10px; border: 1px solid transparent; }
 .aqua-bag button.is-on { border-color: #fde68a; background: rgba(253,230,138,.14); }
-.aqua-bag-pic { display: block; aspect-ratio: 1; }
+.aqua-bag-pic { display: block; aspect-ratio: 1; position: relative; border-radius: 8px; }
+.aqua-bag-pic.has-event-tint { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ev-tint) 34%, transparent), transparent 72%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ev-tint) 65%, transparent), 0 0 10px color-mix(in srgb, var(--ev-glow, var(--ev-tint)) 40%, transparent); }
+.aqua-bag-pic.has-event-tint::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ev-tint); opacity: .22; mix-blend-mode: color; pointer-events: none; }
 .aqua-bag small { display: block; overflow: hidden; font-size: 12px; font-family: var(--font-micro); line-height: 18px; white-space: nowrap; text-overflow: ellipsis; }
 .aqua-placement-tools { display: grid; gap: 12px; margin: 12px 0; padding: 14px; border: 1px solid #d1c18a66; border-radius: 14px; background: #102f34; }
 .aqua-placement-tools > strong { font-size: 15px; font-family: var(--font-body); line-height: 24px; color: #f0dfae; }
@@ -1753,6 +1755,10 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 .season-nick button:disabled { opacity: .5; }
 .season-nick small { grid-column: 1 / -1; }
 .season-retry { text-decoration: underline; font-weight: 800; }
+.season-rank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.season-rank-tabs { display: flex; gap: 4px; }
+.season-rank-tabs button { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12px; line-height: 18px; font-weight: 700; }
+.season-rank-tabs button.is-on { border-color: #2fa98c; background: color-mix(in srgb, #2fa98c 16%, transparent); color: var(--ink); font-weight: 800; }
 .season-rank { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .season-rank li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 30%, transparent); }
 .season-rank li.is-mine { background: color-mix(in srgb, #2fa98c 16%, transparent); outline: 1px solid #2fa98c; }

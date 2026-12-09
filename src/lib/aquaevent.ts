@@ -57,6 +57,10 @@ export const AQUA_EVENTS: readonly AquaEventDef[] = [
     decor: { base: "treasure", name: "성탄 선물 상자", tint: 0xff9c9c, glow: 0x4fd18b } },
 ];
 export const eventDef = (key: string): AquaEventDef | undefined => AQUA_EVENTS.find((e) => e.key === key);
+const hex24 = (n: number) => `#${(n & 0xffffff).toString(16).padStart(6, "0")}`;
+/** 2D 보관함 장식 카드용 한정 빛깔 CSS 색 — 3D decor.tint / decor.glow 와 같은 색 */
+export const eventTintCss = (key: string): string | null => { const d = eventDef(key)?.decor; return d ? hex24(d.tint) : null; };
+export const eventGlowCss = (key: string): string | null => { const g = eventDef(key)?.decor.glow; return g != null ? hex24(g) : null; };
 
 /** 출시일 — 이 날(KST) 전에는 행사가 없다 */
 export const EVENT_FROM = "2026-11-14";

@@ -31,7 +31,7 @@ import { revealTop } from "@/lib/revealtop";
 import { aquaTodayItems, kstWhen, nextHuntAt, type AquaTodayKey } from "@/lib/aquatoday";
 import { MORPH_INFO, type Morph } from "@/lib/aquamorph";
 import { gameNow, hasSaveMark, newSaveMark } from "@/lib/islandsync";
-import { eventDef, eventGuest, eventsAt, modsAt, nextEventAfter, occurrence, type ActiveEvent } from "@/lib/aquaevent";
+import { eventDef, eventGlowCss, eventGuest, eventTintCss, eventsAt, modsAt, nextEventAfter, occurrence, type ActiveEvent } from "@/lib/aquaevent";
 import { claimBlock, claimEventDecor, eventSaveOf, eventTints, hasClaimed, tintedInBag, tintName } from "@/lib/aquaeventclaim";
 import type { IslandState } from "@/lib/island";
 import { BreedCard, EventCard, FishCard, FullCompare, LightShop, MemorialCard, Meter, MorphDexCard, MorphTag } from "@/components/aquarium/AquaCards";
@@ -547,7 +547,12 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
                 <p className="aqua-note">보관함이 비었어요. 악세사리 칸에서 사 오거나, 놓인 것을 눌러 옮겨 보세요.</p>
               ) : (
                 <div className="aqua-bag">
-                  {bagList.map(([k, n]) => (
+                  {bagList.map(([k, n]) => {
+                    const lim = tintedInBag(evSave, k, a.placed.filter((p) => p.key === k).length);
+                    const tintHex = lim.length > 0 ? eventTintCss(lim[0]) : null;
+                    const glowHex = lim.length > 0 ? eventGlowCss(lim[0]) : null;
+                    const picStyle = tintHex ? ({ "--ev-tint": tintHex, ...(glowHex ? { "--ev-glow": glowHex } : {}) } as React.CSSProperties) : undefined;
+                    return (
                     <button
                       key={k}
                       type="button"
@@ -563,11 +568,12 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
                         if (placing !== k) showStage();
                       }}
                     >
-                      <span className="aqua-bag-pic"><DecorArt artKey={k} /></span>
+                      <span className={`aqua-bag-pic ${tintHex ? "has-event-tint" : ""}`} style={picStyle}><DecorArt artKey={k} /></span>
                       <small>{decorOf(k)?.name}{n > 1 ? ` ×${n}` : ""}</small>
-                      {(() => { const lim = tintedInBag(evSave, k, a.placed.filter((p) => p.key === k).length); return lim.length > 0 && <small className="aqua-event-tag">한정 {lim.length}</small>; })()}
+                      {lim.length > 0 && <small className="aqua-event-tag" style={tintHex ? { color: tintHex } : undefined}>한정 {lim.length}</small>}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>

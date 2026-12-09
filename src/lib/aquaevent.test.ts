@@ -269,3 +269,18 @@ test("빛깔 — 놓인 같은 장식을 id 순으로 앞에서부터 · 모르�
     { claimed: ["autumn:2026"], tint: { java_fern: ["autumn"] } });
   assert.deepEqual(readEventSave(null), { claimed: [], tint: {} });
 });
+
+test("2D 보관함 한정 빛깔(2026-12-08) — 모든 행사 장식이 6자리 CSS 색을 돌려주고 보관함 카드에 연결된다", async () => {
+  const { AQUA_EVENTS: evs, eventTintCss, eventGlowCss } = await import("./aquaevent.ts");
+  for (const e of evs) {
+    assert.match(eventTintCss(e.key) ?? "", /^#[0-9a-f]{6}$/, `${e.key} tint`);
+    if (e.decor.glow != null) assert.match(eventGlowCss(e.key) ?? "", /^#[0-9a-f]{6}$/, `${e.key} glow`);
+    else assert.equal(eventGlowCss(e.key), null);
+  }
+  assert.equal(eventTintCss("unknown"), null);
+  assert.equal(eventGlowCss("unknown"), null);
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync("src/components/AquariumGame.tsx", "utf8");
+  assert.match(ui, /eventTintCss\(lim\[0\]\)/, "보관함 2D 장식 카드에 한정 빛깔을 입힌다");
+  assert.match(ui, /has-event-tint/);
+});

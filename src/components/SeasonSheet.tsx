@@ -20,7 +20,7 @@ import { decorOf } from "@/lib/aquarium";
 import { NICK_MAX, normalizeNick } from "@/lib/merge";
 import { getSupabase } from "@/lib/supabase";
 import type { IslandState } from "@/lib/island";
-import { GAME_NAME, GAME_ORDER, MISSED_DAYS, monthOf, seasonBoard, seasonDecorFor, tierTitleText, wearTitle, type TierReward, type TierRow } from "@/lib/season";
+import { GAME_NAME, GAME_ORDER, MISSED_DAYS, monthOf, prevMonth, seasonBoard, seasonDecorFor, tierTitleText, wearTitle, type TierReward, type TierRow } from "@/lib/season";
 import { claimSeason } from "@/lib/seasonclaim";
 import { readRankNick, syncSeasonRank, writeRankNick } from "@/lib/seasonrank";
 
@@ -189,40 +189,42 @@ export default function SeasonSheet({ coupleId, myUserId, state, onClose }: {
   );
 }
 
-/** 시즌 순위 — 이번 달 채운 미션 수로 커플끼리. 연동(커플) 계정에서만. 열 때 우리 수를 먼저 올리고 순위를 받는다 */
+/** 시즌 순위 — 이번 달 · 지난 달 채운 미션 수로 커플끼리. 연동(커플) 계정에서만. 이번 달은 열 때 우리 수를 먼저 올리고 순위를 받는다 */
 function SeasonRank({ coupleId, month, done, now }: { coupleId: string | null; month: string; done: number; now: number }) {
   const online = !!getSupabase() && !!coupleId;
+  const [tab, setTab] = useState<"cur" | "prev">("cur");
   const [rows, setRows] = useState<SeasonRankRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [nick, setNick] = useState(readRankNick);
   const [draft, setDraft] = useState(nick);
   const [nickErr, setNickErr] = useState<string | null>(null);
   const nowMonth = monthOf(now);
+  const targetMonth = tab === "prev" ? prevMonth(nowMonth) : null;
 
   const load = useCallback(async () => {
     try {
-      await syncSeasonRank(coupleId, month, nowMonth, done);
-      setRows(await getSeasonBoard(null));
+      if (tab === "cur") await syncSeasonRank(coupleId, month, nowMonth, done);
+      setRows(await getSeasonBoard(targetMonth));
       setFailed(false);
     } catch {
       setFailed(true);
     }
-  }, [coupleId, month, nowMonth, done]);
+  }, [tab, targetMonth, coupleId, month, nowMonth, done]);
 
   useEffect(() => {
     if (!online) return;
     let alive = true;
     void (async () => {
       try {
-        await syncSeasonRank(coupleId, month, nowMonth, done);
-        const r = await getSeasonBoard(null);
+        if (tab === "cur") await syncSeasonRank(coupleId, month, nowMonth, done);
+        const r = await getSeasonBoard(targetMonth);
         if (alive) { setRows(r); setFailed(false); }
       } catch {
         if (alive) setFailed(true);
       }
     })();
     return () => { alive = false; };
-  }, [online, coupleId, month, nowMonth, done, nick]);
+  }, [online, tab, targetMonth, coupleId, month, nowMonth, done, nick]);
 
   function saveNick() {
     const v = normalizeNick(draft);
@@ -245,11 +247,19 @@ function SeasonRank({ coupleId, month, done, now }: { coupleId: string | null; m
   const mine = rows?.find((r) => r.is_mine);
   return (
     <section aria-label="시즌 순위" className="season-group">
-      <h4 className="season-group-title">시즌 순위</h4>
+      <div className="season-rank-head">
+        <h4 className="season-group-title">시즌 순위</h4>
+        <div className="season-rank-tabs" role="tablist" aria-label="시즌 순위 기간">
+          <button type="button" role="tab" aria-selected={tab === "cur"} className={`tap ${tab === "cur" ? "is-on" : ""}`} onClick={() => { if (tab !== "cur") { setRows(null); setFailed(false); setTab("cur"); } }}>이번 달</button>
+          <button type="button" role="tab" aria-selected={tab === "prev"} className={`tap ${tab === "prev" ? "is-on" : ""}`} onClick={() => { if (tab !== "prev") { setRows(null); setFailed(false); setTab("prev"); } }}>지난 달</button>
+        </div>
+      </div>
       <p className="season-sub">
-        이번 달 채운 미션 수로 겨뤄요 · 같으면 먼저 채운 커플이 앞{mine ? ` · 우리는 ${mine.couples}커플 중 ${mine.rank}위` : ""}
+        {tab === "cur"
+          ? `이번 달 채운 미션 수로 겨뤄요 · 같으면 먼저 채운 커플이 앞${mine ? ` · 우리는 ${mine.couples}커플 중 ${mine.rank}위` : ""}`
+          : `지난 달(${prevMonth(nowMonth)}) 최종 순위예요${mine ? ` · 우리는 ${mine.couples}커플 중 ${mine.rank}위` : ""}`}
       </p>
-      {!nick && (
+      {tab === "cur" && !nick && (
         <form className="season-nick" onSubmit={(e) => { e.preventDefault(); saveNick(); }}>
           <input value={draft} onChange={(e) => { setDraft(e.target.value.slice(0, NICK_MAX)); setNickErr(null); }} placeholder="순위 닉네임 (12자까지)" aria-label="순위 닉네임 — 전체 공개" maxLength={NICK_MAX} aria-invalid={!!nickErr} />
           <button type="submit" className="tap" disabled={!draft.trim()}>정하기</button>
@@ -261,7 +271,7 @@ function SeasonRank({ coupleId, month, done, now }: { coupleId: string | null; m
       ) : rows === null ? (
         <p className="season-sub">순위를 불러오는 중…</p>
       ) : rows.length === 0 ? (
-        <p className="season-sub">아직 이번 달 순위에 오른 커플이 없어요. 미션을 채우면 우리가 첫 줄이에요.</p>
+        <p className="season-sub">{tab === "cur" ? "아직 이번 달 순위에 오른 커플이 없어요. 미션을 채우면 우리가 첫 줄이에요." : "지난 달 순위 기록이 아직 없어요."}</p>
       ) : (
         <ol className="season-rank">
           {rows.map((r) => (
