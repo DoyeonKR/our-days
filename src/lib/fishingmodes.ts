@@ -350,8 +350,8 @@ export const deepSurvivedGrab = (de: Pick<Deep, "grab" | "status">) => de.status
 export const HERD_TIME_S = 25;
 export const HERD_DASH_CD = 2.6;
 export const HERD_VORTEX_CD = 3.6;
-export const HERD_DASH_LEN = 0.22;
-export const HERD_DASH_MULT = 2.4;
+export const HERD_DASH_LEN = 0.26;
+export const HERD_DASH_MULT = 2.85;
 /** 물고기가 헤엄치는 수면 칸(화면 비율) — 예전 뜰채와 같은 칸. 세로 거리는 1.25 를 곱해 잰다(4:5) */
 export const HERD_AREA = { x: [0.12, 0.88], y: [0.46, 0.86] } as const;
 const HERD_STEP = 1 / 60;

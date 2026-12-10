@@ -1192,7 +1192,8 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     }
     const prev = herdFlick.current;
     const dt = now - prev.t;
-    if (herdDown.current && dt > 12 && dt <= 110 && Math.hypot(nx - prev.x, (ny - prev.y) * 1.25) >= 0.14) {
+    const lassoing = (herdLassoRef.current?.pct ?? 0) >= 0.25;
+    if (!lassoing && herdDown.current && dt > 12 && dt <= 110 && Math.hypot(nx - prev.x, (ny - prev.y) * 1.25) >= 0.14) {
       herdDashRef.current = true;
       herdFlick.current = { x: nx, y: ny, t: now + 180 };
     } else if (dt >= 95 || !herdDown.current) {

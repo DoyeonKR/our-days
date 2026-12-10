@@ -3036,40 +3036,56 @@ export class FishFx {
         if (hv.vortex && hv.vortex.max > 0) {
           const vx = hv.vortex.x * this.W, vy = hv.vortex.y * this.H;
           const vrx = hv.vortex.r * this.W, vry = this.aimRy(hv.vortex.r);
-          const fade = clamp(hv.vortex.left / hv.vortex.max, 0, 1);
-          const spin = this.reduced ? 0 : this.t * 7.5;
+          const fade = clamp((hv.vortex.left / hv.vortex.max) * 1.65, 0, 1);
+          const spin = this.reduced ? 0 : this.t * 8.5;
+          const pulse = 0.94 + 0.06 * Math.sin(this.t * 16);
           c.save();
           c.translate(vx, vy);
           c.scale(1, vry / Math.max(1, vrx));
-          // 외부 흡입 광채 링
-          c.strokeStyle = hv.vortex.caught > 0 ? "rgba(253,224,71,.92)" : "rgba(103,232,249,.88)";
-          c.lineWidth = 3.5 * u;
-          c.globalAlpha = fade * 0.85;
+          // 2겹 반투명 소용돌이 수면 채움 — 어두운 물 위에서도 회오리가 확실히 보인다
+          c.fillStyle = hv.vortex.caught > 0 ? "rgba(56,222,232,.26)" : "rgba(72,214,238,.20)";
+          c.globalAlpha = fade * 0.9;
           c.beginPath();
-          c.arc(0, 0, vrx * (0.92 + 0.08 * Math.sin(this.t * 14)), 0, 6.29);
+          c.arc(0, 0, vrx * pulse, 0, 6.29);
+          c.fill();
+          c.fillStyle = hv.vortex.caught > 0 ? "rgba(253,224,71,.22)" : "rgba(186,250,255,.18)";
+          c.beginPath();
+          c.arc(0, 0, vrx * 0.56 * pulse, 0, 6.29);
+          c.fill();
+          // 외부 흡입 광채 링
+          c.strokeStyle = hv.vortex.caught > 0 ? "rgba(253,224,71,.96)" : "rgba(103,232,249,.92)";
+          c.lineWidth = 4.2 * u;
+          c.globalAlpha = fade * 0.92;
+          c.beginPath();
+          c.arc(0, 0, vrx * pulse, 0, 6.29);
           c.stroke();
-          // 3중 회전 나선 팔(Spiral Arms)
+          // 3중 회전 나선 팔(Spiral Arms) — 굵은 청록/황금 팔 + 백색 포말 중심선
+          c.lineCap = "round";
           for (let arm = 0; arm < 3; arm++) {
             const baseA = spin + (arm * Math.PI * 2) / 3;
-            c.strokeStyle = arm === 0 ? "#fde047" : "#67e8f9";
-            c.lineWidth = 3.0 * u;
-            c.globalAlpha = fade * 0.82;
             c.beginPath();
-            for (let s = 0; s <= 16; s++) {
-              const frac = s / 16;
-              const rr = vrx * (0.12 + frac * 0.86);
-              const aa = baseA + frac * 2.5;
+            for (let s = 0; s <= 18; s++) {
+              const frac = s / 18;
+              const rr = vrx * (0.1 + frac * 0.88);
+              const aa = baseA + frac * 2.8;
               const px = Math.cos(aa) * rr, py = Math.sin(aa) * rr;
               if (s === 0) c.moveTo(px, py);
               else c.lineTo(px, py);
             }
+            c.strokeStyle = arm === 0 ? "#fde047" : "#67e8f9";
+            c.lineWidth = 5.2 * u;
+            c.globalAlpha = fade * 0.88;
+            c.stroke();
+            c.strokeStyle = "#ffffff";
+            c.lineWidth = 2.0 * u;
+            c.globalAlpha = fade * 0.78;
             c.stroke();
           }
-          // 소용돌이 중심 코어
-          c.fillStyle = "rgba(255,255,255,.9)";
-          c.globalAlpha = fade * 0.75;
+          // 소용돌이 중심 코어 링
+          c.fillStyle = "rgba(255,255,255,.95)";
+          c.globalAlpha = fade * 0.88;
           c.beginPath();
-          c.arc(0, 0, 8 * u, 0, 6.29);
+          c.arc(0, 0, 9 * u, 0, 6.29);
           c.fill();
           c.restore();
         }
