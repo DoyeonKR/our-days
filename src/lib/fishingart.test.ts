@@ -13,8 +13,8 @@ test("fishing art covers every spot, rod, landing net, reel, sinker, bait and ju
   const VECTOR_ONLY = new Set(["junk_buoy", "junk_basket", "junk_oar", "junk_ring", "junk_pole", "junk_stool", "junk_helmet", "junk_probe", "junk_glove"].filter((k) => !FISHING_IMAGE_KEYS.has(k)));
   const relicKeys=RELIC_PIECES.map(p=>'relic_'+p.key);
   const expected = [...SPOTS.map(s => `spot_${s.key}`), ...RODS.map(r => r.key), ...NETS.map(n => n.key), ...REELS.map(r => r.key), ...SINKERS.map(s => s.key), ...BAITS.map(b => b.key), ...JUNKS.map(j => j.key),...relicKeys,...CRAFT_BAITS.map(b=>b.key)].filter((k) => !VECTOR_ONLY.has(k));
-  // Harbor artwork is deployed before the reviewed species and spot are enabled.
-  assert.deepEqual([...FISHING_IMAGE_KEYS].sort(), [...new Set([...expected, "spot_harbor", "spot_abyss", ...NATIVE_SPOT_KEYS])].sort());
+  // Harbor artwork is deployed before the reviewed species and spot are enabled; spot_yongyeon/charm_imugi belong to ImugiPond outside SPOTS.
+  assert.deepEqual([...FISHING_IMAGE_KEYS].sort(), [...new Set([...expected, "spot_harbor", "spot_abyss", "spot_yongyeon", "charm_imugi", ...NATIVE_SPOT_KEYS])].sort());
 });
 
 test("fishing backgrounds are portrait HD and all item art retains transparent 512px masters", () => {
