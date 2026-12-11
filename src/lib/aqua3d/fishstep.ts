@@ -133,8 +133,7 @@ function haulPlan(swimmers: Iterable<[number, StepFish]>, schools: ReadonlyMap<n
   }
   if (!HAUL_FISH.length) { HAUL_KEY = ""; return HAUL_MAP; }
   // 모래사장 단계 — 가족 단위(leader)로 해변 구역을 하나씩 나눠 받고, 같은 가족은 어미 구역(groupShare)에 모여 쉰다
-  if (beach) {
-    const map: ReturnType<typeof haulAssign> = new Map();
+  if (beach) { const map: ReturnType<typeof haulAssign> = new Map();
     const leaders = [...new Set(HAUL_FISH.map((f) => f.leader ?? f.id))].sort((a, b) => a - b);
     const groupShare = new Map(leaders.map((lid, i) => [lid, i]));
     for (const f of HAUL_FISH) map.set(f.id, { rock: beach, share: groupShare.get(f.leader ?? f.id) ?? 0 });
