@@ -118,20 +118,40 @@ export function breachAt(p: BreachPlan, t: number): BreachState {
   return { x: endX, y: p.sinkY, z: p.z, hx: d, hy: .15, hz: 0, w: 1 - ease(k), air: false, beat: 1.3, roll: 0, phase: "back" };
 }
 
-/* ── 포유류 재주(2026-11-15) [사용자: "2순위 5번만 진행해" — 범고래 말고 다른 포유류도 누르면 그 종다운 동작] ──
- *  · hop(물개 · 큰바다사자 · 독도 강치) — 수면 위로 작게 세 번 연달아 뛰기(포퍼싱, 바다사자류가 빨리 헤엄칠 때 실제로 한다)
- *  · spyhop(점박이물범) — 수면 아래에서 몸을 세워 머리만 물 밖으로 내밀고 두리번거린다
- *  · float(해달) — 수면에 배를 위로 하고 누워 가슴 위에서 조개를 톡톡 깬다(작은 물방울)
+/* ── 포유류 재주(2026-11-15 · 2026-12-11 개체별 생태 세분화) ──
+ *  · breach(범고래 · 혹등 · 밍크 · 브라이드고래) — 깊이 잠수 후 힘차게 솟구쳐 공중 포물선
+ *  · spin(큰돌고래 · 점박이돌고래) — 날렵하게 솟구쳐 공중에서 2바퀴 시원하게 회전하는 돌고래 스핀 점프
+ *  · fluke(흰수염고래 · 향유고래 · 귀신고래) — 수면으로 묵직하게 떠올라 숨을 고른 뒤 머리를 숙이고 거대한 꼬리를 높이 들며 잠수
+ *  · hop(물개 · 큰바다사자 · 독도 강치 · 갈라파고스 바다사자/물개 · 펭귄) — 수면 위로 1~3번 연달아 뛰기(포퍼싱)
+ *  · spyhop(점박이물범 · 바다코끼리 · 벨루가 · 들쇠고래 · 북극곰) — 수면 아래에서 몸을 세워 머리만 물 밖으로 내밀고 두리번거리기
+ *  · float(해달) — 수면에 배를 위로 하고 누워 가슴 위에서 조개를 톡톡 깨기
  *  · twirl(수달) — 물속에서 두 바퀴 빙글 돌며 쏜살같이 앞으로(거품 줄)
- *  · breach(범고래) — 위의 planBreach 그대로
+ *  · roll(매너티) — 물속에서 느긋하게 배를 보이며 한 바퀴 둥글게 뒤집어 구르기
  *  모두 같은 틀(TrickPlan)이다: 시각 → 자리 · 몸 방향 · 원래 길과 섞는 몫, 그리고 물보라를 터뜨릴 때 목록. 순수 · 같은 입력 = 같은 길. */
-export type TrickKind = "breach" | "hop" | "spyhop" | "float" | "twirl";
+export type TrickKind = "breach" | "spin" | "fluke" | "hop" | "spyhop" | "float" | "twirl" | "roll";
 const TRICK_OF: Record<string, TrickKind> = {
-  orca: "breach", bottlenose_dolphin: "breach", manatee: "spyhop", polar_bear: "spyhop", humpback_whale: "breach", minke_whale: "breach", gray_whale: "spyhop", sperm_whale: "spyhop", fur_seal: "hop", emperor_penguin: "hop", gentoo_penguin: "hop", chinstrap_penguin: "hop", adelie_penguin: "hop", walrus: "spyhop", beluga: "spyhop", kappa: "twirl", yujin: "twirl", steller_sea_lion: "hop", japanese_sea_lion: "hop", spotted_seal: "spyhop", sea_otter: "float", otter: "twirl",
+  orca: "breach", bottlenose_dolphin: "spin", manatee: "roll", polar_bear: "spyhop",
+  humpback_whale: "breach", minke_whale: "breach", blue_whale: "fluke", gray_whale: "fluke", sperm_whale: "fluke",
+  fur_seal: "hop", emperor_penguin: "hop", gentoo_penguin: "hop", chinstrap_penguin: "hop", adelie_penguin: "hop",
+  walrus: "spyhop", beluga: "spyhop", kappa: "twirl", yujin: "twirl",
+  steller_sea_lion: "hop", japanese_sea_lion: "hop", spotted_seal: "spyhop", sea_otter: "float", otter: "twirl",
   // 갈라파고스 대형종 · 포유류 · 가오리 · 새치류(2026-12-03)
-  galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop", spotted_dolphin: "breach", pilot_whale: "breach", brydes_whale: "breach", mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
+  galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop",
+  spotted_dolphin: "spin", pilot_whale: "spyhop", brydes_whale: "breach",
+  mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
 };
 export const trickOf = (family: string): TrickKind | null => TRICK_OF[family] ?? null;
+/** 포유류 가족 동시 재주 간격(초) · 최대 동참 수(2026-12-11) — 돌고래는 거의 동시 군무, 큰 고래는 묵직한 시간차, 기각류·해달·수달은 연쇄 반응 */
+export function familyEcho(family: string): { delay: number; max: number } {
+  if (/dolphin$/.test(family)) return { delay: 0.2, max: 4 };
+  if (family === "orca") return { delay: 0.28, max: 3 };
+  if (family === "sea_otter" || family === "otter") return { delay: 0.22, max: 3 };
+  if (/seal$|sea_lion$/.test(family) && family !== "spotted_seal") return { delay: 0.25, max: 3 };
+  if (family === "blue_whale" || family === "sperm_whale" || family === "humpback_whale" || family === "gray_whale" || family === "brydes_whale") return { delay: 0.65, max: 2 };
+  if (family === "minke_whale" || family === "manatee") return { delay: 0.55, max: 2 };
+  if (family === "polar_bear") return { delay: 0.5, max: 2 };
+  return { delay: 0.42, max: 3 };
+}
 export type TrickSplash = { t: number; x: number; z: number; enter: boolean; scale: number; amount: number };
 export type TrickState = Omit<BreachState, "phase"> & { phase: string; trail: boolean };
 export type TrickPlan = { kind: TrickKind; total: number; surface: number; peak: number; splashes: TrickSplash[]; at: (t: number) => TrickState };
@@ -140,22 +160,45 @@ const BACK = 1.4;
 const unit = (x: number, y: number, z: number) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l] as const; };
 const finished = (x: number, y: number, z: number, d: number): TrickState => ({ x, y, z, hx: d, hy: 0, hz: 0, w: 0, air: false, beat: 1, roll: 0, phase: "done", trail: false });
 
-/** 재주 계획 — 몸 가운데는 늘 수조 가로 안(끝에서 원래 길로 돌아가며 조금 더 가던 것이 벽을 넘었다) */
-/** 재주 빠르기(2026-11-18 [사용자: "포유류들도 터치했을때 움직임이 너무 빨라 실제 동물과 비슷하게"]) — 시간을 늘인다(1 = 예전).
- *  물범 · 물개류 · 수달은 1.6배 천천히, 큰 고래는 몸만큼 더 천천히(큰 몸은 물을 밀어내는 데 오래 걸린다). 범고래는 예전 그대로 */
-export const trickSlow = (family: string) => family === "orca" ? 1 : /whale$/.test(family) ? 1.7 : 1.6;
+/** 재주 빠르기(2026-11-18 · 2026-12-11 개체별 생태 속도) — 시간을 늘인다(1 = 가장 날렵).
+ *  범고래 · 돌고래는 날렵하게(1.0~1.05), 기각류 · 수달 · 해달은 1.6, 매너티 · 바다코끼리 · 초대형 고래는 체급에 맞게 묵직하게 */
+const TRICK_SLOW: Readonly<Record<string, number>> = {
+  orca: 1,
+  bottlenose_dolphin: 1.05,
+  spotted_dolphin: 1.05,
+  minke_whale: 1.45,
+  beluga: 1.5,
+  brydes_whale: 1.65,
+  humpback_whale: 1.75,
+  polar_bear: 1.75,
+  gray_whale: 1.85,
+  sperm_whale: 1.95,
+  walrus: 2.0,
+  blue_whale: 2.1,
+  manatee: 2.2,
+};
+export const trickSlow = (family: string) => TRICK_SLOW[family] ?? (/whale$/.test(family) ? 1.7 : 1.6);
 export function planTrick(kind: TrickKind, start: { x: number; y: number; z: number; hx: number }, surface: number, floor: number, halfW: number, L: number, zFront: number, slow = 1): TrickPlan {
   const p = planTrickRaw(kind, start, surface, floor, halfW, L, zFront), raw = p.at, k = Math.max(1, slow);
   return { ...p, total: p.total * k, splashes: p.splashes.map((s) => ({ ...s, t: s.t * k })), at: (t) => { const s = raw(t / k); s.x = clampN(s.x, -halfW, halfW); return s; } };
 }
 function planTrickRaw(kind: TrickKind, start: { x: number; y: number; z: number; hx: number }, surface: number, floor: number, halfW: number, L: number, zFront: number): TrickPlan {
   const len = Math.max(.3, L), lo = floor + len * .45;
-  if (kind === "breach") {
+  if (kind === "breach" || kind === "spin") {
     const p = planBreach(start, surface, floor, halfW, L, zFront);
+    const isSpin = kind === "spin";
     return {
       kind, total: p.total, surface, peak: p.peak,
-      splashes: [{ t: p.exitT, x: p.exitX, z: p.z, enter: false, scale: 1, amount: 1 }, { t: p.enterT, x: p.enterX, z: p.z, enter: true, scale: 1, amount: 1 }],
-      at: (t) => { const b = breachAt(p, t); return { ...b, trail: b.phase === "rise" || b.phase === "sink" }; },
+      splashes: [{ t: p.exitT, x: p.exitX, z: p.z, enter: false, scale: isSpin ? .85 : 1, amount: isSpin ? .85 : 1 }, { t: p.enterT, x: p.enterX, z: p.z, enter: true, scale: isSpin ? .85 : 1, amount: isSpin ? .85 : 1 }],
+      at: (t) => {
+        const b = breachAt(p, t);
+        // 돌고래 스핀 점프 — 공중 포물선 동안 시원하게 2바퀴(4π) 회전
+        if (isSpin && b.air) {
+          const s = (t - p.t.rise) / Math.max(1e-3, p.t.air - p.t.rise);
+          b.roll = p.dir * Math.PI * 4 * ease(s);
+        }
+        return { ...b, trail: b.phase === "rise" || b.phase === "sink" };
+      },
     };
   }
   // 가로로 갈 쪽 — 넓은 쪽(가는 쪽이 좁으면 돌아선다)
@@ -243,6 +286,62 @@ function planTrickRaw(kind: TrickKind, start: { x: number; y: number; z: number;
         if (t < T4) { const k = ease((t - T3) / (T4 - T3)), [hx, hy, hz] = unit(d, -.6 * (1 - k * .5), 0); return { x: ex + d * .4 * len * k, y: at0 + (under - at0) * k, z, hx, hy, hz, w: 1, air: false, beat: 1.6, roll: 0, phase: "sink", trail: true }; }
         const k = (t - T4) / BACK;
         return { x: ex + d * .4 * len, y: under, z, hx: d, hy: 0, hz: 0, w: 1 - ease(k), air: false, beat: 1.3, roll: 0, phase: "back", trail: false };
+      },
+    };
+  }
+  if (kind === "fluke") {
+    // 대형 고래 꼬리 들기 잠수(fluking, 2026-12-11) — 수면 위로 묵직하게 등을 내밀어 숨 고른 뒤, 머리를 깊게 숙이며 꼬리가 수면 위로 들렸다가 유유히 잠수
+    const x1 = clampN(start.x + d * .65 * len, -halfW + .2 * len, halfW - .2 * len);
+    const x2 = clampN(x1 + d * .9 * len, -halfW + .2 * len, halfW - .2 * len);
+    const crest = surface - .08 * len, deepY = Math.max(lo, surface - 1.35 * len);
+    const T0 = Math.min(3.5, 1.1 + Math.abs(crest - start.y) / (1.1 * len)), T1 = T0 + 1.0, T2 = T1 + 1.4, total = T2 + BACK;
+    const splashes: TrickSplash[] = [
+      { t: T0, x: x1, z, enter: false, scale: .75, amount: .65 },
+      { t: T1 + .55, x: x1 + (x2 - x1) * .45, z, enter: true, scale: .9, amount: .8 },
+    ];
+    return {
+      kind, total, surface, peak: surface + .35 * len, splashes,
+      at: (t) => {
+        if (!(t >= 0) || t >= total) return finished(start.x, start.y, start.z, d);
+        if (t < T0) {
+          const k = ease(t / T0), [hx, hy, hz] = unit(d * .85, .38 * (1 - k) + .12, 0);
+          return { x: start.x + (x1 - start.x) * k, y: start.y + (crest - start.y) * k, z: start.z + (z - start.z) * k, hx, hy, hz, w: Math.min(1, t / .25), air: false, beat: 1.2, roll: 0, phase: "rise", trail: true };
+        }
+        if (t < T1) {
+          // 수면에서 묵직하게 등을 굽히며 잠수 준비
+          const u = (t - T0) / (T1 - T0), k = ease(u), x = x1 + (x2 - x1) * .35 * k;
+          const y = crest + Math.sin(Math.PI * u) * .08 * len - .12 * len * k;
+          const [hx, hy, hz] = unit(d * (1 - .45 * k), .18 * (1 - k) - .68 * k, 0);
+          return { x, y, z, hx, hy, hz, w: 1, air: false, beat: .8, roll: 0, phase: "air", trail: false };
+        }
+        if (t < T2) {
+          // 머리를 깊게 숙이고 꼬리가 수면 위로 들렸다가 깊게 잠수
+          const u = (t - T1) / (T2 - T1), k = ease(u), x = x1 + (x2 - x1) * (.35 + .65 * k);
+          const y = crest - .12 * len + (deepY - (crest - .12 * len)) * k;
+          const [hx, hy, hz] = unit(d * (.55 + .45 * k), -.68 * (1 - k) - .15 * k, 0);
+          return { x, y, z, hx, hy, hz, w: 1, air: false, beat: 1.3, roll: 0, phase: "sink", trail: true };
+        }
+        const k = (t - T2) / BACK;
+        return { x: x2, y: deepY, z, hx: d, hy: 0, hz: 0, w: 1 - ease(k), air: false, beat: 1, roll: 0, phase: "back", trail: false };
+      },
+    };
+  }
+  if (kind === "roll") {
+    // 매너티 느긋한 배 뒤집기 구르기(2026-12-11) — 물속에서 천천히 앞으로 미끄러지며 배를 보이고 한 바퀴(2π) 둥글게 돈다
+    const T0 = .45, T1 = T0 + 2.4, total = T1 + BACK, x0 = start.x;
+    const midY = clampN(start.y + .22 * len, lo, surface - .55 * len), xEnd = clampN(x0 + d * 1.1 * len, -halfW, halfW);
+    return {
+      kind, total, surface, peak: midY, splashes: [],
+      at: (t) => {
+        if (!(t >= 0) || t >= total) return finished(start.x, start.y, start.z, d);
+        if (t < T0) return { x: x0, y: start.y, z: start.z, hx: d, hy: 0, hz: 0, w: Math.min(1, t / T0 * 1.5), air: false, beat: 1.1, roll: 0, phase: "dive", trail: false };
+        if (t < T1) {
+          const u = (t - T0) / (T1 - T0), k = ease(u), x = x0 + (xEnd - x0) * k, y = start.y + (midY - start.y) * Math.sin(Math.PI * u);
+          const [hx, hy, hz] = unit(d, Math.cos(Math.PI * u) * .18, 0);
+          return { x, y, z: start.z, hx, hy, hz, w: 1, air: false, beat: 1.2, roll: d * Math.PI * 2 * k, phase: "rise", trail: false };
+        }
+        const k = (t - T1) / BACK;
+        return { x: xEnd, y: start.y, z: start.z, hx: d, hy: 0, hz: 0, w: 1 - ease(k), air: false, beat: 1, roll: 0, phase: "back", trail: false };
       },
     };
   }

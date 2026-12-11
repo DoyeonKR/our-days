@@ -8,7 +8,7 @@ import { morphMaterials } from "./morphlook.ts";
 import { makeAnimal, ModelKit, type AnimalModel } from "./models.ts";
 import { stepFish, type StepFish } from "./fishstep.ts";
 import { makeSandPuffs } from "./sandpuff.ts";
-import { planTrick, trickOf, trickSlow, type TrickPlan } from "./breach.ts";
+import { familyEcho, planTrick, trickOf, trickSlow, type TrickPlan } from "./breach.ts";
 import { makeSplash } from "./splash.ts";
 import { bossLookOf } from "./bosslook.ts";
 import { turtleGlbMotion } from "./turtle.ts";
@@ -433,16 +433,17 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const halfW=Math.min(5*wide-L*.55,habitat?.shoreX?habitat.shoreX(waterTop()-L*1.2,m.root.position.z)-L*.6:Infinity);
     const plan=planTrick(kind,{x:p.x,y:p.y,z:p.z,hx:m.course.dx},waterTop(),Math.max(heightAt(Math.min(p.x,halfW),p.z),hallTop),halfW,L,3*deep-L*.5,trickSlow(m.family));
     breaches.set(id,{plan,t0:elapsed+delay,fired:0,trailAt:0,holdPhase:m.phase});startles.delete(id);
-    // 포유류 가족 동시 재주(2026-12-11) — 어미나 가족을 탭하면 물속의 같은 종 가족(최대 3마리)도 0.35초 간격으로 뒤따라 점프 · 살피기를 함께 한다
+    // 포유류 가족 동시 재주(2026-12-11) — 종별 생태 간격(familyEcho: 돌고래 0.2초 군무 · 큰 고래 0.65초 묵직한 시간차 등)으로 물속 가족이 함께 반응
     if(echo&&(m as unknown as StepFish).swim?.pod){
+      const fe=familyEcho(m.family);
       let nth=0;
       for(const[oid,om]of swimmers){
         if(oid===id||oid<0||om.family!==m.family||breaches.has(oid))continue;
         const osw=(om as unknown as StepFish).swim;
         if(osw?.haul&&!osw.float&&osw.rest>.5)continue;
         nth++;
-        startBreach(oid,om,nth*.35,false);
-        if(nth>=3)break;
+        startBreach(oid,om,nth*fe.delay,false);
+        if(nth>=fe.max)break;
       }
     }
     if(!active)draw(0);return true;
