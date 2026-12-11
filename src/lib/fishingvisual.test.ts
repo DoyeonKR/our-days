@@ -185,15 +185,14 @@ test("심해 다이얼 — 바늘은 스풀 위, 그라디언트 id 는 useId, C
   assert.match(css, /prefers-reduced-motion: reduce\) \{[^\n]*\.fish-dial\.is-warn \.fish-dial-rim \{ animation: none; stroke: #fbbf24; \}[^\n]*\.fish-dial-ghost\.is-on \{ display: none; \}/);
 });
 
-test("뜰채 — 그물 원이 늘 보이고 손가락보다 위에서 따라간다 · 붙잡기 막대는 뜰채 아이콘", () => {
+test("뜰채 v4 — 공중 점프 채가기 연출 · 스와이프 궤적 · 수확 막대 뜰채 아이콘 · 그물 테 자리", () => {
   const game = strip(read("src/components/FishingGame.tsx") + read("src/components/fishing/roundTick.ts"));
-  assert.match(game, /fxn\?\.aim\(\{ x: next\.nx, y: next\.ny, r: tune\.netR \}\)/);
-  assert.match(game, /const lift = HERD_LIFT \* \(1 - 0\.65 \* t\);[\s\S]{0,60}y: Math\.max\(0, Math\.min\(1, y - lift\)\)/, "손가락이 그물을 가리지 않게(아래 물가에선 부드럽게 완화)");
-  assert.match(game, /if \(herdDown\.current\) herdPoint\(x \/ w, y \/ h\)/, "안 눌린 마우스로는 안 따라간다");
-  assert.match(game, /<em><NetMark \/> 붙잡기<\/em>/);
+  assert.match(game, /fxn\?\.setSplash\(\{/);
+  assert.match(game, /if \(splashDown\.current\) splashMoveAt\(x \/ w, y \/ h\)/, "안 눌린 마우스로는 스와이프가 나가지 않는다");
+  assert.match(game, /<em><NetMark \/> 수확 \{caughtN\}\/\{goal\}<\/em>/);
   const fx = strip(read("src/lib/fishingfx.ts"));
-  assert.match(fx, /lerp\(1\.15, 1,/, "내리치는 동안 1.15r → 1r");
-  assert.match(fx, /\(r \* this\.H\) \/ 1\.25/, "판정과 같은 타원(세로 1.25)");
+  assert.match(fx, /drawSplash\(c\)/, "공중 점프 채가기 캔버스 렌더러 연결");
+  assert.match(fx, /splashBurst\(/, "물보라 · 퍼펙트 · 멀티 · 쓰레기 파티클 버스트");
   const net = fx.slice(fx.indexOf("private netPic("), fx.indexOf("private drawDrops("));
   assert.ok(net.indexOf("if (inner)") > net.indexOf("drawImage"), "그물 속 물고기는 그물 그림 위에");
   for (const n of NETS) {

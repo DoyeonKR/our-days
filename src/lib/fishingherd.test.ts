@@ -116,12 +116,12 @@ test("귀할수록 빠르고 덜 지친다 · 같은 입력 같은 결과 · 다
   assert.ok(play("harbor", 1, 5, 1, 99, "corner").quality <= 1);
 });
 
-test("화면 — 뜰채는 몰아서 건지기로 돈다 · 피버는 붙잡는 도중에 · 내리치기 · 들어올리기는 없다", () => {
+test("화면 — 뜰채 v4 는 공중 점프 채가기로 돈다 · 피버는 수확 도중에 · 내리치기 · 들어올리기는 없다", () => {
   const g = code("src/components/FishingGame.tsx") + code("src/components/fishing/roundTick.ts");
-  assert.match(g, /stepHerd\(cur, dt, at\.x, at\.y, tune\)/);
-  assert.match(g, /herdTune\(fs\.net, eff\)/, "뜰채 · 힘 · 줄 다루기가 그물에 듣는다");
-  assert.match(g, /feverNow\(1 - best\.p,/);
-  assert.match(g, /function beginScoop\(\) \{[\s\S]{0,400}planFever\(\);/, "판을 열 때 피버를 정한다");
+  assert.match(g, /stepSplash\(cur, dt, tune\)/);
+  assert.match(g, /splashTune\(fs\.net, eff\)/, "뜰채 · 힘 · 줄 다루기가 공중 채가기에 듣는다");
+  assert.match(g, /feverNow\(1 - next\.bag\.length \/ tune\.goal,/);
+  assert.match(g, /function beginScoop\(\) \{[\s\S]{0,480}planFever\(\);/, "판을 열 때 피버를 정한다");
   assert.match(g, /loseRound\("time"\)/);
   assert.doesNotMatch(g, /setPhase\("lift"\)|netDown\(|stepLift\(/);
   assert.match(g, /if \(method === "scoop"\) \{\s*beginScoop\(\);/, "던지지 않고 바로 판(가라앉기 없음)");
@@ -154,7 +154,7 @@ test("뜰채 v2 — 여울 포켓 안에서는 구석처럼 빠르게 붙잡히�
   assert.ok(popped.lureAt && popped.lureAt.left > 0.8, "물고기 유인 발동");
 });
 
-test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까운 물고기 쪽으로 돌진 · 멀티터치/더블탭 · 아래 물가 도달 보정 · 도감 원탭 이동", () => {
+test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까운 물고기 쪽으로 돌진 · 도감 원탭 이동", () => {
   const spot = SPOTS.find((s) => s.key === "brook")!;
   const tune = herdTune(1, { power: 5, line: 5 });
   const h0 = startHerd(spot, 5, 0, 29);
@@ -165,17 +165,12 @@ test("뜰채 모바일 손맛(2026-12-08) — 제자리 대시는 가장 가까�
   // 그물 바로 위(0.4, 0.65)에서 대시 발동 시 위(0, -1)가 아니라 오른쪽 물고기(+1, 0)로 돌진해야 한다
   const d = triggerHerdDash(targetRight, 0.4, 0.65, tune);
   assert.ok((d.dashDx ?? 0) > 0.9 && Math.abs(d.dashDy ?? 0) < 0.2, `스마트 대시 방향 (${d.dashDx}, ${d.dashDy})`);
-  const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /herdPtr\.current !== null && herdPtr\.current !== e\.pointerId/, "끌기 중 두 번째 손가락 탭으로 대시");
-  assert.match(g, /now - herdTapAt\.current <= 280/, "한 손 더블탭으로 대시");
-  assert.match(g, /const lift = HERD_LIFT \* \(1 - 0\.65 \* t\)/, "아래 물가에서 오프셋 완화");
-  assert.match(g, /herdDashRef\.current = true;[\s\S]{0,120}pointerEvents:\s*"auto"/, "휘두르기 버튼은 pointer-events:none HUD 안에서 클릭을 받아야 한다");
   const p = code("src/components/FishingPanels.tsx");
   assert.match(p, /onlyUnseen/, "도감 미획득만 필터");
   assert.match(p, /onGoSpot\?\.\(s\.key|onGoSpot\(s\.key/, "도감에서 낚시터 · 추천 미끼 원탭 이동");
 });
 
-test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 플릭 스와이프 · 중복 대기 뜰채 제거 · 물살 궤적", () => {
+test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 중복 대기 뜰채 제거 · 물살 궤적", () => {
   const spot = SPOTS.find((s) => s.key === "brook")!;
   const tune = herdTune(1, { power: 5, line: 5 });
   const h0 = startHerd(spot, 5, 0, 41);
@@ -192,15 +187,13 @@ test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 
   const after = stepHerd(stepHerd({ ...d, fish: [{ ...d.fish[0], need: 10 }] }, 0.25, 0.7, 0.66, tune), 0.25, 0.7, 0.66, tune);
   assert.equal(after.shock, null, "충격파는 수명이 다하면 사라진다");
   const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /herdPoint\(x, y, true\)/, "첫 터치 시 플릭 기준점 리셋으로 오발 방지");
-  assert.match(g, /high=\{phase === "fight" \|\| phase === "glow"\}/, "뜰채 스탬프가 상단 휘두르기 버튼을 가리지 않는다");
+  assert.match(g, /high=\{phase === "fight" \|\| phase === "glow"\}/, "뜰채 스탬프가 상단 HUD 를 가리지 않는다");
   const fx = code("src/lib/fishingfx.ts");
   assert.match(fx, /!this\.aimAt && this\.view\.phase !== "aim"/, "플레이 중 오른쪽 아래 중복 대기 뜰채 숨김");
-  assert.match(fx, /aimTrail/, "뜰채 물살 궤적 및 대시 잔상");
-  assert.match(fx, /herdDashBurst\(/, "대시 물보라 · 충격파 · 미세 진동 연출");
+  assert.match(fx, /splashBurst\(/, "뜰채 v4 물보라 · 퍼펙트 · 멀티 버스트 연출");
 });
 
-test("뜰채 v3 게임 방식 개편 — 올가미 회오리(원형 감싸 돌기) 대량 흡입 · 기절 · 슬램 즉시 포획 점프", () => {
+test("뜰채 v3 엔진 유닛 — 올가미 회오리(원형 감싸 돌기) 대량 흡입 · 기절 · 슬램 즉시 포획 점프", () => {
   const spot = SPOTS.find((s) => s.key === "brook")!;
   const tune = herdTune(1, { power: 5, line: 5 });
   const h0 = startHerd(spot, 5, 0, 53);
@@ -233,9 +226,5 @@ test("뜰채 v3 게임 방식 개편 — 올가미 회오리(원형 감싸 돌�
   assert.ok(slammed.fish[0].dwell >= slammed.fish[0].need, "회오리 기절 + 슬램 대시 콤보로 단숨에 포획 완료");
   assert.ok((slammed.combo ?? 0) >= 2, "연속 콤보 증가");
   const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /herdVortexRef\.current = \{/, "원형 스와이프(올가미 회오리) 감지 및 발동");
-  assert.match(g, /fish_scoop_v3/, "새 뜰채 v3 안내 키");
-  assert.match(g, /e\.key === "Shift"/, "키보드 회오리 단축키(V/Shift)");
-  const fx = code("src/lib/fishingfx.ts");
-  assert.match(fx, /herdVortexBurst\(/, "회오리 폭발 물보라 · 3중 충격파 연출");
+  assert.match(g, /fish_scoop_v4/, "새 뜰채 v4 안내 키");
 });

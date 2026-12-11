@@ -115,6 +115,14 @@ export class FishFx {
   /** 실사 수면·릴 스프라이트(fx_eddy_pocket · fx_bubble_boil · fx_scoop_net · fx_reel_spool · fx_reel_knob) */
   private fxArt: Record<string, CanvasImageSource | "loading"> = {};
   private shoal: FxShoalFish[] = [];
+  private splashView: {
+    fish: { id: number; phase: "warn" | "air" | "caught" | "miss"; warnLeft: number; warnMax: number; launchX: number; launchY: number; x: number; y: number; vx: number; vy: number; r: number; apex: boolean; fadeLeft: number; junk: boolean; gradeIdx: number; caughtPerfect?: boolean }[];
+    slashes: { x0: number; y0: number; x1: number; y1: number; left: number; max: number; hits: number; perfect: boolean; junkHit: boolean }[];
+    swipe: { x: number; y: number }[];
+    combo: number;
+    stunLeft: number;
+    fever: boolean;
+  } | null = null;
   private net: { t0: number; dur: number; x: number; y: number; r: number; ry: number; hit: boolean | null } | null = null;
   /** 뜰채 2막 — 건진 그물을 들어 올리는 중. h 0~1 · tilt -1~1 · kick 몸부림 중 */
   private lift: { x: number; y: number; r: number; h: number; tilt: number; kick: boolean; grade: number; end: { t0: number; ok: boolean } | null } | null = null;
@@ -515,6 +523,7 @@ export class FishFx {
     this.surgeCount = 0;
     this.hang.init = false;
     this.shoal = [];
+    this.splashView = null;
     this.trail = [];
     this.net = null;
     this.lift = null;
@@ -768,6 +777,61 @@ export class FishFx {
   /** 뜰채: 수면의 물고기들 — 화면이 프레임마다 넘긴다 */
   setShoal(list: FxShoalFish[]) {
     this.shoal = list;
+  }
+
+  /** 뜰채 v4(공중 점프 채가기): 예고 물결 · 공중 포물선 물고기 · 슬래시 궤적 상태 반영 */
+  setSplash(v: FishFx["splashView"]) {
+    this.splashView = v;
+  }
+
+  /** 뜰채 v4 물보라 · 타격감 파티클 폭발 */
+  splashBurst(nx: number, ny: number, kind: "launch" | "catch" | "perfect" | "multi" | "junk" | "fever") {
+    const x = nx * this.W, y = ny * this.H, u = this.u, floor = this.H * 0.92;
+    const pushRing = (rx: number, ry: number, r: number, vr: number, max: number, lw: number, color: string) => {
+      if (this.rings.length < MAX_RINGS) this.rings.push({ x: rx, y: ry, r, vr, life: max, max, delay: 0, lw, color });
+    };
+    const pushDrop = (vx: number, vy: number, g: number, max: number, r: number, color: string, dk: "drop" | "spark") => {
+      if (this.drops.length < MAX_DROPS) this.drops.push({ x, y, vx, vy, g, life: max, max, r, floor, color, kind: dk, spin: (this.rnd() - 0.5) * 8 });
+    };
+    if (kind === "launch") {
+      pushRing(x, y, 4 * u, 95 * u, 0.45, 2.2 * u, "#c8f8ff");
+      for (let i = 0; i < (this.reduced ? 4 : 11); i++) {
+        const ang = -Math.PI * (0.2 + 0.6 * this.rnd());
+        const sp = (60 + 120 * this.rnd()) * u;
+        pushDrop(Math.cos(ang) * sp, Math.sin(ang) * sp, 320 * u, 0.45 + 0.25 * this.rnd(), (2 + 2.4 * this.rnd()) * u, "#e0fbff", "drop");
+      }
+      return;
+    }
+    if (kind === "junk") {
+      pushRing(x, y, 8 * u, 120 * u, 0.42, 3 * u, "#ff6b6b");
+      for (let i = 0; i < (this.reduced ? 5 : 14); i++) {
+        const ang = this.rnd() * Math.PI * 2;
+        const sp = (55 + 140 * this.rnd()) * u;
+        pushDrop(Math.cos(ang) * sp, Math.sin(ang) * sp, 260 * u, 0.4 + 0.2 * this.rnd(), (2.2 + 2.6 * this.rnd()) * u, "#ff8c8c", "spark");
+      }
+      if (!this.reduced) { this.shake = Math.max(this.shake, 7); this.flash = { a: 0.22, color: "#ff4444" }; }
+      return;
+    }
+    if (kind === "fever") {
+      if (!this.reduced) this.flash = { a: 0.24, color: "#ffe066" };
+      pushRing(this.W * 0.5, this.H * 0.52, 16 * u, 260 * u, 0.55, 3.6 * u, "#ffe066");
+      return;
+    }
+    // catch / perfect / multi
+    const gold = kind === "perfect" || kind === "multi";
+    const col = gold ? "#ffe47a" : "#67f7e6";
+    pushRing(x, y, 8 * u, (gold ? 185 : 135) * u, 0.48, (gold ? 3.8 : 2.8) * u, col);
+    if (gold) pushRing(x, y, 4 * u, 110 * u, 0.36, 2.2 * u, "#ffffff");
+    const count = this.reduced ? 6 : gold ? 22 : 14;
+    for (let i = 0; i < count; i++) {
+      const ang = this.rnd() * Math.PI * 2;
+      const sp = (70 + (gold ? 190 : 130) * this.rnd()) * u;
+      pushDrop(Math.cos(ang) * sp, Math.sin(ang) * sp - 40 * u, 240 * u, 0.42 + 0.3 * this.rnd(), (2.2 + (gold ? 3.2 : 2.2) * this.rnd()) * u, i % 3 === 0 ? "#ffffff" : col, gold && i % 2 === 0 ? "spark" : "drop");
+    }
+    if (!this.reduced) {
+      this.shake = Math.max(this.shake, kind === "multi" ? 7.5 : kind === "perfect" ? 5.5 : 3);
+      if (gold) this.flash = { a: kind === "multi" ? 0.26 : 0.16, color: "#fff0a6" };
+    }
   }
 
   /** 뜰채를 내리친다 — 물에 닿기까지 dur 초. 맞았는지는 닿을 때 netLand 로 알려 준다 */
@@ -1478,6 +1542,7 @@ export class FishFx {
     this.drawBeatRing(c);
     this.drawRod(c);
     this.drawNet(c);
+    this.drawSplash(c);
     this.drawDrops(c);
     this.sky.drawFront(c, this.wxEnv());
     this.drawStrain(c);
@@ -3384,6 +3449,226 @@ export class FishFx {
       c.fillStyle = alpha(this.flash.color, this.flash.a);
       c.fillRect(0, 0, this.W, this.H);
     }
+  }
+
+  /** 뜰채 v4(공중 점프 채가기) — 수면 예고 링 · 공중 포물선 물고기 · 황금 정점 링 · 후르츠닌자식 뜰채 슬래시 궤적 */
+  private drawSplash(c: CanvasRenderingContext2D) {
+    const sv = this.splashView;
+    if (!sv) return;
+    const W = this.W, H = this.H, u = this.u;
+    const GRADE_FILL = ["#7dd3fc", "#34d399", "#38bdf8", "#c084fc", "#fbbf24", "#fb7185", "#fde047"];
+
+    c.save();
+    // 1) 수면 예고 물결(warn)
+    for (const f of sv.fish) {
+      if (f.phase !== "warn") continue;
+      const x = f.launchX * W, y = f.launchY * H;
+      const prog = 1 - clamp(f.warnLeft / Math.max(0.05, f.warnMax), 0, 1);
+      const col = f.junk ? "#94a3b8" : f.gradeIdx >= 3 ? "#ffd84d" : "#38f8e0";
+      const rx = (34 - 18 * prog) * u, ry = rx * 0.36;
+      c.save();
+      c.strokeStyle = alpha(col, 0.35 + 0.6 * prog);
+      c.lineWidth = (2.2 + 1.8 * prog) * u;
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      c.stroke();
+      // 안쪽 보글 링
+      c.strokeStyle = alpha("#ffffff", 0.25 + 0.55 * prog);
+      c.lineWidth = 1.6 * u;
+      c.beginPath();
+      c.ellipse(x, y, rx * 0.55, ry * 0.55, 0, 0, Math.PI * 2);
+      c.stroke();
+      // 발사 직전 위쪽 물기둥 번쩍 예고
+      if (prog > 0.65) {
+        const k = (prog - 0.65) / 0.35;
+        const g = c.createLinearGradient(x, y, x, y - 34 * u * k);
+        g.addColorStop(0, alpha(col, 0.65 * k));
+        g.addColorStop(1, alpha(col, 0));
+        c.fillStyle = g;
+        c.fillRect(x - 6 * u, y - 34 * u * k, 12 * u, 34 * u * k);
+      }
+      c.restore();
+    }
+
+    // 2) 공중 포물선 개체(air) & 방금 잡힌 이펙트(caught)
+    for (const f of sv.fish) {
+      if (f.phase !== "air" && f.phase !== "caught") continue;
+      const x = f.x * W, y = f.y * H;
+      const size = f.r * W * 1.15;
+      const ang = Math.atan2(f.vy * H, f.vx * W);
+
+      if (f.phase === "caught") {
+        const k = clamp(f.fadeLeft / 0.55, 0, 1);
+        const col = f.junk ? "#ff6b6b" : f.caughtPerfect ? "#ffe066" : "#5efce8";
+        c.save();
+        c.globalAlpha = k;
+        c.strokeStyle = col;
+        c.lineWidth = 3 * u;
+        c.beginPath();
+        c.arc(x, y, size * (1.2 + (1 - k) * 0.9), 0, Math.PI * 2);
+        c.stroke();
+        const label = f.junk ? "앗! 쓰레기" : f.caughtPerfect ? "PERFECT!" : "CATCH!";
+        const ty = y - (1 - k) * 28 * u - 8 * u;
+        c.font = `900 ${Math.round(15 * u)}px ${MICRO_FONT}`;
+        c.textAlign = "center";
+        c.lineJoin = "round";
+        c.strokeStyle = "rgba(4, 16, 28, 0.85)";
+        c.lineWidth = 3.6 * u;
+        c.strokeText(label, x, ty);
+        c.fillStyle = col;
+        c.fillText(label, x, ty);
+        c.restore();
+        continue;
+      }
+
+      // 공중 물고기/쓰레기 본체
+      c.save();
+      // 정점 골든 구간 하이라이트 링
+      if (f.apex && !f.junk) {
+        const pulse = 0.82 + 0.18 * Math.sin(this.t * 20);
+        c.strokeStyle = alpha("#ffe066", 0.9 * pulse);
+        c.lineWidth = 3.2 * u;
+        c.beginPath();
+        c.arc(x, y, size * 1.18 * pulse, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = alpha("#fff5b8", 0.9);
+        this.star4(c, x + size * 0.9, y - size * 0.85, 7.5 * u * pulse);
+        c.fill();
+      }
+
+      // 물고기 뒤쪽 물방울 잔상
+      if (!f.junk && !this.reduced) {
+        for (let k = 1; k <= 3; k++) {
+          const tx = x - f.vx * W * 0.022 * k, ty = y - f.vy * H * 0.022 * k;
+          c.fillStyle = alpha(f.apex ? "#fff0a6" : "#ccf8ff", 0.45 - k * 0.12);
+          c.beginPath();
+          c.arc(tx, ty, (4.2 - k * 0.9) * u, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+
+      c.translate(x, y);
+      c.rotate(ang);
+      if (f.junk) {
+        // 쓰레기 실루엣(어두운 깡통/부츠 + 붉은 경고 점선 테두리)
+        c.fillStyle = "rgba(42, 48, 56, 0.92)";
+        c.strokeStyle = "rgba(255, 110, 110, 0.88)";
+        c.lineWidth = 2.2 * u;
+        c.beginPath();
+        c.roundRect(-size * 0.62, -size * 0.42, size * 1.24, size * 0.84, 6 * u);
+        c.fill();
+        c.stroke();
+        // 경고 X 표시
+        c.strokeStyle = "#ff8585";
+        c.lineWidth = 2.4 * u;
+        c.beginPath();
+        c.moveTo(-size * 0.25, -size * 0.2); c.lineTo(size * 0.25, size * 0.2);
+        c.moveTo(size * 0.25, -size * 0.2); c.lineTo(-size * 0.25, size * 0.2);
+        c.stroke();
+      } else {
+        // 반짝이는 공중 점프 물고기 실루엣(등급별 컬러 + 꼬리 펄떡임 + 눈 하이라이트)
+        const baseCol = GRADE_FILL[clamp(f.gradeIdx, 0, GRADE_FILL.length - 1)] ?? "#38bdf8";
+        const wag = Math.sin(this.t * 28 + f.id * 1.9) * 0.22;
+        // 외곽 글로우(shadowBlur 대신 가벼운 반투명 광채 타원 — 모바일 프레임 유지)
+        c.fillStyle = alpha(f.apex ? "#ffe066" : baseCol, f.apex ? 0.3 : 0.2);
+        c.beginPath();
+        c.ellipse(0, 0, size * 1.15, size * 0.72, 0, 0, Math.PI * 2);
+        c.fill();
+        // 꼬리지느러미
+        c.fillStyle = alpha(baseCol, 0.92);
+        c.beginPath();
+        c.moveTo(-size * 0.62, 0);
+        c.lineTo(-size * 1.18, (-size * 0.48) + wag * size);
+        c.lineTo(-size * 1.0, 0);
+        c.lineTo(-size * 1.18, (size * 0.48) + wag * size);
+        c.closePath();
+        c.fill();
+        // 몸통 그라데이션
+        const bg = c.createLinearGradient(0, -size * 0.5, 0, size * 0.5);
+        bg.addColorStop(0, baseCol);
+        bg.addColorStop(0.55, "#ffffff");
+        bg.addColorStop(1, alpha(baseCol, 0.85));
+        c.fillStyle = bg;
+        c.beginPath();
+        c.ellipse(0, 0, size * 0.78, size * 0.42, 0, 0, Math.PI * 2);
+        c.fill();
+        // 등지느러미
+        c.fillStyle = alpha(baseCol, 0.9);
+        c.beginPath();
+        c.moveTo(-size * 0.18, -size * 0.36);
+        c.quadraticCurveTo(size * 0.12, -size * 0.78, size * 0.32, -size * 0.32);
+        c.closePath();
+        c.fill();
+        // 눈
+        c.fillStyle = "#0f172a";
+        c.beginPath();
+        c.arc(size * 0.42, -size * 0.08, size * 0.1, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#ffffff";
+        c.beginPath();
+        c.arc(size * 0.45, -size * 0.11, size * 0.04, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 3) 후르츠닌자식 뜰채 슬래시 호(slashes)
+    for (const a of sv.slashes) {
+      const k = clamp(a.left / Math.max(0.01, a.max), 0, 1);
+      const x0 = a.x0 * W, y0 = a.y0 * H, x1 = a.x1 * W, y1 = a.y1 * H;
+      const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+      const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const bend = Math.min(24 * u, len * 0.16);
+      const col = a.junkHit ? "#ff6b6b" : a.perfect || a.hits >= 2 ? "#ffe066" : "#4efce8";
+      c.save();
+      c.lineCap = "round";
+      // 넓은 반투명 광채 호
+      c.strokeStyle = alpha(col, 0.28 * k);
+      c.lineWidth = (22 * u) * k;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(mx + nx * bend, my + ny * bend, x1, y1);
+      c.stroke();
+      // 외곽 컬러 호
+      c.strokeStyle = alpha(col, 0.85 * k);
+      c.lineWidth = (11 * u) * k;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(mx + nx * bend, my + ny * bend, x1, y1);
+      c.stroke();
+      // 중앙 화이트 코어
+      c.strokeStyle = alpha("#ffffff", 0.95 * k);
+      c.lineWidth = (4.5 * u) * k;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(mx + nx * bend, my + ny * bend, x1, y1);
+      c.stroke();
+      // 끝단 뜰채 스윙 잔상
+      if (k > 0.35) {
+        this.netPic(c, x1, y1, W * 0.22 * (0.85 + 0.25 * k), Math.atan2(dy, dx) * 0.35, k * 0.85);
+      }
+      c.restore();
+    }
+
+    // 4) 실시간 손가락 스와이프 리본(swipe)
+    if (sv.swipe.length >= 2) {
+      c.save();
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      const col = sv.stunLeft > 0 ? "#ff6b6b" : sv.combo >= 2 ? "#ffe066" : "#5efce8";
+      for (let i = 1; i < sv.swipe.length; i++) {
+        const frac = i / (sv.swipe.length - 1);
+        c.strokeStyle = alpha(col, 0.18 + 0.72 * frac);
+        c.lineWidth = (2 + 9 * frac) * u;
+        c.beginPath();
+        c.moveTo(sv.swipe[i - 1].x * W, sv.swipe[i - 1].y * H);
+        c.lineTo(sv.swipe[i].x * W, sv.swipe[i].y * H);
+        c.stroke();
+      }
+      c.restore();
+    }
+    c.restore();
   }
 
   /** 테스트용 — 지금 그리는 것의 개수 */

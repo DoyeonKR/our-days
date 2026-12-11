@@ -35,8 +35,8 @@ test("today's to-do lists open requests and bosses in priority order, and the ch
 
 test("per-method round ticks live in fishing/roundTick, one function per method, and the screen only dispatches", () => {
   const tick = read("src/components/fishing/roundTick.ts");
-  for (const fn of ["tickCharge", "tickLureBeat", "tickLantern", "tickHerd", "tickLureFight", "tickDeep", "tickFight"]) assert.match(tick, new RegExp(`export function ${fn}\\(`), fn);
+  for (const fn of ["tickCharge", "tickLureBeat", "tickLantern", "tickSplash", "tickLureFight", "tickDeep", "tickFight"]) assert.match(tick, new RegExp(`export function ${fn}\\(`), fn);
   const game = read("src/components/FishingGame.tsx");
   assert.match(game, /tickRound\(tick, phase, dt, elapsed, now\);/);
-  for (const step of ["stepDeep(", "stepHerd(", "stepLight(", "stepSway(", "stepFight("]) assert.ok(!game.includes(step), `${step} 은 화면에 남지 않는다`);
+  for (const step of ["stepDeep(", "stepSplash(", "stepLight(", "stepSway(", "stepFight("]) assert.ok(!game.includes(step), `${step} 은 화면에 남지 않는다`);
 });
