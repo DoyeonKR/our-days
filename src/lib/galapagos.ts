@@ -104,7 +104,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "bumphead_parrotfish", name: "혹머리 비늘돔", grade: "영웅", price: 33750, hours: 245.8, minTank: 4, size: 30, cm: 120, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: reefSwim({ school: true, speed: 0.2, lo: -2.6, hi: 1.4 }), anatomy: { frequency: 3.1, flex: 0.08 } },
   { key: "galapagos_fur_seal", name: "갈라파고스 물개", grade: "영웅", price: 34050, hours: 246.8, minTank: 4, size: 31, cm: 150, fresh: false, ornamental: false, spots: [], poolWeight: 1.5,
-    habit: mammalSwim({ speed: 0.28, haul: true, raft: true, walk: true, fours: true, landStand: 0.66, breathe: 60, breathOnly: true, dart: 0.25, pace: 0.85, tilt: 0.42 }), anatomy: { frequency: 1.9, flex: 0.1 } },
+    habit: mammalSwim({ speed: 0.28, haul: true, raft: true, walk: true, fours: true, landStand: 0.66, breathe: 60, breathOnly: true, dart: 0.25, pace: 0.85, tilt: 0.42, school: true, pod: true }), anatomy: { frequency: 1.9, flex: 0.1 } },
   { key: "giant_trevally", name: "자이언트 트레발리", grade: "영웅", price: 34350, hours: 247.8, minTank: 4, size: 32, cm: 150, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
     habit: pelagic({ speed: 0.37, dart: 0.4, pace: 1.15 }), anatomy: { frequency: 4.8, flex: 0.065 } },
   { key: "wahoo", name: "꼬치삼치", grade: "영웅", price: 34650, hours: 248.8, minTank: 4, size: 34, cm: 180, fresh: false, ornamental: false, spots: [], poolWeight: 1.6,
@@ -114,7 +114,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "yellowfin_tuna", name: "황다랑어", grade: "영웅", price: 40500, hours: 271.5, minTank: 4, size: 35, cm: 200, fresh: false, ornamental: false, spots: [], poolWeight: 1.5,
     habit: pelagic({ school: true, speed: 0.45, pace: 1.35 }), anatomy: { frequency: 6.8, flex: 0.055 } },
   { key: "spotted_dolphin", name: "점박이돌고래", grade: "영웅", price: 41000, hours: 273.3, minTank: 4, size: 36, cm: 210, fresh: false, ornamental: false, spots: [], poolWeight: 1.4,
-    habit: mammalSwim({ school: true, speed: 0.35, breathe: 52, dart: 0.25, pace: 0.95 }), anatomy: { frequency: 2.2, flex: 0.1 } },
+    habit: mammalSwim({ school: true, pod: true, speed: 0.35, breathe: 52, dart: 0.25, pace: 0.95 }), anatomy: { frequency: 2.2, flex: 0.1 } },
   { key: "silky_shark", name: "미흑점상어", grade: "영웅", price: 41500, hours: 275.1, minTank: 4, size: 37, cm: 250, fresh: false, ornamental: false, spots: [], poolWeight: 1.4,
     habit: sharkSwim({ speed: 0.32, lo: -1.6, hi: 2.4 }), anatomy: { frequency: 3.1, flex: 0.06 } },
   { key: "galapagos_shark", name: "갈라파고스 상어", grade: "영웅", price: 42000, hours: 277.0, minTank: 4, size: 38, cm: 300, fresh: false, ornamental: false, spots: [], poolWeight: 1.4,
@@ -129,7 +129,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "marine_iguana", name: "바다이구아나", grade: "전설", price: 55100, hours: 321.4, minTank: 5, size: 32, cm: 130, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { wx: "clear" }, habit: mammalSwim({ lo: -3.2, hi: 1.8, speed: 0.2, haul: true, walk: true, fours: true, landStand: 0.5, breathe: 55, forage: true, pace: 0.9, tilt: 0.25 }), anatomy: { frequency: 2.7, flex: 0.16 } },
   { key: "galapagos_sea_lion", name: "갈라파고스 바다사자", grade: "전설", price: 55500, hours: 322.6, minTank: 5, size: 38, cm: 200, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { time: "day" }, habit: mammalSwim({ speed: 0.31, haul: true, raft: true, walk: true, fours: true, landStand: 0.7, breathe: 58, dart: 0.32, pace: 0.88, tilt: 0.38 }), anatomy: { frequency: 1.7, flex: 0.1 } },
+    timed: { time: "day" }, habit: mammalSwim({ speed: 0.31, haul: true, raft: true, walk: true, fours: true, landStand: 0.7, breathe: 58, dart: 0.32, pace: 0.88, tilt: 0.38, school: true, pod: true }), anatomy: { frequency: 1.7, flex: 0.1 } },
 
   // 구간 F: rising(60000/336) ~ blue_whale(100000/450) — 전설 5종 + 신화 6종
   { key: "goliath_grouper", name: "골리앗 그루퍼", grade: "전설", price: 61500, hours: 342, minTank: 5, size: 40, cm: 240, fresh: false, ornamental: false, spots: [], poolWeight: 0,
@@ -141,7 +141,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
   { key: "scalloped_hammerhead", name: "홍살귀상어", grade: "전설", price: 68500, hours: 362, minTank: 5, size: 44, cm: 380, fresh: false, ornamental: false, spots: [], poolWeight: 0,
     timed: { time: "dusk" }, habit: sharkSwim({ school: true, speed: 0.27, lo: -1.8, hi: 2.2 }), anatomy: { frequency: 2.8, flex: 0.055 } },
   { key: "pilot_whale", name: "들쇠고래", grade: "전설", price: 71000, hours: 370, minTank: 5, size: 45, cm: 600, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { time: "dusk" }, habit: mammalSwim({ school: true, speed: 0.2, breathe: 75, pace: 0.58, tilt: 0.26 }), anatomy: { frequency: 1.25, flex: 0.08 } },
+    timed: { time: "dusk" }, habit: mammalSwim({ school: true, pod: true, speed: 0.2, breathe: 75, pace: 0.58, tilt: 0.26 }), anatomy: { frequency: 1.25, flex: 0.08 } },
 
   /* ── 신화 6종 (때 손님 · 희귀도 rare 적용) ── */
   { key: "leafy_seadragon", name: "나뭇잎해룡", grade: "신화", price: 75000, hours: 382, minTank: 5, size: 24, cm: 35, fresh: false, ornamental: true, spots: [], poolWeight: 0,
@@ -159,7 +159,7 @@ export const GALAPAGOS_FAMILIES: readonly GalapagosSpecies[] = [
 
   /* ── 태초 1종 (polar_bear 135000/550 ~ kraken 150000/600 사이) ── */
   { key: "brydes_whale", name: "브라이드고래", grade: "태초", price: 142000, hours: 575, minTank: 6, size: 49, cm: 1400, fresh: false, ornamental: false, spots: [], poolWeight: 0,
-    timed: { wx: "rain", rare: 0.2 }, habit: mammalSwim({ lo: -1.2, hi: 2.6, speed: 0.18, breathe: 85, pace: 0.48, tilt: 0.22 }), anatomy: { frequency: 0.85, flex: 0.075 } },
+    timed: { wx: "rain", rare: 0.2 }, habit: mammalSwim({ lo: -1.2, hi: 2.6, speed: 0.18, breathe: 85, pace: 0.48, tilt: 0.22, school: true, pod: true }), anatomy: { frequency: 0.85, flex: 0.075 } },
 ];
 
 export const GALAPAGOS_KEYS: readonly string[] = GALAPAGOS_FAMILIES.map((f) => f.key);

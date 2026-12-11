@@ -714,7 +714,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 실제 크기 비율(2026-11-19) — 가장 큰 개체가 수조 폭의 절반을 넘지 않게 한 칸의 cm 를 정한다. 바뀌면 있는 몸을 모두 같은 비율로
     {const maxCm=approvedFish.reduce((mx,f)=>Math.max(mx,fishCm(f)),0),unit=sizeUnitFor(maxCm,WORLD.width*wide);
      if(Math.abs(unit-sizeUnit())>sizeUnit()*.005){setSizeUnit(unit);for(const f of approvedFish){const s=swimmers.get(f.id);if(!s)continue;const cm=fishCm(f),shown=realLength(cm),k=shown/Math.max(.001,s.shown??s.length);s.length=Math.max(fishLength(cm,f.family),shown);s.shown=shown;s.scale*=k;s.root.scale.setScalar(s.scale);}topologyChanged=true;}}
-    schools=schoolsOf(approvedFish);
+    schools=schoolsOf(approvedFish.map(f=>({id:f.id,family:f.family,cm:fishCm(f)})));
     for(const[id,m]of swimmers)if(id>=0&&!ids.has(id)){dropFish(m);swimmers.delete(id);topologyChanged=true;}
     for(const f of approvedFish){const key=fishArtKey(f),old=swimmers.get(f.id),morph=fishMorph(next.aquarium,f);if(old?.key===key&&(old.morph??null)===morph)continue;
       topologyChanged=true;

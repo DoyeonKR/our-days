@@ -79,6 +79,16 @@ export function followerLag(id: number, slot: number, t: number) {
   else if (x < D1 + D2) lag += A * (1 - smooth01((x - D1) / D2));
   return lag;
 }
+/** 포유류 가족 · 무리 늦음(2026-12-10) — 물고기 떼처럼 제멋대로 멈추지 않고 어미 속도에 부드럽게 맞춘다.
+ *  새끼(calf)는 어미 옆구리 슬립스트림을 타서 늦음이 아주 작고(0.14 ~ 0.42초), 어른 동반자는 V자 대형으로 조금 뒤에 따른다 */
+export function podLag(id: number, slot: number, t: number, calf: boolean) {
+  const hsh = Math.imul((id | 0) + 13109, 2654435761) >>> 0;
+  const w1 = TAU / (16 + 8 * hashUnit(hsh, 1)), w2 = TAU / (7 + 4 * hashUnit(hsh, 2));
+  if (calf) {
+    return 0.14 + Math.min(0.28, (slot - 1) * 0.12) + 0.08 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU);
+  }
+  return 0.28 + Math.min(0.85, (slot - 1) * 0.24) + 0.16 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU) + 0.06 * Math.sin(w2 * t + hashUnit(hsh, 4) * TAU);
+}
 /** 대장이 쉬는 정도 — 떠 있는 정도와 (1 − 평균 빠르기 / 기준) 중 큰 쪽을 부드럽게 */
 const restOf = (hover: number, vl: number, vRef: number) => smooth01(clamp(Math.max(hover, 1 - vl / vRef), 0, 1));
 /** 무리 안 제자리 — 대장에서 옆 · 뒤로 해바라기 씨처럼(월드, 대장 고리 접선 hx · hz 기준) + 대장이 쉬는 동안(rest) 그 자리 둘레를 맴도는 몫.
@@ -94,6 +104,36 @@ const FLAT_SLOTS: readonly (readonly [number, number])[] = [[0, 0], [0.5, -0.2],
 export const SWIM_SHARE = 0.3;
 /** 창 n 에서 이 물고기가 헤엄치나 */
 const swimsIn = (id: number, n: number) => hashUnit(Math.imul((id | 0) + 31337, 2654435761) >>> 0, (n | 0) * 7919 + 17) < SWIM_SHARE;
+/** 포유류 가족 · 무리 안 제자리(2026-12-10) — 새끼는 어미 옆구리(echelon)에 바짝 붙고, 어른끼리는 겹치지 않는 수평 V자 대형으로 나란히 헤엄친다.
+ *  위아래로 흩어지지 않고 같은 수심 면을 유지해 숨 쉬러 오를 때도 가족이 함께 수면으로 떠오른다. 결과는 SLOT */
+function podSlotOffset(id: number, slot: number, length: number, lead: number, hx: number, hz: number, rest: number, seconds: number) {
+  const sx = -hz, sz = hx;
+  const calf = length < lead * 0.78;
+  const hand = slot % 2 === 1 ? 1 : -1;
+  const pair = Math.ceil(slot / 2);
+  const mh = Math.imul((id | 0) + 104729, 2654435761) >>> 0;
+  const om = (TAU / (11 + 5 * hashUnit(mh, 1))) * (hashUnit(mh, 2) < 0.5 ? -1 : 1), mph = hashUnit(mh, 3) * TAU;
+  const driftS = Math.sin(om * seconds + mph) * length * 0.07;
+  const driftB = Math.cos(om * 0.8 * seconds + mph * 1.3) * length * 0.09;
+  let side: number, back: number, up: number;
+  if (calf) {
+    // 어미 옆구리(echelon) — 몸통 충돌 반경 밖이면서 한눈에 어미와 새끼로 보이는 거리
+    side = hand * (lead * 0.26 + length * 0.34 + (pair - 1) * length * 0.44) + driftS;
+    back = -(lead * 0.14 + (pair - 1) * length * 0.48) + driftB;
+    up = lead * 0.03 + Math.sin(om * 0.7 * seconds + mph) * length * 0.06;
+  } else {
+    // 어른 가족 · 무리 — 엇갈린 V자 대형(몸길이에 비례해 큰 고래도 서로 겹치지 않는다)
+    const span = Math.max(lead, length);
+    side = hand * (pair * (lead * 0.36 + length * 0.34)) + driftS;
+    back = -(pair * span * 0.44 + (slot % 2 === 0 ? span * 0.12 : 0)) + driftB;
+    up = (pair % 2 === 1 ? -0.05 : 0.05) * span + Math.sin(om * 0.7 * seconds + mph) * length * 0.08;
+  }
+  const mr = Math.max(0.3, length) * 0.18 * rest;
+  SLOT.x = hx * back + sx * side + mr * Math.cos(om * seconds + mph);
+  SLOT.z = hz * back + sz * side + mr * Math.sin(om * seconds + mph) * 0.8;
+  SLOT.y = up + rest * 0.08 * length * Math.sin(om * 0.6 * seconds + mph * 2);
+  return SLOT;
+}
 function slotOffset(id: number, slot: number, length: number, hx: number, hz: number, rest: number, seconds: number, flat = false, hw = 0, swim = false) {
   const sx = -hz, sz = hx;
   const reach = Math.sqrt(slot) * Math.max(0.42, length * 0.62);
@@ -131,9 +171,12 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
     const base = fishCourse(leader, seconds, lead, family, scale, opts);
     return lead === length ? base : settleFollower(base, length, scale, WORLD.floor, opts?.obstacles, settle);
   }
-  // 제 늦음 — 대장 길 위를 제 빠르기(go = 대장 길 시각이 흐르는 빠르기, 0.09 ~ 1.6)로 간다
-  const dh = 0.05, t0 = seconds - followerLag(id, slot, seconds);
-  const go = 1 - (followerLag(id, slot, seconds + dh) - followerLag(id, slot, seconds - dh)) / (2 * dh);
+  const pod = !!habit.pod, calf = pod && length < lead * 0.78;
+  // 제 늦음 — 대장 길 위를 제 빠르기(go = 대장 길 시각이 흐르는 빠르기, 0.09 ~ 1.6)로 간다. 포유류 가족은 podLag 로 어미와 나란히
+  const dh = 0.05;
+  const lagAt = (t: number) => (pod ? podLag(id, slot, t, calf) : followerLag(id, slot, t));
+  const t0 = seconds - lagAt(seconds);
+  const go = 1 - (lagAt(seconds + dh) - lagAt(seconds - dh)) / (2 * dh);
   // 대장이 실제로 가는 쪽 — 0.9초 전 자리와의 차이(대장 길을 마지막에 계산해야 settleFollower 가 그 고리를 쓴다)
   const W = 0.9;
   const pa = fishCourse(leader, t0 - W, lead, family, scale, sideOpts(opts, LEAD_A));
@@ -152,8 +195,11 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   const vRef = Math.max(0.05, 0.3 * lead), rest = restOf(base.hover, vl, vRef), restP = restOf(pHover, vl, vRef);
   // 무리 안 제자리(대장에서 옆 · 뒤) + 대장이 쉬는 동안 맴도는 몫 — 지금과 0.9초 전(그때의 고리 접선 · 쉬는 정도)
   const flat = habit.hug !== undefined;
-  slotOffset(id, slot, length, hx, hz, rest, seconds, flat, hw, swim); const ox = SLOT.x, oz = SLOT.z, oy = SLOT.y;
-  slotOffset(id, slot, length, phx, phz, restP, seconds - W, flat, pW, pSwim);
+  if (pod) podSlotOffset(id, slot, length, lead, hx, hz, rest, seconds);
+  else slotOffset(id, slot, length, hx, hz, rest, seconds, flat, hw, swim);
+  const ox = SLOT.x, oz = SLOT.z, oy = SLOT.y;
+  if (pod) podSlotOffset(id, slot, length, lead, phx, phz, restP, seconds - W);
+  else slotOffset(id, slot, length, phx, phz, restP, seconds - W, flat, pW, pSwim);
   base.x += ox;
   base.z += oz / D;
   // 머리는 이 물고기가 실제로 가는 쪽 — 대장의 0.9초 평균 속도에 제자리가 그동안 옮겨 간 만큼을 더한다(예전엔 대장 속도 + 고리 접선만 봐서
@@ -179,7 +225,11 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   base.amp = clamp(Math.max(base.amp * (0.55 + 0.45 * go), 0.35 * (rest - hwk), swim ? 0.75 * hwk : 0.2 * hwk), 0.2, 1.3);
   base.effort *= clamp(go, 0.2, 1.6);
   if (habit.hug !== undefined) base.y += habit.hug * (length - lead); // 바닥 무리는 제 몸 높이로 모래에 붙는다
-  else base.y = clamp(base.y + oy, Math.max(-4.4, habit.lo - 0.8), Math.min(4.8, habit.hi + 0.8));
+  else {
+    // 공기 호흡 포유류(breathe)가 숨 쉬러 수면까지 오를 때 새끼도 함께 수면까지 오를 수 있게 상한을 5.15 로 열어 둔다
+    const yHi = habit.breathe ? Math.max(Math.min(4.8, habit.hi + 0.8), Math.min(5.15, base.y + 0.2)) : Math.min(4.8, habit.hi + 0.8);
+    base.y = clamp(base.y + oy, Math.max(-4.4, habit.lo - 0.8), yHi);
+  }
   LEAD_AT.x = lx; LEAD_AT.z = lz; settle.leader = LEAD_AT;
   return settleFollower(base, length, scale, WORLD.floor, opts?.obstacles, settle);
 }
@@ -190,11 +240,20 @@ export function feedSpot(n: number, wide?: number) {
 }
 /** 터널 · 돔 — 물고기 길이 아는 모양으로(낮은 물고기는 터널 옆 길 · 돔 둘레로만 다닌다). 장애물 목록의 터널 기둥 · 돔과 같은 반지름 · 높이 */
 export const hallFrom = (kind: "tunnel" | "dome", obstacle: Obstacle | undefined): Hall | null => (obstacle ? { kind, r: obstacle.r, h: obstacle.h } : null);
-/** 어느 물고기가 누구를 따라가나 — 같은 계열끼리, id 가 가장 작은 쪽이 대장 */
-export function schoolsOf(fish: readonly { id: number; family: string }[]): Map<number, { leader: number; slot: number }> {
-  const out = new Map<number, { leader: number; slot: number }>(), groups = new Map<string, number[]>();
-  for (const f of fish) groups.set(f.family, [...(groups.get(f.family) ?? []), f.id]);
-  for (const ids of groups.values()) ids.slice().sort((p, q) => p - q).forEach((id, slot, sorted) => out.set(id, { leader: sorted[0], slot }));
+/** 어느 물고기가 누구를 따라가나 — 같은 계열끼리. 포유류 가족(pod)은 가장 큰 어른(어미)이 대장, 일반 물고기는 id 가 가장 작은 쪽이 대장 */
+export function schoolsOf(fish: readonly { id: number; family: string; length?: number; cm?: number }[]): Map<number, { leader: number; slot: number }> {
+  const out = new Map<number, { leader: number; slot: number }>();
+  const groups = new Map<string, { id: number; size: number }[]>();
+  for (const f of fish) {
+    const arr = groups.get(f.family) ?? [];
+    arr.push({ id: f.id, size: f.length ?? f.cm ?? 0 });
+    groups.set(f.family, arr);
+  }
+  for (const [family, items] of groups) {
+    const pod = !!habitOf(family).pod;
+    const sorted = items.slice().sort((p, q) => (pod ? q.size - p.size : 0) || p.id - q.id);
+    sorted.forEach((item, slot) => out.set(item.id, { leader: sorted[0].id, slot }));
+  }
   return out;
 }
 

@@ -137,16 +137,60 @@ export function bearTable(L: number, w: BearWorld): Table {
 const G = (): Gait => ({ f: 0, h: 0, dive: 0, look: 0, sniff: 0, rear: 0, shake: 0, gf: 0, gh: 0 });
 /** 시각 → 표의 줄(소수) */
 const rowAt = (t: Table, id: number, seconds: number, share: number, count: number) => { const h = (Math.imul(id, 2654435761) >>> 0) / 4294967296, u = (seconds / DT + t.n * (h * (count > 1 ? 0 : 1) + share / Math.max(1, count))) % t.n; return u < 0 ? u + t.n : u; };
+/** 포유류 가족(북극곰 어미 · 새끼, 2026-12-10) — 어미 표의 현재 자리 pMom 에서 경로 거리(호길이) targetDist 만큼 뒤따르는 줄(소수)을 찾는다.
+ *  어미가 멈춰 냄새 맡거나 일어서면(이동 거리 0) 정지 구간을 저절로 건너뛰어 어미 바로 뒤에 멈춰 서므로 절대 겹치지 않는다 */
+function bearFollowRow(t: Table, pMom: number, targetDist: number): number {
+  const N = t.n, A = t.a;
+  let cur = Math.floor(pMom) % N;
+  const frac = pMom - Math.floor(pMom);
+  const next = (cur + 1) % N;
+  let px = A[cur * COLS] + (A[next * COLS] - A[cur * COLS]) * frac;
+  let pz = A[cur * COLS + 2] + (A[next * COLS + 2] - A[cur * COLS + 2]) * frac;
+  let dist = 0;
+  const maxSteps = Math.max(1, Math.floor(N * 0.45));
+  for (let step = 0; step < maxSteps; step++) {
+    const nx = A[cur * COLS], nz = A[cur * COLS + 2];
+    const seg = Math.hypot(px - nx, pz - nz);
+    if (dist + seg >= targetDist && seg > 1e-6) {
+      const need = (targetDist - dist) / seg;
+      const prevFrac = step === 0 ? frac : 1;
+      const res = cur + prevFrac * (1 - need);
+      return ((res % N) + N) % N;
+    }
+    dist += seg;
+    px = nx; pz = nz;
+    cur = (cur - 1 + N) % N;
+  }
+  return cur;
+}
 /** 북극곰이 뭍에 올 참이거나 있는 정도(0 ~ 1) — 물범 · 펭귄처럼 모래사장에서 쉬던 동물이 그만큼 물로 비킨다(진짜로도 달아난다. 2026-12-03 — 좁은 모래사장에서 곰이 쉬던 몸을 뚫고 지나갔다) */
-export function bearNear(id: number, seconds: number, L: number, w: BearWorld, share: number, count: number): number { if (!w.shore) return 0; const t = bearTable(L, w), p = rowAt(t, id, seconds, share, count), i = Math.floor(p) % t.n, f = p - Math.floor(p); return lerp(t.a[i * COLS + 16], t.a[((i + 1) % t.n) * COLS + 16], f); }
-/** 시각 seconds 의 자리 · 방향(월드). share / count — 곰이 여럿이면 한 바퀴를 고르게 나눈다. 돌려주는 값 = 뭍에 있는 정도(0 ~ 1) */
-export function bearCourse(id: number, seconds: number, L: number, w: BearWorld, share: number, count: number, c: Course & { gait?: Gait }): number {
-  const t = bearTable(L, w), p = rowAt(t, id, seconds, share, count), i = Math.floor(p) % t.n, f = p - Math.floor(p), a = i * COLS, b = ((i + 1) % t.n) * COLS, A = t.a;
+export function bearNear(id: number, seconds: number, L: number, w: BearWorld, share: number, count: number, leader?: { id: number; L: number }): number {
+  if (!w.shore) return 0;
+  const useFam = !!leader && share > 0;
+  const t = bearTable(leader ? leader.L : L, w);
+  const pMom = leader ? rowAt(t, leader.id, seconds, 0, 1) : rowAt(t, id, seconds, share, count);
+  const p = useFam ? bearFollowRow(t, pMom, share * 0.54 * (leader!.L + L)) : pMom;
+  const i = Math.floor(p) % t.n, f = p - Math.floor(p);
+  return lerp(t.a[i * COLS + 16], t.a[((i + 1) % t.n) * COLS + 16], f);
+}
+/** 시각 seconds 의 자리 · 방향(월드). leader 를 주면(북극곰 가족) 어미 길을 호길이 간격으로 뒤따른다. 돌려주는 값 = 뭍에 있는 정도(0 ~ 1) */
+export function bearCourse(id: number, seconds: number, L: number, w: BearWorld, share: number, count: number, c: Course & { gait?: Gait }, leader?: { id: number; L: number }): number {
+  const useFam = !!leader && share > 0;
+  const leadL = leader ? leader.L : L;
+  const t = bearTable(leadL, w);
+  const pMom = leader ? rowAt(t, leader.id, seconds, 0, 1) : rowAt(t, id, seconds, share, count);
+  const p = useFam ? bearFollowRow(t, pMom, share * 0.54 * (leadL + L)) : pMom;
+  const i = Math.floor(p) % t.n, f = p - Math.floor(p), a = i * COLS, b = ((i + 1) % t.n) * COLS, A = t.a;
   const z0 = ((i - 1 + t.n) % t.n) * COLS, z3 = ((i + 2) % t.n) * COLS, f2 = f * f, f3 = f2 * f;
   // 자리는 3차로 이어 빠르기가 0.1초마다 꺾이지 않게
   const cub = (k: number) => { const m1 = (A[b + k] - A[z0 + k]) / 2, m2 = (A[z3 + k] - A[a + k]) / 2; return (2 * f3 - 3 * f2 + 1) * A[a + k] + (f3 - 2 * f2 + f) * m1 + (-2 * f3 + 3 * f2) * A[b + k] + (f3 - f2) * m2; }, lin = (k: number) => A[a + k] + (A[b + k] - A[a + k]) * f;
   c.x = cub(0); c.y = cub(1); c.z = cub(2); c.dx = lin(3); c.dy = lin(4); c.dz = lin(5); c.turn = lin(6);
   const g = (c.gait ??= G()); g.f = lin(7); g.h = lin(8); g.dive = lin(9); g.look = lin(10); g.sniff = lin(11); g.shake = A[a + 12] > 0 && A[b + 12] > 0 ? lin(12) : 0; g.gf = lin(13); g.gh = lin(14); g.rear = lin(15);
+  // 새끼가 어미 표를 따를 때는 제 다리 길이(BEAR_SOLE) · 수면 잠김(BEAR_FLOAT)으로 높이를 맞춰 발이 정확히 모래에 닿고 머리가 수면에 뜬다
+  if (useFam && L !== leadL) {
+    const gr = Math.max(g.f, g.h);
+    c.y += lerp(BEAR_FLOAT * (leadL - L), BEAR_SOLE * (L - leadL), gr);
+  }
   const land = Math.min(g.f, g.h);
   c.land = land; c.effort = 1; c.amp = 1 - 0.6 * land; c.pulse = 0; c.ground = 0; c.puff = -1; c.hover = 0; c.feed = 0; c.upright = 0; c.belly = 0; c.vtop = L * 0.5;
   // 물속으로 들어갈 때 털 사이 공기가 거품 줄로 빠져나온다(엔진의 거품 줄)

@@ -58,15 +58,15 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   { key: "sawshark", name: "톱상어", grade: "영웅", price: 36500, hours: 258, minTank: 4, size: 32, cm: 150, fresh: false, ornamental: false,
     spots: [], habit: { lo: -5, hi: -3.5, speed: 0.07, reach: 0.85, depth: 1.4, hug: 0.16, tilt: 0, pace: 0.75, lane: 0.85, bob: 0.06 } },
   { key: "minke_whale", name: "밍크고래", grade: "영웅", price: 50500, hours: 309, minTank: 5, size: 44, cm: 800, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.22, reach: 1, depth: 2, breathe: 70, breathOnly: true, pace: 0.6, tilt: 0.25 } },
+    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.22, reach: 1, depth: 2, breathe: 70, breathOnly: true, pace: 0.6, tilt: 0.25, school: true, pod: true } },
   { key: "gray_whale", name: "귀신고래", grade: "전설", price: 58200, hours: 331, minTank: 5, size: 46, cm: 1300, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1.8, hi: 2.2, speed: 0.15, reach: 1, depth: 2, breathe: 80, breathOnly: true, pace: 0.5, tilt: 0.25 } },
+    spots: [], habit: { lo: -1.8, hi: 2.2, speed: 0.15, reach: 1, depth: 2, breathe: 80, breathOnly: true, pace: 0.5, tilt: 0.25, school: true, pod: true } },
   { key: "humpback_whale", name: "혹등고래", grade: "전설", price: 58600, hours: 332, minTank: 5, size: 47, cm: 1500, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.18, reach: 1, depth: 2, breathe: 70, breathOnly: true, pace: 0.5, tilt: 0.3 } },
+    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.18, reach: 1, depth: 2, breathe: 70, breathOnly: true, pace: 0.5, tilt: 0.3, school: true, pod: true } },
   { key: "sperm_whale", name: "향유고래", grade: "신화", price: 59700, hours: 335, minTank: 5, size: 48, cm: 1600, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -2, hi: 2, speed: 0.15, reach: 1, depth: 2, breathe: 110, breathOnly: true, pace: 0.45, tilt: 0.25 } },
+    spots: [], habit: { lo: -2, hi: 2, speed: 0.15, reach: 1, depth: 2, breathe: 110, breathOnly: true, pace: 0.45, tilt: 0.25, school: true, pod: true } },
   { key: "blue_whale", name: "흰수염고래", grade: "태초", price: 100000, hours: 450, minTank: 6, size: 50, cm: 2500, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.17, reach: 1, depth: 2, breathe: 90, breathOnly: true, pace: 0.45, tilt: 0.2 } },
+    spots: [], habit: { lo: -1, hi: 2.6, speed: 0.17, reach: 1, depth: 2, breathe: 90, breathOnly: true, pace: 0.45, tilt: 0.2, school: true, pod: true } },
   // 바다코끼리 · 황제펭귄(2026-11-24 [사용자: "바다코끼리도 이미지 찾아서 모델 만들어줘" · "황제펭귄도 추가해"]) — 그림은 USFWS 바다코끼리 사진 ·
   //   헤엄치는 펭귄 사진(둘 다 퍼블릭 도메인)을 바탕으로 Claude 세션이 지었다(design/aqua3d-review/walrus/ · penguin/). 때 손님(곁 칸)으로만 온다.
   //   바다코끼리: 바닥 가까이 천천히 — 수염 주둥이로 조개를 찾고 숨 쉬러 오른다, 바위 · 모래사장에서 쉰다. 황제펭귄: 날개로 날듯이 빠르게, 숨 쉬러 오르고 물 밖에서 쉰다
@@ -76,25 +76,25 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   { key: "emperor_penguin", name: "황제펭귄", grade: "영웅", price: 24500, hours: 207.5, minTank: 4, size: 26, cm: 115, fresh: false, ornamental: false,
     spots: [], habit: { lo: -2, hi: 2.4, speed: 0.34, reach: 1, depth: 2, haul: true, raft: "prone", walk: true, landStand: 0.45, breathe: 60, breathOnly: true, dart: 0.3, pace: 1, tilt: 0.45, burst: 11 } },
   { key: "walrus", name: "바다코끼리", grade: "전설", price: 53000, hours: 315, minTank: 5, size: 42, cm: 330, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -3.4, hi: 1.2, speed: 0.16, reach: 0.9, depth: 1.8, haul: true, walk: true, fours: true, landStand: 0.55, restThick: 1, breathe: 80, breathOnly: true, pace: 0.65, tilt: 0.3, level: 0.7, forage: true } },
+    spots: [], habit: { lo: -3.4, hi: 1.2, speed: 0.16, reach: 0.9, depth: 1.8, haul: true, walk: true, fours: true, landStand: 0.55, restThick: 1, breathe: 80, breathOnly: true, pace: 0.65, tilt: 0.3, level: 0.7, forage: true, school: true, pod: true } },
   // 벨루가(2026-11-26 [사용자: "개체 추가해줘 자신있는 개체로"]) — 부위로 지은 모델(design/aqua3d-review/polar/beluga-build.mjs), 카드 그림은 모델을 찍은 것. 때 손님(곁 칸)으로만.
   //   북쪽 찬 바다의 작은 이빨고래: 무리 짓지 않고 가운데 물을 느긋하게 돌며 목이 있어 고개를 자주 돌려 두리번거린다(방향을 조금씩 튼다 — dart),
   //   숨 쉬러 자주 오르고(55초) 몸을 크게 기울이지 않는다(level 0.42 ≈ 23°). 누르면 머리를 내밀어 살핀다(breach.ts spyhop)
   //   2026-11-26 [사용자: "북극곰 벨루가 모두 태초 등급으로 설정하고 획득 확률 2% 미만으로해"] — 영웅 → 태초(값 · 시간은 별무리어와 북극곰 사이, 수조 6단계), 때 손님은 와도 15% 만 문다(rare — 한 번 던질 때 많아야 0.83%)
   { key: "beluga", name: "벨루가", grade: "태초", price: 125000, hours: 525, minTank: 6, size: 36, cm: 450, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1.2, hi: 2.2, speed: 0.22, reach: 1, depth: 2, breathe: 55, breathOnly: true, dart: 0.1, pace: 0.6, tilt: 0.24, level: 0.42 } },
+    spots: [], habit: { lo: -1.2, hi: 2.2, speed: 0.22, reach: 1, depth: 2, breathe: 55, breathOnly: true, dart: 0.1, pace: 0.6, tilt: 0.24, level: 0.42, school: true, pod: true } },
   // 매너티(2026-11-27 [사용자: "넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘"]) — 사용자가 다른 세션(Gemini 4 Neon · 나노 바나나 · Tripo)으로 만든 모델을
   //   게임 형식으로 구웠다(design/aqua3d-review/manatee/manatee-build.mjs — 꼬리를 펴고 줄이고 색을 입혔다), 카드 그림은 모델을 찍은 것. 서천 국립생태원 낮의 때 손님(곁 칸)으로만.
   //   느릿한 바다소: 무리 없이 바닥 가까이 아주 천천히 떠다니며, 숨 사이마다 바닥으로 내려가 주둥이를 박고 풀을 뜯고(forage — 바다코끼리와 같은 길),
   //   숨 쉬러 가끔(100초) 수면에 코를 내민다. 주걱 꼬리를 위아래로 천천히 친다(anatomy 의 CETACEAN). 기울기 상한 22°(level 0.4). 누르면 머리를 내밀어 살핀다(spyhop)
   { key: "manatee", name: "매너티", grade: "전설", price: 51200, hours: 310.5, minTank: 5, size: 40, cm: 350, fresh: true, ornamental: false,
-    spots: [], habit: { lo: -3.6, hi: 1.4, speed: 0.07, reach: 0.85, depth: 1.7, breathe: 100, breathOnly: true, pace: 0.4, tilt: 0.2, level: 0.4, forage: true } },
+    spots: [], habit: { lo: -3.6, hi: 1.4, speed: 0.07, reach: 0.85, depth: 1.7, breathe: 100, breathOnly: true, pace: 0.4, tilt: 0.2, level: 0.4, forage: true, school: true, pod: true } },
   // 큰돌고래(2026-11-26 [사용자: "만들었고 여기에 움직임과 색상 입혀서 배포해"]) — 사용자가 Tripo 로 만든 모델을 게임 형식으로 구웠다
   //   (design/aqua3d-review/dolphin/dolphin-build.mjs — 꼬리를 펴고 줄이고 꼬리지느러미를 붙여 색을 입혔다), 카드 그림은 모델을 찍은 것. 서귀포 문섬 낮의 때 손님(곁 칸)으로만.
   //   빠르고 장난스러운 이빨고래: 무리 지어(school) 가운데 · 위 물을 빠르게 돌고, 9초 남짓마다 꼬리를 세차게 쳐 내달리며(burst),
   //   방향을 자주 홱 틀고(dart) 숨 쉬러 자주 오른다(40초). 꼬리는 위아래로 친다(anatomy 의 CETACEAN). 누르면 물 위로 뛰어오른다(breach.ts breach)
   { key: "bottlenose_dolphin", name: "큰돌고래", grade: "전설", price: 48500, hours: 302, minTank: 5, size: 34, cm: 300, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -1.4, hi: 2.6, speed: 0.4, reach: 1, depth: 2, breathe: 40, breathOnly: true, dart: 0.28, pace: 1.1, tilt: 0.35, level: 0.5, burst: 9, school: true } },
+    spots: [], habit: { lo: -1.4, hi: 2.6, speed: 0.4, reach: 1, depth: 2, breathe: 40, breathOnly: true, dart: 0.28, pace: 1.1, tilt: 0.35, level: 0.5, burst: 9, school: true, pod: true } },
   // 갓파(2026-11-26 [사용자: "이벤트로 갓파쿠도 잡히게 해줘 기준이미지 줄게" → "최대한 유사하게 만들어 허락받았어"]) — 부위로 지은 모델(design/aqua3d-review/polar/kappa-build.mjs),
   //   카드 그림은 모델을 찍은 것. 비 오는 날 단양 남한강의 때 손님(이벤트)으로만 온다. 강에 사는 물가 요괴: 바닥 · 가운데를 개구리처럼 차며 헤엄치고
   //   (팔로 젓고 다리로 찬다 — OTARIID), 방향을 홱홱 틀며(dart), 숨 쉬러 오르고 바위 · 모래사장에 올라가 쉰다. 누르면 물속에서 빙글 돈다(twirl)
@@ -132,7 +132,7 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   //   남극 세종기지 밤의 때 손님(곁 칸 · 뽑혀도 30% 만 문다 — 범고래와 같다. 2026-11-26 고성 거진항에서 옮겼다). 수면 가까이 머리를 내밀고 앞발을 번갈아 저어(개헤엄) 나아가고, 뒷다리는 뒤로 끌린다.
   //   숨 쉬러 자주 오르고 모래사장 · 바위에서 쉰다. 사냥꾼(PREDATORS)에는 넣지 않았다 — 수조 물고기를 실제로 잡아먹게 된다
   { key: "polar_bear", name: "북극곰", grade: "태초", price: 135000, hours: 550, minTank: 6, size: 46, cm: 250, fresh: false, ornamental: false,
-    spots: [], habit: { lo: -0.6, hi: 3, speed: 0.2, reach: 1, depth: 2, haul: true, quad: true, breathe: 40, breathOnly: true, dart: 0.15, pace: 0.7, tilt: 0.25, feeds: false } },
+    spots: [], habit: { lo: -0.6, hi: 3, speed: 0.2, reach: 1, depth: 2, haul: true, quad: true, pod: true, breathe: 40, breathOnly: true, dart: 0.15, pace: 0.7, tilt: 0.25, feeds: false } },
   { key: "salp", name: "살프 사슬", grade: "전설", price: 46500, hours: 294, minTank: 5, size: 30, cm: 60, fresh: false, ornamental: false,
     spots: [], habit: { lo: 0.5, hi: 3, speed: 0.05, reach: 1, depth: 2, pace: 0.5, tilt: 0.15, bob: 0.2, feeds: false } },
   // 키싱구라미(2026-11-27, 분홍 품종 Helostoma temminckii) — 서천 국립생태원 드워프구라미 뒤. 윗물에서 숨 쉬러 오르며(breathe) 도톰한 입술로 수초 · 벽면을 쪼아 먹는다
