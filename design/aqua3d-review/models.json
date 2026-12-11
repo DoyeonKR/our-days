@@ -42340,8 +42340,8 @@
       "family": "toothfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_toothfish.glb",
-      "triangles": 6216,
-      "bytes": 100396,
+      "triangles": 2692,
+      "bytes": 78528,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42362,9 +42362,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0a537507a749b0e72690950ae86679b909d7e0af3d721ee04d2f0c4540dbdb1e",
-      "sha256": "06e102521f205ebbb4ec616df2f202061460f09738955c6c87b793ba9ce9e4ce",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "76e602c434fafac325f7573df684084224d45f452d101826edd1781acc602c1d",
+      "sha256": "e576ce7f2ea5939f79c1a79cefc58e57e9b02f88a85deae0ca608c795480c4fe",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42393,7 +42393,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "juv_toothfish": {
@@ -42401,8 +42401,8 @@
       "family": "toothfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_toothfish.glb",
-      "triangles": 6216,
-      "bytes": 98984,
+      "triangles": 2692,
+      "bytes": 79256,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42423,9 +42423,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4553e5bd2ca04b12a6f3becffc633dd0b37a308dbf37a428399f4bf55f950f45",
-      "sha256": "7600cfb477d0ccea281f5f759a32d1b3e026f2bf5839d41ac054e44aee328e6f",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "2b7bd424cdd69daf8f768a6258e5814a33e0241edd5b4511dfb1c877bbc8b356",
+      "sha256": "d83e1e5ffe4eb55b7aa5bb4383d1783cdb65e745001b922494420fc52c5c5746",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42454,7 +42454,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "toothfish": {
@@ -42462,8 +42462,8 @@
       "family": "toothfish",
       "form": "adult",
       "file": "public/aqua/models/fish/toothfish.glb",
-      "triangles": 6216,
-      "bytes": 98344,
+      "triangles": 2692,
+      "bytes": 82764,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42484,9 +42484,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4101c2f98e4e2a4c4c681d368dea77287ab14d47954b56a049becd333632214e",
-      "sha256": "1b2ae28da76d1def8f88bec29bea13cb5fc966d1fd827a49c5ba8b3951e3ab02",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "773863cd29c97b31bab9138832c75385cf3248044313c18f17d47891cafb04e6",
+      "sha256": "2dbc7e2288bbf9fd464c31be926bcb8bb1e2e75756e9cae850362bf6b9232720",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42515,7 +42515,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "fry_icefish": {
@@ -42523,8 +42523,8 @@
       "family": "icefish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_icefish.glb",
-      "triangles": 6414,
-      "bytes": 99008,
+      "triangles": 3304,
+      "bytes": 84108,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42545,9 +42545,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "a1b83aa4dbdb892c772bc68a193990e98ebc4a8e2695554fd7f093fc6a841fb9",
-      "sha256": "8bf2109248d82b53405972ba15d210c00e8771ec972f6e129aa3a4af3f444d39",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "6638ccdf6eea0de538085adfb4cccfd762f8ae1a7d01a11e428ef4557c475fb8",
+      "sha256": "1c91012020a6da6d98e787b118a1085045a17cd7f108256e3e75e890afa0d6ed",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42576,7 +42576,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "juv_icefish": {
@@ -42584,8 +42584,8 @@
       "family": "icefish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_icefish.glb",
-      "triangles": 6414,
-      "bytes": 100276,
+      "triangles": 3304,
+      "bytes": 85464,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42606,9 +42606,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "42c2cf06851b88e2e7f369568dbcb3c0ad463fa371cea8841d07e12005949dd8",
-      "sha256": "a15a093d3c88a54016ba575fdc15a997666fb619cb9aa1270d1b80181a289c42",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "78ed5093d08221309b8ce8ab90c3e5d663fc574aab003fb4f1d4bdf0adaea444",
+      "sha256": "1f295e0fe1ed25a6650a0f4d9b95f65de28568ac4e30d8e59783a4d9139fa542",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42637,7 +42637,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "icefish": {
@@ -42645,8 +42645,8 @@
       "family": "icefish",
       "form": "adult",
       "file": "public/aqua/models/fish/icefish.glb",
-      "triangles": 6414,
-      "bytes": 99052,
+      "triangles": 3304,
+      "bytes": 88364,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42667,9 +42667,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "07fa528b95dd37d81ee2ee07a5651909cc9615348390b214c992db55e20a05b3",
-      "sha256": "b41b9881e1f2f34b6fed756d0fb4f3a418c5ca784f5bcda8d529416e21998872",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/antarctic-build.mjs",
+      "sourceSHA256": "cdb999442d0840c1625c879b997eb79fd22e192bd42400bbcf9ec9f0a12b44a7",
+      "sha256": "dc85c3b57f7233ea7bdc70387d924f66fba3ef4eb29468d656bf4c306f92724c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/polar/sheets)",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42698,7 +42698,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 2
+        "infos": 1
       }
     },
     "fry_clione": {
@@ -56953,7 +56953,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -57050,7 +57050,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -57147,7 +57147,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — kohaku_koi · koi 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -57244,7 +57244,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -57341,7 +57341,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -57438,7 +57438,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "임시 — mandarin_fish 모델 복사(README §10.44)",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/imugi/sheets)",
       "wholeBodyPlate": false,
       "regions": [
         {

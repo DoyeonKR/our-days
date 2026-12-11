@@ -24,4 +24,8 @@ export default function (SPEC, {noise, fbm, clamp, smooth, mix3, L3, len, cell, 
   SPEC.skipjack_tuna = {eye: [.825, .017, .037], mag: .5, fat: .05, age: {head: .12, deep: .02}, color: (c, q, g) => { const [x, y] = q, bar = smooth(.35, .8, Math.sin(x * Math.PI / .09) * .5 + .5) * smooth(-.05, .08, y) * smooth(-.62, -.5, x) * smooth(.62, .5, x); let k = mix3(c, mul(c, .55), .6 * g * bar); k = mix3(k, mix3(k, [214, 220, 232], .5), .6 * smooth(.6, 1, g)); return k; }};
   // 잿방어 — 어린 것은 은금빛 몸에 굵은 검은 세로 띠 다섯 여섯 · 눈 띠, 새끼는 옅은 띠
   SPEC.amberjack = {eye: [.804, .025, .033], mag: .5, fat: .06, age: {head: .12, deep: .02}, color: (c, q, g) => { const [x, y] = q, bar = smooth(.45, .75, Math.sin((x + .05) * Math.PI / .1) * .5 + .5) * smooth(-.6, -.48, x) * smooth(.62, .5, x), s = g < .75 ? .62 : .38; let k = mix3(c, mix3(c, [206, 190, 140], .35), .5 * g); k = mix3(k, mul(k, .38), s * bar); return k; }};
+  // 메로(남극이빨고기, 2026-12-11 V4) — 어린 것은 밝은 청회·갈색 얼룩, 새끼는 눈 크고 옅은 은회색
+  SPEC.toothfish = {eye: [.76, .06, .036], mag: .55, fat: .06, age: {head: .12, deep: .03}, color: (c, q, g) => mix3(c, sat(mix3(c, [178, 186, 196], .28), .9), .55 * g)};
+  // 남극빙어(2026-12-11 V4) — 어린 것은 띠가 옅고 맑은 얼음빛, 새끼는 큰 눈에 투명한 은백색
+  SPEC.icefish = {eye: [.66, .08, .044], mag: .52, fat: .06, age: {head: .11, deep: .03}, color: (c, q, g) => mix3(c, mix3(c, [215, 224, 234], .34), .5 * g)};
 }
