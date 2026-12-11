@@ -2667,28 +2667,28 @@
       "sheet": "design/aqua3d-review/galapagos/v4-refs/angae_catfish-inspect.webp"
     },
     "baengnyeon_koi": {
-      "sourceHash": "64be172356ea79af8f55cd94b03e18229ef9bebdcd84352ae3d342fd38a4b2e9",
-      "sheet": "public/aqua/fish/kohaku_koi.webp"
+      "sourceHash": "b9145bd5758aa10b3945041356918ac22aec2c5f4fa01c986230f9bcfc165f90",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/baengnyeon_koi-inspect.webp"
     },
     "juv_baengnyeon_koi": {
-      "sourceHash": "ebacc04c880a62982362045cd7460f43ccc6cd2e2d6d74617ac76d0e20a915e9",
-      "sheet": "public/aqua/fish/kohaku_koi.webp"
+      "sourceHash": "0ec408e47f690d0e936239d7fd9ec8deaef8b489e8d1eeb5da024742c96c5363",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/baengnyeon_koi-inspect.webp"
     },
     "fry_baengnyeon_koi": {
-      "sourceHash": "879fb56e2aea47ff782509d7d74b92b2a711b1fc5c3d2d47a3650801856e6485",
-      "sheet": "public/aqua/fish/kohaku_koi.webp"
+      "sourceHash": "935d744563f6dfe1c0d98a72bba83a4110d31a88370218182616560c4b1bdae2",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/baengnyeon_koi-inspect.webp"
     },
     "geumbi_mandarin": {
-      "sourceHash": "61629e3a1e14fe5eb7d82ad2a2b570ff55dd8d45adb55a88cc94f34e91815872",
-      "sheet": "public/aqua/fish/mandarin_fish.webp"
+      "sourceHash": "d096e4b56677dd6c29a6ed87d08fc1f4d89d30e2318fe5f82498221f4d8af10d",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/geumbi_mandarin-inspect.webp"
     },
     "juv_geumbi_mandarin": {
-      "sourceHash": "fe4ec4afb9f8d1d426eb7e7bbd5120801b21b74d2ed0790cea8ab596c4375ff7",
-      "sheet": "public/aqua/fish/mandarin_fish.webp"
+      "sourceHash": "662364c27e57a44548dc5701215f18dc41afaadd75333ead9f08fc6dbd795fa9",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/geumbi_mandarin-inspect.webp"
     },
     "fry_geumbi_mandarin": {
-      "sourceHash": "ad71c2ae804e4ce7d360f8e27a095c2b1c910251d2b7291f10828dc3ef93f8cb",
-      "sheet": "public/aqua/fish/mandarin_fish.webp"
+      "sourceHash": "21251dbe226871cf104a06fa8c1a3362207ee93d9510dcda7ec45d20bcdc1557",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/geumbi_mandarin-inspect.webp"
     }
   }
 }

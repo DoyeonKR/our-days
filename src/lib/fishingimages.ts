@@ -9,6 +9,7 @@ export const FISHING_IMAGE_KEYS: ReadonlySet<string> = new Set<string>([
   "bait_squid",
   "bait_star",
   "bait_worm",
+  "charm_imugi",
   "craft_glow",
   "craft_scent",
   "craft_shine",
@@ -95,4 +96,5 @@ export const FISHING_IMAGE_KEYS: ReadonlySet<string> = new Set<string>([
   "spot_seomjin",
   "spot_soyang",
   "spot_starsea",
+  "spot_yongyeon",
 ]);

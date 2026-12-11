@@ -56908,8 +56908,8 @@
       "family": "baengnyeon_koi",
       "form": "adult",
       "file": "public/aqua/models/fish/baengnyeon_koi.glb",
-      "triangles": 2382,
-      "bytes": 48636,
+      "triangles": 3304,
+      "bytes": 89020,
       "bones": [
         "spine_0",
         "spine_1",
@@ -56930,17 +56930,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "64be172356ea79af8f55cd94b03e18229ef9bebdcd84352ae3d342fd38a4b2e9",
+      "sourceSHA256": "b9145bd5758aa10b3945041356918ac22aec2c5f4fa01c986230f9bcfc165f90",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 3000,
         "bytes": 300000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "b1520139b53054075e6891e5a0f83c4613c6ae793c723a450eeccda9c8df924f",
+      "sha256": "0c21726b9af7e963c30a150941a9a232f67877c5704927f0530fc712e78bcce0",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -57004,8 +57005,8 @@
       "family": "baengnyeon_koi",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_baengnyeon_koi.glb",
-      "triangles": 2334,
-      "bytes": 47116,
+      "triangles": 3304,
+      "bytes": 89020,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57026,17 +57027,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ebacc04c880a62982362045cd7460f43ccc6cd2e2d6d74617ac76d0e20a915e9",
+      "sourceSHA256": "0ec408e47f690d0e936239d7fd9ec8deaef8b489e8d1eeb5da024742c96c5363",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 3000,
         "bytes": 300000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "3afe7234e34cd8d288c1cb8e267d337e1a213bc805b84357268d29733a1fd6c6",
+      "sha256": "0c21726b9af7e963c30a150941a9a232f67877c5704927f0530fc712e78bcce0",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -57100,8 +57102,8 @@
       "family": "baengnyeon_koi",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_baengnyeon_koi.glb",
-      "triangles": 2302,
-      "bytes": 53340,
+      "triangles": 3304,
+      "bytes": 89020,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57122,17 +57124,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "879fb56e2aea47ff782509d7d74b92b2a711b1fc5c3d2d47a3650801856e6485",
+      "sourceSHA256": "935d744563f6dfe1c0d98a72bba83a4110d31a88370218182616560c4b1bdae2",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 3000,
         "bytes": 300000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "bac1bdab17cf86e41af116066b0349cecb7e936d8082fd7e747dc51884a1c178",
+      "sha256": "0c21726b9af7e963c30a150941a9a232f67877c5704927f0530fc712e78bcce0",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -57196,8 +57199,8 @@
       "family": "geumbi_mandarin",
       "form": "adult",
       "file": "public/aqua/models/fish/geumbi_mandarin.glb",
-      "triangles": 2506,
-      "bytes": 79092,
+      "triangles": 2952,
+      "bytes": 95824,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57218,17 +57221,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "61629e3a1e14fe5eb7d82ad2a2b570ff55dd8d45adb55a88cc94f34e91815872",
+      "sourceSHA256": "d096e4b56677dd6c29a6ed87d08fc1f4d89d30e2318fe5f82498221f4d8af10d",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 8000,
         "bytes": 800000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "f0fb6e2bb1a56de4249fcf2326fc8921782202f98aad4de5bfb0a75364f89ce2",
+      "sha256": "1662bf058d5db4d7bb3d61c45bfdd26d63e437bacb00e3af859adb3a4abc3012",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -57292,8 +57296,8 @@
       "family": "geumbi_mandarin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_geumbi_mandarin.glb",
-      "triangles": 2492,
-      "bytes": 68412,
+      "triangles": 2952,
+      "bytes": 95824,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57314,17 +57318,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "fe4ec4afb9f8d1d426eb7e7bbd5120801b21b74d2ed0790cea8ab596c4375ff7",
+      "sourceSHA256": "662364c27e57a44548dc5701215f18dc41afaadd75333ead9f08fc6dbd795fa9",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 8000,
         "bytes": 800000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "2ddf098622964c8c3b5f3125e6b58df46cfe74d29c155e608c8c9f93efa711a6",
+      "sha256": "1662bf058d5db4d7bb3d61c45bfdd26d63e437bacb00e3af859adb3a4abc3012",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -57388,8 +57393,8 @@
       "family": "geumbi_mandarin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_geumbi_mandarin.glb",
-      "triangles": 2574,
-      "bytes": 65208,
+      "triangles": 2952,
+      "bytes": 95824,
       "bones": [
         "spine_0",
         "spine_1",
@@ -57410,17 +57415,18 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ad71c2ae804e4ce7d360f8e27a095c2b1c910251d2b7291f10828dc3ef93f8cb",
+      "sourceSHA256": "21251dbe226871cf104a06fa8c1a3362207ee93d9510dcda7ec45d20bcdc1557",
       "approval": "user_requested_2026-12-09",
       "limits": {
         "triangles": 3000,
         "bytes": 300000
       },
       "validation": {
-        "errors": null,
-        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1
       },
-      "sha256": "296ee6b5ec6d44e6207dd7674d588b9ecb831f748057646f4defa4f3ace4853e",
+      "sha256": "1662bf058d5db4d7bb3d61c45bfdd26d63e437bacb00e3af859adb3a4abc3012",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",

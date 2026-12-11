@@ -424,14 +424,27 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     }
   }
   const SPOUTERS=/^(orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|pilot_whale|brydes_whale)$/,spouted=new Map<number,number>(),spoutFwd=new T.Vector3(),burstAt=new Map<number,number>();
-  function startBreach(id:number,m:Swimmer){
+  const activeBreach=(id:number)=>{const br=breaches.get(id);return !!br&&elapsed>=br.t0;};
+  function startBreach(id:number,m:Swimmer,delay=0,echo=true){
     if(breaches.has(id))return true;
     const p=m.root.position,L=shownLength(m),h=motion.hall,hallTop=h?WORLD.floor+h.h*tall+.4+L*.3:-Infinity;
     const kind=trickOf(m.family);if(!kind)return false;
     // 모래사장 단계 — 재주는 물가 안쪽에서(뛰어올라 모래 경사를 뚫지 않게)
     const halfW=Math.min(5*wide-L*.55,habitat?.shoreX?habitat.shoreX(waterTop()-L*1.2,m.root.position.z)-L*.6:Infinity);
     const plan=planTrick(kind,{x:p.x,y:p.y,z:p.z,hx:m.course.dx},waterTop(),Math.max(heightAt(Math.min(p.x,halfW),p.z),hallTop),halfW,L,3*deep-L*.5,trickSlow(m.family));
-    breaches.set(id,{plan,t0:elapsed,fired:0,trailAt:0,holdPhase:m.phase});startles.delete(id);
+    breaches.set(id,{plan,t0:elapsed+delay,fired:0,trailAt:0,holdPhase:m.phase});startles.delete(id);
+    // 포유류 가족 동시 재주(2026-12-11) — 어미나 가족을 탭하면 물속의 같은 종 가족(최대 3마리)도 0.35초 간격으로 뒤따라 점프 · 살피기를 함께 한다
+    if(echo&&(m as unknown as StepFish).swim?.pod){
+      let nth=0;
+      for(const[oid,om]of swimmers){
+        if(oid===id||oid<0||om.family!==m.family||breaches.has(oid))continue;
+        const osw=(om as unknown as StepFish).swim;
+        if(osw?.haul&&!osw.float&&osw.rest>.5)continue;
+        nth++;
+        startBreach(oid,om,nth*.35,false);
+        if(nth>=3)break;
+      }
+    }
     if(!active)draw(0);return true;
   }
   /** 행사 손님 물고기(2026-11-18) — 지금 열린 행사(view.season.keys)의 손님이 시간표(aquaevent.visitWindow — 게임 시각 · 커플 seed)대로 잠깐 들른다.
@@ -970,7 +983,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 사냥꾼 곁의 작은 물고기는 달아나고 사냥꾼은 다가간다(hunt.ts — 길 위의 보정만)
     // 사냥 장면의 둘은 빼고(busy) — 다른 사냥꾼이 장면 속 먹이에 몰려들지 않게
     if(motion.busy.length<motion.count)motion.busy=new Uint8Array(Math.max(1,motion.count));motion.busy.fill(0);
-    if(breaches.size){let j=0;for(const id of swimmers.keys()){if(breaches.has(id)&&j<motion.count)motion.busy[j]=1;j++;}}
+    if(breaches.size){let j=0;for(const id of swimmers.keys()){if(activeBreach(id)&&j<motion.count)motion.busy[j]=1;j++;}}
     if(meal&&meal.t0>=0){let j=0;for(const id of swimmers.keys()){if(id===meal.predId||id===meal.ghostId)motion.busy[j]=1;j++;}}
     // 행사 손님은 쫓지도 쫓기지도 않는다(huntPass 가 busy 를 건너뛴다 — 사냥꾼이 다가가지 않고, 손님 곁 물고기도 달아나지 않는다)
     if(guest){let j=0;for(const id of swimmers.keys()){if(id===GUEST_ID)motion.busy[j]=1;j++;}}
@@ -1005,7 +1018,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       resolveContacts(motion.positions,motion.lengths,motion.count,{heading:motion.heading,pinned:motion.pinned,skip:motion.busy,scale:wide,deep,top:tallY(4.7,tall),iters:2,rocks:motion.obstacles,tall,ground:heightAt});
       if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!sw?.quad&&!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],lim=habitat.shoreX(motion.positions[k+1]-L*.2,motion.positions[k+2])-L*.45;if(motion.positions[k]>lim)motion.positions[k]=lim;}j++;}}}
     // 범고래 뛰어오르기 — 길 위의 자리와 섞는다(처음 0.25초 · 끝 1.4초), 공중에선 꼬리를 멈추고 몸을 비튼다
-    if(breaches.size){let j=0;for(const[id,m]of swimmers){const br=breaches.get(id);if(br&&j<motion.count){const t=elapsed-br.t0,pl=br.plan;
+    if(breaches.size){let j=0;for(const[id,m]of swimmers){const br=breaches.get(id);if(br&&j<motion.count){const t=elapsed-br.t0,pl=br.plan;if(t<0){j++;continue;}
       // 원래 길로 돌아가기(2026-11-20) — 재주 동안에도 길은 계속 갔다(쉼터로 오르는 중일 수도 있다). 예전엔 정해진 시간(약 2초)에 섞어 멀리 간 길로 미끄러져 날아갔다.
       //   이제 마지막 재주 자리에서 길 쪽으로 몸길이 1.3배/초 안의 빠르기로 머리부터 헤엄쳐 가고, 닿으면 끝낸다(멀면 시간을 더 쓴다)
       const P0=motion.positions,k0=j*3,Lb=motion.lengths[j],near=br.last?Math.hypot(P0[k0]-br.last[0],P0[k0+1]-br.last[1],P0[k0+2]-br.last[2]):0;

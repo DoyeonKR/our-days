@@ -10,6 +10,7 @@ import { haptic } from "@/lib/haptic";
 import { useBackClose } from "@/lib/useBackClose";
 import { CloseButton } from "@/components/AppButtons";
 import { FishArt } from "@/components/AquaArt";
+import { asset } from "@/lib/base";
 import { catchArt, catchName, type FishCatch, type FishResult, type GearResult } from "@/lib/fishing";
 import type { IslandState } from "@/lib/island";
 import { BOSSES } from "@/lib/fishingworld";
@@ -125,7 +126,8 @@ export default function ImugiPond({ st, who, couple, today, now, luck, busy, act
   const shown = pend;
 
   return createPortal(
-    <div className="imugi-pond" role="dialog" aria-modal="true" aria-label={IMUGI_SPOT_NAME}>
+    <div className="imugi-pond" role="dialog" aria-modal="true" aria-label={IMUGI_SPOT_NAME}
+      style={{ backgroundImage: `linear-gradient(180deg, rgba(6, 20, 22, .68) 0%, rgba(10, 32, 32, .36) 44%, rgba(5, 16, 18, .78) 100%), url(${asset("/fishing/spot_yongyeon.webp")})` }}>
       <header className="imugi-head">
         <div><strong>{IMUGI_SPOT_NAME}</strong><small>{IMUGI_PLACE} · 오늘 {left}/{IMUGI_DAILY}번</small></div>
         <CloseButton onClose={close} />
@@ -139,6 +141,7 @@ export default function ImugiPond({ st, who, couple, today, now, luck, busy, act
         </div>
       ) : phase === "start" ? (
         <div className="imugi-card">
+          <img className="imugi-charm" src={asset("/fishing/charm_imugi.webp")} alt="" width={84} height={84} draggable={false} decoding="async" />
           <b>안개 낀 못</b>
           <p>부적을 던져 물결을 맞추고, 안개 속 비늘이 빛날 때 당겨요</p>
           <small>하루 {IMUGI_DAILY}번 · 수조에 담기는 건 아주 드물어요 — 놓칠 때마다 인연이 쌓여 {IMUGI_BOND}번이면 반드시 담겨요</small>
@@ -152,6 +155,7 @@ export default function ImugiPond({ st, who, couple, today, now, luck, busy, act
           <i className="imugi-fog" aria-hidden />
           {phase === "aim" ? (
             <>
+              <img className="imugi-charm is-aim" src={asset("/fishing/charm_imugi.webp")} alt="" width={72} height={72} draggable={false} aria-hidden />
               <i className="imugi-target" style={{ scale: String(AIM_TARGET) }} aria-hidden />
               <i className="imugi-ripple" style={{ scale: String(reduced ? Math.round(aimScale(t) * 10) / 10 : aimScale(t)) }} aria-hidden />
               <p className="imugi-hint">물결이 부적 테와 겹칠 때 누르세요</p>
