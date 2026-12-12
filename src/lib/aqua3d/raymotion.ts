@@ -11,6 +11,7 @@ import { clamp01, clampN, ease, hasBones, lerp, mod1, Pace } from "./rigpose.ts"
 type Style = { wave: boolean; /** 끝에서의 날개 각(rad) */ amp: number; /** 폭으로 늦는 위상 · 앞뒤로 늦는 위상 */ span: number; chord: number; /** 박자(초당) 바닥 · 빠르기에 따라 */ f0: number; f1: number; glide: number; lift: number };
 const STYLE: Readonly<Record<string, Style>> = {
   marble_ray: { wave: true, amp: 0.5, span: 0.5, chord: 5.6, f0: 0.5, f1: 1.3, glide: 0, lift: 0.02 },
+  skate: { wave: true, amp: 0.36, span: 0.6, chord: 3.4, f0: 0.45, f1: 1.2, glide: 0, lift: 0.02 }, // 홍어(2026-12-13) — 날개 가장자리 물결로 바닥 위를 미끄러진다
   golden_cownose_ray: { wave: false, amp: 0.82, span: 1.15, chord: 0.75, f0: 0.42, f1: 0.85, glide: 0.25, lift: 0.06 },
   spotted_eagle_ray: { wave: false, amp: 0.78, span: 1.1, chord: 0.8, f0: 0.34, f1: 0.75, glide: 0.4, lift: 0.07 },
   mobula_ray: { wave: false, amp: 0.86, span: 1.2, chord: 0.7, f0: 0.3, f1: 0.7, glide: 0.4, lift: 0.07 },

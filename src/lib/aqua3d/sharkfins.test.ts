@@ -21,7 +21,7 @@ type Pose = { turn?: number; speed?: number; ground?: number; amp?: number };
 /** 2초 동안 돌려 지느러미 끝(fin_L_tip · fin_R_tip)의 몸 기준 자리를 모은다. climb: 초당 위로 오르는 몫(옆으로 1 갈 때) */
 async function run(key: string, pose: Pose, climb = 0, bob = 0) {
   const { holder, scene } = await open(key), family = key === "bluefin_tuna" ? "bluefin" : key.replace(/^(fry_|juv_)/, "");
-  const anim = fishMotion(scene, family, key), L = scene.getObjectByName("fin_L_tip")!, R = scene.getObjectByName("fin_R_tip")!;
+  const anim = fishMotion(scene, family, key), L = (scene.getObjectByName("fin_L_tip") ?? scene.getObjectByName("wing_L_33"))!, R = (scene.getObjectByName("fin_R_tip") ?? scene.getObjectByName("wing_R_33"))!; // 홍어(2026-12-13)는 관절 그물 날개라 날개 끝 관절로 잰다
   const ls: T.Vector3[] = [], rs: T.Vector3[] = [];
   for (let k = 0; k < 120; k++) {
     holder.position.set(bob ? 0 : k / 60, (k / 60) * climb + bob * Math.sin(k / 6), 0);

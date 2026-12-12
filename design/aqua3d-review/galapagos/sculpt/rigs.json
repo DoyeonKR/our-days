@@ -67,5 +67,12 @@
   "starfish": { "bones": 25, "texture": 1024 },
   "moon_jelly": { "bones": 85, "texture": 1024 },
   "sea_otter": { "bones": 22, "texture": 1024 },
-  "spotted_seal": { "bones": 22, "texture": 1024 }
+  "spotted_seal": { "bones": 22, "texture": 1024 },
+  "fleshy_prawn": { "bones": 51, "texture": 1024 },
+  "dokdo_shrimp": { "bones": 51, "texture": 1024 },
+  "giant_isopod": { "bones": 50, "texture": 1024 },
+  "skate": { "bones": 40, "texture": 1024 },
+  "seahorse": { "bones": 16, "texture": 1024 },
+  "antarctic_urchin": { "bones": 21, "texture": 1024 },
+  "sea_pig": { "bones": 42, "texture": 1024 }
 }

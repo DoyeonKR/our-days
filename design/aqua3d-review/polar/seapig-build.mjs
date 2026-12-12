@@ -48,6 +48,7 @@ function build(key) {
   }
   return m;
 }
+if (!process.env.FORCE) throw Error('바다돼지 는 galapagos/sculpt/benthic-build.mjs 로 새로 지었다(2026-12-13) — 옛 몸으로 덮으려면 FORCE=1');
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STAGE);
 for (const key of keys) {
   const {glb, tris} = await bake(key, build(key), {fins: {L: {root: [700, -560, 120], tip: [660, -700, 160]}, R: {root: [700, -560, -120], tip: [660, -700, -160]}}, source: 'Lindberg, Scotoplanes plate (public domain) — design/aqua3d-review/polar/seapig-build.mjs', roughness: .4,

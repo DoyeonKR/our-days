@@ -96,9 +96,11 @@ export function crabMotion(inner: T.Group, family: string, hug: number): (time: 
   };
 }
 
+const ph0 = (inner: T.Object3D) => (inner.id % 13) / 13;
 export function lobsterMotion(inner: T.Group, family: string, hug: number): (time: number, effort: number, pose?: SwimPose) => void {
   const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), legs = legsOf(inner, 5, farOf(inner)), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[4], 0.72), W = new Walker(legs, foot, 0.05 * k, 0.34 * k);
-  const abd = [1, 2, 3, 4, 5, 6].map((i) => inner.getObjectByName(`abd_${i}`)!), fan = inner.getObjectByName("fan")!, ant = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`, `whip_${s}2`, `whip_${s}3`].map((n) => inner.getObjectByName(n)!) }));
+  const plp = [1, 2, 3, 4, 5].map((i) => inner.getObjectByName(`plp_${i}`)).filter((b): b is T.Object3D => !!b); // 헤엄다리 — 새우에만 있다(shrimps-build.mjs)
+  let paddle = ph0(inner); const abd = [1, 2, 3, 4, 5, 6].map((i) => inner.getObjectByName(`abd_${i}`)!), fan = inner.getObjectByName("fan")!, ant = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`, `whip_${s}2`, `whip_${s}3`].map((n) => inner.getObjectByName(n)!) }));
   const base = new T.Quaternion(), body = new T.Quaternion(), q = new T.Quaternion(), pos = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.41, wq = new T.Quaternion(), fwd = new T.Vector3(); let flip = 0, curl = 0, last = NaN;
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.16); const { dt, vel, turn } = pace, clk = pace.clock + ph, V = vel * unit, tr = clampN(turn, -1.1, 1.1);
@@ -111,6 +113,26 @@ export function lobsterMotion(inner: T.Group, family: string, hug: number): (tim
     root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * 10) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) : 0));
     const beat = Math.max(0, Math.sin(curl * Math.PI * 2)) * flip;
     abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
+    // 헤엄다리 — 뒤에서 앞으로 물결치며 젓는다. 걸을 땐 느긋하게, 튈 땐 배에 붙인다
+    paddle = mod1(paddle + (0.55 + 1.5 * ease(0.02, 0.4, vel)) * dt); plp.forEach((b, i) => b.quaternion.setFromAxisAngle(Z, (1 - flip) * (0.1 + 0.34 * lerp(0.5, 1, go) * Math.sin((paddle + i * 0.15) * Math.PI * 2)) - 0.9 * flip));
     for (const a of ant) a.b.forEach((b, i) => { const s = Math.sin(clk * 0.75 + a.side * 1.3 - i * 0.75), s2 = Math.sin(clk * 0.52 + a.side * 2.1 - i * 0.6), k = [0.09, 0.1, 0.12, 0.16][i]; b.quaternion.setFromAxisAngle(Y, a.side * (k * s - 0.14 * flip) - tr * 0.05 - 0.05 * go * a.side * i * 0.3).multiply(q.setFromAxisAngle(Z, k * 0.9 * s2 + 0.02 * go * i)); });
+  };
+}
+
+/** 남극 대왕등각류(2026-12-13, isopod-build.mjs) — 다리 일곱 쌍이 뒤에서 앞으로 물결처럼 들리고 좌우가 엇갈린다. 더듬이로 앞바닥을 더듬고, 멈추면 배마디가 숨 쉬듯 오르내린다(아가미판에 물을 댄다). 놀라면 꼬리를 말아 친다 */
+export const isIsopodRig = (inner: T.Object3D) => hasBones(inner, ["hip_L7", "pl_3", "whip_L1"]);
+export function isopodMotion(inner: T.Group, family: string, hug: number): (time: number, effort: number, pose?: SwimPose) => void {
+  const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), legs = legsOf(inner, 7, farOf(inner)), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[6], 0.62), W = new Walker(legs, foot, 0.05 * k, 0.22 * k);
+  legs.forEach((l, i) => { l.phase = mod1((6 - (i >> 1)) * 0.16 + (l.side > 0 ? 0 : 0.5)); });
+  const pl = [1, 2, 3].map((i) => inner.getObjectByName(`pl_${i}`)!), ant = (["L", "R"] as const).map((s, i) => ({ side: i ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`].map((n) => inner.getObjectByName(n)!) }));
+  const base = new T.Quaternion(), body = new T.Quaternion(), q = new T.Quaternion(), pos = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.41, wq = new T.Quaternion(), fwd = new T.Vector3(); let last = NaN, dash = 0;
+  return (time, _e, pose) => {
+    const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.16); const { dt, vel, turn } = pace, clk = pace.clock + ph, V = vel * unit, tr = clampN(turn, -1.1, 1.1); dash += (ease(0.7, 1.2, vel) - dash) * pace.ex(0.15);
+    inner.getWorldQuaternion(wq); fwd.set(1, 0, 0).applyQuaternion(wq); const head = Math.atan2(-fwd.z, fwd.x), dy = head - last, om = dt > 0 && !Number.isNaN(last) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / dt, -4, 4) : 0; last = head;
+    W.step(dt, V * (1 - dash), -om * p0.x, om, 0); const w = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
+    pos.copy(p0); pos.y += drop + 0.004 * go * Math.sin(w * 2) + 0.004 * Math.sin(clk * 1.1) + 0.08 * dash; body.setFromAxisAngle(Y, tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.015 + 0.01 * Math.sin(clk * 0.7))).multiply(q.setFromAxisAngle(X, 0.02 * go * Math.sin(w)));
+    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, dash * 0.7, (_, i) => (go < 0.2 && i === Math.floor(mod1(clk / 12) * 14) ? 0.03 * k * Math.max(0, Math.sin(clk * 4)) * (1 - go) : 0));
+    pl.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.08 + 0.02 * go * Math.sin(w - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 1.2 - i * 0.6) + dash * (0.16 + 0.2 * Math.sin(clk * 13)))));
+    for (const a of ant) a.b.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, a.side * (0.14 + 0.06 * i) * Math.sin(clk * 0.9 + a.side * 1.2 - i * 0.8)).multiply(q.setFromAxisAngle(Z, 0.13 * Math.sin(clk * 1.25 + a.side * 2 - i * 0.7) - 0.05)));
   };
 }

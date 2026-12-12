@@ -46,6 +46,7 @@ function build(key) {
   }
   return m;
 }
+if (!process.env.FORCE) throw Error('남극성게 는 galapagos/sculpt/benthic-build.mjs 로 새로 지었다(2026-12-13) — 옛 몸으로 덮으려면 FORCE=1');
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STAGE);
 for (const key of keys) {
   const {glb, tris} = await bake(key, build(key), {fins: {L: {root: [0, -.3, .9], tip: [0, -.4, 1.2]}, R: {root: [0, -.3, -.9], tip: [0, -.4, -1.2]}}, source: 'USNM E21812 photo (Smithsonian, CC0) — design/aqua3d-review/polar/urchin-build.mjs', roughness: .65, weight: (part, g) => spineWeight(g[0])});

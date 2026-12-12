@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import {fitBody} from './fish-fit.mjs';
 const dir='design/aqua3d-review/faces';await mkdir(dir,{recursive:true});
 const report=JSON.parse(await readFile('design/aqua3d-review/models.json','utf8')),profiles={},items=[];
-const excluded=new Set(['jellyfish','starfish','squid','octopus','giant_squid','kraken']);
+const excluded=new Set(['skate','seahorse','jellyfish','starfish','squid','octopus','giant_squid','kraken']);
 for(const [key,m]of Object.entries(report.models)){
  if(m.kind!=='fish')continue;
  const source=await readFile(`public/aqua/fish/${key}.webp`),hash=createHash('sha256').update(source).digest('hex');

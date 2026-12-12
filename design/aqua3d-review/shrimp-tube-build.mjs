@@ -45,5 +45,5 @@ async function build(key){const art=await loadArt(`public/aqua/fish/${key}.webp`
  const glb=await compressGLB(material(packAsset(key,[{name:key,geometry:g,extras:{aquaGeometry:'reference-traced-crustacean',source:`public/aqua/fish/${key}.webp`,bodyCrossSection:'closed ellipse'}}],png,bones),m=>{m.name='painted_PBR_atlas';m.doubleSided=true;m.pbrMetallicRoughness.metallicFactor=.08;m.pbrMetallicRoughness.roughnessFactor=.55;}),{webpQuality:92});
  return {glb,tris:I.length/3,body:[bx0,bx1]};}
 await mkdir('design/aqua3d-review/relief-old',{recursive:true});
-for(const key of process.argv.slice(2)){const {glb,tris,body}=await build(key);if(tris>8000)throw Error(key+' tris '+tris);await writeFile(`public/aqua/models/fish/${key}.glb`,glb);console.log(key,tris,'tris',glb.length,'bytes','body',body.join('-'));}
+for(const key of process.argv.slice(2)){if(/fleshy_prawn|dokdo_shrimp/.test(key)&&!process.env.FORCE)throw Error('대하 · 독도새우는 galapagos/sculpt/shrimps-build.mjs 로 새로 지었다(2026-12-13) — 옛 몸으로 덮으려면 FORCE=1');const {glb,tris,body}=await build(key);if(tris>8000)throw Error(key+' tris '+tris);await writeFile(`public/aqua/models/fish/${key}.glb`,glb);console.log(key,tris,'tris',glb.length,'bytes','body',body.join('-'));}
 void readFile;

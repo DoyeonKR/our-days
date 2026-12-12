@@ -26,7 +26,7 @@ export const isMammal = (family: string) => MAMMALS.has(family);
 const CEPH = new Set(["octopus", "squid", "giant_squid", "kraken", "cuttlefish", "blue_ringed_octopus"]);
 const FLAT = new Set(["flounder", "ray", "skate", "manta", "stingray", "eagle_ray", "marble_ray"]);
 const INFLATE = new Set(["puffer", "porcupinefish"]);
-const TUCK = new Set(["sea_turtle", "starfish", "hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle", "nautilus", "giant_clam", "garden_eel", "sally_lightfoot_crab"]);
+const TUCK = new Set(["sea_turtle", "starfish", "hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle", "nautilus", "giant_clam", "garden_eel", "sally_lightfoot_crab", "giant_isopod", "sea_pig", "antarctic_urchin"]);
 const JELLY = new Set(["jellyfish", "moon_jelly"]);
 
 export function startleKind(family: string, key = family, onLand = false): StartleKind {

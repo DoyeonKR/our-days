@@ -49,7 +49,7 @@ test('전체 GLB에 얼굴 생성·턱 제어·셰이더 연결·해제를 반�
   assert.deepEqual(Array.from(body.geometry.attributes.position.array),buffer,key);
   const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>();root.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);if(o instanceof T.SkinnedMesh)o.skeleton.dispose();}});gs.forEach(g=>g.dispose());ms.forEach(m=>{(m as T.MeshStandardMaterial).map?.dispose();m.dispose();});
  }
- assert.equal(made,389);assert.equal(exceptions,19);assert.ok(maxTriangles>0);
+ assert.equal(made,383);assert.equal(exceptions,25); // 2026-12-13 홍어 · 해마 여섯은 눈 · 입을 모델이 직접 가진다assert.ok(maxTriangles>0);
 });
 test('관형 입·부리·아래쪽 입·기존 치열은 서로 다른 해부 구조로 처리한다',()=>{
  assert.equal(facialAnatomy('seahorse','seahorse').tube,true);assert.equal(facialAnatomy('swordfish','swordfish').bill,true);assert.equal(facialAnatomy('great_white','great_white').shark,true);assert.equal(facialAnatomy('manta','oceanic_manta').ventral,true);assert.equal(facialAnatomy('anglerfish','anglerfish').nativeDentition,true);assert.equal(facialAnatomy('rising','imugi_fish').fantasy,true);

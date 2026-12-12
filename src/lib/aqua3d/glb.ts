@@ -23,8 +23,9 @@ import { isJellyRig, jellyGlass, jellyMotion } from "./jellymotion.ts";
 import { clioneMotion, isClioneRig } from "./clionemotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
 import { gardenEelMotion, isGardenEelRig, isRibbonEelRig, isTrumpetRig, ribbonEelMotion, trumpetMotion } from "./longmotion.ts";
+import { isSeaPigRig, isUrchinRig, seaPigMotion, urchinMotion } from "./benthicmotion.ts";
 import { batfishMotion, isBatfishRig, isSeadragonRig, isSeahorseRig, seadragonMotion, seahorseMotion } from "./oddmotion.ts";
-import { crabMotion, isCrabRig, isLobsterRig, lobsterMotion } from "./legmotion.ts";
+import { crabMotion, isCrabRig, isIsopodRig, isLobsterRig, isopodMotion, lobsterMotion } from "./legmotion.ts";
 import { habitOf } from "./habits.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
@@ -497,6 +498,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   // 샐리라이트풋크랩 · 갈라파고스 가재 — 발을 먼저 놓는 걸음(2026-12-04, legmotion.ts)
   if (isCrabRig(inner)) return crabMotion(inner, family, habitOf(family).hug ?? 0.06);
   if (isLobsterRig(inner)) return lobsterMotion(inner, family, habitOf(family).hug ?? 0.07);
+  if (isIsopodRig(inner)) return isopodMotion(inner, family, habitOf(family).hug ?? 0.08); // 남극 대왕등각류(2026-12-13)
   // 파란고리문어 · 앵무조개 · 대왕조개(2026-12-04, molluscmotion.ts)
   if (isOctoRig(inner)) return octopusMotion(inner, family, habitOf(family).hug ?? 0.08);
   if (isNautilusRig(inner)) return nautilusMotion(inner);
@@ -509,6 +511,9 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (isSeahorseRig(inner)) return seahorseMotion(inner);
   if (isSeadragonRig(inner)) return seadragonMotion(inner);
   if (isClamRig(inner)) return clamMotion(inner, family, habitOf(family).hug ?? 0.06);
+  // 남극성게 · 바다돼지(2026-12-13, benthicmotion.ts)
+  if (isUrchinRig(inner)) return urchinMotion(inner, family, habitOf(family).hug ?? 0.2);
+  if (isSeaPigRig(inner)) return seaPigMotion(inner, family, habitOf(family).hug ?? 0.14);
   // 해파리(2026-12-05, jellymotion.ts) — 갓 둘레 여덟 칸 · 입팔 사슬
   if (isJellyRig(inner)) { jellyGlass(inner); return jellyMotion(inner); }
   if (isClioneRig(inner)) { jellyGlass(inner); return clioneMotion(inner); } // 클리오네(2026-12-05, clionemotion.ts)

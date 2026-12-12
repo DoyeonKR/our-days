@@ -28,11 +28,12 @@ export function batfishMotion(inner: T.Group, family: string, hug: number): (tim
 
 export function seahorseMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
   const bone = (n: string) => inner.getObjectByName(n)!, root = bone("spine_0"), stand = new T.Quaternion().setFromAxisAngle(Z, Math.PI / 2), p0 = root.position.clone(), neck = bone("neck_1"), headB = bone("head"), tail = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => bone(`tail_${i}`)), df = [1, 2, 3].map((i) => bone(`df_${i}`)), fins = [bone("fin_L"), bone("fin_R")];
-  const q = new T.Quaternion(), g = new T.Quaternion(), pace = new Pace(), seed = (inner.id % 97) * 0.71; let f = seed, lean = 0, grip = 0.5;
+  const q = new T.Quaternion(), g = new T.Quaternion(), pace = new Pace(), seed = (inner.id % 97) * 0.71; const lay = new T.Quaternion(); let f = seed, lean = 0, grip = 0.5;
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.4); const { dt, vel, turn } = pace, t = pace.clock + seed, go = ease(0.01, 0.16, vel), tr = clampN(turn, -1.1, 1.1); lean += (0.1 + 0.34 * go - lean) * pace.ex(0.7); grip += ((go > 0.5 ? 0.25 : 0.5 + 0.5 * Math.sin(t * 0.23)) - grip) * pace.ex(1.4); f += dt * Math.PI * 2 * (3.4 + 2.6 * go);
     // 저장은 누워 있다(머리 +x) — 세우고(90°) 나아가는 쪽으로 숙인다
     g.setFromAxisAngle(Y, 0.06 * Math.sin(t * 0.4) + tr * 0.1).multiply(q.setFromAxisAngle(X, 0.05 * Math.sin(t * 0.55) - tr * 0.1)).multiply(q.setFromAxisAngle(Z, -lean + 0.03 * Math.sin(t * 0.8))).multiply(stand); root.quaternion.copy(g); root.position.copy(p0).applyQuaternion(g); root.position.y += 0.035 * Math.sin(t * 0.8) + 0.004 * Math.sin(f * 0.5);
+    if (inner.rotation.z) { lay.setFromAxisAngle(Z, -inner.rotation.z); root.quaternion.premultiply(lay); root.position.applyQuaternion(lay); } // 해마(2026-12-13)는 엔진이 이미 세웠다(glbUpright) — 두 번 서지 않게 그만큼 되돌린다
     neck.quaternion.setFromAxisAngle(Z, 0.4 * lean + 0.05 * Math.sin(t * 0.62)); headB.quaternion.setFromAxisAngle(Z, 0.35 * lean + 0.09 * Math.sin(t * 0.62 - 0.6) - 0.22 * clamp01(p.feed ?? 0) * Math.max(0, Math.sin(t * 3))).multiply(q.setFromAxisAngle(X, 0.2 * Math.sin(t * 0.37) + tr * 0.25));
     tail.forEach((b, i) => { const k = i / 7; b.quaternion.setFromAxisAngle(Z, lerp(-0.34, 0.13, grip) * lerp(0.35, 1, k) + 0.05 * Math.sin(t * 0.7 - i * 0.55)).multiply(q.setFromAxisAngle(Y, 0.04 * Math.sin(t * 0.5 - i * 0.6))); });
     df.forEach((b, i) => b.quaternion.setFromAxisAngle(X, 0.42 * Math.sin(f - i * 1.5))); fins.forEach((b, i) => b.quaternion.setFromAxisAngle(X, (i ? -1 : 1) * (0.15 + 0.38 * Math.sin(f * 1.2 + i))));
