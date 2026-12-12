@@ -212,7 +212,7 @@ test("캔버스 금기 — 폰에서 무너지는 효과를 쓰지 않고, 시�
 
 test("화면이 연출을 빠짐없이 부른다", () => {
   const src = readFileSync(join(root, "src/components/FishingGame.tsx"), "utf8") + readFileSync(join(root, "src/components/fishing/roundTick.ts"), "utf8");
-  for (const ev of ["cast(", "nibble(", "bite(", "hook(", "warn(", "surge(", "surgeEnd(", "lost(", "land(", "stored(", "slipped(", "sold(", "reset(", "twitch(", "strike(", "setShoal(", "setSplash(", "splashBurst(", "netLand(", "junked("]) assert.ok(src.includes(`.${ev}`), ev);
+  for (const ev of ["cast(", "nibble(", "bite(", "hook(", "warn(", "surge(", "surgeEnd(", "lost(", "land(", "stored(", "slipped(", "sold(", "reset(", "twitch(", "strike(", "setShoal(", "setSplash(", "splashBurst(", "junked("]) assert.ok(src.includes(`.${ev}`), ev);
 });
 
 test("비 · 눈 — 값이 멀쩡하고 입자 수가 상한 안이고, 맑으면 입자가 없다", () => {

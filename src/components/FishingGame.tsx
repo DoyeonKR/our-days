@@ -17,9 +17,9 @@ import { useBackClose } from "@/lib/useBackClose";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import AquariumGame from "@/components/AquariumGame";
 import { FishArt, preloadFishArt } from "@/components/AquaArt";
-import { BaitIcon, CrownIcon, FishMark, JunkIcon, MoonIcon, NetMark, RestIcon } from "@/components/FishingIcons";
+import { BaitIcon, CrownIcon, FishMark, JunkIcon, MoonIcon, RestIcon } from "@/components/FishingIcons";
 import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
-import { tickRound, type TickCtx } from "@/components/fishing/roundTick";
+import { splashArt, tickRound, type TickCtx } from "@/components/fishing/roundTick";
 import PrepSheet from "@/components/fishing/PrepSheet";
 import ImugiPond from "@/components/ImugiPond";
 import { IMUGI_SPOT_NAME, imugiVisible } from "@/lib/imugi";
@@ -61,7 +61,7 @@ import {
   DEEP_GENTLE, DEEP_GENTLE_BONUS, GRAB_CHANCE, GRAB_METERS, deepGrabbing, deepBand, deepTune, lureLanded, lureTune, startDeep, startLure, startSway, swayTune, tapLure,
   type Deep, type DeepTune, type Lure, type LureTune, type Sway, type SwayTune, type TapGrade,
 } from "@/lib/fishingmodes";
-import { SPLASH_GOAL, SPLASH_TIME_S, splashBestCatch, splashTune, startSplash, type SplashState, type SplashTune } from "@/lib/fishsplash";
+import { splashTune, startSplash, type SplashState, type SplashTune } from "@/lib/fishsplash";
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
 import { spotArtKey, KEY_FLICK, GREEN_HIGH, GREEN_LOW, MAX_LEVEL, NETS, PERFECT_HOOK, RODS, SPOTS, baitIndex, baitStock, fightLevel, prefMethod, prefMethodWrite, STREAK_MAX, bossCatch, bossLost, bossOpen, bossPhase, BOSS_PHASE_NAME, bossRefund, bossTune, bossWon, buyBait, buyNet, buyRod, captureChance, castBlock, castBoost, castMeters, castCurve, castRange, castRating, castScore, castTiming, SPIN_HI, catchArt, catchName, catchPoints, catchableCount, currentBait, formsSeen, currentSpot, expedFor, fightTune, fishingOf, haulJunk, hookWindowMs, junkOf, methodOf, rankLine, revealMs, rollCatch, buySinker, buyReel, reelOf, DEPTH_NAMES, sinkReach, sinkerOf, spotDepth, zoneAt, type FishDepth, sellCatch, shadowSize, spendBait, spendPoint, spinGain, startFight, startSpin, startTrace, storeBlock, eventDone, traceMove, traceRelease, tryStore, pinCapture, waitPlan, xpNeed, xpValue, type CastSpin, type CastTrace, type Fight, type FightTune, type FishCatch, type FishResult, type FishStanding, type GearResult, type MethodKey } from "@/lib/fishing";
 import type { IslandState } from "@/lib/island";
@@ -159,7 +159,7 @@ const LOST_TEXT = {
   idle: "릴을 멈춘 사이 물고기가 빠져나갔어요. 파고들 때만 멈추세요",
   empty: "루어를 다 감았어요. 박자에 맞춰 쳐야 관심을 가져요",
   out: "그물이 다 빗나갔어요. 그림자가 갈 곳을 앞서 노리세요",
-  time: "물고기들이 다 흩어졌어요",
+  time: "하트가 다 떨어졌어요. 물고기가 떨어지기 전에 베어요",
   netDrop: "그물이 기울어 물고기가 튀어 나갔어요. 기울면 반대쪽으로 끌어요",
   fever: "피버타임 실패! 물고기가 달아났어요",
   bossBroke: "거의 다 왔는데 주인이 마지막 힘으로 뿌리쳤어요",
@@ -214,7 +214,7 @@ function Stamp({ text, tone, high }: { text: string; tone: StampTone; high: bool
 const COACH: Record<MethodKey, readonly string[]> = {
   float: ["화면을 눌러 던져요. 돌리다 위로 튕기면 더 멀리 가요", "찌가 크게 잠기면 바로 눌러요. 살짝 흔들릴 땐 참아요", "누르면 줄이 감겨요. 빨간 칸에 닿기 전에 손을 떼요"],
   lure: ["던진 뒤 고리가 겹칠 때 톡 눌러 물고기를 꾀어요", "물면 손가락을 물고기 반대쪽으로 끌어요", "좌우로 버티면 다 큰 물고기가 잘 올라와요"],
-  scoop: ["수면에서 물결 예고가 퍼지면 물고기가 하늘로 펄쩍 뛰어올라요", "공중에 뜬 물고기를 손가락으로 휙! 스와이프해 낚아채요 — 황금빛 정점에서 채면 PERFECT!", "목표 3마리를 채우면 그중 가장 귀한 1마리를 수확해요. 붉은 X 쓰레기는 피하세요!"],
+  scoop: ["물고기가 뛰어오르면 손가락으로 빠르게 휙! 그어요. 천천히 문지르면 안 잡혀요", "놓치거나 붉은 쓰레기를 베면 하트가 줄어요. 한 번에 셋을 베면 하나 돌아와요", "마지막에 대물이 뛰어요. 계속 베어 띄우면 그 물고기를 건져요"],
   deep: ["입질에 챔질한 뒤 손가락으로 릴을 돌려요", "바늘이 초록 칸에 있게 속도를 맞춰요", "물고기가 파고들면 잠깐 멈춰요. 미끼는 2개 써요"],
   light: ["밤바다(저녁 7시 ~ 새벽 5시)에서만 켤 수 있어요. 던지면 찌에 등불이 켜져요", "누르면 불이 밝아지고 떼면 어두워져요. 초록 칸에 두면 무리가 모여요 — 너무 밝으면 놀라 흩어져요", "다 모이면 무리가 불빛으로 솟구쳐요. 그 순간 손가락을 위로 휙 튕겨 채요(키보드는 ↑). 일찍 채면 흩어져요"],
 };
@@ -378,7 +378,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   const lureTuneRef = useRef<LureTune | null>(null);
   const swayRef = useRef<Sway | null>(null);
   const swayTuneRef = useRef<SwayTune | null>(null);
-  /** 뜰채 v4 — 공중 점프 채가기(fishsplash.stepSplash) */
+  /** 뜰채 v5 — 공중 베기(fishsplash.stepSplash) */
   const splashRef = useRef<SplashState | null>(null);
   const splashTuneRef = useRef<SplashTune | null>(null);
   const deepRef = useRef<Deep | null>(null);
@@ -411,15 +411,13 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   const dialTurned = useRef(0);
   const lastAng = useRef<number | null>(null);
   const keySpin = useRef(false);
-  /** 뜰채 v4 — 수확 연출(580ms) 동안 중복 정산 방지 · 스와이프 궤적 · 슬래시 선분 큐 */
+  /** 뜰채 — 건진 뒤 연출(900ms) 동안 중복 정산 방지 · 손가락 토막 큐 · 본 사건 번호 · 누르고 있나 · 그 손가락 · 마지막 점과 획 번호 */
   const splashCaught = useRef(false);
-  const splashSlashesRef = useRef<{ x0: number; y0: number; x1: number; y1: number }[]>([]);
-  const splashSwipeRef = useRef<{ x: number; y: number }[]>([]);
+  const splashSlashesRef = useRef<{ x0: number; y0: number; x1: number; y1: number; stroke: number; dt: number }[]>([]);
   const splashEvSeqRef = useRef(0);
   const splashDown = useRef(false);
   const splashPtr = useRef<number | null>(null);
-  const splashStartPt = useRef({ x: 0.5, y: 0.5, moved: false });
-  const splashLastPt = useRef({ x: 0.5, y: 0.5 });
+  const splashLastPt = useRef({ x: 0.5, y: 0.5, t: 0, stroke: 0 });
   const noteId = useRef(0);
 
   const roundBait = useRef(0);
@@ -521,7 +519,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   useEffect(() => {
     if (!fx || !row) return;
     const cur = fishingOf(row.state);
-    fx.art((k) => (FISHING_IMAGE_KEYS.has(k) || k.startsWith("fx_") ? asset(`/fishing/${k}.webp`) : null), NETS[cur.net]?.key ?? NETS[0].key);
+    fx.art((k) => (FISHING_IMAGE_KEYS.has(k) || k.startsWith("fx_") ? asset(`/fishing/${k}.webp`) : k.startsWith("fishL:") ? asset(`/aqua/fish/${k.slice(6)}.webp`) : k.startsWith("fish:") ? asset(`/aqua/fish/sm/${k.slice(5)}.webp`) : null), NETS[cur.net]?.key ?? NETS[0].key);
     const day = today || kstDate(clock()), place = currentSpot(cur, spotPick, day);
     fx.set({ rod: RODS[cur.rod]?.key ?? RODS[0].key, spot: place.key, bait: currentBait(cur, place, baitPick, methodOf(method).baitCost, day).bait.key });
     // 장비 꾸미기 — 이 폰의 사람이 낀 찌 · 줄 · 낚싯대 색(커플이 같이 사도 끼는 건 사람마다)
@@ -788,7 +786,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     // 방식별 처리는 fishing/roundTick(2026-11-20 정리) — 화면의 ref · setState 를 그대로 넘긴다
     const tick: TickCtx = {
       pausedRef, roundEnded, fxRef, keySpin, castAngRef, traceRef, spinRef, lureRef, lureTuneRef, fishRef, lightStrike, lightRef, lightTuneRef, holdRef, lightQ, effRef, planFeverRef, tuneRef, fightRef,
-      splashRef, splashTuneRef, splashCaught, markSplashCaught: () => { splashCaught.current = true; }, splashSlashesRef, splashSwipeRef, splashEvSeqRef, gradeRef, timers, methodRef, swayRef, swayTuneRef, rodXRef, coopAskRef, deepRef, deepTuneRef, spinAcc, backAcc, spinNow, backNow, releasingRef, reelDir, reelDirShown, deepMeters, rowRef,
+      splashRef, splashTuneRef, splashCaught, markSplashCaught: () => { splashCaught.current = true; }, splashSlashesRef, splashEvSeqRef, gradeRef, timers, methodRef, swayRef, swayTuneRef, rodXRef, coopAskRef, deepRef, deepTuneRef, spinAcc, backAcc, spinNow, backNow, releasingRef, reelDir, reelDirShown, deepMeters, rowRef,
       fightHpRef, bossChunkRef, bossPhaseRef, bossEffRef, setSpinLive, setCharge, setLureS, setLightS, setPerfectHook, setFight, setPhase, setSplashS, setFish, setSwayS, setReleasing, setReelDirS, setDeepS, setSpin, setDeepRecord, setBossRage,
       loseRound, landRound, feverNow, deepPend, showStamp, act, buzz, dice, clock,
     };
@@ -1134,7 +1132,6 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     splashRef.current = null;
     splashCaught.current = false;
     splashSlashesRef.current = [];
-    splashSwipeRef.current = [];
     splashEvSeqRef.current = 0;
     splashDown.current = false;
     splashPtr.current = null;
@@ -1159,13 +1156,12 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
   function beginScoop() {
     const seed = Math.floor(dice() * 2 ** 31);
     payBait();
-    const s = startSplash(spot, eff.luck, baitIndex(bait.key), seed, moment, eventDone(st));
     const tune = splashTune(fs.net, eff);
+    const s = startSplash(spot, eff.luck, baitIndex(bait.key), seed, tune, moment, eventDone(st));
     splashRef.current = s;
     splashTuneRef.current = tune;
     splashCaught.current = false;
     splashSlashesRef.current = [];
-    splashSwipeRef.current = [];
     splashEvSeqRef.current = 0;
     splashDown.current = false;
     splashPtr.current = null;
@@ -1173,49 +1169,33 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     fx?.aim(null);
     fx?.setShoal([]);
     fx?.setSplash(null);
+    fx?.splashLoad([...s.faces, ...s.junks].map((h) => splashArt({ kind: "fish", haul: h })).concat(splashArt({ kind: "boss", haul: s.target })));
     setSplashS(s);
     setPhase("aim");
   }
 
-  /** 뜰채 v4 스와이프 — 손가락을 누른 채 공중의 물고기를 가로질러 휙! 그으면 즉시 슬래시 판정 */
+  /** 뜰채 — 손가락을 댈 때마다 새 획. 지나간 토막을 걸린 시간과 함께 줄에 세우고(판정은 엔진), 날은 캔버스에 바로 그린다 */
   function splashDownAt(x: number, y: number) {
-    const nx = Math.max(0, Math.min(1, x));
-    const ny = Math.max(0, Math.min(1, y));
     splashDown.current = true;
-    splashStartPt.current = { x: nx, y: ny, moved: false };
-    splashLastPt.current = { x: nx, y: ny };
-    splashSwipeRef.current = [{ x: nx, y: ny }];
+    splashLastPt.current = { x, y, t: deviceClock(), stroke: splashLastPt.current.stroke + 1 };
+    fx?.splashBlade(x, y, true);
   }
 
   function splashMoveAt(x: number, y: number) {
     if (!splashDown.current) return;
-    const nx = Math.max(0, Math.min(1, x));
-    const ny = Math.max(0, Math.min(1, y));
-    const prev = splashLastPt.current;
-    const trail = splashSwipeRef.current;
-    trail.push({ x: nx, y: ny });
-    if (trail.length > 10) trail.shift();
-    if (Math.hypot(nx - prev.x, (ny - prev.y) * 1.25) >= 0.025) {
-      splashSlashesRef.current.push({ x0: prev.x, y0: prev.y, x1: nx, y1: ny });
-      splashLastPt.current = { x: nx, y: ny };
-      splashStartPt.current.moved = true;
+    const p = splashLastPt.current, now = deviceClock(), dt = (now - p.t) / 1000;
+    if (Math.hypot(x - p.x, (y - p.y) * 1.25) < 0.012) {
+      if (dt > 0.06) splashLastPt.current = { ...p, x, y, t: now }; // 멈췄다 긋기 — 멈춘 시간을 빠르기에 넣지 않는다
+      return;
     }
+    splashSlashesRef.current.push({ x0: p.x, y0: p.y, x1: x, y1: y, stroke: p.stroke, dt: Math.max(0.004, dt) });
+    splashLastPt.current = { ...p, x, y, t: now };
+    fx?.splashBlade(x, y, false);
   }
 
   function splashUpAt() {
-    if (splashDown.current && !splashStartPt.current.moved) {
-      // 접근성: 공중 물고기를 짧게 탭해도 짧은 대각선 뜰채 휘두르기로 채갈 수 있게
-      const { x, y } = splashStartPt.current;
-      splashSlashesRef.current.push({
-        x0: Math.max(0, x - 0.048),
-        y0: Math.min(1, y + 0.048),
-        x1: Math.min(1, x + 0.048),
-        y1: Math.max(0, y - 0.048),
-      });
-    }
     splashDown.current = false;
     splashPtr.current = null;
-    splashSwipeRef.current = [];
   }
 
   function press(x?: number, y?: number) {
@@ -1593,20 +1573,12 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     if (phase === "aim" && (e.key === " " || e.key === "Enter")) {
       e.preventDefault();
       if (e.type === "keydown" && !e.repeat) {
-        // 키보드 접근성: 공중의 물고기 중 가장 높은 개체를 가로질러 채가기
-        const cur = splashRef.current;
-        const air = cur?.fish.filter((f) => f.phase === "air" && !f.haul.junk).sort((a, b) => a.y - b.y) ?? [];
-        const target = air[0];
-        if (target) {
-          splashSlashesRef.current.push({
-            x0: Math.max(0.05, target.x - 0.14),
-            y0: Math.min(0.85, target.y + 0.08),
-            x1: Math.min(0.95, target.x + 0.14),
-            y1: Math.max(0.12, target.y - 0.08),
-          });
-        } else {
-          splashSlashesRef.current.push({ x0: 0.2, y0: 0.48, x1: 0.8, y1: 0.36 });
-        }
+        // 키보드 — 가장 먼저 떨어질 물고기를 비스듬히 한 번 긋는다(한 번에 한 획, 쓰레기가 곁이면 같이 걸린다)
+        const at = splashRef.current?.fish.filter((f) => f.phase === "air" && f.kind !== "junk").sort((a, b) => b.vy - a.vy)[0] ?? { x: 0.5, y: 0.5 };
+        const stroke = ++splashLastPt.current.stroke;
+        splashSlashesRef.current.push({ x0: at.x - 0.12, y0: at.y + 0.04, x1: at.x + 0.12, y1: at.y - 0.04, stroke, dt: 0.06 });
+        fx?.splashBlade(at.x - 0.12, at.y + 0.04, true);
+        fx?.splashBlade(at.x + 0.12, at.y - 0.04, false);
       }
       return;
     }
@@ -1721,15 +1693,15 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
     : lightS.bright > lightBandNow.hi ? "너무 밝아요! 손을 떼세요"
     : lightS.bright < lightBandNow.lo ? "어두워요 — 눌러서 불을 밝혀요"
     : "좋아요! 그 밝기로 모아요";
-  /** 처음 하는 법 — 뜰채는 v4 공중 점프 채가기(후르츠닌자식)로 풀체인지되어 새 키(기존 유저도 1회 안내) */
-  const coachId = method === "scoop" ? "fish_scoop_v4" : `fish_${method}`;
-  const hint = phase === "ready" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 던지기` : method === "scoop" ? "눌러서 시작 — 뛰어오르는 물고기를 휙! 스와이프" : "눌러서 던지기 · 돌리면 더 멀리"))
+  /** 처음 하는 법 — 뜰채는 규칙이 바뀔 때마다 새 키(옛 안내를 본 사람도 한 번 더 본다) */
+  const coachId = method === "scoop" ? "fish_scoop_v5" : `fish_${method}`;
+  const hint = phase === "ready" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 던지기` : method === "scoop" ? "눌러서 시작 — 뛰어오르는 물고기를 휙! 베기" : "눌러서 던지기 · 돌리면 더 멀리"))
     : phase === "charge" ? (spinLive && spinLive.turns > 0.5 ? (castTiming(spinLive) > 0 ? "지금! 위로 휙!" : (spinLive.burns ?? 0) > 0 && (spinLive.heat ?? 0) === 0 && spinLive.energy < 0.6 ? "과열! 힘이 빠졌어요" : spinLive.rate * spinLive.dir > SPIN_HI ? "너무 빨라요! 힘이 빠져요" : spinGain(spinLive.rate) >= 0.9 ? "좋아요! 고르게 계속" : "조금 더 빠르게") : "")
     : phase === "sink" ? "미끼가 가라앉아요 — 어군(노란 띠)에서 누르세요"
     : phase === "wait" ? (depthPick !== null ? `${Math.round(depthPick.meters * 10) / 10}m ${DEPTH_NAMES[depthPick.zone]}에서 — ${method === "deep" ? "줄이 크게 당겨질 때까지" : "찌가 크게 잠길 때까지"}` : method === "deep" ? "줄이 크게 당겨질 때까지 기다려요" : "찌가 크게 잠길 때까지 기다려요")
     : phase === "bite" ? "지금! 누르세요!"
     : phase === "lure" ? "고리가 겹칠 때 톡! 치세요"
-    : phase === "aim" ? (splashS && splashS.stunLeft > 0 ? "앗! 쓰레기에 튕겼어요!" : splashS && splashS.combo >= 2 ? "피버 콤보! 황금빛 정점에서 휙! 스와이프" : "뛰어오르는 물고기를 휙! 스와이프로 낚아채요")
+    : phase === "aim" ? ((splashS?.stun ?? 0) > 0 ? "쓰레기에 튕겼어요!" : splashS?.boss ? "대물을 계속 베어 띄워요!" : (splashS?.rush ?? 0) > 0 ? "물고기 떼! 마음껏 베어요" : (splashS?.wave ?? 0) <= 1 ? "손가락으로 빠르게 휙! 그어요" : "한 번에 셋을 베면 하트가 돌아와요")
     : phase === "glow" ? lightHint
     : phase === "fight" ? fightHint
     : phase === "lost" || phase === "result" ? (blocked ?? (activeBoss ? `${activeBoss.name}에게 다시 던지기 · 오늘 ${bossTriesLeft(bossRec, who, today)}번 남음` : "눌러서 다시 던지기")) : "";
@@ -1994,56 +1966,20 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                 </b>
               </div>
             )}
-            {phase === "aim" && splashS && (() => {
-              const goal = splashTuneRef.current?.goal ?? SPLASH_GOAL;
-              const caughtN = splashS.bag.length;
-              const prog = Math.min(1, caughtN / goal);
-              const best = splashBestCatch(splashS);
-              const combo = splashS.combo;
-              const stun = splashS.stunLeft > 0;
-              return (
-                <div className="fish-lure-hud">
-                  <div className="fish-meter is-time" aria-hidden><em>시간</em><span><b style={{ width: `${Math.max(0, splashS.left / SPLASH_TIME_S) * 100}%` }} /></span></div>
-                  <div className="fish-meter is-catch" aria-hidden><em><NetMark /> 수확 {caughtN}/{goal}</em><span><b style={{ width: `${prog * 100}%`, background: prog >= 0.66 ? "linear-gradient(90deg, #fde047, #fb923c)" : undefined }} /></span></div>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
-                    <span style={{
-                      padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 800,
-                      background: best && !best.junk ? "rgba(14,116,144,.88)" : "rgba(8,26,40,.68)",
-                      border: best && !best.junk ? "1px solid rgba(186,250,255,.72)" : "1px solid rgba(148,210,230,.32)",
-                      color: best && !best.junk ? "#ffffff" : "rgba(210,235,248,.82)",
-                    }}>
-                      {best && !best.junk ? `최고: ${catchName(best)} (${best.grade})` : "공중에서 휙! 스와이프"}
-                    </span>
-                    {combo >= 1 && (
-                      <span style={{
-                        padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900,
-                        background: combo >= 2 ? "linear-gradient(135deg, #f59e0b, #ef4444)" : "rgba(14,116,144,.9)",
-                        border: "1px solid rgba(254,240,138,.8)", color: "#ffffff",
-                        boxShadow: combo >= 2 ? "0 0 10px rgba(251,191,36,.5)" : undefined,
-                      }}>
-                        {combo >= 2 ? `피버 ${combo}연타!` : "1연타!"}
-                      </span>
-                    )}
-                    {splashS.perfects > 0 && (
-                      <span style={{
-                        padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900,
-                        background: "rgba(234,179,8,.92)", border: "1px solid #fef08a", color: "#1e1b08",
-                      }}>
-                        PERFECT ×{splashS.perfects}
-                      </span>
-                    )}
-                    {stun && (
-                      <span style={{
-                        padding: "5px 10px", borderRadius: 999, fontSize: 12, fontWeight: 900,
-                        background: "rgba(220,38,38,.9)", border: "1px solid #fecaca", color: "#ffffff",
-                      }}>
-                        쓰레기 튕김!
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
+            {phase === "aim" && splashS && (
+              <div className="fish-cut-hud" aria-hidden>
+                <b className="fish-cut-score" key={splashS.score}>{splashS.score}</b>
+                <span className="fish-cut-waves">
+                  {splashS.waves.map((_, i) => <i key={i} className={i < splashS.wave ? "is-on" : ""} />)}
+                  <i className={`is-boss ${splashS.boss ? "is-on" : ""}`} />
+                </span>
+                <span className={`fish-cut-hearts ${splashS.hearts === 1 ? "is-last" : ""}`} key={`h${splashS.hearts}`}>
+                  {Array.from({ length: splashS.maxHearts }, (_, i) => (
+                    <svg key={i} viewBox="0 0 24 24" className={i < splashS.hearts ? "is-on" : ""}><path d="M12 20.5S3.5 15.2 3.5 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.6c0 6-8.5 11.3-8.5 11.3z" /></svg>
+                  ))}
+                </span>
+              </div>
+            )}
             {phase === "fight" && method === "deep" && band && (
               <DeepDial handle={dialApi} spin={spin} lo={band.lo} hi={band.hi} warn={!diving && (deepS?.warnLeft ?? 0) > 0} dive={diving} guide={dialGuide} line={lineColor} reelDir={reelDirS} release={releasing} />
             )}
@@ -2088,7 +2024,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                   ) : phase === "landed" ? (
                     <>
                       <p className="aqua-note">
-                        {method === "scoop" ? `${(splashS?.multis ?? 0) > 0 ? "동시 채기! " : (splashS?.perfects ?? 0) >= 2 ? "퍼펙트 채가기! " : ""}공중 채가기 솜씨 ${pct(quality)}` : method === "deep" ? `${deepRecord ? `가장 깊은 기록 ${deepRecord}m! ` : ""}${Math.round(deepMeters.current)}m에서 끌어올림 · 솜씨 ${pct(quality)}${gentle ? " · 천천히 올려 담기 +6%" : ""}` : method === "light" ? `${perfectHook ? "정확한 챔질! " : ""}불빛 · 챔질 · 줄 다루기 ${pct(quality)}` : `${perfectHook ? "정확한 챔질! " : ""}줄 다루기 ${pct(quality)}`} · 경험치 +{xpValue(fish.difficulty)}
+                        {method === "scoop" ? `${perfectHook ? "완벽한 뜰채질! " : ""}${splashS?.cuts ?? 0}마리 베고 ${splashS?.score ?? 0}점 · 솜씨 ${pct(quality)}` : method === "deep" ? `${deepRecord ? `가장 깊은 기록 ${deepRecord}m! ` : ""}${Math.round(deepMeters.current)}m에서 끌어올림 · 솜씨 ${pct(quality)}${gentle ? " · 천천히 올려 담기 +6%" : ""}` : method === "light" ? `${perfectHook ? "정확한 챔질! " : ""}불빛 · 챔질 · 줄 다루기 ${pct(quality)}` : `${perfectHook ? "정확한 챔질! " : ""}줄 다루기 ${pct(quality)}`} · 경험치 +{xpValue(fish.difficulty)}
                       </p>
                       {coopHelpedNow && <b className="fish-coop-badge">함께 끌어올렸어요 · 담기 확률 +15%p</b>}
                       {coopWaiting && <p className="fish-coop-wait" aria-live="polite">상대가 뜰채를 드는 중이에요 · 건지면 확률이 올라가요</p>}
@@ -2145,7 +2081,7 @@ export default function FishingGame({ coupleId, myUserId = null, myName = "", on
                 )}
               </div>
             )}
-            {stamp && <Stamp key={`stamp-${stamp.id}`} text={stamp.text} tone={stamp.tone} high={phase === "fight" || phase === "glow"} />}
+            {stamp && <Stamp key={`stamp-${stamp.id}`} text={stamp.text} tone={stamp.tone} high={phase === "fight" || phase === "glow" || phase === "aim"} />}
           </div>
 
           <button type="button" className="tap fish-loadout" aria-haspopup="dialog" disabled={playing} onClick={() => setSheetOpen(true)}>

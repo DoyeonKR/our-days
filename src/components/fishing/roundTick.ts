@@ -10,7 +10,7 @@ import { BOSS_PHASE_NAME, bossPhase, bossTune, catchArt, deepestOf, fightLevel, 
 import { bossLeft, bossOf } from "@/lib/fishingworld";
 import { lightBand, lightFightTune, lightHook, lightQuality, lightTotalQuality, stepLight, type Light, type LightTune } from "@/lib/fishinglight";
 import { deepGrabbing, deepQuality, deepSurvivedGrab, lureQuality, lureRing, stepDeep, stepLure, stepSway, swayQuality, type Deep, type DeepTune, type Lure, type LureTune, type Sway, type SwayTune } from "@/lib/fishingmodes";
-import { slashSplash, splashBestCatch, stepSplash, type SplashState, type SplashTune } from "@/lib/fishsplash";
+import { BOSS_LEAPS, slashSplash, splashPrize, splashSlow, stepSplash, type SplashFish, type SplashState, type SplashTune } from "@/lib/fishsplash";
 import type { LostKey, Phase, StampTone } from "@/components/FishingGame";
 
 export type TickCtx = {
@@ -38,8 +38,7 @@ export type TickCtx = {
   splashCaught: { current: boolean };
   /** 뜰채 v4 수확 완료 표시 — 580ms 연출 동안 중복 정산 방지 */
   markSplashCaught: () => void;
-  splashSlashesRef: { current: { x0: number; y0: number; x1: number; y1: number }[] };
-  splashSwipeRef: { current: { x: number; y: number }[] };
+  splashSlashesRef: { current: { x0: number; y0: number; x1: number; y1: number; stroke: number; dt: number }[] };
   splashEvSeqRef: { current: number };
   gradeRef: { current: number };
   timers: { current: ReturnType<typeof setTimeout>[] };
@@ -178,112 +177,78 @@ export function tickLantern(k: TickCtx, dt: number): void {
 
 /** 뜰채 v4 — 공중 점프 채가기(후르츠닌자식 스와이프 리듬 액션) */
 export function tickSplash(k: TickCtx, dt: number): void {
-  const { fxRef, roundEnded, fishRef, splashRef, splashTuneRef, splashCaught, markSplashCaught, splashSlashesRef, splashSwipeRef, splashEvSeqRef, gradeRef, timers, setPerfectHook, setSplashS, setFish, loseRound, landRound, feverNow, showStamp, buzz } = k;
+  const { fxRef, roundEnded, fishRef, splashRef, splashTuneRef, splashCaught, markSplashCaught, splashSlashesRef, splashEvSeqRef, gradeRef, timers, setPerfectHook, setSplashS, setFish, loseRound, landRound, feverNow, showStamp, buzz } = k;
   const fxn = fxRef.current;
-  let cur = splashRef.current;
   const tune = splashTuneRef.current;
-  if (!cur || !tune || roundEnded.current || splashCaught.current) return;
-
-  // 스와이프 큐에 쌓인 슬래시 선분들을 순서대로 판정한다
+  const was = splashRef.current;
+  if (!was || !tune || roundEnded.current || splashCaught.current) return;
+  // 손가락이 지나간 토막을 순서대로 — 빠르기 · 획 한도 · 콤보는 엔진이 본다
   const segs = splashSlashesRef.current;
-  if (segs.length > 0) {
-    splashSlashesRef.current = [];
-    for (let i = 0; i < segs.length; i++) {
-      const seg = segs[i];
-      cur = slashSplash(cur, seg.x0, seg.y0, seg.x1, seg.y1, tune);
-    }
-  }
-
+  splashSlashesRef.current = [];
+  let cur = was;
+  for (const g of segs) cur = slashSplash(cur, g.x0, g.y0, g.x1, g.y1, g.stroke, g.dt, tune);
   const next = stepSplash(cur, dt, tune);
   splashRef.current = next;
-  setSplashS(next);
+  // 화면(하트 · 물결)은 보이는 것이 바뀔 때만 다시 그린다 — 초당 30번 전체를 다시 그리면 캔버스가 끊긴다
+  if (splashHud(next) !== splashHud(was)) setSplashS(next);
   // 개발 빌드에서만 — 콘솔 · 자동 확인에서 판 상태를 본다(배포 빌드엔 이 분기가 없다)
   if (process.env.NODE_ENV !== "production") (window as { __fishSplash?: SplashState }).__fishSplash = next;
 
-  if (next.event && next.event.seq > splashEvSeqRef.current) {
-    const ev = next.event;
+  for (const ev of next.events) {
+    if (ev.seq <= splashEvSeqRef.current) continue;
     splashEvSeqRef.current = ev.seq;
-    fxn?.splashBurst(ev.x, ev.y, ev.kind);
-    if (ev.kind === "fever") {
-      showStamp("피버 웨이브!", "gold");
-      buzz([25, 18, 25, 18, 70]);
-    } else if (ev.kind === "multi") {
-      showStamp(`${ev.hits}마리 동시 채기!`, "gold");
-      buzz([25, 18, 60]);
-    } else if (ev.kind === "perfect") {
-      showStamp(ev.combo >= 2 ? `퍼펙트 ${ev.combo}연타!` : "퍼펙트 채기!", "gold");
-      buzz([22, 16, 55]);
-    } else if (ev.kind === "catch") {
-      if (ev.combo >= 2) showStamp(`${ev.combo}연타!`, "hit");
-      buzz(20);
-    } else if (ev.kind === "junk") {
-      showStamp("앗! 쓰레기 튕김!", "miss");
-      buzz([45, 25, 45]);
-    }
+    const netted = ev.kind === "catch" || ev.kind === "perfect" || ev.kind === "win" ? next.fish.find((f) => f.phase === "caught" && f.x === ev.x && f.y === ev.y) : undefined;
+    fxn?.splashBurst(ev, netted ? { art: splashArt(netted), len: netted.len, flip: netted.vx < 0 } : undefined);
+    if (ev.kind === "wave" && ev.n === next.waves.length) showStamp("마지막 물결!", "hit");
+    else if (ev.kind === "boss") { showStamp("대물이다!", "gold"); buzz([40, 40, 120]); }
+    else if (ev.kind === "leap") showStamp(ev.n + 1 >= BOSS_LEAPS ? "마지막 기회!" : "다시 뛴다!", "miss");
+    else if (ev.kind === "gold") { showStamp("물고기 떼!", "gold"); buzz([25, 18, 25, 18, 70]); }
+    else if (ev.kind === "combo") buzz([20, 14, 40]);
+    else if (ev.kind === "junk") buzz([60, 30, 60]);
+    else if (ev.kind === "miss") buzz(35);
+    else if (ev.kind === "catch" || ev.kind === "perfect" || ev.kind === "hit") buzz(ev.kind === "catch" ? 14 : 22);
   }
 
   fxn?.setSplash({
-    fish: next.fish.map((f) => ({
-      id: f.id,
-      phase: f.phase,
-      warnLeft: f.warnLeft,
-      warnMax: f.warnMax,
-      launchX: f.launchX,
-      launchY: f.launchY,
-      x: f.x,
-      y: f.y,
-      vx: f.vx,
-      vy: f.vy,
-      r: f.r,
-      apex: f.apex,
-      fadeLeft: f.fadeLeft,
-      junk: !!f.haul.junk,
-      gradeIdx: f.gradeIdx,
-      caughtPerfect: f.caughtPerfect,
-    })),
-    slashes: next.slashes,
-    swipe: splashSwipeRef.current.slice(),
-    combo: next.combo,
-    stunLeft: next.stunLeft,
-    fever: next.feverWaves > 0 && next.combo >= 2,
+    fish: next.status === "on" ? next.fish.map((f) => ({ ...f, art: splashArt(f) })) : [], // 끝났으면 건진 것만 날아간다
+    slow: splashSlow(next), dull: next.stroke.dull && !next.boss, stun: next.stun > 0, ice: next.ice > 0, rush: next.rush > 0, boss: next.boss,
   });
 
-  if (next.status === "on" && next.bag.length >= Math.max(1, tune.goal - 1)) {
-    const best = splashBestCatch(next);
-    if (best && !best.junk) {
-      fishRef.current = best;
-      gradeRef.current = GRADES.indexOf(best.grade);
-      if (feverNow(1 - next.bag.length / tune.goal, Math.min(1, 0.55 + next.perfects * 0.14 + next.maxCombo * 0.08))) {
-        setFish(best);
-        fxn?.setSplash(null);
-        return;
-      }
+  // 피버 — 대물의 힘이 빠질 때 끼어든다(걸린 물고기는 이미 정해져 있다)
+  const boss = next.status === "on" ? next.fish.find((f) => f.kind === "boss" && f.phase === "air") : undefined;
+  if (boss) {
+    fishRef.current = next.target;
+    gradeRef.current = GRADES.indexOf(next.target.grade);
+    if (feverNow(boss.hp / boss.maxHp, Math.min(1, 0.55 + next.combos * 0.1))) {
+      setFish(next.target);
+      fxn?.setSplash(null);
+      return;
     }
   }
 
-  if (next.status === "caught") {
+  const prize = splashPrize(next);
+  if (next.status === "caught" && prize) {
     markSplashCaught();
-    const c = splashBestCatch(next);
-    if (c) {
-      fishRef.current = c;
-      gradeRef.current = GRADES.indexOf(c.grade);
-      setFish(c);
-    }
-    const good = next.quality >= 0.75 || next.perfects >= 2;
+    fishRef.current = prize;
+    gradeRef.current = GRADES.indexOf(prize.grade);
+    setFish(prize);
+    const good = !prize.junk && next.quality >= 0.8;
     setPerfectHook(good);
-    fxn?.netLand(true, gradeRef.current);
-    showStamp(next.multis > 0 ? "멀티 채기 완료!" : next.perfects >= 2 ? "퍼펙트 수확!" : "공중 채가기 성공!", good ? "gold" : "hit");
-    buzz([30, 30, 110]);
+    showStamp(prize.junk ? "하트 끝!" : good ? "완벽해요!" : "건졌다!", prize.junk ? "miss" : good ? "gold" : "hit");
+    buzz(prize.junk ? 80 : [30, 30, 140]);
     timers.current.push(setTimeout(() => {
       fxRef.current?.setSplash(null);
       landRound(next.quality);
-    }, 580));
+    }, 900));
   } else if (next.status === "out") {
     fxn?.setSplash(null);
     loseRound("time");
   }
-  return;
 }
+
+/** 공중에 뛰는 것의 그림 — 대물은 큰 그림, 쓰레기는 쓰레기 그림(화면의 art 가 주소로 바꾼다) */
+export const splashArt = (f: Pick<SplashFish, "kind" | "haul">) => (f.haul.junk ? f.haul.junk : `${f.kind === "boss" ? "fishL:" : "fish:"}${catchArt(f.haul)}`);
+const splashHud = (s: SplashState) => [s.hearts, s.score, s.wave, s.boss, s.stun > 0, s.ice > 0, s.rush > 0, s.status].join();
 
 /** 루어 2막 — 물고기 반대쪽으로 끌기 */
 export function tickLureFight(k: TickCtx, dt: number): void {

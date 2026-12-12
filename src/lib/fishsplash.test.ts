@@ -1,148 +1,180 @@
-/* 뜰채 v4 — 공중 점프 채가기(후르츠닌자식) 단위 · 봇 시뮬레이션 · 화면 연결 테스트 */
+/* 뜰채 v5 공중 베기 — 획 · 하트 · 콤보 · 대물 · 봇 난이도 · 경제 · 화면 연결 */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GRADES } from "./aquarium.ts";
 import { SPOTS } from "./fishing.ts";
-import {
-  SPLASH_GOAL,
-  SPLASH_STUN_S,
-  SPLASH_TIME_S,
-  slashSplash,
-  splashBestCatch,
-  splashTune,
-  startSplash,
-  stepSplash,
-  type SplashState,
-} from "./fishsplash.ts";
+import { startHerd } from "./fishingmodes.ts";
+import { BLADE_SPEED, BOSS_LEAPS, COMBO_N, PRIZE_ROLLS, SPLASH_STUN_S, STROKE_LEN, bossHp, slashSplash, splashPrize, splashSlow, splashTune, startSplash, stepSplash, type SplashFish, type SplashKind, type SplashState } from "./fishsplash.ts";
+import { FX_SPLASH_MAX, FxSplashLayer } from "./fishingfxsplash.ts";
+import { CASUAL, SKILLED, playSplash } from "./splashbots.ts";
 
 const code = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
-
-function runBot(spotKey: string, net: number, power: number, line: number, seed: number, mode: "apex" | "any" | "idle"): SplashState {
-  const spot = SPOTS.find((s) => s.key === spotKey) ?? SPOTS[0];
-  const tune = splashTune(net, { power, line });
-  let s = startSplash(spot, 5, 1, seed);
-  const dt = 1 / 30;
-  for (let i = 0; i < (SPLASH_TIME_S + 2) * 30 && s.status === "on"; i++) {
-    if (mode !== "idle" && s.stunLeft <= 0) {
-      const targets = s.fish.filter((f) => f.phase === "air" && !f.haul.junk && (mode === "any" || f.apex));
-      if (targets.length > 0) {
-        const t = targets[0];
-        s = slashSplash(s, Math.max(0.02, t.x - 0.12), Math.min(0.95, t.y + 0.08), Math.min(0.98, t.x + 0.12), Math.max(0.05, t.y - 0.08), tune);
-      }
-    }
-    s = stepSplash(s, dt, tune);
-  }
+const spotOf = (k: string) => SPOTS.find((s) => s.key === k)!;
+const tune = splashTune(1, { power: 6, line: 6 });
+const base = () => startSplash(spotOf("harbor"), 5, 2, 202, tune);
+const put = (s: SplashState, list: { kind?: SplashKind; x: number; y?: number; vy?: number; hp?: number }[]): SplashState => ({
+  ...s, wave: 1,
+  fish: list.map((v, i): SplashFish => ({ id: 900 + i, kind: v.kind ?? "fish", haul: v.kind === "junk" ? { ...s.target, junk: "junk_boot" } : s.target, phase: "air", warnLeft: 0, warnMax: 0.4, launchX: v.x, launchY: 0.77, x: v.x, y: v.y ?? 0.4, vx: 0, vy: v.vy ?? 0, g: 1.5, len: 0.22, r: 0.07, spin: 0, apex: true, fadeLeft: 0, gradeIdx: 0, hp: v.hp ?? 1, maxHp: v.hp ?? 1, hitCd: 0, leap: 0 })),
+});
+/** 한 획을 n 토막으로 — 실제 손가락 사건처럼 */
+const swipe = (s: SplashState, x0: number, x1: number, y: number, stroke: number, secs = 0.12, n = 8) => {
+  for (let i = 0; i < n; i++) s = slashSplash(s, x0 + ((x1 - x0) * i) / n, y, x0 + ((x1 - x0) * (i + 1)) / n, y, stroke, secs / n, tune);
   return s;
-}
+};
 
-test("뜰채 v4 — 초기화 · 성체 없음 · 예고에서 공중 포물선 점프 및 정점(apex) 도달", () => {
-  const spot = SPOTS.find((s) => s.key === "harbor")!;
-  const tune = splashTune(1, { power: 5, line: 5 });
-  let s = startSplash(spot, 5, 2, 101);
-  assert.equal(s.status, "on");
-  assert.ok(s.fish.length >= 1, "시작과 함께 첫 웨이브 예고 출현");
-  assert.ok(s.pool.every((c) => c.junk || c.stage !== 2), "뜰채 풀에는 성체가 나오지 않는다");
+test("날은 빠르게 그을 때만 선다 — 천천히 끌기 · 톡 누르기로는 안 잡힌다", () => {
+  const s = put(base(), [{ x: 0.5 }]);
+  assert.equal(swipe(s, 0.3, 0.7, 0.4, 1).cuts, 1);
+  assert.equal(swipe(s, 0.3, 0.7, 0.4, 1, 0.4 / (BLADE_SPEED * 0.8)).cuts, 0, "느린 끌기");
+  assert.equal(slashSplash(s, 0.5, 0.4, 0.5, 0.4, 1, 0.02, tune).cuts, 0, "제자리 누르기");
+});
 
-  let sawAir = false;
-  let sawApex = false;
-  for (let i = 0; i < 120; i++) {
-    s = stepSplash(s, 1 / 30, tune);
-    if (s.fish.some((f) => f.phase === "air")) sawAir = true;
-    if (s.fish.some((f) => f.phase === "air" && f.apex)) sawApex = true;
+test("한 획엔 한도가 있다 — 손을 떼야 다시 선다", () => {
+  const s = { ...put(base(), [{ x: 0.5 }]), stroke: { id: 1, hits: 0, len: STROKE_LEN, time: 0.1, dull: false } };
+  assert.equal(swipe(s, 0.3, 0.7, 0.4, 1).cuts, 0, "이미 다 쓴 획");
+  assert.equal(swipe(s, 0.3, 0.7, 0.4, 2).cuts, 1, "새 획");
+});
+
+test("콤보는 획으로 센다 — 토막이 나뉘어도 한 획에 셋이면 하트가 돌아온다", () => {
+  const s = { ...put(base(), [{ x: 0.2 }, { x: 0.5 }, { x: 0.8 }]), hearts: 1 };
+  const one = swipe(s, 0.08, 0.95, 0.4, 1, 0.2, 24);
+  assert.equal(one.cuts, COMBO_N);
+  assert.equal(one.combos, 1);
+  assert.equal(one.hearts, 2);
+  assert.ok(one.events.some((e) => e.kind === "combo" && e.n === 3));
+  let three = swipe(s, 0.1, 0.3, 0.4, 1);
+  three = swipe(three, 0.4, 0.6, 0.4, 2);
+  three = swipe(three, 0.7, 0.9, 0.4, 3);
+  assert.equal(three.cuts, 3);
+  assert.equal(three.combos, 0, "세 획이면 콤보가 아니다");
+  assert.equal(three.hearts, 1);
+});
+
+test("쓰레기는 하트와 함께 뜰채를 튕긴다 · 놓친 물고기도 하트를 쓴다 · 얼음 · 황금은 놓쳐도 된다", () => {
+  const s = put(base(), [{ kind: "junk", x: 0.4 }, { x: 0.7 }]);
+  const hit = swipe(s, 0.25, 0.9, 0.4, 1);
+  assert.equal(hit.hearts, s.hearts - 1);
+  assert.ok(hit.stun > 0 && hit.stun <= SPLASH_STUN_S);
+  assert.equal(hit.cuts, 0, "튕긴 획은 거기서 끝");
+  assert.equal(swipe(hit, 0.55, 0.9, 0.4, 2).cuts, 0, "튕긴 동안엔 새 획도 안 듣는다");
+  const fall = (kind: SplashKind) => stepSplash(put(base(), [{ kind, x: 0.5, y: 0.83, vy: 0.9 }]), 0.1, tune);
+  assert.equal(fall("fish").hearts, tune.hearts - 1);
+  for (const k of ["ice", "gold", "bonus", "junk"] as const) assert.equal(fall(k).hearts, tune.hearts, k);
+  const last = swipe({ ...s, hearts: 1 }, 0.25, 0.5, 0.4, 1);
+  assert.equal(last.status, "caught");
+  assert.ok(splashPrize(last)?.junk, "마지막 하트를 쓰레기에 쓰면 쓰레기를 건진다(꽝 수집)");
+});
+
+test("얼음은 시간을 늦추고 황금은 떼를 부른다 · 벤 순간 잠깐 멈춘다", () => {
+  const ice = swipe(put(base(), [{ kind: "ice", x: 0.5 }]), 0.3, 0.7, 0.4, 1);
+  assert.equal(splashSlow(ice), 0, "멈칫");
+  assert.ok(splashSlow(stepSplash(ice, 0.1, tune)) < 0.6);
+  const gold = swipe(put(base(), [{ kind: "gold", x: 0.5 }]), 0.3, 0.7, 0.4, 1);
+  assert.equal(gold.queue.filter((q) => q.kind === "bonus").length, 10);
+});
+
+test("대물은 여러 번 베어야 건진다 · 벨 때마다 떠오르고 · 세 번 뛰어도 못 건지면 달아난다", () => {
+  const hp = 4;
+  let s: SplashState = { ...put(base(), [{ kind: "boss", x: 0.5, hp, vy: 0.3 }]), boss: true };
+  s = { ...s, fish: s.fish.map((f) => ({ ...f, r: 0.13 })) };
+  let n = 0;
+  for (let i = 1; i <= 20 && s.status === "on"; i++) {
+    const was = s.fish.find((f) => f.kind === "boss")!;
+    s = swipe(s, was.x - 0.2, was.x + 0.2, was.y, i);
+    n++;
+    const b = s.fish.find((f) => f.kind === "boss")!;
+    if (s.status === "on") assert.ok(b.hp === was.hp - 1 && b.vy < 0, "한 획에 한 번 · 위로 튕긴다");
+    s = stepSplash(s, 0.25, tune);
   }
-  assert.equal(sawAir, true, "예고 후 물고기가 공중으로 뛰어오른다");
-  assert.equal(sawApex, true, "포물선 정점(PERFECT 창)에 도달한다");
+  assert.equal(n, hp);
+  assert.equal(splashPrize(s), s.target);
+  assert.ok(bossHp(7) > bossHp(0), "귀할수록 질기다");
+  let gone: SplashState = { ...put({ ...base(), hearts: 9, maxHearts: 9 }, [{ kind: "boss", x: 0.5, y: 0.83, vy: 0.9, hp: 5 }]), boss: true };
+  for (let i = 0; i < 200 && gone.status === "on"; i++) gone = stepSplash(gone, 0.1, tune);
+  assert.equal(gone.status, "out");
+  assert.equal(gone.events.filter((e) => e.kind === "leap").length, BOSS_LEAPS - 1);
 });
 
-test("뜰채 v4 — 정점 PERFECT · 한 획 멀티 채가기 · 콤보 피버 웨이브 · 쓰레기 튕김 패널티", () => {
-  const spot = SPOTS.find((s) => s.key === "brook")!;
-  const tune = splashTune(2, { power: 8, line: 8 });
-  const base = startSplash(spot, 5, 1, 202);
-  const sampleFish = base.pool.find((c) => !c.junk)!;
-  const sampleJunk = { ...sampleFish, junk: "junk_boot" };
-
-  // 1) 한 획으로 정점 물고기 2마리 동시 채기 → 멀티 + 퍼펙트 + 콤보
-  const multiState: SplashState = {
-    ...base,
-    fish: [
-      { id: 1, haul: sampleFish, phase: "air", warnLeft: 0, warnMax: 0.6, launchX: 0.35, launchY: 0.77, x: 0.35, y: 0.38, vx: 0.05, vy: 0.02, g: 1.2, r: 0.06, apex: true, fadeLeft: 0, gradeIdx: GRADES.indexOf(sampleFish.grade) },
-      { id: 2, haul: sampleFish, phase: "air", warnLeft: 0, warnMax: 0.6, launchX: 0.62, launchY: 0.77, x: 0.62, y: 0.38, vx: -0.05, vy: -0.02, g: 1.2, r: 0.06, apex: true, fadeLeft: 0, gradeIdx: GRADES.indexOf(sampleFish.grade) },
-    ],
-  };
-  const afterMulti = slashSplash(multiState, 0.2, 0.38, 0.78, 0.38, tune);
-  assert.equal(afterMulti.bag.length, 2, "한 획에 2마리 동시 포획");
-  assert.equal(afterMulti.multis, 1, "멀티 채가기 카운트 증가");
-  assert.equal(afterMulti.perfects, 2, "정점 2마리 모두 PERFECT 기록");
-  assert.ok(afterMulti.combo >= 2, "2연타 이상 콤보 상승");
-  assert.equal(afterMulti.event?.kind, "multi", "멀티 이벤트 발행");
-
-  // 2) 쓰레기 오베기 → 0.55초 튕김(stunLeft) + 콤보 초기화 + 튕김 중 슬래시 무시
-  const junkState: SplashState = {
-    ...afterMulti,
-    fish: [
-      { id: 3, haul: sampleJunk, phase: "air", warnLeft: 0, warnMax: 0.6, launchX: 0.5, launchY: 0.77, x: 0.5, y: 0.42, vx: 0, vy: 0, g: 1.2, r: 0.055, apex: true, fadeLeft: 0, gradeIdx: 0 },
-      { id: 4, haul: sampleFish, phase: "air", warnLeft: 0, warnMax: 0.6, launchX: 0.8, launchY: 0.77, x: 0.8, y: 0.42, vx: 0, vy: 0, g: 1.2, r: 0.06, apex: true, fadeLeft: 0, gradeIdx: 0 },
-    ],
-  };
-  const afterJunk = slashSplash(junkState, 0.4, 0.42, 0.6, 0.42, tune);
-  assert.equal(afterJunk.combo, 0, "쓰레기를 베면 콤보 초기화");
-  assert.equal(afterJunk.stunLeft, SPLASH_STUN_S, "쓰레기 튕김 시간 진입");
-  assert.equal(afterJunk.junkHits, 1);
-  assert.equal(afterJunk.event?.kind, "junk");
-  const blocked = slashSplash(afterJunk, 0.7, 0.42, 0.9, 0.42, tune);
-  assert.equal(blocked.bag.length, afterJunk.bag.length, "튕김 상태에서는 슬래시가 들어가지 않는다");
-});
-
-test("뜰채 v4 — 봇 시뮬레이션: 정점 채가기 > 일반 채가기, 가만히 있으면 실패, 가장 귀한 1마리 수확", () => {
-  const apexRuns = Array.from({ length: 12 }, (_, i) => runBot("harbor", 2, 10, 10, 300 + i, "apex"));
-  const anyRuns = Array.from({ length: 12 }, (_, i) => runBot("harbor", 2, 10, 10, 300 + i, "any"));
-  const idleRun = runBot("harbor", 2, 10, 10, 300, "idle");
-
-  const apexRate = apexRuns.filter((r) => r.status === "caught").length / apexRuns.length;
-  const anyRate = anyRuns.filter((r) => r.status === "caught").length / anyRuns.length;
-  const apexAvgQ = apexRuns.reduce((s, r) => s + r.quality, 0) / apexRuns.length;
-  const anyAvgQ = anyRuns.reduce((s, r) => s + r.quality, 0) / anyRuns.length;
-
-  assert.ok(apexRate >= 0.85, `정점 봇 성공률 >= 85% (실제 ${(apexRate * 100).toFixed(0)}%)`);
-  assert.ok(anyRate >= 0.85, `일반 봇 성공률 >= 85% (실제 ${(anyRate * 100).toFixed(0)}%)`);
-  assert.ok(apexAvgQ >= anyAvgQ, `정점 채가기 평균 솜씨(${apexAvgQ.toFixed(3)}) >= 일반(${anyAvgQ.toFixed(3)})`);
-  assert.equal(idleRun.status, "out", "아무 조작도 안 하면 시간 초과 실패");
-
-  // 가장 귀한 1마리 선택 확인
-  const won = apexRuns.find((r) => r.status === "caught" && r.bag.length >= SPLASH_GOAL)!;
-  const best = splashBestCatch(won)!;
-  assert.ok(best && !best.junk, "수확된 최고 개체는 쓰레기가 아니다");
-  const bestIdx = GRADES.indexOf(best.grade);
-  for (const c of won.bag) {
-    assert.ok(GRADES.indexOf(c.grade) <= bestIdx, "최고 등급 물고기가 선택된다");
+test("사람 흉내 봇 — 보통 손은 대체로, 익숙한 손은 거의 건진다 · 문지르기 · 누르기 · 가만히는 안 된다 · 한 판은 15초 넘게", () => {
+  const runs = 60, mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  for (const [key, net, stat, bait] of [["brook", 0, 2, 1], ["harbor", 1, 6, 2], ["ocean", 3, 20, 4]] as const) {
+    const t = splashTune(net, { power: stat, line: stat });
+    const many = (bot: Parameters<typeof playSplash>[3]) => Array.from({ length: runs }, (_, i) => playSplash(spotOf(key), t, 1000 + i * 37, bot, 5, bait));
+    const won = (r: ReturnType<typeof many>) => r.filter((v) => v.s.status === "caught" && !v.s.prize!.junk);
+    const casual = many(CASUAL), skilled = many(SKILLED), rub = many("scribble");
+    const rate = (r: ReturnType<typeof many>) => won(r).length / runs;
+    assert.ok(rate(casual) >= 0.55 && rate(casual) <= 0.95, `${key} 보통 손 ${rate(casual)}`);
+    assert.ok(rate(skilled) >= 0.85, `${key} 익숙한 손 ${rate(skilled)}`);
+    assert.ok(rate(rub) <= 0.2, `${key} 문지르기 ${rate(rub)}`);
+    assert.ok(mid(won(skilled).map((v) => v.s.t)) >= 14, `${key} 판 길이`);
+    assert.ok(Math.min(...won(skilled).map((v) => v.s.t)) >= 11, `${key} 가장 빠른 판도 11초`);
+    for (const bot of ["tap", "idle"] as const) assert.equal(won(many(bot)).length, 0, `${key} ${bot}`);
   }
 });
 
-test("뜰채 v4 — 장비 체감 및 결정성 · 화면 연결", () => {
-  const low = splashTune(0, { power: 1, line: 1 });
-  const high = splashTune(5, { power: 30, line: 30 });
-  assert.ok(high.slashR > low.slashR, "좋은 뜰채일수록 슬래시 반경이 넓다");
-  assert.ok(high.apexVel > low.apexVel, "높은 줄 다루기일수록 정점 PERFECT 창이 넓다");
-  assert.ok(high.gravScale < low.gravScale, "높은 힘일수록 체공 시간이 길다");
+test("경제 — 판마다 한 마리, 뽑기 수는 몰이 시절보다 적고 물결의 얼굴은 대물보다 귀하지 않다 · 성체 없음 · 같은 씨앗 같은 판", () => {
+  let now = 0, herd = 0;
+  for (let i = 0; i < 400; i++) {
+    const spot = spotOf("ocean"), seed = 77 + i * 911;
+    const s = startSplash(spot, 25, 6, seed, tune), g = (c: { grade: string }) => GRADES.indexOf(c.grade as (typeof GRADES)[number]);
+    assert.ok(!s.target.junk && s.target.stage !== 2);
+    assert.ok(s.faces.every((c) => !c.junk && g(c) <= g(s.target)));
+    assert.ok(s.junks.every((c) => c.junk));
+    if (g(s.target) >= 5) now++;
+    if (startHerd(spot, 25, 6, seed).fish.some((f) => !f.haul.junk && g(f.haul) >= 5)) herd++;
+  }
+  assert.equal(PRIZE_ROLLS, 3);
+  assert.ok(now <= herd, `전설 이상 ${now} ≤ 몰이 ${herd}`);
+  assert.deepEqual(playSplash(spotOf("brook"), tune, 5, CASUAL).s, playSplash(spotOf("brook"), tune, 5, CASUAL).s);
+});
 
-  // 결정성: 같은 시드 · 같은 입력이면 완전히 같은 결과
-  const a = runBot("brook", 1, 5, 5, 777, "apex");
-  const b = runBot("brook", 1, 5, 5, 777, "apex");
-  assert.equal(a.status, b.status);
-  assert.equal(a.quality, b.quality);
-  assert.equal(a.bag.length, b.bag.length);
+test("장비가 듣는다 — 뜰채는 폭, 힘은 체공, 줄은 정점 폭과 하트", () => {
+  const lo = splashTune(0, { power: 1, line: 1 }), hi = splashTune(5, { power: 60, line: 60 });
+  assert.ok(hi.bladeR > lo.bladeR && hi.grav < lo.grav && hi.apexVel > lo.apexVel && hi.hearts > lo.hearts);
+});
 
-  // 화면 연결
-  const game = code("src/components/FishingGame.tsx");
-  const tick = code("src/components/fishing/roundTick.ts");
-  const fx = code("src/lib/fishingfx.ts");
-  assert.match(game, /startSplash\(/);
-  assert.match(game, /fish_scoop_v4/);
-  assert.match(tick, /export function tickSplash\(/);
-  assert.match(tick, /slashSplash\(/);
-  assert.match(tick, /stepSplash\(/);
-  assert.match(fx, /drawSplash\(/);
-  assert.match(fx, /splashBurst\(/);
+test("그림 — 한 판 내내 값이 멀쩡하고 상한 안이며, 움직임 줄이기면 번쩍임 · 얼룩이 없다", () => {
+  for (const reduced of [false, true]) {
+    const bad: unknown[] = [], calls: string[] = [];
+    const c = new Proxy({} as Record<string, unknown>, {
+      get: (t, k: string) => k in t ? t[k] : (...a: unknown[]) => { calls.push(k); for (const v of a) if (typeof v === "number" && !Number.isFinite(v)) bad.push([k, a]); if (k === "arc" && (a[2] as number) < 0) bad.push([k, a]); return k.startsWith("create") ? { addColorStop() {} } : undefined; },
+      set: (t, k: string, v) => { if (typeof v === "string" && /NaN|undefined/.test(v)) bad.push([k, v]); t[k] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    const layer = new FxSplashLayer();
+    let q = 1; const env = { W: 375, H: 520, u: 375 / 360, t: 0, reduced, rnd: () => (q = (q * 16807) % 2147483647) / 2147483647, img: () => ({}) as CanvasImageSource, net: () => {} };
+    let s = startSplash(spotOf("harbor"), 5, 2, 11, tune), seen = 0;
+    for (let i = 0; i < 1500; i++) {
+      env.t = i / 60;
+      const x = 0.5 + 0.35 * Math.sin(i * 0.2);
+      layer.bladeAt(x, 0.45, i % 40 === 0);
+      if (i % 2 === 0 && s.status === "on") {
+        const f = s.fish.find((v) => v.phase === "air" && v.kind !== "junk");
+        if (f) s = slashSplash(s, f.x - 0.1, f.y, f.x + 0.1, f.y, i, 0.03, tune);
+        s = stepSplash(s, 1 / 30, tune);
+        for (const ev of s.events) if (ev.seq > seen) { seen = ev.seq; layer.event(env, ev, ev.kind === "catch" ? { art: "a", len: 0.2, flip: true } : undefined); }
+        layer.set({ fish: s.fish.map((f) => ({ ...f, art: "a" })), slow: splashSlow(s), dull: false, stun: s.stun > 0, ice: s.ice > 0, rush: s.rush > 0, boss: s.boss });
+      }
+      layer.step(1 / 60);
+      layer.draw(c, env);
+      const n = layer.counts();
+      for (const k of Object.keys(n) as (keyof typeof n)[]) assert.ok(n[k] <= FX_SPLASH_MAX[k], k);
+      if (reduced) assert.equal(n.blots, 0);
+    }
+    assert.deepEqual(bad.slice(0, 3), []);
+    assert.ok(s.boss, "대물까지 그렸다");
+    layer.clear();
+  }
+});
+
+test("화면 연결 — 손가락 토막에 획 번호와 걸린 시간을 싣고, 날은 바로 그리고, 물고기는 도감 그림이다", () => {
+  const game = code("src/components/FishingGame.tsx"), tick = code("src/components/fishing/roundTick.ts"), fx = code("src/lib/fishingfxsplash.ts");
+  assert.match(game, /splashSlashesRef\.current\.push\(\{ x0: p\.x, y0: p\.y, x1: x, y1: y, stroke: p\.stroke, dt:/);
+  assert.match(game, /fx\?\.splashBlade\(x, y, false\)/);
+  assert.match(game, /fish_scoop_v5/);
+  assert.match(game, /k\.startsWith\("fishL:"\)/);
+  assert.match(tick, /if \(splashHud\(next\) !== splashHud\(was\)\) setSplashS\(next\)/, "보이는 것이 바뀔 때만 다시 그린다");
+  assert.doesNotMatch(fx.replace(/\/\*[\s\S]*?\*\//g, ""), /shadowBlur|\.filter\s*=|Date\.now|performance\.now/);
+  assert.doesNotMatch(game + tick, /PERFECT!|PERFECT ×|CATCH!/);
 });

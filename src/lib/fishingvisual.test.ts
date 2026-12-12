@@ -189,7 +189,7 @@ test("뜰채 v4 — 공중 점프 채가기 연출 · 스와이프 궤적 · 수
   const game = strip(read("src/components/FishingGame.tsx") + read("src/components/fishing/roundTick.ts"));
   assert.match(game, /fxn\?\.setSplash\(\{/);
   assert.match(game, /if \(splashDown\.current\) splashMoveAt\(x \/ w, y \/ h\)/, "안 눌린 마우스로는 스와이프가 나가지 않는다");
-  assert.match(game, /<em><NetMark \/> 수확 \{caughtN\}\/\{goal\}<\/em>/);
+  assert.match(game, /className="fish-cut-hud"/);
   const fx = strip(read("src/lib/fishingfx.ts"));
   assert.match(fx, /drawSplash\(c\)/, "공중 점프 채가기 캔버스 렌더러 연결");
   assert.match(fx, /splashBurst\(/, "물보라 · 퍼펙트 · 멀티 · 쓰레기 파티클 버스트");

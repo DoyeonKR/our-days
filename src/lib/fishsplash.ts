@@ -1,463 +1,377 @@
-/* 뜰채 v4 — 공중 점프 채가기(2026-12-11) [사용자: "뜰채 낚시방식을 아에 갈아엎는거야 지금 너무 단조로워 아에 지금 방식에서 벗어나서 풀체인지"]
- * 기존 수면 드래그·회오리 몰이에서 완전히 벗어난 후르츠닌자식 쾌속 공중 리듬 액션:
- *  · 수면(y ≈ 0.77)에서 예고 물결 링(warn)이 보글보글 퍼진 뒤 물보라와 함께 물고기가 하늘로 포물선 점프(air).
- *  · 손가락으로 휙! 스와이프하면 뜰채가 빛나는 물보라 호(slash)를 그리며 공중의 물고기를 단숨에 낚아챈다.
- *  · 포물선 정점(apex)에서 채면 PERFECT! · 한 획에 2마리 이상 채면 멀티 콤보! · 2콤보 이상 시 물고기 떼 피버 웨이브!
- *  · 쓰레기를 잘못 베면 0.55초 뜰채가 튕겨나가고 콤보가 끊긴다.
- *  · 목표(3마리)를 채우거나 시간(20초)이 끝나면 건진 물고기 중 가장 귀한 1마리를 최종 수확한다(1판 1마리 경제 · 성체 없음 유지).
- * 순수 함수 · 결정적(rng(seed)) · 고정 스텝(1/60초). */
+/* 뜰채 v5 — 공중 베기(2026-12-12) [사용자: "지금 1마리 잡는데까지 시간이 1초도 안걸려 조금 어렵게 만들어주고 퀄리티도 높여줘 닌자후르츠 같은 게임으로"]
+ * v4 는 손가락을 문지르기만 해도 다 잡혔고(빠르기 · 획 구분 없음) 첫 물결 3마리로 판이 끝났다. 지금은 과일 베기 장르의 뼈대를 갖춘다:
+ *  · 획 — 손가락을 **빠르게** 그을 때만 날이 선다(BLADE_SPEED). 한 획은 길이 · 시간에 한도가 있어 손을 떼야 다시 선다(문지르기 막기).
+ *    톡 누르기로는 안 잡힌다. 한 획에 3마리 이상이면 콤보 — 하트를 하나 되찾는다.
+ *  · 하트 — 물고기를 놓치거나 쓰레기를 베면 하나 준다. 다 떨어지면 판이 끝난다.
+ *  · 물결 — 5~7번. 갈수록 많이 · 빠르게 · 쓰레기를 끼고 뛴다. 얼음 물고기는 시간을 늦추고, 황금 물고기는 물고기 떼를 부른다.
+ *  · 대물 — 마지막에 이번 판의 주인공이 뛴다. 여러 번 베어 공중에 띄워야 건진다.
+ * 경제: 판마다 물고기 한 마리(prize). 실제 뽑기는 PRIZE_ROLLS 번 중 가장 귀한 것이고(몰이 시절 4~5마리 중 고르기보다 적다),
+ * 물결에 뛰는 물고기는 그 낚시터의 흔한 얼굴이라 대물보다 귀하지 않다 — 판이 길어져도 귀한 물고기가 더 나오지 않는다.
+ * 순수 함수 · 결정적(난수는 seed 하나) · 고정 걸음(1/60초). 좌표는 화면 비율(0~1), 세로는 HY 로 편다. */
 import { GRADES } from "./aquarium.ts";
-import { rollCatch, softStat, type FishCatch, type FishSpot, type FishStat } from "./fishing.ts";
+import { fightLevel, rollCatch, shadowSize, softStat, type FishCatch, type FishSpot, type FishStat } from "./fishing.ts";
 import type { FishMoment } from "./fishingworld.ts";
 
 type Eff = Pick<Record<FishStat, number>, "power" | "line">;
-const soft = (e: Eff): Eff => ({ power: softStat(e.power), line: softStat(e.line) });
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
-export const SPLASH_TIME_S = 20;
-export const SPLASH_GOAL = 3;
 export const SPLASH_WATER_Y = 0.77;
-export const SPLASH_STUN_S = 0.55;
-const SPLASH_STEP = 1 / 60;
-const HY = 1.25;
+/** 쓰레기를 벤 뒤 뜰채가 튕겨 못 쓰는 시간 */
+export const SPLASH_STUN_S = 0.5;
+/** 날이 서는 손가락 빠르기(화면 너비/초) — 천천히 끄는 것으로는 안 잡힌다 */
+export const BLADE_SPEED = 0.9;
+/** 한 획의 한도 — 넘으면 손을 떼야 다시 날이 선다. 대물이 떠 있는 동안은 마음껏 벤다 */
+export const STROKE_LEN = 1.9, STROKE_S = 0.6;
+/** 한 획에 이만큼 베면 콤보(하트 +1) */
+export const COMBO_N = 3;
+/** 실제 물고기 뽑기 수 — 이 중 가장 귀한 것이 대물(이번 판의 수확) */
+export const PRIZE_ROLLS = 3;
+export const ICE_S = 2.6, ICE_SLOW = 0.45, BOSS_SLOW = 0.72;
+/** 대물이 뛰는 횟수 — 다 놓치면 달아난다 */
+export const BOSS_LEAPS = 3;
+const STEP = 1 / 60, HY = 1.25;
 
 export type SplashTune = {
-  /** 슬래시 판정 추가 반경(뜰채 등급이 높을수록 넓어진다) */
-  slashR: number;
-  /** 정점 PERFECT 판정 세로 속도 한계(|vy| <= apexVel) */
+  /** 그물 폭 — 판정에 더하는 반지름(뜰채가 좋을수록 넓다) */
+  bladeR: number;
+  /** 정점 판정 폭(|vy|) — 줄 다루기가 넓힌다 */
   apexVel: number;
-  /** 중력 배율(힘이 높을수록 체공 시간이 길어져 여유롭다) */
-  gravScale: number;
-  /** 콤보/퍼펙트 솜씨 가산 배율 */
-  skillBonus: number;
-  /** 목표 채가기 마리수 */
-  goal: number;
+  /** 중력 배율 — 힘이 셀수록 오래 떠 있다 */
+  grav: number;
+  hearts: number;
 };
 
+export type SplashKind = "fish" | "junk" | "ice" | "gold" | "bonus" | "boss";
 export type SplashFishPhase = "warn" | "air" | "caught" | "miss";
-
 export type SplashFish = {
-  id: number;
-  haul: FishCatch;
-  phase: SplashFishPhase;
-  /** 예고 남은 시간(초) / 예고 총 시간 */
-  warnLeft: number;
-  warnMax: number;
-  /** 수면 발사 위치(x, y) 및 현재 공중 위치 · 속도 */
-  launchX: number;
-  launchY: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  /** 개체별 중력 */
-  g: number;
-  /** 히트 반경(정규화 x 기준) */
-  r: number;
-  /** 정점 구간 여부(렌더 하이라이트용) */
-  apex: boolean;
-  /** 포획 · 놓침 후 페이드 연출 남은 시간 */
-  fadeLeft: number;
-  caughtPerfect?: boolean;
-  /** 물고기 등급 인덱스(0~6, 렌더 색 · 크기용) */
+  id: number; kind: SplashKind; haul: FishCatch; phase: SplashFishPhase;
+  warnLeft: number; warnMax: number;
+  launchX: number; launchY: number; x: number; y: number; vx: number; vy: number; g: number;
+  /** 몸길이(화면 너비 비율) · 판정 반지름 */
+  len: number; r: number;
+  spin: number; apex: boolean; fadeLeft: number; perfect?: boolean;
   gradeIdx: number;
+  hp: number; maxHp: number; hitCd: number; leap: number;
 };
 
-export type SlashArc = {
-  x0: number; y0: number;
-  x1: number; y1: number;
-  left: number; max: number;
-  hits: number;
-  perfect: boolean;
-  junkHit: boolean;
-};
-
-export type SplashEvent = {
-  seq: number;
-  kind: "launch" | "catch" | "perfect" | "multi" | "junk" | "fever";
-  x: number;
-  y: number;
-  combo: number;
-  hits: number;
-};
-
+export type SplashEventKind = "launch" | "catch" | "perfect" | "combo" | "junk" | "miss" | "ice" | "gold" | "wave" | "boss" | "hit" | "leap" | "win";
+export type SplashEvent = { seq: number; kind: SplashEventKind; x: number; y: number; n: number; ang: number; gradeIdx: number };
 export type SplashStatus = "on" | "caught" | "out";
+type Spawn = { kind: SplashKind; at: number; x: number; to: number; apexY: number };
+type Wave = Spawn[];
 
 export type SplashState = {
-  t: number;
-  left: number;
-  status: SplashStatus;
-  /** 현재 화면에 활성화된 개체들(예고 · 공중 · 방금 잡힘/놓침) */
+  t: number; status: SplashStatus;
   fish: SplashFish[];
-  /** 이번 판에 건져 올린 물고기(쓰레기 제외) */
-  bag: FishCatch[];
-  /** 쓰레기만 잡았을 때 대비(물고기 0마리면 쓰레기 결과 가능) */
-  junkBag: FishCatch[];
-  /** 화면에 표시할 최근 슬래시 궤적들 */
-  slashes: SlashArc[];
-  /** 현재 콤보 · 최대 콤보 · 퍼펙트 횟수 · 멀티 횟수 · 쓰레기 오베기 횟수 */
-  combo: number;
-  maxCombo: number;
-  perfects: number;
-  multis: number;
-  junkHits: number;
-  /** 쓰레기 오베기 직후 뜰채 튕김 남은 시간 */
-  stunLeft: number;
-  /** 피버 웨이브(콤보 2+ 달성 시 발동) */
-  feverWaves: number;
-  /** 다음 웨이브까지 남은 시간 · 미리 생성해 둔 출현 후보 풀 */
-  nextWave: number;
-  nextId: number;
-  pool: FishCatch[];
-  poolIdx: number;
-  /** 틱 사이 발생한 최신 이벤트(사운드 · 햅틱 · 스탬프 트리거용) */
-  event: SplashEvent | null;
-  eventSeq: number;
-  /** 최종 솜씨(0~1) */
-  quality: number;
-  acc: number;
-  rngState: number;
+  /** 대물 — 이번 판에 걸린 물고기 · 실제로 건진 것(끝날 때 정해진다, 쓰레기로 끝나면 쓰레기) */
+  target: FishCatch; prize: FishCatch | null;
+  /** 물결에 뛰는 얼굴들 · 쓰레기들 */
+  faces: FishCatch[]; junks: FishCatch[];
+  waves: Wave[]; wave: number; waveT: number; queue: Wave; rest: number;
+  /** 물고기 떼(황금) 남은 시간 · 느려진 시간 · 튕김 */
+  rush: number; ice: number; stun: number;
+  /** 벤 순간의 멈칫 — 그동안 물고기가 공중에 선다 */
+  freeze: number;
+  boss: boolean;
+  hearts: number; maxHearts: number;
+  /** 벤 물고기 · 놓친 물고기 · 정점 · 콤보 · 쓰레기 */
+  cuts: number; missed: number; perfects: number; combos: number; maxCombo: number; junkHits: number; score: number;
+  /** 지금 획 — 번호 · 벤 수 · 쓴 길이/시간 · 무뎌졌나 */
+  stroke: { id: number; hits: number; len: number; time: number; dull: boolean };
+  events: SplashEvent[]; eventSeq: number;
+  quality: number; acc: number; nextId: number; rs: number;
 };
 
-/** 뜰채 등급 · 힘 · 줄 다루기로 공중 채가기 파라미터 계산 */
 export function splashTune(netTier: number, eff: Eff): SplashTune {
-  const s = soft(eff);
+  const power = softStat(eff.power), line = softStat(eff.line);
   return {
-    slashR: 0.044 + Math.min(5, Math.max(0, netTier)) * 0.0055 + s.line * 0.0005,
-    apexVel: 0.34 + s.power * 0.004,
-    gravScale: Math.max(0.84, 1 - s.power * 0.003),
-    skillBonus: 1 + s.line * 0.01,
-    goal: SPLASH_GOAL,
+    bladeR: 0.012 + clamp(netTier, 0, 5) * 0.005,
+    apexVel: 0.2 + line * 0.003,
+    grav: Math.max(0.8, 1 - power * 0.004),
+    hearts: 3 + (line >= 22 ? 1 : 0),
   };
 }
 
-/** 0~1 결정적 난수 한 칸 진행 */
-function nextRand(state: number): [number, number] {
-  const ns = (Math.imul(state ^ 0x9e3779b9, 1664525) + 1013904223) >>> 0;
-  return [ns / 4294967296, ns];
+function rand(s: { rs: number }): number {
+  s.rs = (Math.imul(s.rs ^ 0x9e3779b9, 1664525) + 1013904223) >>> 0;
+  return s.rs / 4294967296;
 }
+const gradeOf = (c: FishCatch) => (c.junk ? -1 : Math.max(0, GRADES.indexOf(c.grade)));
+/** 이번 판에 실제로 건진 것(끝나기 전엔 null) */
+export const splashPrize = (s: Pick<SplashState, "prize">) => s.prize;
+/** 판의 난이도 0~10 — 걸린 물고기 + 낚시터 힘(다른 방식의 fightLevel 과 같다) */
+export const splashLevel = (target: FishCatch) => clamp(fightLevel(target), 0, 10);
+export const bossHp = (gradeIdx: number) => 6 + clamp(gradeIdx, 0, 7);
 
-function gradeIndexOf(c: FishCatch): number {
-  if (c.junk) return -1;
-  return Math.max(0, GRADES.indexOf(c.grade));
-}
-
-/** 건진 물고기 중 가장 귀한 1마리 선택 (물고기 우선 > 등급 > 난이도 > cm) */
-export function splashBestCatch(s: Pick<SplashState, "bag" | "junkBag">): FishCatch | null {
-  if (s.bag.length > 0) {
-    return s.bag.reduce((best, cur) => {
-      const gb = gradeIndexOf(best), gc = gradeIndexOf(cur);
-      if (gc !== gb) return gc > gb ? cur : best;
-      if (cur.difficulty !== best.difficulty) return cur.difficulty > best.difficulty ? cur : best;
-      return (cur.cm ?? 0) > (best.cm ?? 0) ? cur : best;
+/** 물결 짜기 — 갈수록 많이 · 겹쳐 뛰고 쓰레기가 낀다 */
+function makeWaves(s: { rs: number }, lv: number): Wave[] {
+  const wave = (n: number, junk: number, pat: "fan" | "volley" | "cross", extra?: "ice" | "gold"): Wave => {
+    const out: Wave = [];
+    const left = rand(s) < 0.5;
+    const total = n + junk + (extra ? 1 : 0);
+    const gap = pat === "volley" ? 0.26 : pat === "cross" ? 0.12 : 0.05;
+    // 자리를 고르게 나눈 뒤 섞는다 — 겹쳐 뛰면 하나를 벨 수 없다
+    const slots = Array.from({ length: total }, (_, i) => 0.14 + (0.72 * (i + 0.5)) / total);
+    for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+    if (pat === "volley") slots.sort((a, b) => (left ? a - b : b - a));
+    const kinds: SplashKind[] = [...Array<SplashKind>(n).fill("fish"), ...Array<SplashKind>(junk).fill("junk")];
+    for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+    if (extra) kinds.push(extra);
+    kinds.forEach((kind, i) => {
+      const x = slots[i] + (rand(s) - 0.5) * 0.04;
+      const dir = pat === "cross" ? (x < 0.5 ? 1 : -1) : x < 0.35 ? 1 : x > 0.65 ? -1 : rand(s) < 0.5 ? 1 : -1;
+      const to = x + dir * (pat === "cross" ? 0.34 + rand(s) * 0.16 : 0.06 + rand(s) * 0.16);
+      out.push({ kind, at: i * gap + rand(s) * 0.05, x: clamp(x, 0.1, 0.9), to: clamp(to, 0.1, 0.9), apexY: 0.2 + rand(s) * 0.2 });
     });
-  }
-  return s.junkBag.length > 0 ? s.junkBag[0] : null;
-}
-
-/** 새 공중 점프 채가기 판을 연다 — 18마리 후보 풀을 결정적으로 미리 뽑고 첫 웨이브를 예약 */
-export function startSplash(spot: FishSpot, luck: number, bait: number, seed: number, when?: FishMoment, eventDone?: readonly string[]): SplashState {
-  const poolSize = 20;
-  const pool: FishCatch[] = [];
-  for (let i = 0; i < poolSize; i++) {
-    pool.push(rollCatch(spot, luck, 0.5, (seed + (i + 1) * 7919) >>> 0, { bait, method: "scoop", junk: true, when, eventDone }));
-  }
-  // 최소한 75% 이상은 진짜 물고기가 나오도록 보장(앞쪽이 전부 쓰레기면 첫 웨이브가 재미없어짐)
-  if (pool[0]?.junk) {
-    const idx = pool.findIndex((c) => !c.junk);
-    if (idx > 0) { const tmp = pool[0]; pool[0] = pool[idx]; pool[idx] = tmp; }
-  }
-  const r0 = ((seed * 2654435761) ^ 0x517cc1b7) >>> 0;
-  const state: SplashState = {
-    t: 0,
-    left: SPLASH_TIME_S,
-    status: "on",
-    fish: [],
-    bag: [],
-    junkBag: [],
-    slashes: [],
-    combo: 0,
-    maxCombo: 0,
-    perfects: 0,
-    multis: 0,
-    junkHits: 0,
-    stunLeft: 0,
-    feverWaves: 0,
-    nextWave: 1.65,
-    nextId: 1,
-    pool,
-    poolIdx: 0,
-    event: null,
-    eventSeq: 0,
-    quality: 0,
-    acc: 0,
-    rngState: r0 || 1,
+    return out;
   };
-  spawnWave(state, splashTune(0, { power: 1, line: 1 }), false);
-  return state;
+  const j1 = lv >= 1 ? 1 : 0, j2 = lv >= 4 ? 2 : 1;
+  const w: Wave[] = [
+    wave(2, 0, "fan"),
+    wave(3, 1, "fan"),
+    wave(4, 1, "volley"),
+    wave(3, j1, "cross", "ice"),
+    wave(5, j2, "fan"),
+  ];
+  if (lv >= 1.5) w.push(wave(4, 1, "volley", "gold"));
+  if (lv >= 4) w.push(wave(5, 2, "cross"));
+  return w;
 }
 
-/** 웨이브 1회 스폰 (일반 2~3마리, 피버 시 3~4마리 교차 점프) */
-function spawnWave(s: SplashState, tune: SplashTune, isFever: boolean): void {
-  let rs = s.rngState;
-  const pull = (): number => { const [v, ns] = nextRand(rs); rs = ns; return v; };
-  const count = isFever ? 3 + (pull() < 0.55 ? 1 : 0) : 2 + (pull() < 0.45 ? 1 : 0);
-  const usedSlots: number[] = [];
-  let spawnedFish = 0;
-
-  for (let i = 0; i < count; i++) {
-    let haul = s.pool[s.poolIdx % s.pool.length];
-    s.poolIdx++;
-    // 피버 웨이브에는 쓰레기를 빼고 시원하게 물고기만 점프! 첫 개체도 물고기 우선
-    if ((isFever || (i === 0 && spawnedFish === 0)) && haul.junk) {
-      for (let k = 0; k < s.pool.length; k++) {
-        const cand = s.pool[(s.poolIdx + k) % s.pool.length];
-        if (!cand.junk) { haul = cand; s.poolIdx = (s.poolIdx + k + 1) % s.pool.length; break; }
-      }
-    }
-    if (!haul.junk) spawnedFish++;
-
-    // 발사 X 위치 — 서로 너무 겹치지 않게 분산(0.16 ~ 0.84)
-    let lx = 0.16 + pull() * 0.68;
-    for (let tries = 0; tries < 5; tries++) {
-      if (usedSlots.every((ux) => Math.abs(ux - lx) > 0.14)) break;
-      lx = 0.16 + pull() * 0.68;
-    }
-    usedSlots.push(lx);
-    const ly = SPLASH_WATER_Y + (pull() - 0.5) * 0.06;
-
-    // 중앙 쪽으로 교차하는 시원한 포물선 속도 계산
-    const d = haul.difficulty;
-    const g = (1.18 + (haul.junk ? 0.05 : Math.min(0.42, d * 0.055))) * tune.gravScale;
-    // 정점 목표 높이: y = 0.18 ~ 0.42 (희귀할수록 조금 더 역동적)
-    const apexY = 0.21 + pull() * 0.19;
-    const riseH = Math.max(0.28, ly - apexY);
-    const vy0 = -Math.sqrt(2 * g * riseH);
-    const airTime = (-2 * vy0) / g;
-
-    // 착지 X: 반대편이나 중앙 방향으로 날아가 화면 밖으로 안 나가게(0.14 ~ 0.86)
-    const dir = lx < 0.45 ? 1 : lx > 0.55 ? -1 : pull() < 0.5 ? 1 : -1;
-    const span = (0.18 + pull() * 0.34) * dir;
-    const landX = clamp(lx + span, 0.14, 0.86);
-    const vx0 = (landX - lx) / Math.max(0.6, airTime);
-
-    // 예고 시간: 웨이브 내 개체마다 0.16초씩 살짝 시차를 둬 리듬감 있게 튀어오른다
-    const warnMax = 0.48 + i * 0.18 + (haul.junk ? 0.05 : 0);
-    const gradeIdx = gradeIndexOf(haul);
-    const r = haul.junk ? 0.044 : clamp(0.058 - d * 0.0022 + (gradeIdx >= 3 ? 0.004 : 0), 0.042, 0.064);
-
-    s.fish.push({
-      id: s.nextId++,
-      haul,
-      phase: "warn",
-      warnLeft: warnMax,
-      warnMax,
-      launchX: lx,
-      launchY: ly,
-      x: lx,
-      y: ly,
-      vx: vx0,
-      vy: vy0,
-      g,
-      r,
-      apex: false,
-      fadeLeft: 0,
-      gradeIdx,
-    });
+export function startSplash(spot: FishSpot, luck: number, bait: number, seed: number, tune: SplashTune, when?: FishMoment, eventDone?: readonly string[]): SplashState {
+  const roll = (i: number) => rollCatch(spot, luck, 0.5, (seed + i * 7919) >>> 0, { bait, method: "scoop", junk: true, when, eventDone });
+  const real: FishCatch[] = [], junks: FishCatch[] = [], rest: FishCatch[] = [];
+  for (let i = 1; i <= 60 && (real.length < PRIZE_ROLLS || junks.length < 2 || rest.length < 8); i++) {
+    const c = roll(i);
+    if (c.junk) junks.push(c);
+    else if (real.length < PRIZE_ROLLS) real.push(c);
+    else rest.push(c);
   }
-  s.rngState = rs;
+  const target = real.reduce((a, b) => (gradeOf(b) !== gradeOf(a) ? (gradeOf(b) > gradeOf(a) ? b : a) : (b.cm ?? 0) > (a.cm ?? 0) ? b : a));
+  const faces = [...real, ...rest].filter((c) => c !== target && gradeOf(c) <= gradeOf(target));
+  const r = { rs: ((seed * 2654435761) ^ 0x517cc1b7) >>> 0 || 1 };
+  const waves = makeWaves(r, splashLevel(target));
+  return {
+    t: 0, status: "on", fish: [], target, prize: null, faces: faces.length ? faces : [target], junks: junks.length ? junks : [],
+    waves, wave: 0, waveT: 0, queue: [], rest: 0.5, rush: 0, ice: 0, stun: 0, freeze: 0, boss: false,
+    hearts: tune.hearts, maxHearts: tune.hearts,
+    cuts: 0, missed: 0, perfects: 0, combos: 0, maxCombo: 0, junkHits: 0, score: 0,
+    stroke: { id: 0, hits: 0, len: 0, time: 0, dull: false },
+    events: [], eventSeq: 0, quality: 0, acc: 0, nextId: 1, rs: r.rs,
+  };
 }
 
-/** 선분 (x0,y0)-(x1,y1) 과 점 (px,py) 의 최단 거리(세로 HY 비율 적용) */
-function segPointDist(x0: number, y0: number, x1: number, y1: number, px: number, py: number): number {
-  const ax = x0, ay = y0 * HY, bx = x1, by = y1 * HY, cx = px, cy = py * HY;
-  const dx = bx - ax, dy = by - ay;
-  const len2 = dx * dx + dy * dy;
-  if (len2 < 1e-8) return Math.hypot(cx - ax, cy - ay);
-  const t = clamp(((cx - ax) * dx + (cy - ay) * dy) / len2, 0, 1);
-  return Math.hypot(cx - (ax + dx * t), cy - (ay + dy * t));
+function emit(s: SplashState, kind: SplashEventKind, x = 0.5, y = 0.45, n = 0, ang = 0, gradeIdx = 0) {
+  s.eventSeq++;
+  s.events = [...s.events.slice(-23), { seq: s.eventSeq, kind, x, y, n, ang, gradeIdx }];
 }
 
-function finalizeQuality(s: SplashState, tune: SplashTune): number {
-  const base = 0.42;
-  const perfBonus = Math.min(0.32, s.perfects * 0.12);
-  const comboBonus = Math.min(0.22, Math.max(0, s.maxCombo - 1) * 0.07);
-  const multiBonus = Math.min(0.14, s.multis * 0.1);
-  const speedBonus = Math.max(0, (s.left / SPLASH_TIME_S) * 0.14);
-  const junkPenalty = s.junkHits * 0.1;
-  return clamp((base + perfBonus + comboBonus + multiBonus + speedBonus - junkPenalty) * tune.skillBonus, 0.05, 1);
-}
-
-/** 손가락 스와이프(또는 탭) 슬래시 판정 — 공중에 뜬 물고기/쓰레기를 선분 교차로 즉시 채간다 */
-export function slashSplash(s: SplashState, x0: number, y0: number, x1: number, y1: number, tune: SplashTune): SplashState {
-  if (s.status !== "on" || s.stunLeft > 0) return s;
-
-  const fishHits: number[] = [];
-  let junkHitIdx = -1;
-  let anyPerfect = false;
-  let hitX = x1, hitY = y1;
-
-  const fish = s.fish.map((f, idx) => {
-    if (f.phase !== "air") return f;
-    const dist = segPointDist(x0, y0, x1, y1, f.x, f.y);
-    if (dist <= f.r + tune.slashR) {
-      if (f.haul.junk) {
-        if (junkHitIdx < 0) { junkHitIdx = idx; hitX = f.x; hitY = f.y; }
-        return { ...f, phase: "caught" as const, fadeLeft: 0.45, caughtPerfect: false };
-      }
-      const perf = Math.abs(f.vy) <= tune.apexVel;
-      if (perf) anyPerfect = true;
-      fishHits.push(idx);
-      hitX = f.x; hitY = f.y;
-      return { ...f, phase: "caught" as const, fadeLeft: 0.55, caughtPerfect: perf };
-    }
-    return f;
+function launch(s: SplashState, sp: Spawn, tune: SplashTune, leap = 0) {
+  const boss = sp.kind === "boss", junk = sp.kind === "junk";
+  if (junk && s.junks.length === 0) return;
+  const haul = boss ? s.target : junk ? s.junks[Math.floor(rand(s) * s.junks.length)] : s.faces[Math.floor(rand(s) * s.faces.length)];
+  const lv = splashLevel(s.target);
+  const g = (1.5 + lv * 0.1) * tune.grav * (boss ? 0.92 : 1);
+  const y0 = SPLASH_WATER_Y + 0.02;
+  const vy = -Math.sqrt(2 * g * (y0 - sp.apexY));
+  const air = (-2 * vy) / g;
+  const len = boss ? 0.56 : junk ? 0.21 : 0.29 + shadowSize(haul) * 0.07;
+  const warn = sp.kind === "bonus" ? 0.12 : boss ? 0.75 : Math.max(0.32, 0.5 - lv * 0.018);
+  const hp = boss ? bossHp(gradeOf(haul)) : 1;
+  s.fish.push({
+    id: s.nextId++, kind: sp.kind, haul, phase: "warn", warnLeft: warn, warnMax: warn,
+    launchX: sp.x, launchY: SPLASH_WATER_Y, x: sp.x, y: y0, vx: (sp.to - sp.x) / air, vy, g,
+    len, r: boss ? 0.14 : len * (junk ? 0.28 : 0.25), spin: (rand(s) - 0.5) * (junk ? 7 : 1.6), apex: false, fadeLeft: 0,
+    gradeIdx: gradeOf(haul), hp, maxHp: hp, hitCd: 0, leap,
   });
-
-  const arc: SlashArc = {
-    x0, y0, x1, y1,
-    left: 0.28, max: 0.28,
-    hits: fishHits.length,
-    perfect: anyPerfect,
-    junkHit: junkHitIdx >= 0 && fishHits.length === 0,
-  };
-  const slashes = [...s.slashes.slice(-6), arc];
-
-  // 1) 물고기 적중 (물고기와 쓰레기가 동시에 닿으면 플레이어 친화적으로 물고기 판정 우선!)
-  if (fishHits.length > 0) {
-    const newBag = [...s.bag];
-    let addPerfects = 0;
-    for (const idx of fishHits) {
-      newBag.push(fish[idx].haul);
-      if (fish[idx].caughtPerfect) addPerfects++;
-    }
-    const newCombo = s.combo + fishHits.length;
-    const newMaxCombo = Math.max(s.maxCombo, newCombo);
-    const isMulti = fishHits.length >= 2;
-    const newMultis = s.multis + (isMulti ? 1 : 0);
-    const newPerfects = s.perfects + addPerfects;
-    const triggeredFever = newCombo >= 2 && s.combo < 2;
-    const eventSeq = s.eventSeq + 1;
-    const evKind: SplashEvent["kind"] = isMulti ? "multi" : anyPerfect ? "perfect" : "catch";
-
-    const next: SplashState = {
-      ...s,
-      fish,
-      bag: newBag,
-      slashes,
-      combo: newCombo,
-      maxCombo: newMaxCombo,
-      perfects: newPerfects,
-      multis: newMultis,
-      feverWaves: s.feverWaves + (triggeredFever ? 1 : 0),
-      nextWave: triggeredFever ? Math.min(s.nextWave, 0.35) : s.nextWave,
-      eventSeq,
-      event: { seq: eventSeq, kind: evKind, x: hitX, y: hitY, combo: newCombo, hits: fishHits.length },
-    };
-    if (newBag.length >= tune.goal) {
-      next.status = "caught";
-      next.quality = finalizeQuality(next, tune);
-    }
-    return next;
-  }
-
-  // 2) 쓰레기만 오베기 — 콤보 초기화 + 0.55초 뜰채 튕김
-  if (junkHitIdx >= 0) {
-    const eventSeq = s.eventSeq + 1;
-    return {
-      ...s,
-      fish,
-      junkBag: [...s.junkBag, fish[junkHitIdx].haul],
-      slashes,
-      combo: 0,
-      junkHits: s.junkHits + 1,
-      stunLeft: SPLASH_STUN_S,
-      eventSeq,
-      event: { seq: eventSeq, kind: "junk", x: hitX, y: hitY, combo: 0, hits: 0 },
-    };
-  }
-
-  // 3) 헛스윙 — 궤적만 남김
-  return { ...s, slashes };
 }
 
-function stepOnce(s: SplashState, tune: SplashTune): SplashState {
-  const dt = SPLASH_STEP;
-  const h: SplashState = {
-    ...s,
-    t: s.t + dt,
-    left: Math.max(0, s.left - dt),
-    stunLeft: Math.max(0, s.stunLeft - dt),
-    slashes: s.slashes.map((a) => ({ ...a, left: a.left - dt })).filter((a) => a.left > 0),
-    fish: [],
-  };
+/** 선분과 점의 거리(세로를 편 값) */
+function segDist(x0: number, y0: number, x1: number, y1: number, px: number, py: number): number {
+  const dx = x1 - x0, dy = (y1 - y0) * HY, cx = px - x0, cy = (py - y0) * HY;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 < 1e-9 ? 0 : clamp((cx * dx + cy * dy) / l2, 0, 1);
+  return Math.hypot(cx - dx * t, cy - dy * t);
+}
 
-  let missedLiveFish = false;
-  for (const f0 of s.fish) {
-    const f = { ...f0 };
+function finish(s: SplashState, won: boolean) {
+  if (won) {
+    const seen = Math.max(1, s.cuts + s.missed);
+    s.status = "caught";
+    s.prize = s.target;
+    s.quality = clamp(0.45 * (s.cuts / seen) + Math.min(0.2, s.perfects * 0.03) + Math.min(0.15, s.combos * 0.05) + 0.25 * (s.hearts / s.maxHearts) - s.junkHits * 0.05, 0.05, 1);
+  } else {
+    s.status = "out";
+  }
+}
+
+function loseHeart(s: SplashState, junk?: FishCatch) {
+  s.hearts--;
+  if (s.hearts > 0) return;
+  if (junk) {
+    // 마지막 하트를 쓰레기에 썼다 — 그물에 남은 건 그 쓰레기다(꽝 수집은 다른 방식과 같다)
+    s.status = "caught";
+    s.prize = junk;
+    s.quality = 0.2;
+  } else finish(s, false);
+}
+
+/** 손가락 한 토막 — stroke 는 획 번호(손을 댈 때마다 하나 는다), dt 는 그 토막에 걸린 초. 느리거나 무뎌진 획은 아무것도 안 벤다 */
+export function slashSplash(s0: SplashState, x0: number, y0: number, x1: number, y1: number, stroke: number, dt: number, tune: SplashTune): SplashState {
+  if (s0.status !== "on") return s0;
+  const len = Math.hypot(x1 - x0, (y1 - y0) * HY);
+  const st = s0.stroke.id === stroke ? { ...s0.stroke } : { id: stroke, hits: 0, len: 0, time: 0, dull: false };
+  st.len += len;
+  st.time += dt;
+  if (!s0.boss && (st.len > STROKE_LEN || st.time > STROKE_S)) st.dull = true;
+  const s: SplashState = { ...s0, stroke: st };
+  if (s.stun > 0 || st.dull || len / Math.max(0.004, dt) < BLADE_SPEED) return s;
+
+  const ang = Math.atan2((y1 - y0) * HY, x1 - x0);
+  s.fish = s.fish.map((f) => ({ ...f }));
+  for (const f of s.fish) {
+    if (f.phase !== "air" || f.hitCd > 0 || s.status !== "on") continue;
+    if (segDist(x0, y0, x1, y1, f.x, f.y) > f.r + tune.bladeR * (f.kind === "junk" ? 0.4 : 1)) continue;
+    if (f.kind === "junk") {
+      f.phase = "caught"; f.fadeLeft = 0.5;
+      s.junkHits++;
+      s.stun = SPLASH_STUN_S;
+      st.dull = true;
+      emit(s, "junk", f.x, f.y, 0, ang);
+      loseHeart(s, f.haul);
+      break;
+    }
+    st.hits++;
+    s.freeze = Math.max(s.freeze, f.kind === "boss" ? 0.07 : 0.045);
+    s.maxCombo = Math.max(s.maxCombo, st.hits);
+    if (f.kind === "boss") {
+      f.hp--;
+      f.hitCd = 0.11;
+      s.score += 20;
+      if (f.hp <= 0) {
+        f.phase = "caught"; f.fadeLeft = 0.7; f.perfect = true;
+        emit(s, "win", f.x, f.y, 0, ang, f.gradeIdx);
+        finish(s, true);
+        break;
+      }
+      // 벨 때마다 다시 떠오른다 — 화면 안에서 튕긴다
+      f.vy = Math.min(f.vy, 0) * 0.35 - (f.y < 0.3 ? 0.08 : 0.34);
+      f.vx = clamp(f.vx * 0.5 + Math.cos(ang) * 0.14 + (0.5 - f.x) * 0.35, -0.4, 0.4);
+      f.spin = (rand(s) - 0.5) * 5;
+      emit(s, "hit", f.x, f.y, f.maxHp - f.hp, ang, f.gradeIdx);
+      continue;
+    }
+    f.perfect = Math.abs(f.vy) <= tune.apexVel;
+    f.phase = "caught"; f.fadeLeft = 0.6;
+    if (f.perfect) s.perfects++;
+    if (f.kind === "fish") s.cuts++;
+    s.score += f.perfect ? 15 : 10;
+    emit(s, f.perfect ? "perfect" : "catch", f.x, f.y, st.hits, ang, f.gradeIdx);
+    if (f.kind === "ice") { s.ice = ICE_S; emit(s, "ice", f.x, f.y); }
+    if (f.kind === "gold") {
+      s.rush = 2.4;
+      for (let i = 0; i < 10; i++) {
+        const left = i % 2 === 0;
+        s.queue = [...s.queue, { kind: "bonus", at: s.waveT + 0.25 + i * 0.17, x: left ? 0.08 : 0.92, to: left ? 0.5 + rand(s) * 0.35 : 0.5 - rand(s) * 0.35, apexY: 0.18 + rand(s) * 0.26 }];
+      }
+      emit(s, "gold", f.x, f.y);
+    }
+    if (st.hits >= COMBO_N) {
+      if (st.hits === COMBO_N) { s.combos++; s.hearts = Math.min(s.maxHearts, s.hearts + 1); }
+      s.score += st.hits * 5;
+      emit(s, "combo", f.x, f.y, st.hits, ang);
+    }
+  }
+  return s;
+}
+
+function bossLeap(s: SplashState, tune: SplashTune, leap: number) {
+  const lv = splashLevel(s.target);
+  const x = 0.3 + rand(s) * 0.4;
+  launch(s, { kind: "boss", at: 0, x, to: 1 - x, apexY: 0.26 }, tune, leap);
+  // 대물 곁에 쓰레기가 같이 뛴다 — 마구 문지르면 걸린다
+  const n = lv >= 5 ? 2 : lv >= 2 || leap > 0 ? 1 : 0;
+  for (let i = 0; i < n; i++) {
+    const side = (i + leap) % 2 === 0 ? 0.12 : 0.88;
+    s.queue = [...s.queue, { kind: "junk", at: s.waveT + 0.9 + i * 0.5, x: side, to: side < 0.5 ? 0.34 : 0.66, apexY: 0.3 + rand(s) * 0.15 }];
+  }
+}
+
+function stepOnce(s0: SplashState, tune: SplashTune): SplashState {
+  const s: SplashState = { ...s0, t: s0.t + STEP, fish: s0.fish.map((f) => ({ ...f })) };
+  s.stun = Math.max(0, s.stun - STEP);
+  s.ice = Math.max(0, s.ice - STEP);
+  s.rush = Math.max(0, s.rush - STEP);
+  s.freeze = Math.max(0, s.freeze - STEP);
+  const dt = STEP * splashSlow(s);
+  s.waveT += dt;
+
+  // 예약된 것 띄우기
+  if (s.queue.length) {
+    const due = s.queue.filter((q) => q.at <= s.waveT);
+    if (due.length) { s.queue = s.queue.filter((q) => q.at > s.waveT); for (const q of due) launch(s, q, tune); }
+  }
+
+  for (const f of s.fish) {
+    f.hitCd = Math.max(0, f.hitCd - dt);
     if (f.phase === "warn") {
       f.warnLeft -= dt;
-      if (f.warnLeft <= 0) {
-        f.phase = "air";
-        f.x = f.launchX;
-        f.y = f.launchY;
-        h.eventSeq++;
-        h.event = { seq: h.eventSeq, kind: "launch", x: f.launchX, y: f.launchY, combo: h.combo, hits: 0 };
-      }
-      h.fish.push(f);
+      if (f.warnLeft <= 0) { f.phase = "air"; emit(s, "launch", f.launchX, f.launchY, f.kind === "boss" ? 1 : 0); }
     } else if (f.phase === "air") {
       f.x += f.vx * dt;
       f.y += f.vy * dt;
       f.vy += f.g * dt;
-      f.apex = Math.abs(f.vy) <= tune.apexVel && f.y < SPLASH_WATER_Y - 0.14;
-      if (f.y > SPLASH_WATER_Y + 0.08 && f.vy > 0) {
-        f.phase = "miss";
-        f.fadeLeft = 0.25;
-        if (!f.haul.junk) missedLiveFish = true;
+      if (f.kind === "boss") {
+        if (f.x < 0.2) f.vx = Math.abs(f.vx); else if (f.x > 0.8) f.vx = -Math.abs(f.vx);
+        if (f.y < 0.18) f.vy = Math.max(f.vy, 0.02);
       }
-      h.fish.push(f);
-    } else {
-      f.fadeLeft -= dt;
-      if (f.fadeLeft > 0) h.fish.push(f);
-    }
+      f.apex = f.kind !== "junk" && f.kind !== "boss" && Math.abs(f.vy) <= tune.apexVel;
+      if (f.y > SPLASH_WATER_Y + 0.05 && f.vy > 0) {
+        f.phase = "miss"; f.fadeLeft = 0.3;
+        if (f.kind === "fish" || f.kind === "boss") {
+          emit(s, "miss", f.x, SPLASH_WATER_Y);
+          if (f.kind === "fish") s.missed++;
+          if (s.rush <= 0 || f.kind === "boss") loseHeart(s);
+          if (s.status === "on" && f.kind === "boss") {
+            if (f.leap + 1 >= BOSS_LEAPS) finish(s, false);
+            else { bossLeap(s, tune, f.leap + 1); const b = s.fish[s.fish.length - 1]; b.hp = f.hp; emit(s, "leap", b.launchX, b.launchY, f.leap + 1); }
+          }
+        }
+      }
+    } else f.fadeLeft -= STEP;
   }
+  s.fish = s.fish.filter((f) => f.phase === "warn" || f.phase === "air" || f.fadeLeft > 0);
+  if (s.status !== "on" || s.boss) return s;
 
-  if (missedLiveFish && h.combo > 0) h.combo = 0;
-
-  // 다음 웨이브 스폰
-  h.nextWave -= dt;
-  const activeCount = h.fish.filter((f) => f.phase === "warn" || f.phase === "air").length;
-  if (h.left > 1.2 && (h.nextWave <= 0 || activeCount === 0)) {
-    const isFever = h.feverWaves > 0;
-    if (isFever) {
-      h.feverWaves--;
-      h.eventSeq++;
-      h.event = { seq: h.eventSeq, kind: "fever", x: 0.5, y: 0.45, combo: h.combo, hits: 0 };
-    }
-    spawnWave(h, tune, isFever);
-    h.nextWave = isFever ? 1.55 : 1.75;
+  // 다음 물결 — 앞 물결이 다 가라앉으면 짧게 쉬고
+  // 깊은 낚시터일수록 앞 물결의 마지막 한 마리가 떠 있을 때 다음 물결이 겹쳐 온다(마지막 물결 뒤엔 비울 때까지 기다린다)
+  const live = s.fish.reduce((n, f) => n + (f.phase === "warn" || f.phase === "air" ? 1 : 0), 0);
+  if (s.queue.length || live > (splashLevel(s.target) >= 3 && s.wave > 1 && s.wave < s.waves.length ? 1 : 0)) { s.rest = Math.max(0.22, 0.45 - splashLevel(s.target) * 0.02); return s; }
+  s.rest -= STEP;
+  if (s.rest > 0) return s;
+  s.waveT = 0;
+  if (s.wave < s.waves.length) {
+    s.queue = s.waves[s.wave];
+    s.wave++;
+    emit(s, "wave", 0.5, 0.4, s.wave);
+  } else {
+    s.boss = true;
+    emit(s, "boss", 0.5, 0.4, 0, 0, gradeOf(s.target));
+    bossLeap(s, tune, 0);
   }
-
-  // 시간 종료 판정: 1마리라도 물고기(또는 쓰레기)를 건졌으면 수확, 아무것도 못 건졌으면 놓침(out)
-  if (h.left <= 0) {
-    if (h.bag.length > 0 || h.junkBag.length > 0) {
-      h.status = "caught";
-      h.quality = h.bag.length > 0 ? finalizeQuality(h, tune) : 0.25;
-    } else {
-      h.status = "out";
-      h.quality = 0;
-    }
-  }
-  return h;
+  return s;
 }
 
-/** 고정 걸음(1/60초) 진행 — 프레임 속도가 달라도 결정적 결과 보장 */
-export function stepSplash(s: SplashState, dt: number, tune: SplashTune): SplashState {
-  if (s.status !== "on") return s;
-  let h: SplashState = { ...s, acc: s.acc + Math.min(0.25, Math.max(0, dt)) };
-  while (h.acc >= SPLASH_STEP && h.status === "on") {
-    h.acc -= SPLASH_STEP;
-    h = stepOnce(h, tune);
+/** 지금 시간이 흐르는 빠르기 — 얼음 · 대물 때 느려진다(화면의 보간도 같은 값을 쓴다) */
+export const splashSlow = (s: Pick<SplashState, "ice" | "boss" | "freeze">) => (s.freeze > 0 ? 0 : s.ice > 0 ? ICE_SLOW : s.boss ? BOSS_SLOW : 1);
+
+export function stepSplash(s0: SplashState, dt: number, tune: SplashTune): SplashState {
+  if (s0.status !== "on") return s0;
+  let s: SplashState = { ...s0, acc: s0.acc + clamp(dt, 0, 0.25) };
+  while (s.acc >= STEP && s.status === "on") {
+    const acc = s.acc - STEP;
+    s = stepOnce(s, tune);
+    s.acc = acc;
   }
-  return h;
+  return s;
 }

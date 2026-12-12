@@ -120,7 +120,7 @@ test("화면 — 뜰채 v4 는 공중 점프 채가기로 돈다 · 피버는 �
   const g = code("src/components/FishingGame.tsx") + code("src/components/fishing/roundTick.ts");
   assert.match(g, /stepSplash\(cur, dt, tune\)/);
   assert.match(g, /splashTune\(fs\.net, eff\)/, "뜰채 · 힘 · 줄 다루기가 공중 채가기에 듣는다");
-  assert.match(g, /feverNow\(1 - next\.bag\.length \/ tune\.goal,/);
+  assert.match(g, /feverNow\(boss\.hp \/ boss\.maxHp,/, "대물의 힘이 빠질 때");
   assert.match(g, /function beginScoop\(\) \{[\s\S]{0,480}planFever\(\);/, "판을 열 때 피버를 정한다");
   assert.match(g, /loseRound\("time"\)/);
   assert.doesNotMatch(g, /setPhase\("lift"\)|netDown\(|stepLift\(/);
@@ -187,7 +187,7 @@ test("뜰채 v2 역동적 리뉴얼 — 충격파 · 기절 명중 카운트 · 
   const after = stepHerd(stepHerd({ ...d, fish: [{ ...d.fish[0], need: 10 }] }, 0.25, 0.7, 0.66, tune), 0.25, 0.7, 0.66, tune);
   assert.equal(after.shock, null, "충격파는 수명이 다하면 사라진다");
   const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /high=\{phase === "fight" \|\| phase === "glow"\}/, "뜰채 스탬프가 상단 HUD 를 가리지 않는다");
+  assert.match(g, /high=\{phase === "fight" \|\| phase === "glow" \|\| phase === "aim"\}/, "베는 동안 글자판은 위로 — 뛰는 물고기를 가리지 않는다");
   const fx = code("src/lib/fishingfx.ts");
   assert.match(fx, /!this\.aimAt && this\.view\.phase !== "aim"/, "플레이 중 오른쪽 아래 중복 대기 뜰채 숨김");
   assert.match(fx, /splashBurst\(/, "뜰채 v4 물보라 · 퍼펙트 · 멀티 버스트 연출");
@@ -226,5 +226,5 @@ test("뜰채 v3 엔진 유닛 — 올가미 회오리(원형 감싸 돌기) 대�
   assert.ok(slammed.fish[0].dwell >= slammed.fish[0].need, "회오리 기절 + 슬램 대시 콤보로 단숨에 포획 완료");
   assert.ok((slammed.combo ?? 0) >= 2, "연속 콤보 증가");
   const g = code("src/components/FishingGame.tsx");
-  assert.match(g, /fish_scoop_v4/, "새 뜰채 v4 안내 키");
+  assert.match(g, /fish_scoop_v5/, "새 뜰채 안내 키");
 });

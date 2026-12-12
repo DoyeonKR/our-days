@@ -1943,3 +1943,19 @@ details.aqua-eaten-log[open] > summary.aqua-eaten-log-head { margin-bottom: 6px;
 .imugi-hint { position: absolute; bottom: 18px; left: 12px; right: 12px; margin: 0; text-align: center; font-size: 16px; line-height: 22px; font-weight: 700; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
 .fish-chip.is-imugi { border-color: #9be7d4; }
 @media (prefers-reduced-motion: reduce) { .imugi-fog { animation: none; } .imugi-scale { transition: none; } }
+
+/* 뜰채 공중 베기(v5) — 위 한 줄: 점수 · 물결 · 하트 */
+.fish-cut-hud { position: absolute; z-index: 11; left: 4%; right: 4%; top: 3%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; pointer-events: none; }
+.fish-cut-score { color: #fff; font-size: 33px; line-height: 36px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(3,18,30,.85), 0 0 10px rgba(3,18,30,.6); transform-origin: left center; animation: fish-cut-bump .18s ease-out; }
+.fish-cut-waves { display: flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 999px; background: rgba(2,16,28,.6); }
+.fish-cut-waves i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.fish-cut-waves i.is-on { background: #7df3ff; }
+.fish-cut-waves i.is-boss { width: 13px; height: 13px; border: 2px solid #ffd23f; background: transparent; }
+.fish-cut-waves i.is-boss.is-on { background: #ffd23f; }
+.fish-cut-hearts { justify-self: end; display: flex; gap: 2px; animation: fish-cut-bump .22s ease-out; }
+.fish-cut-hearts svg { width: 25px; height: 25px; fill: rgba(3,18,30,.5); stroke: rgba(255,255,255,.65); stroke-width: 1.8; }
+.fish-cut-hearts svg.is-on { fill: #ff4d6d; stroke: #fff; }
+.fish-cut-hearts.is-last svg.is-on { animation: fish-cut-last .5s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes fish-cut-bump { from { transform: scale(1.28); } }
+@keyframes fish-cut-last { to { transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .fish-cut-score, .fish-cut-hearts, .fish-cut-hearts.is-last svg.is-on { animation: none; } }
