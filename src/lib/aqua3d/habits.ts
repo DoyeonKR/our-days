@@ -354,6 +354,8 @@ export type Course = {
   land?: number;
   /** 0~1 — 주둥이를 모래에 박은 정도(habit.forage). 엔진이 머리를 아래로 돌린다(1 이면 약 29°) */
   nose?: number;
+  /** 허리를 등 쪽으로 젖힌 정도(재주 loop 동안 화면이 넣는다) */
+  arch?: number;
   /** 0~1 — 질주하는 정도(habit.burst). 엔진이 꼬리 쪽에 거품 줄을 남긴다 */
   burst?: number;
   /** 네발 움직임(bearcourse → bearmotion) — 앞발 · 뒷발이 땅에 닿은 정도 · 잠수 · 고개 · 냄새 · 몸 털기 */

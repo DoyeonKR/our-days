@@ -236,7 +236,9 @@ export type SwimPose = { turn?: number; amp?: number; pulse?: number; hover?: nu
   /** 두족류(habits.ceph) — 물 뿜기 세기 · 외투막이 앞인 정도(course.jet · course.rev 를 그대로) */
   jet?: number; rev?: number;
   /** 땅 위에 선 정도(펭귄 — course.upright) */
-  upright?: number };
+  upright?: number;
+  /** 허리를 등 쪽으로 젖힌 정도 0~1(벨루가 공중제비 — breach.ts 의 loop) */
+  arch?: number };
 /** 물속에 떠서 멈춘 정도 — 바닥에 앉아 쉬는 물고기(course.ground)는 노 젓기 · 끄덕임을 안 한다(habits 는 바닥에서 쉬어도 hover 를 준다) */
 export const floating = (pose?: SwimPose) => Math.max(0, Math.min(1, pose?.hover ?? 0)) * (1 - Math.max(0, Math.min(1, pose?.ground ?? 0)));
 /** 넙치처럼 옆으로 누워 사는 몸(2026-11-11) — GLB(어린 · 다 큰 광어)는 xz 평면에 누워 있다(높이 ÷ 길이 0.08). 치어는 아직 서서 헤엄친다(0.29).

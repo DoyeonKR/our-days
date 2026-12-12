@@ -44077,8 +44077,8 @@
       "family": "beluga",
       "form": "adult",
       "file": "public/aqua/models/fish/beluga.glb",
-      "triangles": 6876,
-      "bytes": 46984,
+      "triangles": 6760,
+      "bytes": 96708,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44094,15 +44094,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "515c220693ec1e693e00f5591f944bfbae13cf1db3573828b2618f00307242a6",
-      "sha256": "fe1e8932d92f41f33ddfaeea697b4fe41944d9223ed4026d07e0137a7021bb75",
-      "geometryAuthoring": "design/aqua3d-review/whales/fluke-joint.mjs",
+      "sourceSHA256": "56e9c5e0c7f96388b20514eb93ec7fefbf5e0b1b157182156a08991e259046ae",
+      "sha256": "9db0e92929a17f896e9587d9fb4b052d404f1a5e5826c4389b1d3af01a85783c",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44119,7 +44119,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -44131,7 +44131,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 1
+        "infos": 2
       }
     },
     "juv_beluga": {
@@ -44139,8 +44139,8 @@
       "family": "beluga",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_beluga.glb",
-      "triangles": 6876,
-      "bytes": 47260,
+      "triangles": 6758,
+      "bytes": 91904,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44156,15 +44156,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "4e40c5c7d5e5b5fd0740910c770c25693d6707ed79630c2197d5d30b015f9e34",
-      "sha256": "bf4f16519eaa02a60e19e89785ae4f203c5128922e6965b5e1aab8f9e3871368",
-      "geometryAuthoring": "design/aqua3d-review/whales/fluke-joint.mjs",
+      "sourceSHA256": "12f94f6ba6a8198c8d27d7e91fcb79092b6130fb7e1b8e63be78a4ad8b104d37",
+      "sha256": "8451cbcf31cff5a302aa6c0d7a99975c99e0786cca4bd17e891fd018801863e4",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44181,7 +44181,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -44193,7 +44193,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 1
+        "infos": 2
       }
     },
     "fry_beluga": {
@@ -44201,8 +44201,8 @@
       "family": "beluga",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_beluga.glb",
-      "triangles": 6876,
-      "bytes": 47136,
+      "triangles": 6758,
+      "bytes": 89340,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44218,15 +44218,15 @@
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        768,
+        768
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "da9069fbc118480eaebbcb1bbf28a63b906b765c34a8e8e3da9c76099e31c2ed",
-      "sha256": "e7dda0311f18fe29ef9beeb7aa3c10fa9b63cd9a38c7866f5664f56274850898",
-      "geometryAuthoring": "design/aqua3d-review/whales/fluke-joint.mjs",
+      "sourceSHA256": "424cf15e99bd26a522e79a00331958a7bf8aaa10acd70abc5f35b22ddbc03a05",
+      "sha256": "f1265b48f36594e33db0f258ab6c7807b197ee596e367f5fb2ee30dd8b1c3760",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44243,7 +44243,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 768,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -44255,7 +44255,7 @@
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 1
+        "infos": 2
       }
     },
     "kappa": {

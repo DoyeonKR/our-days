@@ -9,6 +9,7 @@
 // 색: 새끼는 짙은 청회색, 어린 개체는 옅은 회색, 어른은 흰색(아주 옅은 회색 그늘).
 // node design/aqua3d-review/polar/beluga-build.mjs [key...]
 import {writeFile} from 'node:fs/promises';
+if (!process.env.FORCE) throw Error('벨루가는 galapagos/sculpt/beluga-build.mjs 로 새로 지었다(2026-12-13) — 옛 몸으로 덮으려면 FORCE=1');
 import {Model, bake, spineWeight, clamp, smooth, mix, fbm, noise, norm, add, cross} from './kit.mjs';
 
 const STAGES = {

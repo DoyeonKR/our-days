@@ -425,13 +425,13 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   }
   const SPOUTERS=/^(orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|pilot_whale|brydes_whale)$/,spouted=new Map<number,number>(),spoutFwd=new T.Vector3(),burstAt=new Map<number,number>();
   const activeBreach=(id:number)=>{const br=breaches.get(id);return !!br&&elapsed>=br.t0;};
-  function startBreach(id:number,m:Swimmer,delay=0,echo=true){
+  function startBreach(id:number,m:Swimmer,delay=0,echo=true,nthIn=0){
     if(breaches.has(id))return true;
     const p=m.root.position,L=shownLength(m),h=motion.hall,hallTop=h?WORLD.floor+h.h*tall+.4+L*.3:-Infinity;
     const kind=trickOf(m.family);if(!kind)return false;
     // 모래사장 단계 — 재주는 물가 안쪽에서(뛰어올라 모래 경사를 뚫지 않게)
     const halfW=Math.min(5*wide-L*.55,habitat?.shoreX?habitat.shoreX(waterTop()-L*1.2,m.root.position.z)-L*.6:Infinity);
-    const plan=planTrick(kind,{x:p.x,y:p.y,z:p.z,hx:m.course.dx},waterTop(),Math.max(heightAt(Math.min(p.x,halfW),p.z),hallTop),halfW,L,3*deep-L*.5,trickSlow(m.family));
+    const plan=planTrick(kind,{x:p.x,y:p.y,z:p.z,hx:m.course.dx,...(kind==="loop"?{lane:.9-nthIn*L*.46}:{})},waterTop(),Math.max(heightAt(Math.min(p.x,halfW),p.z),hallTop),halfW,L,3*deep-L*.5,trickSlow(m.family));
     breaches.set(id,{plan,t0:elapsed+delay,fired:0,trailAt:0,holdPhase:m.phase});startles.delete(id);
     // 포유류 가족 동시 재주(2026-12-11) — 종별 생태 간격(familyEcho: 돌고래 0.2초 군무 · 큰 고래 0.65초 묵직한 시간차 등)으로 물속 가족이 함께 반응
     if(echo&&(m as unknown as StepFish).swim?.pod){
@@ -442,7 +442,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         const osw=(om as unknown as StepFish).swim;
         if(osw?.haul&&!osw.float&&osw.rest>.5)continue;
         nth++;
-        startBreach(oid,om,nth*fe.delay,false);
+        startBreach(oid,om,nth*fe.delay,false,nth);
         if(nth>=fe.max)break;
       }
     }
@@ -1023,16 +1023,16 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       // 원래 길로 돌아가기(2026-11-20) — 재주 동안에도 길은 계속 갔다(쉼터로 오르는 중일 수도 있다). 예전엔 정해진 시간(약 2초)에 섞어 멀리 간 길로 미끄러져 날아갔다.
       //   이제 마지막 재주 자리에서 길 쪽으로 몸길이 1.3배/초 안의 빠르기로 머리부터 헤엄쳐 가고, 닿으면 끝낸다(멀면 시간을 더 쓴다)
       const P0=motion.positions,k0=j*3,Lb=motion.lengths[j],near=br.last?Math.hypot(P0[k0]-br.last[0],P0[k0+1]-br.last[1],P0[k0+2]-br.last[2]):0;
-      if(reduced.matches||(meal&&(id===meal.predId||id===meal.ghostId))||(t>=pl.total&&near<Lb*.05)||t>=pl.total+20)breaches.delete(id);
+      if(reduced.matches||(meal&&(id===meal.predId||id===meal.ghostId))||(t>=pl.total&&near<Lb*.05)||t>=pl.total+20){breaches.delete(id);m.course.arch=0;}
       else if(br.last&&(t>=pl.total||pl.at(t).phase==="back")){const P=P0,H=motion.heading,k=k0,last=br.last;
         const dx=P[k]-last[0],dy=P[k+1]-last[1],dz=P[k+2]-last[2],d=Math.hypot(dx,dy,dz),step=Lb*1.3*Math.max(0,dt),f=d>step&&d>1e-6?step/d:1;
         const nx=last[0]+dx*f,ny=last[1]+dy*f,nz=last[2]+dz*f,close=clamp(1-d/(Lb*.6),0,1);
         if(d>1e-6){const hx=dx/d,hy=dy/d*.5,hz=dz/d;H[k]=H[k]*close+hx*(1-close);H[k+1]=H[k+1]*close+hy*(1-close);H[k+2]=H[k+2]*close+hz*(1-close);}
-        P[k]=nx;P[k+1]=ny;P[k+2]=nz;last[0]=nx;last[1]=ny;last[2]=nz;if(dt>0)m.phase+=dt*Math.max(.6,m.course.effort)*.4;}
+        m.course.arch=pl.at(t).arch??0;P[k]=nx;P[k+1]=ny;P[k+2]=nz;last[0]=nx;last[1]=ny;last[2]=nz;if(dt>0)m.phase+=dt*Math.max(.6,m.course.effort)*.4;}
       else{const b=pl.at(t),P=motion.positions,H=motion.heading,k=j*3,w=b.w,L=motion.lengths[j];
         P[k]=P[k]*(1-w)+b.x*w;P[k+1]=P[k+1]*(1-w)+b.y*w;P[k+2]=P[k+2]*(1-w)+b.z*w;
         H[k]=H[k]*(1-w)+b.hx*w;H[k+1]=H[k+1]*(1-w)+b.hy*w;H[k+2]=H[k+2]*(1-w)+b.hz*w;
-        br.last=[P[k],P[k+1],P[k+2]];
+        br.last=[P[k],P[k+1],P[k+2]];m.course.arch=b.arch??0;
         if(b.air){m.phase=br.holdPhase;}else{if(dt>0)m.phase+=dt*Math.max(.6,m.course.effort)*(b.beat-1);br.holdPhase=m.phase;}
         if(b.roll)motion.rolls[j]=(motion.rolls[j]??0)+b.roll;
         // 물보라 — 계획의 때마다 한 번씩(나갈 때 · 들어올 때 · 해달의 톡톡)

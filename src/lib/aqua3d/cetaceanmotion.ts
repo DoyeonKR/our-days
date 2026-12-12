@@ -21,14 +21,14 @@ export function cetaceanMotion(inner: T.Group, family: string): (time: number, e
   const K = FAMILY[family], spine = ["spine_0", "spine_1", "spine_2", "spine_3", "spine_4", "spine_5", "tail_1"].map((n) => inner.getObjectByName(n)!), off = spine.map((b) => b.position.clone()), N = spine.length, xs: number[] = [], ys: number[] = []; { const p = new T.Vector3(); for (const o of off) { p.add(o); xs.push(p.x); ys.push(p.y); } }
   const fins = (["L", "R"] as const).map((s, i) => ({ side: i ? -1 : 1, a: inner.getObjectByName(`fin_${s}`)!, b: inner.getObjectByName(`fin_${s}_tip`)! })), Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), q = new T.Quaternion(), g = new T.Quaternion(), c = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.53; let w = ph, power = 1, bank = 0, roll = 0, wait = (K.roll || 1) * (0.4 + mod1(ph));
   return (time, _effort, pose) => {
-    const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.35); const { dt, vel } = pace, clk = pace.clock + ph, turn = clampN(pace.turn, -1.2, 1.2), amp = clampN((p.amp ?? 1) * 1.1, 0.4, 1);
+    const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.35); const { dt, vel } = pace, clk = pace.clock + ph, turn = clampN(pace.turn, -1.2, 1.2) * (p.arch ? 1 - p.arch : 1), arch = p.arch ?? 0, amp = clampN((p.amp ?? 1) * 1.1, 0.4, 1);
     const on = mod1(clk / K.bout[0]) < K.bout[1] || vel > 0.8 ? 1 : 0; power += (on - power) * pace.ex(0.45); w += dt * Math.PI * 2 * Math.min(2.6, lerp(0.5, 1, power) * (K.f[0] + K.f[1] * vel));
     const A = K.a * amp * lerp(0.16, 1, power) * lerp(0.78, 1.12, clamp01(vel)), y = (x: number) => A * width(x) * Math.sin(w + WAVE * x);
     bank += (turn - bank) * pace.ex(0.5); if (K.roll && dt > 0) { wait -= dt * (vel > 0.15 && Math.abs(turn) < 0.4 ? 1 : 0.2); if (wait < 0 && roll <= 0) { roll = 1e-4; wait = K.roll * (0.8 + 0.7 * mod1(clk * 7.3)); } if (roll > 0) { roll += dt / 3.2; if (roll >= 1) roll = 0; } }
     const spin = roll > 0 ? (mod1(ph * 3.1) < 0.5 ? Math.PI * 2 * ease(0.05, 0.95, roll) : 1.35 * ease(0, 0.25, roll) * (1 - ease(0.72, 1, roll))) : 0; // 한 바퀴 구르거나 모로 누워 위를 본다
     for (let i = 0; i < N; i++) {
       const k = i / (N - 1), slope = i < N - 1 ? (y(xs[i]) - y(xs[i + 1])) / (xs[i] - xs[i + 1]) : 1.25 * (y(-0.9) - y(-0.98)) / 0.08;
-      Q[i].setFromAxisAngle(Y, turn * [0.42, 0.26, 0.1, -0.06, -0.2, -0.32, -0.4][i] + 0.012 * Math.sin(clk * 0.6 - k * 2) + (i === 0 && K.look ? K.look * Math.sin(clk * 0.43) * ease(-0.3, 0.5, Math.sin(clk * 0.19 + 1)) : 0)).multiply(q.setFromAxisAngle(Z, Math.atan(slope)));
+      Q[i].setFromAxisAngle(Y, turn * [0.42, 0.26, 0.1, -0.06, -0.2, -0.32, -0.4][i] + 0.012 * Math.sin(clk * 0.6 - k * 2) + (i === 0 && K.look ? K.look * Math.sin(clk * 0.43) * ease(-0.3, 0.5, Math.sin(clk * 0.19 + 1)) : 0)).multiply(q.setFromAxisAngle(Z, Math.atan(slope) + arch * 0.62 * clampN(xs[i] - 0.05, -0.8, 0.8)));
     }
     P[0].set(0, 0, 0); for (let i = 1; i < N; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]);
     c.set((xs[2] + xs[3]) / 2, (ys[2] + ys[3]) / 2 + y((xs[2] + xs[3]) / 2), 0).sub(P[2].clone().add(P[3]).multiplyScalar(0.5)); g.setFromAxisAngle(X, -bank * 0.55 + spin);

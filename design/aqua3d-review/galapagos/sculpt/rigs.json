@@ -38,7 +38,7 @@
   "pilot_whale": { "bones": 11, "texture": 768 },
   "brydes_whale": { "bones": 11, "texture": 768 },
   "bottlenose_dolphin": { "bones": 11, "texture": 512 },
-  "beluga": { "bones": 11, "texture": 512 },
+  "beluga": { "bones": 11, "texture": 768 },
   "orca": { "bones": 11, "texture": 768 },
   "gray_whale": { "bones": 11, "texture": 768 },
   "minke_whale": { "bones": 11, "texture": 768 },
