@@ -28,4 +28,6 @@ export default function (SPEC, {noise, fbm, clamp, smooth, mix3, L3, len, cell, 
   SPEC.toothfish = {eye: [.76, .06, .036], mag: .55, fat: .06, age: {head: .12, deep: .03}, color: (c, q, g) => mix3(c, sat(mix3(c, [178, 186, 196], .28), .9), .55 * g)};
   // 남극빙어(2026-12-11 V4) — 어린 것은 띠가 옅고 맑은 얼음빛, 새끼는 큰 눈에 투명한 은백색
   SPEC.icefish = {eye: [.66, .08, .044], mag: .52, fat: .06, age: {head: .11, deep: .03}, color: (c, q, g) => mix3(c, mix3(c, [215, 224, 234], .34), .5 * g)};
+  // 아귀(2026-12-12 V4) — 어린 것은 밝은 모래빛 얼룩, 새끼는 머리가 더 둥글고 옅은 황갈색
+  SPEC.goosefish = {eye: [.64, .11, .036], mag: .45, fat: .07, age: {head: .1, deep: .04}, color: (c, q, g) => mix3(c, sat(mix3(c, [196, 186, 152], .26), .92), .48 * g)};
 }

@@ -24,6 +24,7 @@ export const FISHING_IMAGE_KEYS: ReadonlySet<string> = new Set<string>([
   "junk_coin",
   "junk_duck",
   "junk_glasses",
+  "junk_glove",
   "junk_hat",
   "junk_helmet",
   "junk_lava",

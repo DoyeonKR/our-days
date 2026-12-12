@@ -1419,16 +1419,16 @@
       "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
     },
     "fry_goosefish": {
-      "sourceHash": "cc85a3796afebe8510176b1dfcdd91320ed3b2dfe509fcf2593796d3a29a27c1",
-      "sheet": "design/aqua3d-review/expansion4-models-23.webp"
+      "sourceHash": "e88acdfec195c01510fa3c67523c85f4a41c7edf0853dc2a7e199314b9f00f71",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goosefish-inspect.webp"
     },
     "juv_goosefish": {
-      "sourceHash": "0e1acfe7349824afa93057fe728bf27f7e976b234893fac9e5e1d367378e81fd",
-      "sheet": "design/aqua3d-review/expansion4-models-23.webp"
+      "sourceHash": "535c9d88da69a6902a461631013c2e5e8e5b118f5e7095422cc06e5b5e2b2f75",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goosefish-inspect.webp"
     },
     "goosefish": {
-      "sourceHash": "7db87f433bdf70f3b0a6f4aaad933474e81c9d6c7d74f0b1c66919f48f68faf7",
-      "sheet": "design/aqua3d-review/expansion4-models-23.webp"
+      "sourceHash": "4fbc6d98d16c6081b1eea0f2dae91f2946296954fd8eba40f1dd57c47340079b",
+      "sheet": "design/aqua3d-review/galapagos/v4-refs/goosefish-inspect.webp"
     },
     "fry_skate": {
       "sourceHash": "f1b6d3187bec92bdeb258d2af0056f9d564dbfd7bb3f0b1ab7bd16a360053c14",

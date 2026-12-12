@@ -34373,8 +34373,8 @@
       "family": "goosefish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_goosefish.glb",
-      "triangles": 2428,
-      "bytes": 42576,
+      "triangles": 2728,
+      "bytes": 85964,
       "bones": [
         "spine_0",
         "spine_1",
@@ -34406,7 +34406,7 @@
           "uvBits": 12
         }
       },
-      "sourceSHA256": "cc85a3796afebe8510176b1dfcdd91320ed3b2dfe509fcf2593796d3a29a27c1",
+      "sourceSHA256": "e88acdfec195c01510fa3c67523c85f4a41c7edf0853dc2a7e199314b9f00f71",
       "approval": "user_approved_2026-11-13",
       "limits": {
         "triangles": 3000,
@@ -34424,7 +34424,7 @@
         "life": "바닥에 납작 · 입을 벌리고 기다린다",
         "hunt": "ambush/needle 0.4"
       },
-      "geometryAuthoring": "anatomical-radial-sculpt-v2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/classic/sheets)",
       "wholeBodyPlate": null,
       "regions": [],
       "swimmingMode": "specialised",
@@ -34438,17 +34438,9 @@
       "visualApproval": "pending",
       "activation": "not enabled",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -34467,7 +34459,7 @@
         "allVerticesFinite": true,
         "maximumDisplacement": 0.2355462663980836
       },
-      "sha256": "ba0de0ef1f0ce7e9ad8f4bfd2b5743034908ddac25f5b69fc572d262b8a7b7ab",
+      "sha256": "a121ebac733b97ef263e5d8142db75515cf28ce4da1e00dd483ed29315d0d598",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
     "juv_goosefish": {
@@ -34475,8 +34467,8 @@
       "family": "goosefish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_goosefish.glb",
-      "triangles": 2416,
-      "bytes": 41884,
+      "triangles": 2728,
+      "bytes": 87456,
       "bones": [
         "spine_0",
         "spine_1",
@@ -34508,7 +34500,7 @@
           "uvBits": 12
         }
       },
-      "sourceSHA256": "0e1acfe7349824afa93057fe728bf27f7e976b234893fac9e5e1d367378e81fd",
+      "sourceSHA256": "535c9d88da69a6902a461631013c2e5e8e5b118f5e7095422cc06e5b5e2b2f75",
       "approval": "user_approved_2026-11-13",
       "limits": {
         "triangles": 3000,
@@ -34526,7 +34518,7 @@
         "life": "바닥에 납작 · 입을 벌리고 기다린다",
         "hunt": "ambush/needle 0.4"
       },
-      "geometryAuthoring": "anatomical-radial-sculpt-v2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/classic/sheets)",
       "wholeBodyPlate": null,
       "regions": [],
       "swimmingMode": "specialised",
@@ -34540,17 +34532,9 @@
       "visualApproval": "pending",
       "activation": "not enabled",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -34569,7 +34553,7 @@
         "allVerticesFinite": true,
         "maximumDisplacement": 0.235894035015404
       },
-      "sha256": "abfa657de386d2b1d58cd0fb15f5aaf768b795edc427bd63fa0e4443e6df4518",
+      "sha256": "fb52a9ae0f96eafaa8db68a4edaf6deadaf29cb2106494ca1bf308405127f341",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
     "goosefish": {
@@ -34577,8 +34561,8 @@
       "family": "goosefish",
       "form": "adult",
       "file": "public/aqua/models/fish/goosefish.glb",
-      "triangles": 2404,
-      "bytes": 46448,
+      "triangles": 2728,
+      "bytes": 92276,
       "bones": [
         "spine_0",
         "spine_1",
@@ -34610,7 +34594,7 @@
           "uvBits": 12
         }
       },
-      "sourceSHA256": "7db87f433bdf70f3b0a6f4aaad933474e81c9d6c7d74f0b1c66919f48f68faf7",
+      "sourceSHA256": "4fbc6d98d16c6081b1eea0f2dae91f2946296954fd8eba40f1dd57c47340079b",
       "approval": "user_approved_2026-11-13",
       "limits": {
         "triangles": 3000,
@@ -34628,7 +34612,7 @@
         "life": "바닥에 납작 · 입을 벌리고 기다린다",
         "hunt": "ambush/needle 0.4"
       },
-      "geometryAuthoring": "anatomical-radial-sculpt-v2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs (design/aqua3d-review/classic/sheets)",
       "wholeBodyPlate": null,
       "regions": [],
       "swimmingMode": "specialised",
@@ -34642,17 +34626,9 @@
       "visualApproval": "pending",
       "activation": "not enabled",
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
         "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "infos": 1
       },
       "weightedBones": [
         "fin_L",
@@ -34671,7 +34647,7 @@
         "allVerticesFinite": true,
         "maximumDisplacement": 0.23632902296959274
       },
-      "sha256": "f14c4458a84ae0937db3e14c86ff7136cc0672f7d961ebacd47ff34a98efa9f8",
+      "sha256": "a870abccb35ac8853ea20fede474c9cf1a9209bee38bf18e67f31c0f3ccfdadd",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
     "fry_skate": {
