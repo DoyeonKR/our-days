@@ -1588,15 +1588,15 @@
     },
     "fry_sea_otter": {
       "sourceHash": "9d456bb0b78df9e0f30d18774a95eba74e8b0d2c06c087be4b4806e2eedadd6a",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213b.webp"
     },
     "juv_sea_otter": {
       "sourceHash": "f6d593d601a9f9847435abb7d6f4e31479e7f664cdc954a981a99b814e506803",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213b.webp"
     },
     "sea_otter": {
       "sourceHash": "bcaed7816e7cbb394a64b58c72b7a5a7f77f2ee34342d7117c44307eba744856",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-seaotter-1213b.webp"
     },
     "fry_otter": {
       "sourceHash": "bb514fcca5949166ab6252239ec8633580408d8e010f9c9dbea50a2e9550e695",
@@ -1708,15 +1708,15 @@
     },
     "fry_gray_whale": {
       "sourceHash": "63828741ae92f493a915ca3ce50e739ac7c082d44f1aa65ef0a0c68859a6d95a",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-whales.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-graywhale-1213.webp"
     },
     "juv_gray_whale": {
       "sourceHash": "228bdca690a008f4b22cfb92048625523f161fe7312e34eba80e5c439778a0e3",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-whales.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-graywhale-1213.webp"
     },
     "gray_whale": {
       "sourceHash": "192ccae6b764eb7818f6694459173f439a5c1f2f6b647901b845943305ee81da",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-whales.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-graywhale-1213.webp"
     },
     "fry_humpback_whale": {
       "sourceHash": "bf1117185a901debfc92f8b54798c9eb4f0e0b55212ce6b8588bd39241b30f57",
@@ -1923,16 +1923,16 @@
       "sheet": "design/aqua3d-review/polarbear/review-1203.webp"
     },
     "beluga": {
-      "sourceHash": "56e9c5e0c7f96388b20514eb93ec7fefbf5e0b1b157182156a08991e259046ae",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga.webp"
+      "sourceHash": "b4fd45da5b31ffe582fe5ca82ec38d4f71ed392f36c4486aa69b5c34f413477a",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga-1213b.webp"
     },
     "juv_beluga": {
-      "sourceHash": "12f94f6ba6a8198c8d27d7e91fcb79092b6130fb7e1b8e63be78a4ad8b104d37",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga.webp"
+      "sourceHash": "febf47831ba1f406c0b6d42979007e80f954e3006e7e6e253e8bbbc14a8eddf0",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga-1213b.webp"
     },
     "fry_beluga": {
-      "sourceHash": "424cf15e99bd26a522e79a00331958a7bf8aaa10acd70abc5f35b22ddbc03a05",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga.webp"
+      "sourceHash": "a62227ae14d72433a0a6886f469b9b22241c78df973b1a43dc0ee1d611d4ae16",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-beluga-1213b.webp"
     },
     "kappa": {
       "sourceHash": "7fabd520dcbf619feff626edc1e5c3417effe0121c6c483dab49f56ac00303da",

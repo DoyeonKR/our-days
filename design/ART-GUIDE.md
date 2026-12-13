@@ -227,6 +227,7 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 - 2026-12-13 (3) 해달 뒷발을 굵은 발가락 · 두툼한 물갈퀴로(`sculpt/seaotter-build.mjs`), 누운 자세에선 꼬리 쪽으로 뻗어 살짝 든다. 검수 `galapagos/sculpt/review-seaotter-1213.webp`.
 - 2026-12-13 (4) 4방향 기준 시트 13장 추가 확보: **벨루가(`beluga`)** · 펭귄 4종(`emperor_penguin` · `gentoo_penguin` · `chinstrap_penguin` · `adelie_penguin` → `polar/sheets/`), 물개(`fur_seal` → `mammals/sheets/`), 체리새우(`cherry_shrimp`) · 게/가재 3종(`snow_crab` · `king_crab` · `lobster`) · 해파리/불가사리 3종(`moon_jelly` · `jellyfish` · `starfish` → `classic/sheets/`).
 - 2026-12-13 (5) 나머지 4방향 기준 시트 12장 전부 확보 완료(25/25): 기각류/수달 6종(`spotted_seal` · `steller_sea_lion` · `japanese_sea_lion` · `sea_otter` · `otter` · `walrus` → `mammals/sheets/`), 고래 6종(`orca` · `minke_whale` · `gray_whale` · `humpback_whale` · `sperm_whale` · `blue_whale` → `whales/sheets/`). 누락 기준 시트 0종.
+- 2026-12-13 (6) 시트 25장 대조: 벨루가 머리(멜론을 등선에 잇기 · 몸 깊게) · 해달 몸통의 흰 반점 걷기 · 귀신고래 따개비를 회백색으로. 나머지 22종은 그대로. `jellyfish-sheet` · `moon_jelly-sheet` 는 게임 종과 다르다(줄무늬 해파리 / 신화가 아닌 보통 보름달물해파리) — 다시 뽑을 때 `jellyfish` 는 보름달물해파리(Aurelia), `moon_jelly` 는 초승달이 빛나는 신화 해파리로. 바닷가재는 살아 있는 청록 갈색 시트라 모델 색과 다름(안 바꿈).
 
 ### F. 범고래 새끼 · 어린 개체 — 그림 2장 + 3D 모델 2개 (2026-11-14)
 

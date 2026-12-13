@@ -37956,7 +37956,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_sea_otter.glb",
       "triangles": 7116,
-      "bytes": 209664,
+      "bytes": 208316,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37990,7 +37990,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9d456bb0b78df9e0f30d18774a95eba74e8b0d2c06c087be4b4806e2eedadd6a",
-      "sha256": "08f43ae658a6bc9f93e592fe6d685bd4c1928a88828f949fd9cba580b4efc3dc",
+      "sha256": "3be8d3f54895d3e57af32e413da51eb08ad2209a923babe064753138a803be49",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -38029,7 +38029,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sea_otter.glb",
       "triangles": 7116,
-      "bytes": 193748,
+      "bytes": 190332,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38063,7 +38063,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "f6d593d601a9f9847435abb7d6f4e31479e7f664cdc954a981a99b814e506803",
-      "sha256": "5905737825bf9102525721f8ba79f7facec2015ebe0593128a8d34d80ac7d86f",
+      "sha256": "552639bd9b1d2f7b3bdf4a5454a9cdf6125434b44de4314f3c81270a60329e93",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -38102,7 +38102,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/sea_otter.glb",
       "triangles": 7116,
-      "bytes": 189916,
+      "bytes": 186808,
       "bones": [
         "spine_0",
         "spine_1",
@@ -38136,7 +38136,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "bcaed7816e7cbb394a64b58c72b7a5a7f77f2ee34342d7117c44307eba744856",
-      "sha256": "d8f745e2e9b8fc0ea7d0ee303cb7eb50c22bdc687854e645613c22b6001e7854",
+      "sha256": "f14e82b902a2b1d6a33fd919929f49f44648be39b78ff5a21635e9aa6952f2a8",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -40295,7 +40295,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_gray_whale.glb",
       "triangles": 6356,
-      "bytes": 110312,
+      "bytes": 109032,
       "bones": [
         "spine_0",
         "spine_1",
@@ -40318,7 +40318,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "63828741ae92f493a915ca3ce50e739ac7c082d44f1aa65ef0a0c68859a6d95a",
-      "sha256": "7842f8d7c2f49750ef7bc1d023786a56be709d074111d29128d811d6cc76ba39",
+      "sha256": "451872775846eec44d9cc4d414dbba8a25f951e40e0e1515be99ecb1cc034baa",
       "limits": {
         "triangles": 8000,
         "bytes": 300000
@@ -40351,7 +40351,7 @@
       "form": "juv",
       "file": "public/aqua/models/fish/juv_gray_whale.glb",
       "triangles": 6356,
-      "bytes": 114264,
+      "bytes": 110808,
       "bones": [
         "spine_0",
         "spine_1",
@@ -40374,7 +40374,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "228bdca690a008f4b22cfb92048625523f161fe7312e34eba80e5c439778a0e3",
-      "sha256": "60fb002b1a88900e59fe7a3b3627ca36a2a5a09a459e93b581a67434fb355bd3",
+      "sha256": "5aa66a0252142a7e35597400cfa1aa785322c28d581d4a367b07ef989292f771",
       "limits": {
         "triangles": 8000,
         "bytes": 300000
@@ -40407,7 +40407,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/gray_whale.glb",
       "triangles": 6356,
-      "bytes": 120628,
+      "bytes": 115648,
       "bones": [
         "spine_0",
         "spine_1",
@@ -40430,7 +40430,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "192ccae6b764eb7818f6694459173f439a5c1f2f6b647901b845943305ee81da",
-      "sha256": "f5b6089998c6e389be514f68a8364a9d30c1dfcc4d9a6e88f6d5829fd876fcec",
+      "sha256": "9f809cee810944dce51dc596ad9f0858338a90add0e1599290d2d391c92434bd",
       "limits": {
         "triangles": 8000,
         "bytes": 300000
@@ -43943,7 +43943,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/beluga.glb",
       "triangles": 6760,
-      "bytes": 96708,
+      "bytes": 98040,
       "bones": [
         "spine_0",
         "spine_1",
@@ -43965,8 +43965,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "56e9c5e0c7f96388b20514eb93ec7fefbf5e0b1b157182156a08991e259046ae",
-      "sha256": "9db0e92929a17f896e9587d9fb4b052d404f1a5e5826c4389b1d3af01a85783c",
+      "sourceSHA256": "b4fd45da5b31ffe582fe5ca82ec38d4f71ed392f36c4486aa69b5c34f413477a",
+      "sha256": "39b837d18aaadb43c398ab4db6bf3c78c5b022c4486bb9fbb7ece65e55dd8c12",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -44004,8 +44004,8 @@
       "family": "beluga",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_beluga.glb",
-      "triangles": 6758,
-      "bytes": 91904,
+      "triangles": 6760,
+      "bytes": 93352,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44027,8 +44027,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "12f94f6ba6a8198c8d27d7e91fcb79092b6130fb7e1b8e63be78a4ad8b104d37",
-      "sha256": "8451cbcf31cff5a302aa6c0d7a99975c99e0786cca4bd17e891fd018801863e4",
+      "sourceSHA256": "febf47831ba1f406c0b6d42979007e80f954e3006e7e6e253e8bbbc14a8eddf0",
+      "sha256": "5e743058bf511c5bd6d223722f845a763525f2f431cac2df5b9d34cf95a0fd52",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -44066,8 +44066,8 @@
       "family": "beluga",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_beluga.glb",
-      "triangles": 6758,
-      "bytes": 89340,
+      "triangles": 6760,
+      "bytes": 89028,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44089,8 +44089,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "424cf15e99bd26a522e79a00331958a7bf8aaa10acd70abc5f35b22ddbc03a05",
-      "sha256": "f1265b48f36594e33db0f258ab6c7807b197ee596e367f5fb2ee30dd8b1c3760",
+      "sourceSHA256": "a62227ae14d72433a0a6886f469b9b22241c78df973b1a43dc0ee1d611d4ae16",
+      "sha256": "2c2050531bf9c5a47209fa7dec786459856cfc7d2740440c9ccbb51c58380d84",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/beluga-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
