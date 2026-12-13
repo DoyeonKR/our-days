@@ -224,6 +224,7 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 - 2026-12-12 누락 2D + 4방향 시트 10장 + 아귀 V4 승격: 세종기지 쓰레기 `junk_glove`(탐사대 털장갑, 512×512 투명 WebP) 생성 · `fishingimages.ts` 연결. 남극 무척추 5종(`sea_pig` · `giant_isopod` · `clione` · `antarctic_urchin` · `salp` → `polar/sheets/`) · 특수 어류/새우 5종(`seahorse` · `goosefish` · `skate` · `fleshy_prawn` · `dokdo_shrimp` → `classic/sheets/`) 4방향 기준 시트 생성 완료. 그중 아귀(`goosefish`, 2,728 tris · 92.3KB)는 V4 6방향 검수 통과 + `photo-age.mjs` 연령 변형으로 성체 · 어린 것 · 치어 승격. (할당량 한도로 `cherry_shrimp` 부터 중단 — 리셋 후 `cherry_shrimp` · 게/가재 3 · 해파리/불가사리 3 · 펭귄 4 · 기각류/수달 7 · 고래 7 이어서 생성 예정.)
 - 2026-12-13 위 시트 열 장을 모델과 견줘 일곱 종(새끼 · 어린 것 · 다 큰 21모습)을 새로 지었다: 대하 · 독도새우(`sculpt/shrimps-build.mjs`) · 대왕등각류(`isopod-build.mjs`) · 홍어(`rays-build.mjs`) · 해마(`seahorse-build.mjs`) · 남극성게 · 바다돼지(`benthic-build.mjs`). 다리 · 날개 · 가시가 따로 움직여야 해서 V4 가 아니라 조각이다. 검수 `galapagos/sculpt/review-sheets-1213.webp`. 클리오네 · 톱상어 · 살프는 지금 몸 유지, 아귀는 V4 반영됨.
 - 2026-12-13 (2) 시트가 있던 나머지 여덟 종도 새로: 메로 · 남극빙어 · 백련 잉어 · 금비늘 쏘가리(`cardfish/sheet-art.mjs` — 시트 옆모습을 그대로) · 아귀(`sculpt/goosefish-build.mjs`) · 톱상어(`sawshark-build.mjs`) · 클리오네 · 살프(`jelly-build.mjs`). V4 로 깎은 몸은 얇은 지느러미가 잘리고 찢어진다 — 물고기는 sheet-art, 납작한 몸은 위 · 아래 그림을 입힌 조각으로 짓는다. 검수 `galapagos/sculpt/review-sheets2-1213.webp`.
+- 2026-12-13 (3) 해달 뒷발을 굵은 발가락 · 두툼한 물갈퀴로(`sculpt/seaotter-build.mjs`), 누운 자세에선 꼬리 쪽으로 뻗어 살짝 든다. 검수 `galapagos/sculpt/review-seaotter-1213.webp`.
 
 ### F. 범고래 새끼 · 어린 개체 — 그림 2장 + 3D 모델 2개 (2026-11-14)
 

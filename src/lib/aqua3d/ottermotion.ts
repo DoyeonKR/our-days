@@ -83,7 +83,7 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
       if (l.fore) { a1 = lerp(-0.95, -0.15 + 0.55 * row, paddle); a2 = lerp(-1.42, -0.05 + 0.75 * row + 0.9 * lift, paddle); a3 = lerp(-1.6, 0.35 + 0.95 * row - 0.5 * lift, paddle); sp = lerp(0.16, 0.22, paddle); }
       else { a1 = lerp(-0.62 + 0.34 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(-1.36 + 0.42 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp(-1.62 + 0.62 * Math.sin(s0 - 5 * 0.66 - 1.2) * A, -1.0 + 0.85 * row, paddle); sp = lerp(0.42, 0.34, paddle); }
       if (sea && raft > 0.001) { // 누운 자세(몸이 뒤집혀 있어 '아래' 가 하늘) — 앞발은 가슴 앞에 모으고 뒷발은 발가락을 들고 까딱인다
-        const w = Math.sin(clk * 0.9 + l.side * 1.4), F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.72 + 0.05 * w, -1.02 + 0.08 * w, -0.25 + 0.28 * Math.sin(clk * 0.7 + l.side * 1.1), 0.3];
+        const w = Math.sin(clk * 0.9 + l.side * 1.4), F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.95 + 0.05 * w, -1.15 + 0.08 * w, -1.12 + 0.16 * Math.sin(clk * 0.7 + l.side * 1.1), 0.42];
         a1 = lerp(a1, F[0], raft); a2 = lerp(a2, F[1], raft); a3 = lerp(a3, F[2], raft); sp = lerp(sp, F[3], raft);
       }
       ang(a1, sp, l.side, d1); ang(a2, sp * 0.6, l.side, d2); ang(a3, 0.12, l.side, d3);

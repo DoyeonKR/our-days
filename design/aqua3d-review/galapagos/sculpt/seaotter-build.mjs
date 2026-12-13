@@ -15,17 +15,17 @@ function spec(key) {
   const B = (x, y, z) => [X(x), y * fat, z * fat], H = (x, y, z) => [X(x), y * hk * .97, z * hk * .97];
   return {key, g, P, X, B, H, nk, hk: hk * .97, fat,
     fore: {S: B(.38, -.035, .098), E: B(.335, -.18, .135), W: B(.39, -.285, .115), rS: .075 * fat, rE: .052 * fat, rW: .037 * fat, c: [X(.412), GROUND + .026, .117 * fat], L: .066, r: .0175, fan: .16, n: 'f'},
-    hind: {S: B(-.27, -.02, .085), E: B(-.2, -.165, .14), W: B(-.31, -.28, .135), rS: .1 * fat, rE: .066 * fat, rW: .038 * fat, c: [X(-.275), GROUND + .024, .138 * fat], L: .205 * L3(1, .86, g), r: .0165, fan: .42, n: 'h'},
+    hind: {S: B(-.27, -.02, .085), E: B(-.2, -.165, .14), W: B(-.31, -.28, .135), rS: .1 * fat, rE: .066 * fat, rW: .038 * fat, c: [X(-.275), GROUND + .024, .138 * fat], L: .225 * L3(1, .86, g), r: .022, fan: .42, n: 'h'},
     eye: {p: H(.882, .118, 0), r: L3(.0162, .019, g)}, ear: {p: H(.745, .07, .14), r: .028 * hk}, nose: H(.99, .084, 0)};
 }
-const isH = (l) => l.n === 'h', toeDir = (l, i) => { const a = isH(l) ? .1 + i * .17 : i * .11 + .04; return [Math.cos(a), 0, Math.sin(a)]; }, toeLen = (l, i) => isH(l) ? l.L * (.74 + .065 * (i + 2)) : l.L * (1 - .04 * i * i), toeZ = (l, i) => i * l.r * (isH(l) ? 1.0 : .82);
+const isH = (l) => l.n === 'h', toeDir = (l, i) => { const a = isH(l) ? .08 + i * .2 : i * .11 + .04; return [Math.cos(a), 0, Math.sin(a)]; }, toeLen = (l, i) => isH(l) ? l.L * (.74 + .065 * (i + 2)) : l.L * (1 - .04 * i * i), toeZ = (l, i) => i * l.r * (isH(l) ? 1.15 : .82);
 function makeSdf(S) {
   const torso = tube(S.P), k = S.hk, h = (x, y, z) => S.H(x, y, z), hx = k * .97;
   const legBone = (p, l) => { let d = roundCone(p, l.S, l.E, l.rS, l.rE); d = smin(d, roundCone(p, l.E, l.W, l.rE * .96, l.rW), .035); return smin(d, ellipsoid(p, [l.S[0] + .008, l.S[1] - .045, l.S[2] + .012], isH(l) ? [.11, .11, .07] : [.085, .09, .058]), .05); };
   const paw = (p, l) => {
     let d = roundCone(p, l.W, [l.c[0], l.c[1] + .006, l.c[2]], l.rW, l.rW * .84); const e = isH(l) ? [l.L * .3, .019, l.L * .24] : [l.L * .62, .026, l.L * .56]; d = smin(d, ellipsoid(p, [l.c[0] + l.L * (isH(l) ? .2 : .3), l.c[1], l.c[2] + .004], e), .022);
-    for (let i = -2; i <= 2; i++) { const v = toeDir(l, i), L = toeLen(l, i), z0 = l.c[2] + toeZ(l, i), a = [l.c[0] + l.L * .12, l.c[1] + .001, z0], b = [l.c[0] + v[0] * L, l.c[1] - .006, z0 + v[2] * L]; d = smin(d, roundCone(p, a, b, l.r, l.r * .78), isH(l) ? .008 : .015); }
-    if (isH(l)) { const q = [p[0] - l.c[0], p[1] - (l.c[1] - .005), p[2] - l.c[2]], an = Math.atan2(q[2], Math.max(q[0], 1e-4)), rr = len(q[0], q[2]), lim = l.L * (.74 + .065 * (clamp((an - .1) / .17, -2, 2) + 2)) * .93; if (q[0] > 0) d = smin(d, Math.max(Math.abs(q[1]) - .0062, rr - lim, q[2] - .05 - q[0] * .42, -q[2] - .045 - q[0] * .24), .008); }
+    for (let i = -2; i <= 2; i++) { const v = toeDir(l, i), L = toeLen(l, i), z0 = l.c[2] + toeZ(l, i), a = [l.c[0] + l.L * .12, l.c[1] + .001, z0], b = [l.c[0] + v[0] * L, l.c[1] - .006, z0 + v[2] * L]; d = smin(d, roundCone(p, a, b, l.r, l.r * (isH(l) ? .9 : .78)), isH(l) ? .012 : .015); }
+    if (isH(l)) { const q = [p[0] - l.c[0], p[1] - (l.c[1] - .005), p[2] - l.c[2]], an = Math.atan2(q[2], Math.max(q[0], 1e-4)), rr = len(q[0], q[2]), lim = l.L * (.74 + .065 * (clamp((an - .08) / .2, -2, 2) + 2)) * .99; if (q[0] > 0) d = smin(d, Math.max(Math.abs(q[1]) - .011, rr - lim, q[2] - .062 - q[0] * .5, -q[2] - .055 - q[0] * .32), .012); }
     return smax(d, GROUND - p[1], .006);
   };
   const limb = (p, l) => smin(legBone(p, l), paw(p, l), .018);

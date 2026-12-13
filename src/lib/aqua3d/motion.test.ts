@@ -85,16 +85,14 @@ test("바닥 무리는 바닥에 붙어 따라간다(옛 식은 -4.4 아래로 �
 });
 
 test("앞뒤 흔들림이 가로와 90° 어긋난다 — 비스듬히 왔다 갔다 하며 뒤집히는 물고기가 없다", () => {
-  // 옛 식 cos(v + phase·0.7) 은 id 의 약 9% 가 거의 한 줄로 오갔다. 고리 넓이 / (π·가로·앞뒤 반지름) 로 잰다
+  // 옛 식 cos(v + phase·0.7) 은 id 의 약 9% 가 거의 한 줄로 오가며 끝에서 180° 뒤집혔다. 2026-12-13 고리 중심이 수조를 돌아다녀 한 바퀴가 닫힌 고리가 아니라서,
+  //   고리 넓이 대신 뜻 그대로 잰다 — 0.5초 사이 실제로 가는 방향이 거의 반대로(내적 -0.3 아래) 바뀌는 물고기가 없다
   let flat = 0;
   for (let id = 1; id <= 600; id++) {
-    let area = 0, prev = fishCourse(id, 0, 1, "koi");
-    const pts = [];
-    for (let t = 0.5; t < 2 * Math.PI / 0.1 / 0.85 + 2; t += 0.5) { const p = fishCourse(id, t, 1, "koi"); area += prev.x * p.z - p.x * prev.z; prev = p; pts.push(p); }
-    const rx = (Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x))) / 2, rz = (Math.max(...pts.map((p) => p.z)) - Math.min(...pts.map((p) => p.z))) / 2;
-    if (Math.abs(area / 2) / (Math.PI * rx * rz) < 0.6) flat++;
+    let prev = fishCourse(id, 0, 1, "koi"), px = NaN, pz = NaN;
+    for (let t = 0.5; t < 120; t += 0.5) { const p = { ...fishCourse(id, t, 1, "koi") }, vx = p.x - prev.x, vz = p.z - prev.z, vl = Math.hypot(vx, vz); if (vl > 0.02) { if (!Number.isNaN(px) && (vx * px + vz * pz) / vl < -0.3) { flat++; break; } px = vx / vl; pz = vz / vl; } prev = p; }
   }
-  assert.equal(flat, 0, `납작한 고리 ${flat}/600`);
+  assert.equal(flat, 0, `뒤집히는 물고기 ${flat}/600`);
 });
 
 test("순간 이동이 없다 — 30fps 한 프레임에 몸길이 대비 크게 안 움직인다(장애물 · 구경 · 먹이 포함)", () => {
@@ -234,8 +232,9 @@ test("separate — 겹친 두 마리를 반대로 밀고 · 큰 물고기가 덜
   assert.ok(4 + wall[0] + 0.6 <= 5 + 1e-6 && 3.9 + wall[3] + 0.6 <= 5 + 1e-6, "유리 안");
 });
 
-test("바닥 물고기는 계열마다 다른 고리를 돈다(광어는 가운데, 메기는 바깥)", () => {
-  const ring = (key: string) => { let m = 0; for (let t = 0; t < 900; t += 1) m = Math.max(m, Math.abs(fishCourse(3, t, 2, key).x)); return m; };
+// 2026-12-13 고리 중심이 수조에 흩어져(가운데 몰림 고침) 고리 바깥 끝 |x| 대신 고리 폭(가로 반폭)으로 견준다 — 광어는 작은 고리, 메기는 큰 고리
+test("바닥 물고기는 계열마다 다른 고리를 돈다(광어는 작게, 메기는 크게)", () => {
+  const ring = (key: string) => { let lo = 1e9, hi = -1e9; for (let t = 0; t < 900; t += 1) { const x = fishCourse(3, t, 2, key).x; lo = Math.min(lo, x); hi = Math.max(hi, x); } return (hi - lo) / 2; };
   assert.ok(ring("flounder") < ring("catfish") - 0.8, `${ring("flounder")} vs ${ring("catfish")}`);
   for (const key of Object.keys(FISH_HABITS)) if (FISH_HABITS[key].hug !== undefined && !FISH_HABITS[key].home) assert.ok(FISH_HABITS[key].lane, `${key} 고리(lane) 없음`);
 });

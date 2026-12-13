@@ -416,15 +416,18 @@ export function softClamp(v: number, knee: number, lim: number) {
   return Math.sign(v) * (knee + room * (1 - Math.exp(-(a - knee) / room)));
 }
 /** 몸 전체가 유리 안에 있게 — 몸이 어느 쪽을 보든 반 길이만큼 안쪽(가로 유리 ±5·scale, 앞뒤 유리 ±3) */
-export const roomX = (half: number, scale: number) => Math.max(0.2, 4.6 - half) * scale;
-export const roomZ = (half: number) => Math.max(0.12, 2.9 - half);
-export const glassRoom = (half: number, scale: number) => ({ x: roomX(half, scale), z: roomZ(half) });
+// 2026-12-13 몸 반길이는 월드 크기다 — 예전엔 넓힌 수조에서 반길이까지 배율만큼 곱해(6단계 2.5배) 큰 물고기가 유리에서 몸길이 넘게 떨어진 가운데만 돌았다. 1단계는 그대로
+export const roomX = (half: number, scale: number) => Math.max(0.2 * scale, 4.6 * scale - half);
+export const roomZ = (half: number, deep = 1) => Math.max(0.12, (2.9 * deep - half) / deep);
+export const glassRoom = (half: number, scale: number, deep = 1) => ({ x: roomX(half, scale), z: roomZ(half, deep) });
 
 // 한 번 부를 때 쓰는 값들 — 매 프레임 객체를 새로 만들지 않으려고 모듈에 둔다(단일 스레드)
 // cx · cz · rx · zr 은 지금 고리(천천히 떠도는 값까지), bcx · bcz · brx · bzr 은 떠돌기 전 기준 고리 — 어느 쪽으로 비킬지는 기준 고리로만 정한다(시간 따라 안 바뀐다)
 const S = { cx: 0, cz: 0, rx: 0, zr: 0, bcx: 0, bcz: 0, brx: 0, bzr: 0, zs: 1, zj: 0, phase: 0, hug: -1, bob: 0, floorY: 0, length: 1, mid: 0, amp: 0, scale: 1, half: 0.5, bodyH: 0.1, yBand: 1,
   kneeX: 1, limX: 1, kneeZ: 1, limZ: 1, deep: 1, tall: 1, minBottom: 0, lane: 0, hash: 0, tx: 1, tz: 0, vf: 2,
   // 경기장 고리(lap) — 곧은 길 반길이 lapX · 양 끝 반원 반지름 lapR(둘 다 월드) · 한 바퀴 길이 lapP. lap 0 이면 타원 고리
+  // 돌아다니기(2026-12-13) — 고리 중심이 수조 전체를 천천히 옮겨 다니는 폭(가로 · 앞뒤 길 좌표 · 높이)과 길 위치에 대한 빠르기 · 시작 위상. 0 이면 제자리 고리
+  ax: 0, az: 0, ay: 0, rk: 0, rp: 0,
   lap: 0, lapX: 0, lapR: 0, lapP: 1, lapFree: 0 };
 const Q = new Float64Array(9); // u-δ · u · u+δ 세 점의 x,y,z
 
@@ -481,14 +484,33 @@ function lapPoint(u: number, i: number) {
   Q[i + 2] = S.cz + (S.zs * z) / S.deep;
 }
 
+/** 이쪽에서 한동안 머물다 저쪽으로 건너가는 물결(-1 ~ 1) — 고른 물결(세모)에 고리의 사인을 더하면 다시 가운데에 몰린다(재 보니 57 → 53%). 양쪽에 더 오래 있게 사인을 한 번 더 구부린다 */
+const SIDE_K = 1.25, SIDE_N = Math.sin(SIDE_K);
+const sway = (a: number) => Math.sin(SIDE_K * Math.sin(a)) / SIDE_N;
+/** 고리 중심이 옮겨 다닌 자리 — 길 위치 u 의 함수라 접선(머리 방향)에 그대로 들어간다(옆으로 미끄러지지 않는다). 세 축의 주기가 서로 안 나눠떨어져 같은 길을 되풀이하지 않는다 */
+const roamX = (u: number) => S.ax * sway(u * S.rk + S.rp), roamZ = (u: number) => S.az * sway(u * S.rk * 1.382 + S.rp * 2.3 + 1), roamY = (u: number) => S.ay * sway(u * S.rk * 0.723 + S.rp * 3.7 + 2);
+/** 돌아다니는 물고기의 장애물 넘기 — 장식 · 터널 · 돔을 옆으로 밀려 돌지 않고 실제 물고기처럼 위로 비스듬히 넘어간다(옆으로 미는 식은 고리 중심이 고정일 때만 이어진다).
+ *  장애물마다 올라갈 몫을 4제곱 평균으로 합쳐 여럿이 겹쳐도 길이 꺾이지 않는다 */
+function liftOver(i: number, obstacles: readonly Obstacle[], floorTop: number) {
+  let sum = 0; const y = Q[i + 1];
+  for (let j = 0; j < nCand; j++) {
+    const o = obstacles[order[j]], up = floorTop + o.h + S.bodyH + 0.2 / S.tall - y;
+    if (up <= 0) continue;
+    const W = 2.2 * up * S.tall + 0.8, d = hyp2(Q[i] - o.x, (Q[i + 2] - o.z) * S.deep) - needOf(o);
+    if (d >= W) continue;
+    const l = up * ease(1 - d / W); sum += l * l * l * l;
+  }
+  if (sum > 0) Q[i + 1] = Math.min(Math.max(y, nearTop(4.1, S.tall)), y + Math.sqrt(Math.sqrt(sum)));
+}
+
 /** 고리 위의 점(장애물 · 벽 처리 전) */
 function ringPoint(u: number, i: number) {
   if (S.lap) lapPoint(u, i);
   else {
-    Q[i] = S.cx + S.rx * Math.sin(u);
-    Q[i + 2] = S.cz + S.zs * S.zr * Math.cos(u + S.zj);
+    Q[i] = S.cx + S.rx * Math.sin(u); Q[i + 2] = S.cz + S.zs * S.zr * Math.cos(u + S.zj);
+    if (S.rk) { Q[i] += roamX(u); Q[i + 2] += roamZ(u); }
   }
-  Q[i + 1] = S.hug >= 0 ? S.floorY + S.hug * S.length + S.bob * Math.sin(u * 2 + S.phase) : S.mid + S.amp * Math.sin(u * S.vf + S.phase);
+  Q[i + 1] = S.hug >= 0 ? S.floorY + S.hug * S.length + S.bob * Math.sin(u * 2 + S.phase) : S.mid + S.amp * Math.sin(u * S.vf + S.phase) + (S.ay ? roamY(u) : 0);
 }
 
 /** 기준 고리 중심에서 (dx, dz) 쪽 고리 반지름 — 월드에서 잰다(축에 맞춘 타원) */
@@ -849,7 +871,7 @@ function laneFor(obstacles: readonly Obstacle[], floorY: number, roomZs: number)
 function pickCandidates(obstacles: readonly Obstacle[], floorTop: number) {
   if (cand.length < obstacles.length) cand = new Int32Array(obstacles.length * 2);
   // 기준 고리로 고른다(떠도는 고리로 고르면 후보가 시간 따라 바뀌어 길이 튄다). 밀려난 점이 고리 밖으로 나가는 몫까지 넉넉히
-  const D = S.deep, reach = Math.max(S.brx, S.bzr * D) * 1.25 + S.half + 2.6;
+  const D = S.deep, reach = S.rk ? Infinity : Math.max(S.brx, S.bzr * D) * 1.25 + S.half + 2.6;
   nCand = 0;
   for (let k = 0; k < obstacles.length; k++) {
     const o = obstacles[k];
@@ -859,6 +881,8 @@ function pickCandidates(obstacles: readonly Obstacle[], floorTop: number) {
   }
 }
 
+/** 0 ~ 1 → -1 ~ 1, 가운데는 드물게 — 바닥 · 제자리 물고기의 집(고리 폭이 더해져 고르게 뽑으면 가운데가 붐빈다) */
+const spreadOut = (u: number) => Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 0.55);
 /** 습성대로 도는 길 — scale 은 넓힌 어항의 가로 배율, floorY 는 평평하다고 친 바닥(실제 모래 높이는 엔진이 ground 만큼 더한다) */
 export function habitCourse(id: number, seconds: number, length: number, habit: FishHabit, scale: number, floorY: number, opts?: CourseOptions, adult?: number): Course {
   const hash = Math.imul(id, 2654435761) >>> 0;
@@ -881,17 +905,21 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
   U.forage = !!habit.forage && !!habit.breathe; U.ftall = tall; U.burst = habit.burst ? habit.burst * (0.85 + 0.3 * unit(hash, 101)) : 0; U.burstO = unit(hash, 103) * U.burst; U.burstW = 0;
 
   // 어항 밖으로 몸이 나가지 않게 몸길이만큼 안쪽에서 돈다 — 가로 · 앞뒤 모두(옛 길은 앞뒤 폭이 몸길이를 안 봐서 고래상어가 앞 유리를 21% 뚫었다)
-  const roomXs = roomX(half, 1), roomZs = roomZ(half);
+  const roomXs = roomX(half, scale) / scale, roomZs = roomZ(half, D);
   const floorHab = habit.hug !== undefined;
   // 바닥 물고기는 한 마리마다 고리 크기가 다르다 — 같은 계열의 고리(lane) 안에서 0.55 ~ 1 배(2026-11-11 — 예전엔 8% 만 달라 같은 계열 광어 둘이 같은 고리를 돌며 겹쳤다)
   const lane = floorHab ? (habit.lane ?? 0.9) * (1 - 0.45 * unit(hash, 5)) : 1;
-  const rx = Math.min(habit.reach * 4.6, roomXs) * lane;
-  const zr = Math.min(habit.depth, roomZs) * lane;
   const home = !!habit.home;
-  S.cx = home ? ((((hash >>> 8) % 1000) / 1000) * 2 - 1) * Math.max(0, roomXs - rx) * scale : 0;
-  S.cz = home ? ((((hash >>> 18) % 1000) / 1000) * 2 - 1) * Math.max(0, roomZs - zr) : 0;
+  // 바닥 물고기는 저마다 사는 구역이 있다(2026-12-13) — 예전엔 모두 수조 한가운데를 중심으로 큰 고리를 돌아 가운데에 겹쳐 있었다. 고리를 줄이고 중심을 수조 전체에 흩는다.
+  //   길 위치의 빠르기는 그대로 둬서 바닥 물고기는 조금 더 느긋해진다(옮겨 가는 한 번이 짧다)
+  const patch = 1;
+  const rx = Math.min(habit.reach * 4.6, roomXs) * lane * patch;
+  const zr = Math.min(habit.depth, roomZs) * lane * patch;
+  S.cx = home ? spreadOut(((hash >>> 8) % 1000) / 1000) * Math.max(0, roomXs - rx) * scale : 0;
+  S.cz = home ? spreadOut(((hash >>> 18) % 1000) / 1000) * Math.max(0, roomZs - zr) : 0;
   // 바닥 물고기의 고리 중심도 조금씩 어긋난다(남는 자리 안에서만)
-  if (floorHab && !home) { S.cx += (unit(hash, 59) - 0.5) * 0.5 * Math.max(0, roomXs - rx) * scale; S.cz += (unit(hash, 61) - 0.5) * 0.4 * Math.max(0, roomZs - zr); }
+  if (floorHab && !home && !habit.ceph) { S.cx += spreadOut(unit(hash, 59)) * 0.97 * Math.max(0, roomXs - rx) * scale; S.cz += spreadOut(unit(hash, 61)) * 0.94 * Math.max(0, roomZs - zr); }
+  // 두족류(문어)는 수조 가운데 근처 그대로 — 예전 자리로도, 넓게 흩어도 붐빌 때 떨었다(smoothmotion 35 · 29, 한도 25)
   S.rx = rx * scale; S.zr = zr;
   // 앞뒤 흔들림은 가로와 90° 어긋나게(약간만 흔든다) — 옛 식은 id 의 9% 가 가로 · 앞뒤가 같이 움직여 비스듬히 왔다 갔다 하며 180° 뒤집혔다
   S.zs = unit(hash, 3) < 0.5 ? 1 : -1; S.zj = (unit(hash, 7) - 0.5) * 0.6;
@@ -910,7 +938,8 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
   //   2026-11-20 같은 이유로 물속을 헤엄치는 물고기(잉어 · 연어 · 참다랑어 등 — 중앙값 50 ~ 56°)도. 위아래 폭을 줄이기만 하면 수조 위 · 아래가 비어서(잉어 높이 범위 11 → 5),
   //   먼저 높이를 한 바퀴에 한 번만 오르내리게 하고(vf 1 — 기울기가 절반, 범위는 그대로) 그래도 가파른 것만 FISH_CLIMB(약 34°)로 줄인다. 바닥 물고기 · 해파리 · 경기장 고리는 그대로
   S.vf = !floorHab && !habit.jet && !habit.lap ? 1 : 2;
-  S.kneeX = roomX(half, scale); S.limX = S.kneeX + 0.15 * scale; S.kneeZ = roomZ(half); S.limZ = S.kneeZ + 0.07;
+  S.kneeX = roomX(half, scale); S.limX = S.kneeX + 0.15 * scale; S.kneeZ = roomZ(half, D); S.limZ = S.kneeZ + 0.07;
+  S.ax = S.az = S.ay = S.rk = 0;
   const minY = floorHab ? floorY + (habit.hug ?? 0) * length - S.bob : habit.breathe ? Math.min(S.mid - S.amp, floorY + length * 0.2) : S.mid - S.amp;
   S.minBottom = minY - S.bodyH;
 
@@ -950,15 +979,35 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
       U.speed = (habit.lap * grown * sizeSpeed * own * TAU) / S.lapP;
     }
   }
+  // 돌아다니기(2026-12-13) [사용자: "동물 움직임들이 너무 가운데 몰려있는 현상 … 조금 더 자유롭고 실제와같은 움직임"] — 헤엄치는 종은 모두 수조 한가운데를 중심으로 한 같은 타원을 돌아
+  //   바닥 넓이의 20% 인 가운데에 시간의 57% 를 있었다(6단계 전 계열). 고리를 작게 하고, 그 고리의 중심이 수조 끝에서 끝까지 천천히 옮겨 다닌다 — 한 바퀴마다 다른 자리를 지난다.
+  //   실제 빠르기는 그대로(고리가 준 만큼 길 위치를 빨리), 중심이 옮겨 가는 빠르기는 고리를 도는 빠르기의 절반 안(뒤로 되감기지 않는다)
+  const roams = !home && !floorHab && !S.lap && !habit.ceph; // 두족류는 물을 뿜으며 길을 거꾸로 가서 굽은 길이면 머리가 꺾였다 — 제자리 고리 그대로
+  if (roams) {
+    const r0 = hyp2(S.rx, S.zr * D), w = 0.3 + 0.14 * unit(hash, 83);
+    if (S.lane) { S.zr = Math.min(S.zr, S.kneeZ * 0.5); S.cz = 0; }
+    else { S.rx = Math.min(S.rx, Math.max(S.kneeX * w, Math.min(S.kneeX * 0.6, length * 0.7))); S.zr = Math.min(S.zr, Math.max(S.kneeZ * (w + 0.1), Math.min(S.kneeZ * 0.6, (length * 0.7) / D))); S.ax = S.kneeX - S.rx; }
+    S.az = S.kneeZ - S.zr;
+    const r1 = Math.max(1e-3, hyp2(S.rx, S.zr * D)), q = Math.min(habit.burst ? 1.5 : 2.4, Math.max(1, r0 / r1)); U.speed *= q; U.hop *= q;
+    // 중심이 옮겨 가는 빠르기(두 축을 합친 크기)는 고리를 도는 가장 느린 빠르기(타원의 짧은 반지름)의 절반 안 — 넘으면 고리 끝에서 가는 방향이 거꾸로 뒤집혔다(600마리 중 41)
+    const small = Math.max(0.05, Math.min(S.rx, S.zr * D));
+    S.rk = Math.min(0.17 + 0.06 * unit(hash, 89), (0.5 * small) / (SIDE_K / SIDE_N) / Math.max(1e-3, hyp2(S.ax, S.az * D * 1.382)));
+    S.rp = unit(hash, 97) * TAU;
+  }
   // 기준 고리 — 어느 쪽으로 비킬지는 이것으로만 정한다
   S.bcx = S.cx; S.bcz = S.cz; S.brx = S.rx; S.bzr = S.zr;
   // 오르내리는 폭 줄이기(위 vf 설명) — 터널 · 돔 · 집 자리는 원래 폭으로 정한 뒤에(줄인 폭으로 정하면 낮게 사는 물고기의 집이 돔 가운데로 갔다). 고리 크기는 정해진 값
-  if (S.vf === 1) S.amp = Math.min(S.amp, (Math.tan(habit.haul ? MAMMAL_CLIMB : FISH_CLIMB) * (S.rx + S.zr * D) / 2) / tall);
+  if (S.vf === 1) {
+    const full = S.amp, slope = (Math.tan(habit.haul ? MAMMAL_CLIMB : FISH_CLIMB) * (S.rx + S.zr * D) / 2) / tall;
+    S.amp = Math.min(S.amp, slope * (roams ? 0.8 : 1));
+    // 가파르지 않게 줄인 높이는 천천히 오르내려 채운다 — 사는 높이의 위 · 아래 끝까지 쓴다(사는 높이보다 아래로 0.5 · 위로 0.2 는 이따금)
+    if (roams) { const more = habit.breathe || S.lane ? 0 : 0.35; S.mid -= more ? 0.15 : 0; S.ay = Math.min(Math.max(0, full + more * calm - S.amp), (0.3 * slope) / (S.rk * 0.723)); if (!habit.breathe) S.minBottom = S.mid - S.amp - S.ay - S.bodyH - 0.3; }
+  }
   // 순항 빠르기 상한(2026-11-20 [사용자: "수조 다른 어색한 움직임도 더 찾아서 고쳐"]) — 고리 빠르기 U.speed 는 각속도라 실제 빠르기는 고리 크기에 비례한다.
   //   수조가 단계마다 커지면서(tiers TANK_SIZE — 6단계 2.5 배) 작은 무리 물고기(제브라다니오 · 송사리 · 테트라 · 몰리)가 큰 고리를 같은 각속도로 돌아
   //   평균 몸길이 4 배/초 · 끝에서 7 배/초로 쉬지 않고 질주했다(6 · 9단계 시간의 20 ~ 27% 가 몸길이 3 배/초 넘음). 고리의 가장 먼 반지름 · 다다르기(dart)를 더한
   //   가장 빠른 순간을 몸길이 CRUISE_LPS 배/초로 묶는다 — 쉬다 옮겨 가는 물고기(rest)와 경기장 고리(lap — 이미 몸길이로 정한다)는 그대로
-  if (!S.lap && rest === 0) { const farR = Math.max(S.brx, S.bzr * D) * (1 + 3.1 * U.dart), cap = (CRUISE_LPS * length) / Math.max(1e-3, farR); if (U.speed > cap) U.speed = cap; }
+  if (!S.lap && rest === 0) { const farR = (hyp2(Math.max(S.brx, S.bzr * D), 1.32 * S.rk * Math.max(S.ax, S.az * D * 1.382))) * (1 + 3.1 * U.dart), cap = (CRUISE_LPS * length) / Math.max(1e-3, farR); if (U.speed > cap) U.speed = cap; }
 
   // 길 위치와 그 빠르기(du/dt) — 수치 미분(닫힌 식이라 같은 시각이면 같다)
   const h = 0.05;
@@ -983,8 +1032,8 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
       S.rx = S.lapX + S.lapR; S.zr = S.lapR / D;
     }
     const ax = Math.min(0.35 * scale, Math.max(0, S.kneeX - Math.abs(S.cx) - S.rx)), az = Math.min(0.2, Math.max(0, S.kneeZ - Math.abs(S.cz) - S.zr));
-    if (!S.lane && !S.lap) S.cx += Math.sin((tw * TAU) / pd + phase) * ax * k;
-    if (!S.lane && !S.lap) S.cz += Math.sin((tw * TAU) / (pd * 1.37) + phase * 2) * az * k;
+    if (!S.lane && !S.lap && !S.rk) S.cx += Math.sin((tw * TAU) / pd + phase) * ax * k;
+    if (!S.lane && !S.lap && !S.rk) S.cz += Math.sin((tw * TAU) / (pd * 1.37) + phase * 2) * az * k;
     // 헤엄치는 물고기는 사는 높이도 조금 떠돈다(고리가 유리를 꽉 채운 큰 물고기는 이것과 크기만 달라진다)
     if (!floorHab && !habit.breathe && !habit.jet) S.mid += Math.sin((tw * TAU) / (pd * 0.71) + phase * 7) * 0.3 * k;
     if (!S.lane && !S.lap) S.rx *= 1 - 0.18 * k * (0.5 + 0.5 * Math.sin((tw * TAU) / (pd * 0.83) + phase * 3));
@@ -1021,7 +1070,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     for (let i = 1; i < 9; i += 3) Q[i] += yT;
   }
   // 장애물을 비켜 둔 경기장 고리는 피하기를 안 거친다(lapFit)
-  if (nCand && !(S.lap && S.lapFree)) for (let i = 0; i < 9; i += 3) avoid(i, obstacles!, floorY, order, nCand);
+  if (nCand && !(S.lap && S.lapFree)) for (let i = 0; i < 9; i += 3) if (S.rk && !S.lane) liftOver(i, obstacles!, floorY); else avoid(i, obstacles!, floorY, order, nCand);
   for (let i = 0; i < 9; i += 3) contain(i);
 
   let x = Q[3], y = Q[4], z = Q[5];
@@ -1072,7 +1121,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
 
   // 먹이 — 수면의 먹이 쪽으로 몰려와 이리저리 채고, 바닥 물고기는 가라앉은 먹이를 바닥에서 쫓는다. 끝나면 원래 길로 부드럽게 돌아간다
   // 평소 가장 빠른 빠르기(월드, 초당) — 먹이에 달려갈 때도 이것의 1.8배 안에서(2026-11-11)
-  const vTop = Math.max(0.15, U.speed * hyp2(Math.max(S.brx, S.bzr * D), S.vf * S.amp * tall) * (rest > 0 ? 1.6 / Math.max(0.15, 1 - rest) : 1 + 3.1 * U.dart)) * (U.burst > 0 ? 1 + BURST_K : 1);
+  const vTop = Math.max(0.15, U.speed * hyp2(hyp2(Math.max(S.brx, S.bzr * D), 1.32 * S.rk * Math.max(S.ax, S.az * D * 1.382)), S.vf * S.amp * tall) * (rest > 0 ? 1.6 / Math.max(0.15, 1 - rest) : 1 + 3.1 * U.dart)) * (U.burst > 0 ? 1 + BURST_K : 1);
   // feedTurn — 머리가 먹이 쪽으로 돈 정도(아래 방향 섞기와 같은 값) — 경기장 고리의 유리 무릎을 섞는 데 쓴다
   let feedW = 0, feedTurn = 0;
   const feed = opts?.feed;
@@ -1084,7 +1133,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     keepOut(feed.x + (unit(hash, 37) - 0.5) * 1.6, (unit(hash, 41) - 0.5) * 1.8, gy0 - 0.15, orbit, obstacles, floorY, hall, away);
     const g0x = P.x, g0z = P.z;
     // 다가오는 시간 — 멀수록 오래 걸린다. 가까운 물고기는 예전처럼 1.6초
-    const dist = hyp2(Math.hypot(g0x - S.bcx, (g0z - S.bcz) * D) + Math.max(S.brx, S.bzr * D), floorFish ? 0 : (Math.abs(gy0 - S.mid) + S.amp) * tall);
+    const dist = hyp2(Math.hypot(g0x - S.bcx, (g0z - S.bcz) * D) + Math.max(S.brx, S.bzr * D) + Math.max(S.ax, S.az * D), floorFish ? 0 : (Math.abs(gy0 - S.mid) + S.amp) * tall);
     // 다가오는 빠르기는 평소 가장 빠른 빠르기의 1.3배까지 — 먹이 둘레를 맴도는 몫(0.4배)을 더해도 1.8배 안
     const need = (1.5 * dist) / (1.3 * vTop), ta = clampN(need, floorFish ? 2.5 : 1.6, 7);
     // 너무 멀고 느리면 먹이가 사라지기 전에 닿지 못한다 — 갈 수 있는 만큼만 다가간다(빠르기 상한을 지킨다)
@@ -1300,7 +1349,7 @@ const HOMES = new WeakMap<readonly Obstacle[], Map<number, Memo>>();
 /** 이 물고기를 정해진 고리 중심 둘레의 점으로 보고 장애물 · 벽 · 터널 · 돔에 맞춘다 — 무리 따라가기 · 불가사리가 쓴다. 결과는 c 에 쓴다.
  *  ring 을 주면 그 고리로, 안 주면 방금 부른 habitCourse(대장 길)의 고리 값을 그대로 쓴다 */
 export function settlePoint(c: { x: number; y: number; z: number }, length: number, scale: number, floorY: number, obstacles?: readonly Obstacle[], opts?: { deep?: number; tall?: number; hall?: Hall | null; ring?: { cx: number; cz: number; rx: number; zr: number; lane?: number }; leader?: { x: number; z: number } }) {
-  const half = length / 2, kx = roomX(half, scale), kz = roomZ(half), D = Math.max(1, opts?.deep ?? 1), tall = Math.max(1, opts?.tall ?? 1), hall = opts?.hall ?? null;
+  const half = length / 2, kx = roomX(half, scale), D = Math.max(1, opts?.deep ?? 1), kz = roomZ(half, D), tall = Math.max(1, opts?.tall ?? 1), hall = opts?.hall ?? null;
   S.half = half; S.length = length; S.scale = scale; S.deep = D; S.tall = tall; S.lap = 0; S.bodyH = (length * 0.16) / tall; S.yBand = (0.5 + length * 0.5) / tall;
   S.kneeX = kx; S.limX = kx + 0.15 * scale; S.kneeZ = kz; S.limZ = kz + 0.07;
   if (opts?.ring) { const r = opts.ring; S.cx = S.bcx = r.cx; S.cz = S.bcz = r.cz; S.rx = S.brx = r.rx; S.zr = S.bzr = r.zr; S.lane = r.lane ?? 0; }
