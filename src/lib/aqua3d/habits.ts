@@ -286,6 +286,7 @@ const BASE_HABITS: Readonly<Record<string, FishHabit>> = {
 export const FISH_HABITS: Readonly<Record<string, FishHabit>> = {
   ...BASE_HABITS,
   ...Object.fromEntries(ACTIVE_IMUGI.filter((f) => BASE_HABITS[f.like]).map((f) => [f.key, BASE_HABITS[f.like]])),
+  ...(BASE_HABITS.mandarin_fish && ACTIVE_IMUGI.some((f) => f.key === "geumbi_mandarin") ? { geumbi_mandarin: { ...BASE_HABITS.mandarin_fish, hug: 0.29, bob: 0.03 } } : {}), // 금비늘 쏘가리는 배지느러미까지 몸이 깊어 쏘가리 높이면 모래에 묻힌다(2026-12-13)
 };
 
 /** 표에 없는 물고기의 기본 — 옛 움직임과 비슷하게 가운데를 돈다 */

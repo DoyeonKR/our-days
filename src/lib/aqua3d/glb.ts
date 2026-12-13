@@ -19,7 +19,7 @@ import { isOtterRig, otterMotion } from "./ottermotion.ts";
 import { isRayRig, rayMotion } from "./raymotion.ts";
 import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
 import { isSealRig, sealMotion } from "./sealmotion.ts";
-import { isJellyRig, jellyGlass, jellyMotion } from "./jellymotion.ts";
+import { isJellyRig, isSalpRig, jellyGlass, jellyMotion, salpMotion } from "./jellymotion.ts";
 import { clioneMotion, isClioneRig } from "./clionemotion.ts";
 import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopusMotion } from "./molluscmotion.ts";
 import { gardenEelMotion, isGardenEelRig, isRibbonEelRig, isTrumpetRig, ribbonEelMotion, trumpetMotion } from "./longmotion.ts";
@@ -516,6 +516,7 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
   if (isSeaPigRig(inner)) return seaPigMotion(inner, family, habitOf(family).hug ?? 0.14);
   // 해파리(2026-12-05, jellymotion.ts) — 갓 둘레 여덟 칸 · 입팔 사슬
   if (isJellyRig(inner)) { jellyGlass(inner); return jellyMotion(inner); }
+  if (isSalpRig(inner)) { jellyGlass(inner); return salpMotion(inner); } // 살프 사슬(2026-12-13)
   if (isClioneRig(inner)) { jellyGlass(inner); return clioneMotion(inner); } // 클리오네(2026-12-05, clionemotion.ts)
   const jelly = a.kind === "jelly", ceph = a.kind === "cephalopod", flat = flatBody(family, key), vert = verticalWave(family);
   const rig = (name: string): Rig | null => {

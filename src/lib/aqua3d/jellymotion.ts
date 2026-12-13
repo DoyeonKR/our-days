@@ -5,7 +5,7 @@
  *  갓 박자는 길(habits.jetAt — pose.pulse 1 펴짐 ~ -1 오므림)이 준다. 뼈 이름은 design/aqua3d-review/galapagos/sculpt/jelly-build.mjs. 모델은 갓 꼭대기가 +x */
 import * as T from "three";
 import type { SwimPose } from "./anatomy.ts";
-import { clamp01, clampN, hasBones, lerp } from "./rigpose.ts";
+import { clamp01, clampN, hasBones, lerp, Pace } from "./rigpose.ts";
 import { WATER_LIGHT } from "./waterlight.ts";
 
 export const isJellyRig = (inner: T.Object3D) => hasBones(inner, ["rim_0", "lap_7"]);
@@ -84,5 +84,19 @@ export function jellyMotion(inner: T.Group): (time: number, effort: number, pose
         c.b[j].quaternion.setFromAxisAngle(c.et, -a).multiply(q2.setFromAxisAngle(c.er, b));
       }
     }
+  };
+}
+
+/** 살프 사슬(2026-12-13, jelly-build.mjs 의 salp) — 통마다 근육 띠를 조여 물을 뒤로 뿜는다: 빠르게 오므리고 천천히 부푼다. 앞 통부터 차례로 조여 물결이 사슬을 타고 뒤로 가고, 사슬은 느리게 굽이친다. 뿜을 때마다 조금 앞으로 나간다 */
+export const isSalpRig = (inner: T.Object3D) => !!inner.getObjectByName("link_0") && !!inner.getObjectByName("zoid_0");
+export function salpMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
+  const root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), links: T.Object3D[] = [], zoids: T.Object3D[] = []; for (let i = 0; ; i++) { const l = inner.getObjectByName(`link_${i}`), z = inner.getObjectByName(`zoid_${i}`); if (!l || !z) break; links.push(l); zoids.push(z); }
+  const pace = new Pace(), q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), X = new T.Vector3(1, 0, 0), seed = (inner.id % 97) * 0.71; let beat = (inner.id % 13) / 13, bend = 0;
+  return (time, _e, pose) => {
+    const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.5); const { dt, vel } = pace, t = pace.clock + seed; beat = (beat + (0.42 + 0.5 * Math.min(1, vel * 3)) * dt) % 1; bend += (Math.max(-1, Math.min(1, pace.turn)) - bend) * pace.ex(0.8);
+    const squeeze = (u0: number) => { const u = ((u0 % 1) + 1) % 1; return u < 0.28 ? Math.sin((u / 0.28) * Math.PI * 0.5) ** 2 : Math.cos(((u - 0.28) / 0.72) * Math.PI * 0.5) ** 2; }; // 빨리 조이고 천천히 부푼다
+    zoids.forEach((z, i) => { const s = squeeze(beat - i * 0.13), r = 1 - 0.17 * s; z.scale.set(1 + 0.05 * s, r, r); });
+    root.position.copy(p0); root.position.x += 0.035 * squeeze(beat - 0.12); root.position.y += 0.025 * Math.sin(t * 0.5); root.quaternion.setFromAxisAngle(X, 0.18 * Math.sin(t * 0.21)).multiply(q.setFromAxisAngle(Z, 0.05 * Math.sin(t * 0.4)));
+    links.forEach((l, i) => l.quaternion.setFromAxisAngle(Y, i ? -0.13 * bend + 0.09 * Math.sin(t * 0.55 - i * 0.9) : 0).multiply(q.setFromAxisAngle(Z, i ? 0.07 * Math.sin(t * 0.43 - i * 0.8 + 1) : 0)));
   };
 }

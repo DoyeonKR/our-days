@@ -41,3 +41,8 @@ test("바다돼지는 발을 번갈아 들고, 성게는 껍데기를 둔 채 �
   for (const key of ages("sea_pig")) { const lo = new Array(7).fill(9), hi = new Array(7).fill(-9); await walk(key, "sea_pig", 8, (_k, m) => { for (let i = 0; i < 7; i++) { const y = at(m.bone(`leg_L${i + 1}_2`)).y; lo[i] = Math.min(lo[i], y); hi[i] = Math.max(hi[i], y); } }, 0.06); for (let i = 0; i < 7; i++) assert.ok(hi[i] - lo[i] > 0.01, `${key} 발 ${i + 1} ${(hi[i] - lo[i]).toFixed(3)}`); }
   for (const key of ages("antarctic_urchin")) { let tilt = 0, spine = 0; await walk(key, "antarctic_urchin", 8, (_k, m) => { spine = Math.max(spine, new T.Vector3(0, 1, 0).applyQuaternion(m.bone("spine_0").quaternion).angleTo(new T.Vector3(0, 1, 0))); tilt = Math.max(tilt, 2 * Math.acos(Math.min(1, Math.abs(m.bone("sec_0_3").quaternion.w)))); }, 0.02); assert.ok(tilt > 0.08 && tilt < 0.3, `${key} 가시 ${tilt.toFixed(2)}`); assert.ok(spine < 0.05, `${key} 몸 ${spine.toFixed(3)}`); }
 });
+test("살프 사슬은 앞 통부터 차례로 오므리고, 부푸는 것보다 빨리 조인다", async () => {
+  for (const key of ages("salp")) { const n = key.startsWith("fry_") ? 1 : key.startsWith("juv_") ? 3 : 5, R: number[][] = Array.from({ length: n }, () => []); await walk(key, "salp", 12, (_k, m) => { for (let i = 0; i < n; i++) R[i].push(m.bone(`zoid_${i}`).scale.y); }, 0.05);
+    for (const r of R) { assert.ok(Math.max(...r) - Math.min(...r) > 0.12, `${key} 오므림`); let down = 0, up = 0; for (let k = 1; k < r.length; k++) if (r[k] < r[k - 1] - 1e-5) down++; else if (r[k] > r[k - 1] + 1e-5) up++; assert.ok(down < up * 0.6, `${key} 조이기 ${down} < 부풀기 ${up}`); }
+    if (n > 1) { const low = (r: number[]) => r.slice(0, 120).indexOf(Math.min(...r.slice(0, 120))); assert.ok(low(R[0]) !== low(R[1]), `${key} 통마다 때가 다르다`); } }
+});
