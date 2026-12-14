@@ -204,3 +204,10 @@ test("⑦ 조명 — 3D 장면이 켠 조명을 받아 빛 색 · 세기를 바�
   assert.match(game, /light: lights\.on/);
   assert.match(game, /<LightShop /);
 });
+
+test("수조 조명 견본 그림(2026-12-14) — art 를 단 조명은 그림 파일이 있고, 없는 조명은 그라디언트만", () => {
+  const withArt = AQUA_LIGHTS.filter((x) => x.art).map((x) => x.key);
+  assert.deepEqual(withArt, ["morning", "sunset", "moon", "aurora", "galaxy", "palace"]);
+  for (const k of withArt) assert.ok(readFileSync(join(process.cwd(), "public/aqua/light", `${k}.webp`)).length > 500, k);
+  for (const x of AQUA_LIGHTS) assert.match(x.swatch, /gradient/, `${x.key} 는 그림이 늦어도 그라디언트로 보인다`);
+});

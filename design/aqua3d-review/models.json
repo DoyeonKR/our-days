@@ -6470,7 +6470,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/moon_jelly.glb",
       "triangles": 7976,
-      "bytes": 254516,
+      "bytes": 233260,
       "bones": [
         "spine_0",
         "rim_0",
@@ -6573,11 +6573,10 @@
         "bytes": 800000
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "ec617955ec04fb0ec302f7dd67f8868bacdd32865031addd675eb7895807504f",
+      "sha256": "b8aeb4bb45a4995d8a3527774c9410e41f053fe9fd87a3b9abe546870846ffd8",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -9575,7 +9574,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/jellyfish.glb",
       "triangles": 7912,
-      "bytes": 293932,
+      "bytes": 281324,
       "bones": [
         "spine_0",
         "rim_0",
@@ -9630,11 +9629,10 @@
         "bytes": 300000
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "92ef4dab4afec9047214cc925cfaf4129af69325c1d155af1d85de02ec84e82d",
+      "sha256": "5d9e591c7053f8372bdcec8ba08e0729273f1f26c961bd1822cbdcb524898f4d",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -9719,8 +9717,8 @@
       "family": "jellyfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_jellyfish.glb",
-      "triangles": 7480,
-      "bytes": 289736,
+      "triangles": 7624,
+      "bytes": 277604,
       "bones": [
         "spine_0",
         "rim_0",
@@ -9775,11 +9773,10 @@
         "bytes": 300000
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "da0af7502b9f1f9705c91d0b404f0e90a37df98d3f6f5351b8b1aefd0e509888",
+      "sha256": "49fe2ef84dcaad101456f38eae0791d82e1e01b450786963b33ba46f120c0e02",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -39313,7 +39310,7 @@
           "uvBits": 12
         }
       },
-      "sourceSHA256": "564a5a9157b5ef77832a620c52eec3e726bac13b95cc9704f6b43179e6768b33",
+      "sourceSHA256": "ba18f7fd9c27d13ed884108d651a31e93143db1bf6011ae7bbf13aa4dae5ca43",
       "meshSource": "Tripo (user-supplied) → orca-color/paint.mjs → orca-build.mjs",
       "meshSourceSHA256": "3da734f55ecbaf2b43f4c8223f223e99fbd58921c636930e3856cfc8e761b2bc",
       "simplifyError": 0.0014208635548129678,
@@ -39326,11 +39323,10 @@
       },
       "note": "다 큰 개체 모델 · 그림을 그대로 쓴다(새끼 · 어린 그림 대기 — ART-GUIDE F)",
       "sha256": "308c80c5e77b893b52318d03dea7450b842faaf92b324f25dc40bd6574ffd410",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/whales-build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/orca-young-art.mjs",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "juv_orca": {
@@ -39372,7 +39368,7 @@
           "uvBits": 12
         }
       },
-      "sourceSHA256": "87eabb006b50215b6fc1b3e6360fe151c50a7df9ff1f799d5414d39915341449",
+      "sourceSHA256": "62bd842df86f5d280c47b16e855f8f36246c14c5ad991fc0fa8a452327879763",
       "meshSource": "Tripo (user-supplied) → orca-color/paint.mjs → orca-build.mjs",
       "meshSourceSHA256": "3da734f55ecbaf2b43f4c8223f223e99fbd58921c636930e3856cfc8e761b2bc",
       "simplifyError": 0.0014208635548129678,
@@ -39385,11 +39381,10 @@
       },
       "note": "다 큰 개체 모델 · 그림을 그대로 쓴다(새끼 · 어린 그림 대기 — ART-GUIDE F)",
       "sha256": "9133d2f0a4e69dcc9da90863ea4f0156049e3f37093e82b2dab6126b98bdcc8e",
-      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/whales-build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/orca-young-art.mjs",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "fry_snow_crab": {
@@ -45578,8 +45573,8 @@
       "family": "blacktip_reef_shark",
       "form": "adult",
       "file": "public/aqua/models/fish/blacktip_reef_shark.glb",
-      "triangles": 2874,
-      "bytes": 53720,
+      "triangles": 2696,
+      "bytes": 73588,
       "bones": [
         "spine_0",
         "spine_1",
@@ -45594,15 +45589,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "63b26b85b28b2a3a882a0e6f305d2640676445c657f50b07e7aab4bf2b5f8811",
-      "sha256": "7018245a4b27f1b049f134cbf97f18d9f6a1b03abe957943376d1b54af125b43",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "f5149da853eafec66fbfcf56b694a57f5d63b72d2ee45f370af1af565d5c2254",
+      "sha256": "739e83ec407e04f7ebea4996eae313daff0b6eaee9f7c0bcc9dcbbb4ec04ebf7",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -45618,7 +45613,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -45626,9 +45621,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46058,8 +46052,8 @@
       "family": "blacktip_reef_shark",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_blacktip_reef_shark.glb",
-      "triangles": 2820,
-      "bytes": 51720,
+      "triangles": 2696,
+      "bytes": 70944,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46074,15 +46068,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "aaef026dc78bf8b7935c1ff7b64d594719d1fe48099cdcdbc4bb2a6cdd199ca6",
-      "sha256": "8704d853a8625f7ed7691d2b5ca7a7a89e009d26ef5d33438c938a05cd71c15e",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "a11eef4a1f929614f3afba9fc8dc88d7de61f2484c3d433b550eed849801ea2c",
+      "sha256": "be766ea0c5161a4e090c527483ff2e2b4b846b39f3841d79c8a22710081854b5",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -46098,7 +46092,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -46106,9 +46100,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46822,8 +46815,8 @@
       "family": "galapagos_shark",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_shark.glb",
-      "triangles": 2874,
-      "bytes": 54024,
+      "triangles": 2944,
+      "bytes": 69632,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46838,15 +46831,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2c4fda9b0ad16b55daa242a1c80d5e267fda8a10a467b75448ffd0ae2d430a52",
-      "sha256": "2a89a7d696e22d776bcaf2c9961a35c132d064d503f7c406dedd2b5b32a8b8aa",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "c32c375e12cf40b1bf3edac685e38eb3c89a476f6d1dfd66df4b9b0b1d200c6b",
+      "sha256": "e5b4d87aafcbd2cd396862c8e9e52aa16c3ab536efa53b7aaed1734321a6b8da",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -46862,7 +46855,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -46870,9 +46863,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -47009,8 +47001,8 @@
       "family": "giant_trevally",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_giant_trevally.glb",
-      "triangles": 3108,
-      "bytes": 85372,
+      "triangles": 2716,
+      "bytes": 72988,
       "bones": [
         "spine_0",
         "spine_1",
@@ -47025,15 +47017,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2d77237b36cac98c2ee969bd218046a9e4b0ca21261ea5a4369c1ceaa978e057",
-      "sha256": "6a13dcaf97ef6458969b16a1699ed66e287ca2ac8bfed897392e85c85c5a8d1f",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "efeed72ae51549d7201dbf3b7fc56591ff66494a364827f01c61248590f22ea5",
+      "sha256": "98688aa95694793b86886f37e58d1f3e611b85e6543cd953ebe580cec3b966d8",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -47049,7 +47041,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -47057,9 +47049,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -48715,8 +48706,8 @@
       "family": "silky_shark",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_silky_shark.glb",
-      "triangles": 2800,
-      "bytes": 53080,
+      "triangles": 2992,
+      "bytes": 70092,
       "bones": [
         "spine_0",
         "spine_1",
@@ -48731,15 +48722,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "75a5b8ba486b7ab6705f3b8233cda3bbfc9f1ec6041e478904d6954b642d803d",
-      "sha256": "adbe985f532276999756e5d878d3440ea72b33a633d7c5d4cc7e7debee91775f",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "6d9b08fc2aceaf92e48ab4b83d40af5a4af14a6b48aae769e80ed128e3c8ba46",
+      "sha256": "41ff8239f15c13d3c3ac41252c2e1ee6b3c2ac6d9eda9efddb96f956166cf3e2",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -48755,7 +48746,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -48763,9 +48754,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49282,8 +49272,8 @@
       "family": "yellowfin_tuna",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_yellowfin_tuna.glb",
-      "triangles": 3194,
-      "bytes": 72260,
+      "triangles": 2812,
+      "bytes": 78656,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49298,15 +49288,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "a10db359f4613aeb5b59680a0438747f1adcb0d1fbba470ee77783efcd753ad9",
-      "sha256": "a6978234495da1576ca1ddeb9b9e6c4f0dc6a3e7e62e1b530b64bd5379dbfca3",
-      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "334c556e80126b8ca8d6af0780737ebbb131e85914e3bfc50b0541cece507b45",
+      "sha256": "9d0fa0a3b18f0f4e1a93504e93553e8abd7f02f4c981bfd4509c4ed530bdc4e9",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49322,7 +49312,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -49330,9 +49320,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49719,8 +49708,8 @@
       "family": "galapagos_shark",
       "form": "adult",
       "file": "public/aqua/models/fish/galapagos_shark.glb",
-      "triangles": 2902,
-      "bytes": 56152,
+      "triangles": 2944,
+      "bytes": 71100,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49735,15 +49724,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "9c239a6fe01cb5c6899761d3644c8b9e19d0e29aa8e9c32a76fb883cb029d50c",
-      "sha256": "abecff212c912e61f1df74e6916758db86eb88b1821eb9b4f0cbdcd9f3e2de91",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "1dd34fa9e0f20f73c76026043850bcd7f32c4481c09bd286281b475ba4695de9",
+      "sha256": "647a5e3464da3d26097141dc009de6a2b6104ee1dede17f1d9ad74b1a792a190",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49759,7 +49748,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -49767,9 +49756,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49906,8 +49894,8 @@
       "family": "giant_trevally",
       "form": "adult",
       "file": "public/aqua/models/fish/giant_trevally.glb",
-      "triangles": 3148,
-      "bytes": 88932,
+      "triangles": 2716,
+      "bytes": 76788,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49922,15 +49910,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2824631fffa688eafac2da035fbf2824eea2843e97286a265c8a1a2484d37386",
-      "sha256": "d56dd9d45164ad23dcaa0669d23f31f1ce7af8f378994c6fdcc9b307e8c7d090",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "74c544cc1086c9b6638ec06b00cec171909562117d137e14520a55bbfaa6f9cf",
+      "sha256": "75d3379a739c320eada927ac0d19f1fd3f4ba4145a011a2712627a6e78d14736",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -49946,7 +49934,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -49954,9 +49942,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 0
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -50254,8 +50241,8 @@
       "family": "blacktip_reef_shark",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_blacktip_reef_shark.glb",
-      "triangles": 2874,
-      "bytes": 52544,
+      "triangles": 2696,
+      "bytes": 71544,
       "bones": [
         "spine_0",
         "spine_1",
@@ -50270,15 +50257,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "d39f9b6c4448ad21bcd6c8e23771563373c1427bd5d886f23b082bbdb4fcac7c",
-      "sha256": "4cb49471e08c82666c6ba10cf65c880bf914fb955b332fec4768845052f7f52e",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "0232a474faef9abd3b8807bdc769eac4f81fad1594564c63dfa9827eb8373a9d",
+      "sha256": "3616164792e6dc7553e73b178db1765f03310875eb2d791d4d91115ab4982fc0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -50294,7 +50281,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -50302,9 +50289,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -51018,8 +51004,8 @@
       "family": "galapagos_shark",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_shark.glb",
-      "triangles": 2888,
-      "bytes": 54024,
+      "triangles": 2944,
+      "bytes": 69792,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51034,15 +51020,15 @@
       ],
       "anatomyKind": "shark",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8d81c91e6ba890b111a159ae0e5c3a17c9f5e94a305d89bfa04fa20d76b92b3e",
-      "sha256": "9a72a5fcecb3f1860582a3ffc945108bfc2598596cc9250b11d4937e571501ca",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "6df8496a53481bb78c1c4386d7e9f0a7eba6b3049f68d823312629e8708f01ce",
+      "sha256": "36490d4fda6968a3fb6245fd3f6ffec6840e87543f842fad8a215aa4561443f5",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51058,7 +51044,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -51066,9 +51052,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -51205,8 +51190,8 @@
       "family": "giant_trevally",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_giant_trevally.glb",
-      "triangles": 3118,
-      "bytes": 87192,
+      "triangles": 2716,
+      "bytes": 73156,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51221,15 +51206,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "46943f694c8f5403c1b735fbba4a518eea7ac0135391e5486b29ae83c2efc0da",
-      "sha256": "6d71e297eb0433bc51585aed8f0d6d6879ea3856388b92f723726b4b0d6d6b87",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "6f74404ce741d0c53c8e23831d3f832f66a0d99ef83df1d28c402d096da78d29",
+      "sha256": "4d442c03ffa91f95d71c55e97b3fec394d40cbefbf4be136e862e70f30c75df5",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -51245,7 +51230,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -51253,9 +51238,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -52911,8 +52895,8 @@
       "family": "silky_shark",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_silky_shark.glb",
-      "triangles": 2810,
-      "bytes": 53280,
+      "triangles": 2992,
+      "bytes": 70308,
       "bones": [
         "spine_0",
         "spine_1",
@@ -52927,15 +52911,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "fabd59fc68aef09bcaf926ac8d980f97502ba06e942b183314af7d51c068a4bf",
-      "sha256": "6df18082ec5c8c295d664526493ad5924c4c074d034d1ae1ab4abbb28879061b",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "08672db8c2523e5478efb83965b73f353c9381cf8a91710919bd9303d13725b8",
+      "sha256": "5b43ee5c77685715b865c71b566d0bb77efbca994a793b85f7ccb3b3eef44312",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -52951,7 +52935,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -52959,9 +52943,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -53478,8 +53461,8 @@
       "family": "yellowfin_tuna",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_yellowfin_tuna.glb",
-      "triangles": 3244,
-      "bytes": 78084,
+      "triangles": 2812,
+      "bytes": 78540,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53494,15 +53477,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7c662c50024810233ce841c7f586e127eaa1cfee5004a84bb47576115aad7614",
-      "sha256": "55299fe15ba803c7e3eee1d95e70bc992f1132329a278d634152d17e402cb1b2",
-      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "0ebdf6b7f0212a79d4fcd36d02964cbdf43f292055f84b2772fbc3692910b12a",
+      "sha256": "b5843976c17a5cdce9bcf5fe0c0814b011b7801b33feb852ff1c8a986f952670",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/photo-age.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -53518,7 +53501,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -53526,9 +53509,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -55043,8 +55025,8 @@
       "family": "silky_shark",
       "form": "adult",
       "file": "public/aqua/models/fish/silky_shark.glb",
-      "triangles": 2810,
-      "bytes": 54836,
+      "triangles": 2992,
+      "bytes": 72528,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55059,15 +55041,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "57529b215f1498ae4c3bfbe9f5cc174018505762a06a030ceb2a909ae4d11d7e",
-      "sha256": "19c4799e015999e97ce3cdcdf7de0020b64af2089f98c22dbafb959c6dc4f591",
-      "geometryAuthoring": "cardfish/sheet-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "3c1a6c2c1f83bb2d67b59ef12e0f220182073fae2ebb1d37c9ca9ba5c70fd530",
+      "sha256": "033962d24b7192d670a2f5245c3b97683957048f2c41a95d7818821d31329cc1",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -55083,7 +55065,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -55091,9 +55073,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -55628,8 +55609,8 @@
       "family": "yellowfin_tuna",
       "form": "adult",
       "file": "public/aqua/models/fish/yellowfin_tuna.glb",
-      "triangles": 3254,
-      "bytes": 82420,
+      "triangles": 2812,
+      "bytes": 80096,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55644,15 +55625,15 @@
       ],
       "anatomyKind": "galapagos",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "e70b1c9ddaa1530e81eee1e92519507d38a3513fcedceda33ec1ebef2e4dab08",
-      "sha256": "5c40f0ae125d31447add5eba6f4ea5edf9c537812d51e5c33959725bdcaedab6",
-      "geometryAuthoring": "cardfish/tuna-art + build 2026-12-05 (기준 시트 옆모습)",
+      "sourceSHA256": "2d0bb48d540d83bcf5284247e84fe1cfb482bca6b6a4a057a2d940df5c3c69f2",
+      "sha256": "97b6542f0e8e5659c1dfc3054f733563dd4b90d8666216ef84a5edc70f3bd1a0",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/v4-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -55668,7 +55649,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -55676,9 +55657,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -56839,7 +56819,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — kohaku_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     },
     "juv_baengnyeon_koi": {
       "kind": "fish",
@@ -56936,7 +56916,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — juv_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     },
     "fry_baengnyeon_koi": {
       "kind": "fish",
@@ -57033,7 +57013,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — fry_koi 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     },
     "geumbi_mandarin": {
       "kind": "fish",
@@ -57130,7 +57110,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     },
     "juv_geumbi_mandarin": {
       "kind": "fish",
@@ -57227,7 +57207,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — juv_mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     },
     "fry_geumbi_mandarin": {
       "kind": "fish",
@@ -57324,7 +57304,7 @@
       "visualApproval": "user_requested_2026-12-09",
       "activation": "existing game species",
       "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)",
-      "remodel": "2026-12-09 임시 — fry_mandarin_fish 모델을 그대로 썼다(기준 시트가 오면 V4 로 새로 지어 바꾼다, README §10.44)"
+      "remodel": "2026-12-09 임시(비단잉어 · 쏘가리 복사) → 2026-12-11 기준 시트로 V4 → 2026-12-13 시트 옆모습 그대로(cardfish/sheet-art.mjs, design/ART-GUIDE.md D10)"
     }
   },
   "structuralValidation": "passed",

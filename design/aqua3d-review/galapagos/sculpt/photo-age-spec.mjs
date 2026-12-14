@@ -29,5 +29,11 @@ export default function (SPEC, {noise, fbm, clamp, smooth, mix3, L3, len, cell, 
   // 남극빙어(2026-12-11 V4) — 어린 것은 띠가 옅고 맑은 얼음빛, 새끼는 큰 눈에 투명한 은백색
   SPEC.icefish = {eye: [.66, .08, .044], mag: .52, fat: .06, age: {head: .11, deep: .03}, color: (c, q, g) => mix3(c, mix3(c, [215, 224, 234], .34), .5 * g)};
   // 아귀(2026-12-12 V4) — 어린 것은 밝은 모래빛 얼룩, 새끼는 머리가 더 둥글고 옅은 황갈색
+  // 2026-12-14 새 시트로 V4 다시 지은 다섯 종 — 눈 자리는 photo-age.mjs map 으로 쟀다(어린 것 · 새끼가 어른 파일과 같으면 galapagosmotion.test 가 잡는다)
+  SPEC.giant_trevally = {eye: [.8, .045, .04], mag: .5, fat: .06, age: {head: .12, deep: .02}, color: (c, q, g) => mix3(c, sat(mix3(c, [214, 220, 226], .3), .9), .5 * g)};
+  SPEC.yellowfin_tuna = {eye: [.797, .033, .04], mag: .5, fat: .05, age: {head: .12, deep: .02}, color: (c, q, g) => sat(c, 1 - .12 * g)};
+  SPEC.blacktip_reef_shark = {eye: [.808, -.017, .017], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [200, 204, 208], .25), .45 * g)};
+  SPEC.silky_shark = {eye: [.808, .012, .016], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [196, 200, 206], .25), .45 * g)};
+  SPEC.galapagos_shark = {eye: [.817, -.02, .016], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [198, 200, 204], .25), .45 * g)};
   SPEC.goosefish = {eye: [.64, .11, .036], mag: .45, fat: .07, age: {head: .1, deep: .04}, color: (c, q, g) => mix3(c, sat(mix3(c, [196, 186, 152], .26), .92), .48 * g)};
 }

@@ -9,6 +9,7 @@ import { MASTERY_RELEASE_N } from "@/lib/fishmastery";
 import { fmtCm } from "@/lib/fishingworld";
 import { josa } from "@/lib/josa";
 import { AQUA_LIGHTS } from "@/lib/aqualight";
+import { asset } from "@/lib/base";
 import { useState } from "react";
 import { FishArt } from "@/components/AquaArt";
 import { Coin } from "@/components/island/UiIcon";
@@ -217,7 +218,7 @@ export function LightShop({ owned, on, coins, busy, onBuy, onSet }: { owned: rea
           const have = owned.includes(x.key), isOn = on === x.key, locked = !have && next?.key !== x.key;
           return (
             <li key={x.key} className={locked ? "is-locked" : ""}>
-              <i className={`aqua-light-swatch ${isOn ? "is-on" : ""}`} style={{ background: x.swatch }} aria-hidden />
+              <i className={`aqua-light-swatch ${isOn ? "is-on" : ""}`} style={{ background: x.art ? `url(${asset(`/aqua/light/${x.key}.webp`)}) center / cover no-repeat, ${x.swatch}` : x.swatch }} aria-hidden />
               <span className="min-w-0 flex-1">
                 <strong>{x.name}</strong>
                 <small>{x.desc}{locked && next ? ` · ${next.name} 다음에 들여요` : ""}</small>

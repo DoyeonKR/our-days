@@ -18,20 +18,22 @@ export type AquaLight = {
   k: [number, number, number];
   /** 마지막 그리기에서 장면 색에 곱하는 빛깔(r, g, b — 1 이 그대로). 빛 색만으론 물빛 그림에 묻혀 거의 안 보였다 */
   tint: [number, number, number];
-  /** 가게 칸의 견본(CSS 그라디언트) */
+  /** 가게 칸의 견본(CSS 그라디언트) — 그림이 없거나 아직 안 왔을 때 */
   swatch: string;
+  /** 견본 그림이 있다 — public/aqua/light/<key>.webp(160px, design/aqua-light/light_<key>.png 에서 줄임, 2026-12-14). 없으면 swatch 만 */
+  art?: boolean;
 };
 /** 기본(조명 없음)은 처음 장면 그대로 — scene.ts 의 처음 값과 같아야 한다 */
 export const AQUA_LIGHT_BASE = { sky: 0xb7e4ed, ground: 0x656442, sun: 0xffe3ad, fill: 0x5ec8df } as const;
 export const AQUA_LIGHTS: readonly AquaLight[] = [
-  { key: "morning", name: "아침 햇살", price: 30000, desc: "맑은 아침 해가 비스듬히", sky: 0xd8f1ff, ground: 0x7a7350, sun: 0xfff2d0, fill: 0x8fd8ee, k: [1.12, 1.15, 0.9], tint: [1.08, 1.06, 0.97], swatch: "linear-gradient(160deg,#fff4d6,#bfe8ff 60%,#4fa9c9)" },
-  { key: "sunset", name: "노을", price: 60000, desc: "주황빛 해가 수면에 번진다", sky: 0xffc9a3, ground: 0x6b4a3a, sun: 0xff9a5a, fill: 0xd77aa0, k: [1, 1.05, 1.1], tint: [1.2, 0.95, 0.8], swatch: "linear-gradient(160deg,#ffd29a,#ff8f6b 55%,#7a3f6b)" },
-  { key: "moon", name: "달빛", price: 100000, desc: "푸른 밤, 은은한 달빛", sky: 0x8ea8d8, ground: 0x2a3150, sun: 0xcfdcff, fill: 0x4a6fd0, k: [0.78, 0.7, 1.2], tint: [0.76, 0.88, 1.14], swatch: "linear-gradient(160deg,#dfe8ff,#5d7bc4 50%,#1a2348)" },
+  { key: "morning", name: "아침 햇살", price: 30000, desc: "맑은 아침 해가 비스듬히", sky: 0xd8f1ff, ground: 0x7a7350, sun: 0xfff2d0, fill: 0x8fd8ee, k: [1.12, 1.15, 0.9], tint: [1.08, 1.06, 0.97], swatch: "linear-gradient(160deg,#fff4d6,#bfe8ff 60%,#4fa9c9)", art: true },
+  { key: "sunset", name: "노을", price: 60000, desc: "주황빛 해가 수면에 번진다", sky: 0xffc9a3, ground: 0x6b4a3a, sun: 0xff9a5a, fill: 0xd77aa0, k: [1, 1.05, 1.1], tint: [1.2, 0.95, 0.8], swatch: "linear-gradient(160deg,#ffd29a,#ff8f6b 55%,#7a3f6b)", art: true },
+  { key: "moon", name: "달빛", price: 100000, desc: "푸른 밤, 은은한 달빛", sky: 0x8ea8d8, ground: 0x2a3150, sun: 0xcfdcff, fill: 0x4a6fd0, k: [0.78, 0.7, 1.2], tint: [0.76, 0.88, 1.14], swatch: "linear-gradient(160deg,#dfe8ff,#5d7bc4 50%,#1a2348)", art: true },
   { key: "coral", name: "산호빛", price: 160000, desc: "분홍 산호에 비친 빛", sky: 0xffc2d6, ground: 0x7a4a5a, sun: 0xffd6e6, fill: 0xff7aa8, k: [1.05, 1, 1.25], tint: [1.15, 0.93, 1.05], swatch: "linear-gradient(160deg,#ffe0ea,#ff8fb6 55%,#a03d6b)" },
-  { key: "aurora", name: "오로라", price: 250000, desc: "초록 · 보라 빛이 함께", sky: 0x9ff5d0, ground: 0x3a2a6a, sun: 0xc9a6ff, fill: 0x46e6b0, k: [0.95, 0.9, 1.4], tint: [0.88, 1.12, 1.06], swatch: "linear-gradient(160deg,#a6ffd9,#5fd6c0 40%,#8f6bff 75%,#2a1d5a)" },
+  { key: "aurora", name: "오로라", price: 250000, desc: "초록 · 보라 빛이 함께", sky: 0x9ff5d0, ground: 0x3a2a6a, sun: 0xc9a6ff, fill: 0x46e6b0, k: [0.95, 0.9, 1.4], tint: [0.88, 1.12, 1.06], swatch: "linear-gradient(160deg,#a6ffd9,#5fd6c0 40%,#8f6bff 75%,#2a1d5a)", art: true },
   { key: "glow", name: "심해 발광", price: 380000, desc: "깊은 바다의 청록 불빛", sky: 0x3fd6e6, ground: 0x0a2a3a, sun: 0x7af0ff, fill: 0x19ffd1, k: [0.7, 0.6, 1.7], tint: [0.7, 1.04, 1.1], swatch: "radial-gradient(circle at 50% 70%,#5ffff0,#0f8fa6 45%,#04202e)" },
-  { key: "galaxy", name: "별빛 은하", price: 600000, desc: "보랏빛 밤하늘 아래", sky: 0xb69cff, ground: 0x231a48, sun: 0xffe6ff, fill: 0x7a5cff, k: [0.85, 0.85, 1.55], tint: [0.95, 0.82, 1.18], swatch: "radial-gradient(circle at 30% 30%,#fff 0 2%,transparent 3%),radial-gradient(circle at 70% 55%,#fff 0 1.5%,transparent 2.5%),linear-gradient(160deg,#c9b3ff,#5b3fc4 55%,#140e33)" },
-  { key: "palace", name: "황금 용궁", price: 900000, desc: "용궁의 금빛이 수조를 채운다", sky: 0xffe6a0, ground: 0x6a4a1a, sun: 0xffd166, fill: 0xffb627, k: [1.15, 1.2, 1.45], tint: [1.22, 1.06, 0.72], swatch: "linear-gradient(160deg,#fff3c4,#ffd166 45%,#c98a12 75%,#5a3a06)" },
+  { key: "galaxy", name: "별빛 은하", price: 600000, desc: "보랏빛 밤하늘 아래", sky: 0xb69cff, ground: 0x231a48, sun: 0xffe6ff, fill: 0x7a5cff, k: [0.85, 0.85, 1.55], tint: [0.95, 0.82, 1.18], swatch: "radial-gradient(circle at 30% 30%,#fff 0 2%,transparent 3%),radial-gradient(circle at 70% 55%,#fff 0 1.5%,transparent 2.5%),linear-gradient(160deg,#c9b3ff,#5b3fc4 55%,#140e33)", art: true },
+  { key: "palace", name: "황금 용궁", price: 900000, desc: "용궁의 금빛이 수조를 채운다", sky: 0xffe6a0, ground: 0x6a4a1a, sun: 0xffd166, fill: 0xffb627, k: [1.15, 1.2, 1.45], tint: [1.22, 1.06, 0.72], swatch: "linear-gradient(160deg,#fff3c4,#ffd166 45%,#c98a12 75%,#5a3a06)", art: true },
 ];
 export const AQUA_LIGHT_TOTAL = AQUA_LIGHTS.reduce((n, x) => n + x.price, 0);
 export const aquaLightOf = (key: string | null | undefined) => AQUA_LIGHTS.find((x) => x.key === key);
