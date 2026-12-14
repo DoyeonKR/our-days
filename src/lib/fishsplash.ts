@@ -7,6 +7,8 @@
  *  · 대물 — 마지막에 이번 판의 주인공이 뛴다. 여러 번 베어 공중에 띄워야 건진다.
  * 경제: 판마다 물고기 한 마리(prize). 실제 뽑기는 PRIZE_ROLLS 번 중 가장 귀한 것이고(몰이 시절 4~5마리 중 고르기보다 적다),
  * 물결에 뛰는 물고기는 그 낚시터의 흔한 얼굴이라 대물보다 귀하지 않다 — 판이 길어져도 귀한 물고기가 더 나오지 않는다.
+ * 2026-12-14 [사용자: "난이도가 너무 높아서 쓰레기 나오는 빈도수를 살짝 내리고 목숨도 하나 많이 줘야"] 하트 3 → 4(줄 22 이상 5) · 쓰레기를 낮은 낚시터 물결 셋째와
+ *  높은 낚시터(난이도 6~7)에서 하나씩 덜 끼운다. 하트가 늘어 비비기가 다시 통하던 것은 '한 획 안에서 거꾸로 꺾으면 무뎌짐'(TURN_LEN · TURN_DOT)으로 막았다.
  * 순수 함수 · 결정적(난수는 seed 하나) · 고정 걸음(1/60초). 좌표는 화면 비율(0~1), 세로는 HY 로 편다. */
 import { GRADES } from "./aquarium.ts";
 import { fightLevel, rollCatch, shadowSize, softStat, type FishCatch, type FishSpot, type FishStat } from "./fishing.ts";
@@ -24,6 +26,8 @@ export const BLADE_SPEED = 0.9;
 export const STROKE_LEN = 1.9, STROKE_S = 0.6;
 /** 한 획에 이만큼 베면 콤보(하트 +1) */
 export const COMBO_N = 3;
+/** 한 획 안에서 방향을 재는 길이 · 이보다 거꾸로 꺾이면(cos) 무뎌진다 — 비비기 막기(2026-12-14, 하트를 하나 늘리며 더했다) */
+export const TURN_LEN = 0.06, TURN_DOT = -0.35;
 /** 실제 물고기 뽑기 수 — 이 중 가장 귀한 것이 대물(이번 판의 수확) */
 export const PRIZE_ROLLS = 3;
 export const ICE_S = 2.6, ICE_SLOW = 0.45, BOSS_SLOW = 0.72;
@@ -77,7 +81,7 @@ export type SplashState = {
   /** 벤 물고기 · 놓친 물고기 · 정점 · 콤보 · 쓰레기 */
   cuts: number; missed: number; perfects: number; combos: number; maxCombo: number; junkHits: number; score: number;
   /** 지금 획 — 번호 · 벤 수 · 쓴 길이/시간 · 무뎌졌나 */
-  stroke: { id: number; hits: number; len: number; time: number; dull: boolean };
+  stroke: { id: number; hits: number; len: number; time: number; dull: boolean; dir?: [number, number]; acc?: [number, number] };
   events: SplashEvent[]; eventSeq: number;
   quality: number; acc: number; nextId: number; rs: number;
 };
@@ -88,7 +92,7 @@ export function splashTune(netTier: number, eff: Eff): SplashTune {
     bladeR: 0.012 + clamp(netTier, 0, 5) * 0.005,
     apexVel: 0.2 + line * 0.003,
     grav: Math.max(0.8, 1 - power * 0.004),
-    hearts: 3 + (line >= 22 ? 1 : 0),
+    hearts: 4 + (line >= 22 ? 1 : 0),
   };
 }
 
@@ -125,16 +129,16 @@ function makeWaves(s: { rs: number }, lv: number): Wave[] {
     });
     return out;
   };
-  const j1 = lv >= 1 ? 1 : 0, j2 = lv >= 4 ? 2 : 1;
+  const j1 = lv >= 1 ? 1 : 0, j2 = lv >= 7 ? 2 : 1;
   const w: Wave[] = [
     wave(2, 0, "fan"),
     wave(3, 1, "fan"),
-    wave(4, 1, "volley"),
+    wave(4, lv >= 3 ? 1 : 0, "volley"),
     wave(3, j1, "cross", "ice"),
     wave(5, j2, "fan"),
   ];
   if (lv >= 1.5) w.push(wave(4, 1, "volley", "gold"));
-  if (lv >= 4) w.push(wave(5, 2, "cross"));
+  if (lv >= 4) w.push(wave(5, lv >= 7 ? 2 : 1, "cross"));
   return w;
 }
 
@@ -224,6 +228,15 @@ export function slashSplash(s0: SplashState, x0: number, y0: number, x1: number,
   st.len += len;
   st.time += dt;
   if (!s0.boss && (st.len > STROKE_LEN || st.time > STROKE_S)) st.dull = true;
+  // 문지르기 막기 — 한 획 안에서 거의 거꾸로 꺾으면(좌우로 비비기) 날이 무뎌진다. 손떨림에 안 걸리게 TURN_LEN 마다 방향을 잰다
+  const acc: [number, number] = [(st.acc?.[0] ?? 0) + (x1 - x0), (st.acc?.[1] ?? 0) + (y1 - y0) * HY];
+  const al = Math.hypot(acc[0], acc[1]);
+  if (al >= TURN_LEN) {
+    const u: [number, number] = [acc[0] / al, acc[1] / al];
+    if (!s0.boss && st.dir && st.dir[0] * u[0] + st.dir[1] * u[1] < TURN_DOT) st.dull = true;
+    st.dir = u;
+    st.acc = [0, 0];
+  } else st.acc = acc;
   const s: SplashState = { ...s0, stroke: st };
   if (s.stun > 0 || st.dull || len / Math.max(0.004, dt) < BLADE_SPEED) return s;
 
@@ -290,7 +303,7 @@ function bossLeap(s: SplashState, tune: SplashTune, leap: number) {
   const x = 0.3 + rand(s) * 0.4;
   launch(s, { kind: "boss", at: 0, x, to: 1 - x, apexY: 0.26 }, tune, leap);
   // 대물 곁에 쓰레기가 같이 뛴다 — 마구 문지르면 걸린다
-  const n = lv >= 5 ? 2 : lv >= 2 || leap > 0 ? 1 : 0;
+  const n = lv >= 8 ? 2 : lv >= 2 || leap > 0 ? 1 : 0;
   for (let i = 0; i < n; i++) {
     const side = (i + leap) % 2 === 0 ? 0.12 : 0.88;
     s.queue = [...s.queue, { kind: "junk", at: s.waveT + 0.9 + i * 0.5, x: side, to: side < 0.5 ? 0.34 : 0.66, apexY: 0.3 + rand(s) * 0.15 }];

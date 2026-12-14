@@ -37,6 +37,26 @@ test("한 획엔 한도가 있다 — 손을 떼야 다시 선다", () => {
   assert.equal(swipe(s, 0.3, 0.7, 0.4, 2).cuts, 1, "새 획");
 });
 
+test("한 획 안에서 거꾸로 꺾으면(비비기) 날이 무뎌진다 · 곧게 그은 획은 그대로 · 대물 때는 마음껏", () => {
+  const s = put(base(), [{ x: 0.3 }, { x: 0.7 }]);
+  // 0.5 → 0.9 로 긋고 같은 획으로 0.1 까지 되돌아오면 되돌아오는 길(0.3)은 안 벤다
+  let z = slashSplash(s, 0.5, 0.4, 0.9, 0.4, 1, 0.08, tune);
+  assert.equal(z.cuts, 1, "가는 길의 0.7");
+  z = slashSplash(z, 0.9, 0.4, 0.1, 0.4, 1, 0.12, tune);
+  assert.equal(z.cuts, 1, "꺾은 뒤는 무뎌짐");
+  assert.ok(z.stroke.dull);
+  // 손을 떼고 새 획이면 다시 선다
+  assert.equal(slashSplash(z, 0.5, 0.4, 0.1, 0.4, 2, 0.08, tune).cuts, 2);
+  // 곧은 획은 조금 휘어도 무뎌지지 않는다
+  const bend = slashSplash(slashSplash(s, 0.1, 0.4, 0.5, 0.42, 1, 0.08, tune), 0.5, 0.42, 0.9, 0.38, 1, 0.08, tune);
+  assert.equal(bend.cuts, 2);
+  assert.ok(!bend.stroke.dull);
+  // 대물이 떠 있으면 비벼도 된다
+  const boss = { ...put(base(), [{ kind: "boss", x: 0.5, hp: 9 }]), boss: true };
+  const rub = slashSplash(slashSplash(boss, 0.2, 0.4, 0.8, 0.4, 1, 0.08, tune), 0.8, 0.4, 0.2, 0.4, 1, 0.08, tune);
+  assert.ok(!rub.stroke.dull);
+});
+
 test("콤보는 획으로 센다 — 토막이 나뉘어도 한 획에 셋이면 하트가 돌아온다", () => {
   const s = { ...put(base(), [{ x: 0.2 }, { x: 0.5 }, { x: 0.8 }]), hearts: 1 };
   const one = swipe(s, 0.08, 0.95, 0.4, 1, 0.2, 24);
@@ -105,9 +125,9 @@ test("사람 흉내 봇 — 보통 손은 대체로, 익숙한 손은 거의 건
     const won = (r: ReturnType<typeof many>) => r.filter((v) => v.s.status === "caught" && !v.s.prize!.junk);
     const casual = many(CASUAL), skilled = many(SKILLED), rub = many("scribble");
     const rate = (r: ReturnType<typeof many>) => won(r).length / runs;
-    assert.ok(rate(casual) >= 0.55 && rate(casual) <= 0.95, `${key} 보통 손 ${rate(casual)}`);
+    assert.ok(rate(casual) >= 0.8 && rate(casual) <= 0.98, `${key} 보통 손 ${rate(casual)}`);
     assert.ok(rate(skilled) >= 0.85, `${key} 익숙한 손 ${rate(skilled)}`);
-    assert.ok(rate(rub) <= 0.2, `${key} 문지르기 ${rate(rub)}`);
+    assert.ok(rate(rub) <= 0.1, `${key} 문지르기 ${rate(rub)}`);
     assert.ok(mid(won(skilled).map((v) => v.s.t)) >= 14, `${key} 판 길이`);
     assert.ok(Math.min(...won(skilled).map((v) => v.s.t)) >= 11, `${key} 가장 빠른 판도 11초`);
     for (const bot of ["tap", "idle"] as const) assert.equal(won(many(bot)).length, 0, `${key} ${bot}`);
