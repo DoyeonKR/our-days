@@ -290,6 +290,17 @@ test("모래 먼지 — 내려앉은 바닥 물고기 둘레에 점 60 알 안�
   assert.match(scene, /puffs\.update\(motion\.courses,motion\.positions,motion\.lengths,motion\.count,reduced\.matches\)/);
 });
 
+test("무리 짓는 윗물 종은 몇 분에 한 번 아랫물까지 나들이를 간다 — 흔한 작은 무리 넷 × 여덟 마리가 위 40% 에만 몰렸다(2026-12-14 · 84% 대 아래 40% 0%)", () => {
+  for (const tier of [1, 6]) {
+    const tank = tankOf(tier), fish: Fish[] = []; let id = 1;
+    for (const family of ["guppy", "molly", "zebra_danio", "anchovy"]) for (let i = 0; i < 8; i++) fish.push({ id: id++, family, length: adult(family) * (0.7 + 0.04 * i) });
+    const top = tallY(5.56, tank.tall), H = top - WORLD.floor; let low = 0, high = 0, n = 0;
+    run(tank, fish, 300, (t, p) => { if (t < 5) return; for (let i = 0; i < fish.length; i++) { const f = (p[i * 3 + 1] - WORLD.floor) / H; n++; if (f < 0.4) low++; if (f > 0.6) high++; } }, [], 5);
+    assert.ok(low / n > 0.08, `${tier}단계 아래 40% ${(100 * low / n).toFixed(1)}%`);
+    assert.ok(high / n < 0.65, `${tier}단계 위 40% ${(100 * high / n).toFixed(1)}%`);
+  }
+});
+
 test("위로 늘린 수조에선 윗물 물고기가 위쪽도 쓴다 — 5단계에서 위 1/3 이 비어 보였다 · 1단계는 습성표 그대로", () => {
   const tall = tankTall(5), surface = tallY(5.56, tall), third = WORLD.floor + (surface - WORLD.floor) * (2 / 3);
   for (const family of ["guppy", "arowana", "betta", "sweetfish"]) {
@@ -300,7 +311,10 @@ test("위로 늘린 수조에선 윗물 물고기가 위쪽도 쓴다 — 5단�
       if (tallY(fishCourse(id, t, 1.2, family).y, tall) > third) upBase++;
       assert.ok(tallY(fishCourse(id, t, 1.2, family, 1, { tall }).y, tall) < surface - 0.4, "수면 밑");
     }
-    assert.ok(up > upBase * 1.15 || up / n > 0.6, `${family} 위 1/3 ${(100 * up / n).toFixed(0)}% (늘리기만 ${(100 * upBase / n).toFixed(0)}%)`);
+    // 무리 짓는 윗물 종(구피)은 2026-12-14 부터 몇 분에 한 번 아랫물로 나들이를 간다 — 나들이 동안은 두 수조 모두 위 1/3 밖이라 비율이 1.15 에 못 미친다(46% 대 41%).
+    //   그래도 늘린 수조가 위쪽을 더 쓰고 위 1/3 이 비지 않는지를 본다
+    const school = habitOf(family).school;
+    assert.ok(school ? up > upBase * 1.05 && up / n > 0.3 : up > upBase * 1.15 || up / n > 0.6, `${family} 위 1/3 ${(100 * up / n).toFixed(0)}% (늘리기만 ${(100 * upBase / n).toFixed(0)}%)`);
   }
   assert.ok(habitOf("guppy").hi <= 3.6, "습성표는 그대로");
 });

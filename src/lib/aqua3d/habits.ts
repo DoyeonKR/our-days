@@ -1036,6 +1036,20 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     if (!S.lane && !S.lap && !S.rk) S.cz += Math.sin((tw * TAU) / (pd * 1.37) + phase * 2) * az * k;
     // 헤엄치는 물고기는 사는 높이도 조금 떠돈다(고리가 유리를 꽉 채운 큰 물고기는 이것과 크기만 달라진다)
     if (!floorHab && !habit.breathe && !habit.jet) S.mid += Math.sin((tw * TAU) / (pd * 0.71) + phase * 7) * 0.3 * k;
+    // 깊이 나들이(2026-12-14) [사용자: "또 물 위에서만 몰려있는 것 같아 좀 다채롭게 움직였으면"] — 흔히 잡는 작은 무리(구피 · 몰리 · 멸치 · 다니오)는 사는 높이가 윗물이라
+    //   그런 종 넷 × 여덟 마리 수조에서 시간의 84% 가 위 40% 에 있고 아래 40% 는 0% 였다. 무리 짓는 종(습성 school)만 — 수면에만 사는 종(사는 높이 아래 끝 2 이상 · 아로와나 · 학공치)은 그대로.
+    //   물고기마다 2 ~ 3.5분에 한 번 반대쪽 물(윗물이면 아랫물 · 아랫물이면 가운데)까지
+    //   천천히 내려갔다 돌아온다(무리는 대장을 따라 함께). 시계는 실제 시각 — 길 시계(tw)는 쉬다 가면 건너뛰어 높이가 한 프레임에 1.2 튀었다. 오르내리는 빠르기는 가로 빠르기의 FISH_CLIMB 기울기 절반 안 — 승강기처럼 곧게 가라앉지 않는다
+    if (habit.school && habit.lo < 2 && !floorHab && !habit.breathe && !habit.jet && !S.lap && !habit.ceph && !S.lane) {
+      const P = 120 + 90 * unit(hash, 141), sw = 0.5 - 0.5 * Math.cos((seconds * TAU) / P + phase * 11), w = ease((sw - 0.5) / 0.5);
+      const lowMid = floorY + 0.3 * (WATER_TOP - floorY), highMid = floorY + 0.6 * (WATER_TOP - floorY);
+      const floorMid = floorY + 2.4 + S.amp + S.ay + S.bodyH;
+      // 어느 쪽으로 갈지는 습성의 가운데 높이로 정한다(물고기마다 고정) — 떠도는 지금 높이로 정하면 경계를 넘는 순간 목표가 바뀌어 한 프레임에 튀었다
+      const base = (habit.lo + hi) / 2, want = base > highMid ? Math.max(lowMid, floorMid) : base < lowMid ? highMid : S.mid;
+      const vh = U.speed * (S.brx + S.bzr * D) * 0.5, cap = (Math.tan(FISH_CLIMB) * 0.5 * vh * P) / (2.6 * Math.PI);
+      const dive = Math.max(-cap, Math.min(cap, want - S.mid)) * (0.8 + 0.2 * unit(hash, 143)) * w;
+      S.mid += dive; if (dive < 0) S.minBottom += dive;
+    }
     if (!S.lane && !S.lap) S.rx *= 1 - 0.18 * k * (0.5 + 0.5 * Math.sin((tw * TAU) / (pd * 0.83) + phase * 3));
     if (!S.lap) S.zr *= 1 - 0.18 * k * (0.5 + 0.5 * Math.sin((tw * TAU) / (pd * 1.19) + phase * 5));
   }

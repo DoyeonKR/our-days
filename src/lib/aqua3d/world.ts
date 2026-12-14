@@ -228,7 +228,8 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   else {
     // 공기 호흡 포유류(breathe)가 숨 쉬러 수면까지 오를 때 새끼도 함께 수면까지 오를 수 있게 상한을 5.15 로 열어 둔다
     const yHi = habit.breathe ? Math.max(Math.min(4.8, habit.hi + 0.8), Math.min(5.15, base.y + 0.2)) : Math.min(4.8, habit.hi + 0.8);
-    base.y = clamp(base.y + oy, Math.max(-4.4, habit.lo - 0.8), yHi);
+    // 아래 끝은 대장이 깊이 나들이(habits 2026-12-14)로 내려간 만큼 같이 연다 — 사는 높이로만 묶으면 대장만 내려가고 무리는 윗물에 남았다
+    base.y = clamp(base.y + oy, Math.max(-4.4, Math.min(habit.lo - 0.8, base.y - 0.8)), yHi);
   }
   LEAD_AT.x = lx; LEAD_AT.z = lz; settle.leader = LEAD_AT;
   return settleFollower(base, length, scale, WORLD.floor, opts?.obstacles, settle);
