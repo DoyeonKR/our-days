@@ -20,4 +20,4 @@ http.createServer(async (req, res) => {
     if (ext === '.ts') body = Buffer.from(stripTypeScriptTypes(body.toString('utf8')));
     res.writeHead(200, {'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store'}); res.end(body);
   } catch (e) { res.writeHead(404); res.end(String(e)); }
-}).listen(port, () => console.log('ceph-v3 review on', port));
+}).listen(port, '127.0.0.1', () => console.log('ceph-v3 review on', port));

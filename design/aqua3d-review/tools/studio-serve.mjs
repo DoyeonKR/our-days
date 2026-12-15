@@ -77,6 +77,17 @@ async function buildCatalog() {
   return { totalFamilies: items.length, totalModels: files.length, items };
 }
 
+// 이 컴퓨터에서만 연다(127.0.0.1) · 스튜디오가 쓰는 폴더만 내준다 (2026-12-16)
+//   예전엔 0.0.0.0 으로 레포 전체를 내줘서, 켜 둔 동안 같은 네트워크에서 android/keystore.properties(앱 서명 키 암호) · .env.local 까지 받을 수 있었다.
+const SERVE = ['src/lib/', 'public/', 'design/aqua3d-review/', 'node_modules/three/'];
+const PRIVATE = ['design/aqua3d-review/yujin/source/', 'design/aqua3d-review/yujin/ref/'];
+function allowed(urlPath) {
+  const rel = path.relative(root, path.resolve(root, '.' + urlPath)).split(path.sep).join('/');
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || rel.split('/').some((s) => /^\.|[. ]$|[:~]/.test(s))) return null;
+  const low = rel.toLowerCase();
+  return SERVE.some((d) => low.startsWith(d)) && !PRIVATE.some((d) => low.startsWith(d)) ? path.join(root, rel) : null;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
   const p = decodeURIComponent(url.pathname);
@@ -94,8 +105,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const file = path.resolve(root, '.' + p);
-    if (!file.startsWith(root)) {
+    const file = allowed(p);
+    if (!file) {
       res.writeHead(403);
       res.end('Forbidden');
       return;
@@ -116,6 +127,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`Aqua 3D Studio running at http://localhost:${PORT}`);
 });

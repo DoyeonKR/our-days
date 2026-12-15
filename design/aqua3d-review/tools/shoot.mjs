@@ -31,10 +31,10 @@ const server = http.createServer(async (req, res) => {
     if (ext === '.ts') body = Buffer.from(stripTypeScriptTypes(body.toString('utf8'))); res.writeHead(200, {'content-type': types[ext] ?? 'application/octet-stream', 'cache-control': 'no-store'}); res.end(body);
   } catch (e) { res.writeHead(404); res.end(String(e)); }
 });
-await new Promise((r) => server.listen(0, r));
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const exe = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && existsSync(f));
 if (!exe) throw Error('크롬 · 엣지를 못 찾았다 — CHROME=경로 로 알려 준다');
-const link = `http://localhost:${server.address().port}/design/aqua3d-review/tools/${page}.html?${new URLSearchParams({...q, save: 'shot.webp'})}`;
+const link = `http://127.0.0.1:${server.address().port}/design/aqua3d-review/tools/${page}.html?${new URLSearchParams({...q, save: 'shot.webp'})}`;
 const ch = spawn(exe, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${mkdtempSync(path.join(tmpdir(), 'shoot-'))}`, link], {stdio: 'ignore'});
 const t = setTimeout(() => done(Error('120초 안에 그림이 안 왔다 — 모델 경로 · 뼈 이름을 본다')), 120000), r = await saved; clearTimeout(t); ch.kill(); server.close(); server.closeAllConnections?.();
 if (r instanceof Error) { console.error(r.message); process.exit(1); }
