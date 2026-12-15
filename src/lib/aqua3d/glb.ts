@@ -25,11 +25,12 @@ import { clamMotion, isClamRig, isNautilusRig, isOctoRig, nautilusMotion, octopu
 import { gardenEelMotion, isGardenEelRig, isRibbonEelRig, isTrumpetRig, ribbonEelMotion, trumpetMotion } from "./longmotion.ts";
 import { isSeaPigRig, isUrchinRig, seaPigMotion, urchinMotion } from "./benthicmotion.ts";
 import { batfishMotion, isBatfishRig, isSeadragonRig, isSeahorseRig, seadragonMotion, seahorseMotion } from "./oddmotion.ts";
+import { BodyDyn } from "./bodydyn.ts";
 import { crabMotion, isCrabRig, isIsopodRig, isLobsterRig, isopodMotion, lobsterMotion } from "./legmotion.ts";
 import { habitOf } from "./habits.ts";
 import { breathOf, cephArmData, cephGlsl, octopusLike } from "./cephalopod.ts";
 import { CEPH_V3, cephArmData as cephArmData3d, cephGlsl as cephGlsl3d } from "./cephalopod3d.ts";
-import { CETACEAN, HUMAN_SWIMMERS, HUMAN_WALKERS, MAMMAL, MUSTELID, PENGUIN_WALKERS, PHOCID, URSID, RIBBON_FIN, RIGID, SHARKS, anatomy, verticalWave, bendProfile, finGain, flatBody, flutterGain, hoverPitch, jellyPulse, stepSwim, swimAngles, swimClock, turnCurl, type SwimPose } from "./anatomy.ts";
+import { CETACEAN, HUMAN_SWIMMERS, HUMAN_WALKERS, MAMMAL, MUSTELID, PENGUIN_WALKERS, PHOCID, URSID, RIBBON_FIN, RIGID, SHARKS, anatomy, bodyKind, floating, verticalWave, bendProfile, finGain, flatBody, flutterGain, hoverPitch, jellyPulse, stepSwim, swimAngles, swimClock, turnCurl, type SwimPose } from "./anatomy.ts";
 import { materialTweak } from "./appearance.ts";
 import { FLUTTER_AMP, lurePoint, membraneWeights } from "./fins.ts";
 import { topViewWidths } from "./topview.ts";
@@ -560,6 +561,9 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
     return { x: X.clone().applyQuaternion(rel), y: Y.clone().applyQuaternion(rel), z: Z.clone().applyQuaternion(rel) };
   });
   const q3 = new T.Quaternion();
+  // 몸의 동역학(2026-12-16, bodydyn.ts) — 등뼈로 헤엄치는 보통 물고기 · 장어 · 상어만. 화면 속 몸이 실제로 돌고 나아간 만큼 휜다
+  const dyn = (a.kind === "fish" || a.kind === "dragon") && !flat && !vert && !otariidSeal && !seaTurtle && !HUMAN_WALKERS.test(family) && !PENGUIN_WALKERS.test(family) ? new BodyDyn(bodyKind(family, key), (inner.id % 997) + 1) : null;
+  const dynQ = new T.Quaternion(), dynF = new T.Vector3(); let dynBeat = 0, dynYaw = NaN, dynPitch = 0, dynLive = false, surgeAt = 0;
   let pitchS = 0, turnS = 0, lastY = 0, rollS = 0;
   // 해달(2026-11-13) — 쉬는 동안 수면에서 배를 위로 하고 떠 있다(몸 축으로 뒤집는다). 뿌리 뼈 좌표의 몸 축(모델 X)
   const otterRoll = family === "sea_otter" && spine[0] ? (() => { inner.updateMatrixWorld(true); const rel = inner.getWorldQuaternion(new T.Quaternion()).invert().multiply(spine[0]!.bone.getWorldQuaternion(new T.Quaternion())).invert(); return X.clone().applyQuaternion(rel); })() : null;
@@ -689,7 +693,16 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
     sp.turn = pose?.turn; sp.effort = pose?.effort; sp.amp = pose?.amp; sp.pulse = pose?.pulse; sp.hover = pose?.hover; sp.ground = pose?.ground; sp.feed = pose?.feed; sp.speed = speed;
     stepSwim(clock, a, wave, t, dt, sp);
     const phase = clock.beat;
-    swimAngles(wave, phase, sp, angles, !flat && !vert);
+    if (dyn && dt > 0 && dt < 0.25 && holder) {
+      // 화면 속 몸의 방향에서 도는 빠르기를 잰다(길의 turn 은 몸이 따라 돌기 전의 값이다). 곧추선 몸은 방위가 뜻이 없어 길의 값만 쓴다
+      dynF.set(1, 0, 0).applyQuaternion(holder.getWorldQuaternion(dynQ)); const flatLen = Math.hypot(dynF.x, dynF.z), yaw = Math.atan2(-dynF.z, dynF.x), pit = Math.asin(Math.max(-1, Math.min(1, dynF.y))), ready = !Number.isNaN(dynYaw) && flatLen > 0.35;
+      const dy = ready ? Math.atan2(Math.sin(yaw - dynYaw), Math.cos(yaw - dynYaw)) : 0, dp = ready ? pit - dynPitch : 0, seen = Math.abs(dy) < 1 ? dy / dt : 0, path = pose?.turn ?? 0; dynYaw = yaw; dynPitch = pit;
+      dyn.step(dt, { yaw: Math.abs(seen) > Math.abs(path) ? seen : path, pitch: Math.abs(dp) < 0.6 ? dp / dt : 0, speed: speed ?? 0, beat: Math.max(2, (phase - dynBeat) / dt), wash: pose?.wash, still: Math.max(floating(sp), sp.ground ?? 0), feed: sp.feed }); dynLive = true;
+      clock.flare = Math.max(clock.flare, dyn.brake * 0.9);
+    }
+    dynBeat = phase;
+    const bent = dyn && dynLive;
+    if (bent) { const amp0 = sp.amp; sp.amp = Math.min(1.4, (amp0 ?? 1) * dyn.gait); swimAngles(wave, phase, sp, angles, false); sp.amp = amp0; for (let i = 0; i < 6; i++) angles[i] += dyn.side[i]; } else swimAngles(wave, phase, sp, angles, !flat && !vert);
     if (wave.kind !== "ray") {
       // 가슴지느러미 — 떠 있으면 작게 빨리 젓고(노 젓기), 급히 돌거나 먹이에 몰리면 활짝
       const g = finGain(clock, sp);
@@ -886,7 +899,14 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       }
     } else {
       if (sweepPh >= 0) { const sw = 0.13 * Math.sin((WATER_LIGHT.aquaTime.value || time) * 0.8 + sweepPh); angles[0] += sw; angles[1] -= sw * 0.6; }
-      spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
+      if (bent) {
+        // 머리(뿌리)가 온몸을 끌고 돌지 않게 — 휨의 절반을 머리 마디에서 되돌려 몸 가운데가 제자리에 있다
+        let sum = 0, up = 0; for (let i = 1; i < 6; i++) { sum += dyn.side[i]; up += dyn.lift[i]; }
+        spine.forEach((r, i) => turn(r, Y, angles[i] - (i === 0 ? sum * 0.42 : 0), Z, dyn.lift[i] + (i === 0 ? hoverPitch(clock, sp) - up * 0.42 : 0)));
+        const root = spine[0], al = -sum * 0.42, be = -up * 0.42;
+        if (root) { if (Math.abs(dyn.roll) > 1e-3) root.bone.quaternion.premultiply(q3.setFromAxisAngle(X, dyn.roll)); const xr = root.pos.x; root.bone.position.set(root.pos.x - xr * (1 - Math.cos(al) * Math.cos(be)), root.pos.y + xr * Math.sin(be), root.pos.z - xr * Math.sin(al)); }
+        const s = 2 * dyn.surge; inner.position.x += s - surgeAt; surgeAt = s;
+      } else spine.forEach((r, i) => turn(r, Y, angles[i], i === 0 ? Z : undefined, i === 0 ? hoverPitch(clock, sp) : 0));
     }
     if (!otariidSeal && !seaTurtle) {
       if (stiff) {

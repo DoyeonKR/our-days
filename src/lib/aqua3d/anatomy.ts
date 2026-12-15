@@ -175,6 +175,8 @@ export const CETACEAN = /^(manatee|bottlenose_dolphin|beluga|orca|minke_whale|gr
 export const MAMMAL = /^(manatee|yujin|bottlenose_dolphin|kappa|beluga|polar_bear|walrus|emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|spotted_seal|fur_seal|steller_sea_lion|japanese_sea_lion|sea_otter|otter|orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|galapagos_penguin|galapagos_fur_seal|galapagos_sea_lion|spotted_dolphin|pilot_whale|brydes_whale|marine_iguana)$/;
 /** 몸 물결이 위아래(Z 축)인 몸 — 수달 · 해달. 누운 광어와 같은 축으로 물결치지만 몸을 눕히지는 않는다 */
 export const verticalWave = (family: string) => MUSTELID.test(family) || CETACEAN.test(family);
+/** 몸 동역학(bodydyn.ts)에 넘기는 몸의 성질 — 무른 정도 · 치고 미끄러지는 몸인지(잉어 · 테트라 · 도미처럼 꼬리 물결이 보통인 물고기) */
+export function bodyKind(family: string, key = family) { const p = bendProfile(family, key); return { curl: p.curl, coast: p.amp === CARP_AMP, soft: p.kind === "dragon" || EEL.test(family) ? 1.6 : THUNNIFORM.test(family) ? 0.6 : RIGID.test(family) ? 0.2 : 1 }; }
 /** 다리로 걷는 갑각류(2026-11-18) — 게 · 바닷가재. 몸 물결 · 지느러미 대신 다리로 걷는다(GLB 는 legmotion.ts 가 발을 놓는다 — 이 표는 GLB 가 오기 전 잠깐 보이는 임시 모델 몫) */
 export const CRAB_WALKERS = /^(snow_crab|king_crab|lobster)$/;
 /** 한 걸음에 나아가는 몸길이 */
@@ -234,6 +236,8 @@ export type SwimPose = { turn?: number; amp?: number; pulse?: number; hover?: nu
   jet?: number; rev?: number;
   /** 땅 위에 선 정도(펭귄 — course.upright) */
   upright?: number;
+  /** 꼬리 쪽 물이 머리 쪽보다 옆(+Z, 몸 틀)으로 흐르는 몫(몸길이/초) — 지나간 물고기의 물살(flow.ts) */
+  wash?: number;
   /** 허리를 등 쪽으로 젖힌 정도 0~1(벨루가 공중제비 — breach.ts 의 loop) */
   arch?: number };
 /** 물속에 떠서 멈춘 정도 — 바닥에 앉아 쉬는 물고기(course.ground)는 노 젓기 · 끄덕임을 안 한다(habits 는 바닥에서 쉬어도 hover 를 준다) */

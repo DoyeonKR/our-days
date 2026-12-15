@@ -525,7 +525,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const water=makeTankWater(),waterAt=(x:number,y:number,z:number,out:Float32Array)=>{const f=water.flow();if(f)f.wake(x,y,z,out);else out.fill(0);},waterAll=(x:number,y:number,z:number,out:Float32Array)=>{const f=water.flow();if(f)f.sample(x,y,z,elapsed,out);else out.fill(0);};
   // 먼바다 고래는 껐다(2026-12-16 [사용자: "수조뒤에 저 고래같은 그림자는 뭐야 도대체"]) — 내 물고기가 아닌 게 지나가 헷갈렸다. 켜면 예전 뭉툭한 실루엣 대신 대왕고래 몸으로 지나간다
   const FAR_WHALE_ON=false as boolean,FAR_WHALE="blue_whale";let farWhaleHeld=false;
-  const GLOW_LIGHTS:Record<string,number>={glow:1,galaxy:.8,moon:.7,aurora:.5},bodyDir=new T.Vector3(),bodyAt={id:0,at:new T.Vector3(),dir:bodyDir,length:1,loose:0},nudged=new T.Vector3();
+  const GLOW_LIGHTS:Record<string,number>={glow:1,galaxy:.8,moon:.7,aurora:.5},bodyDir=new T.Vector3(),bodyAt={id:0,at:new T.Vector3(),dir:bodyDir,length:1,loose:0},nudged=new T.Vector3(),washA=new Float32Array(3),washB=new Float32Array(3),sideV=new T.Vector3();
   closeWater=()=>water.dispose();
   const food=makeFood();scene.add(food.points);let foodFeed:FeedEvent|null=null;
   /** 먹이가 내려앉는 높이 — 모래, 터널 · 돔 자리면 그 유리 위(둥근 단면으로 어림) */
@@ -1219,6 +1219,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     {const wdt=reduced.matches?0:dt;water.begin();let j=0;for(const[id,m]of swimmers){const busy=motion.busy[j++];if(!m.root.visible)continue;bodyDir.set(1,0,0).applyQuaternion(m.root.quaternion);bodyAt.id=id;bodyAt.at.copy(m.root.position);bodyAt.length=shownLength(m);
         bodyAt.loose=busy||m.visit||(m.course.land??0)>.05||m.course.ground>.5||m.course.upright?0:m.family==="jellyfish"||m.family==="moon_jelly"||m.family==="salp"||m.family==="clione"?1:.35;water.body(bodyAt);}
       const w0=process.env.NODE_ENV!=="production"?performance.now():0;water.tick(wdt,elapsed);if(process.env.NODE_ENV!=="production"&&wdt>0){const w=((host as HTMLElement&{__aquaWaterMs?:number[]}).__aquaWaterMs??=[]);w.push(performance.now()-w0);if(w.length>600)w.shift();}
+      // 꼬리 쪽 물이 머리 쪽보다 옆으로 흐르는 몫 — 다음 프레임의 몸 휨(bodydyn)이 쓴다. 제 몸이 끄는 물은 머리 · 꼬리가 거의 같아 빼면 사라진다
+      if(wdt>0)for(const m of swimmers.values()){if(!m.root.visible)continue;bodyDir.set(1,0,0).applyQuaternion(m.root.quaternion);const L=shownLength(m),p=m.root.position,k=.42*L;waterAt(p.x+bodyDir.x*k,p.y+bodyDir.y*k,p.z+bodyDir.z*k,washA);waterAt(p.x-bodyDir.x*k,p.y-bodyDir.y*k,p.z-bodyDir.z*k,washB);sideV.set(0,0,1).applyQuaternion(m.root.quaternion);
+        (m.course as {wash?:number}).wash=((washB[0]-washA[0])*sideV.x+(washB[1]-washA[1])*sideV.y+(washB[2]-washA[2])*sideV.z)/Math.max(.3,L);}
       for(const[id,m]of swimmers){water.nudge(id,nudged);m.root.position.add(nudged);}
       motes?.stir(waterAt,wdt,elapsed,GLOW_LIGHTS[lightKey??""]??0);}
     // 계절 행사 — 거품은 시계로, 빗방울 물결은 움직임 줄이기면 숨긴다(멈춘 물결 고리는 얼룩으로 보인다)
