@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Aqua 3D Studio — 자체 3D 엔진 검수 · 초고도화 스튜디오</title>
+<script>window.process = { env: {} };</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/",
+    "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #0c1219;
+    --panel: #111a24;
+    --panel-2: #162230;
+    --border: rgba(148, 184, 212, 0.16);
+    --text: #e6eff6;
+    --muted: #8ca3b8;
+    --accent: #38bdf8;
+    --accent-2: #2dd4bf;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: 268px 1fr 308px; height: 100vh; }
+
+  /* Left Catalog */
+  .sidebar { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .brand { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+  .brand .badge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+  .brand p { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+  .search-box { padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 7px; border-bottom: 1px solid var(--border); }
+  .search-box input { width: 100%; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none; font-size: 12px; }
+  .search-box input:focus { border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+  .chip.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .list { flex: 1; overflow-y: auto; padding: 6px; }
+  .item { padding: 7px 9px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 2px; border: 1px solid transparent; }
+  .item:hover { background: rgba(255,255,255,0.04); }
+  .item.active { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); }
+  .item-name { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-tags { display: flex; gap: 4px; flex-shrink: 0; }
+  .tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.07); color: var(--muted); }
+  .tag.sheet { background: rgba(45, 212, 191, 0.16); color: var(--accent-2); }
+
+  /* Center Viewport */
+  .stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; background: #14222c; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: rgba(12, 18, 25, 0.85); border-bottom: 1px solid var(--border); flex-wrap: wrap; z-index: 4; }
+  .btn-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .btn { padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+  .btn:hover { background: #1f3144; border-color: rgba(148, 184, 212, 0.35); }
+  .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.accent { background: rgba(45, 212, 191, 0.18); border-color: rgba(45, 212, 191, 0.5); color: #a7f3d0; }
+
+  .viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .viewport canvas { display: block; width: 100%; height: 100%; }
+
+  /* Sheet Overlay */
+  .sheet-overlay { position: absolute; inset: 0; pointer-events: none; display: none; align-items: center; justify-content: center; z-index: 2; }
+  .sheet-overlay.visible { display: flex; }
+  .sheet-overlay img { max-width: 92%; max-height: 82%; object-fit: contain; border-radius: 6px; box-shadow: 0 12px 36px rgba(0,0,0,0.45); }
+  .sheet-pip { position: absolute; left: 12px; bottom: 12px; width: 320px; background: rgba(12, 18, 25, 0.88); border: 1px solid var(--border); border-radius: 8px; padding: 6px; z-index: 3; display: none; backdrop-filter: blur(8px); }
+  .sheet-pip.visible { display: block; }
+  .sheet-pip img { width: 100%; height: auto; border-radius: 4px; display: block; }
+  .sheet-pip .pip-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+
+  /* HUD Metrics */
+  .hud { position: absolute; top: 12px; right: 12px; background: rgba(12, 18, 25, 0.78); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 11px; color: var(--text); backdrop-filter: blur(8px); z-index: 3; min-width: 190px; pointer-events: none; }
+  .hud-row { display: flex; justify-content: space-between; gap: 14px; margin: 2px 0; }
+  .hud-k { color: var(--muted); }
+  .hud-v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .status-pill { position: absolute; top: 12px; left: 12px; background: rgba(12, 18, 25, 0.78); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 11px; color: var(--accent-2); z-index: 3; backdrop-filter: blur(8px); }
+
+  /* Bottom Motion Bar */
+  .timeline { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(12, 18, 25, 0.92); border-top: 1px solid var(--border); flex-wrap: wrap; z-index: 4; }
+  .mini-ctrl { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .mini-ctrl input[type=range] { width: 82px; accent-color: var(--accent); }
+
+  /* Right Inspector */
+  .inspector { background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; }
+  .card h2 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+  .slider-row { margin-bottom: 8px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+  .slider-head span:first-child { color: var(--muted); }
+  .slider-head span:last-child { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .bone-list { max-height: 170px; overflow-y: auto; padding-right: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--muted); }
+  .bone-row { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .bone-row .bname { color: var(--text); }
+  .toast { position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.94); border: 1px solid var(--accent); color: #fff; padding: 7px 14px; border-radius: 999px; font-size: 12px; z-index: 99; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Left Catalog -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Aqua 3D Studio <span class="badge">LIVE ENGINE</span></h1>
+      <p id="catalog-count">카탈로그 불러오는 중…</p>
+    </div>
+    <div class="search-box">
+      <input id="search" type="search" placeholder="종 이름 검색 (예: beluga, orca, jellyfish)" />
+      <div class="chips" id="group-chips">
+        <button class="chip active" data-group="all">전체</button>
+        <button class="chip" data-group="sheet">시트 있음</button>
+        <button class="chip" data-group="galapagos">갈라파고스</button>
+        <button class="chip" data-group="polar">극지</button>
+        <button class="chip" data-group="mammals">기각·수달</button>
+        <button class="chip" data-group="whales">고래</button>
+        <button class="chip" data-group="classic">일반·특수</button>
+        <button class="chip" data-group="imugi">이무기</button>
+      </div>
+    </div>
+    <div class="list" id="species-list"></div>
+  </aside>
+
+  <!-- Center 3D Viewport -->
+  <main class="stage-wrap">
+    <header class="topbar">
+      <div class="btn-group" id="stage-btns">
+        <button class="btn active" data-stage="adult">성체</button>
+        <button class="btn" data-stage="juv">어린 것</button>
+        <button class="btn" data-stage="fry">치어</button>
+      </div>
+      <div class="btn-group" id="cam-btns">
+        <button class="btn active" data-cam="3/4">3/4</button>
+        <button class="btn" data-cam="side">옆</button>
+        <button class="btn" data-cam="front">앞</button>
+        <button class="btn" data-cam="top">위</button>
+        <button class="btn" data-cam="bottom">아래</button>
+        <button class="btn" data-cam="back">뒤 3/4</button>
+        <button class="btn" data-cam="head">머리</button>
+        <button class="btn" id="btn-ortho">직교</button>
+      </div>
+      <div class="btn-group" id="shade-btns">
+        <button class="btn active" data-shade="lit">실사+광학</button>
+        <button class="btn" data-shade="clay">클레이</button>
+        <button class="btn" data-shade="wire">와이어</button>
+        <button class="btn" id="btn-skel">뼈대</button>
+        <button class="btn" id="btn-grid">바닥선</button>
+        <button class="btn accent" id="btn-shot">PNG 저장</button>
+      </div>
+    </header>
+
+    <div class="viewport" id="viewport">
+      <div class="status-pill" id="status">엔진 초기화 중…</div>
+      <div class="hud" id="hud">
+        <div class="hud-row"><span class="hud-k">모델</span><span class="hud-v" id="hud-key">-</span></div>
+        <div class="hud-row"><span class="hud-k">삼각형 / 정점</span><span class="hud-v" id="hud-geo">-</span></div>
+        <div class="hud-row"><span class="hud-k">뼈대 / 파일크기</span><span class="hud-v" id="hud-bones">-</span></div>
+        <div class="hud-row"><span class="hud-k">비율 (L:H:W)</span><span class="hud-v" id="hud-ratio">-</span></div>
+        <div class="hud-row"><span class="hud-k">프레임</span><span class="hud-v" id="hud-fps">-</span></div>
+      </div>
+      <div class="sheet-overlay" id="sheet-overlay"><img id="sheet-overlay-img" alt="4방향 기준 시트" /></div>
+      <div class="sheet-pip" id="sheet-pip">
+        <div class="pip-head"><span>4방향 기준 시트 대조</span><span id="pip-label">-</span></div>
+        <img id="sheet-pip-img" alt="기준 시트" />
+      </div>
+    </div>
+
+    <footer class="timeline">
+      <div class="btn-group" id="pose-btns">
+        <button class="btn" data-pose="rest">정지(기본)</button>
+        <button class="btn active" data-pose="swim">헤엄</button>
+        <button class="btn" data-pose="walk">걷기(뭍)</button>
+        <button class="btn" data-pose="land">뭍 행동</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn" id="btn-play">일시정지</button>
+        <button class="btn" id="btn-step">+1f</button>
+      </div>
+      <label class="mini-ctrl">배속 <input id="ctrl-timescale" type="range" min="0.1" max="2.0" step="0.1" value="1.0" /><span id="val-timescale">1.0x</span></label>
+      <label class="mini-ctrl">속도 <input id="ctrl-speed" type="range" min="0.0" max="1.2" step="0.05" value="0.45" /><span id="val-speed">0.45</span></label>
+      <label class="mini-ctrl">진폭 <input id="ctrl-amp" type="range" min="0.0" max="1.8" step="0.05" value="1.0" /><span id="val-amp">1.00</span></label>
+    </footer>
+  </main>
+
+  <!-- Right Inspector -->
+  <aside class="inspector">
+    <section class="card">
+      <h2>수조 조명 프리셋</h2>
+      <div class="preset-grid" id="preset-btns">
+        <button class="btn active" data-preset="studio">스튜디오 회색</button>
+        <button class="btn" data-preset="morning">아침 햇살</button>
+        <button class="btn" data-preset="sunset">노을</button>
+        <button class="btn" data-preset="moon">달빛</button>
+        <button class="btn" data-preset="aurora">오로라</button>
+        <button class="btn" data-preset="glow">심해 발광</button>
+        <button class="btn" data-preset="galaxy">별빛 은하</button>
+        <button class="btn" data-preset="palace">황금 용궁</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>생물 광학 셰이더 (BIO_OPTICS) <button class="btn" id="btn-reset-optics">초기화</button></h2>
+      <div class="slider-row">
+        <div class="slider-head"><span>표면하 산란 (SSS)</span><span id="val-sss">0.26</span></div>
+        <input id="opt-sss" type="range" min="0" max="1" step="0.02" value="0.26" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>젖은 생체 광택 (Wet Sheen)</span><span id="val-wet">0.22</span></div>
+        <input id="opt-wet" type="range" min="0" max="1" step="0.02" value="0.22" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>빛 그물 (Caustics)</span><span id="val-caustic">1.00</span></div>
+        <input id="opt-caustic" type="range" min="0" max="2" step="0.05" value="1.0" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>물빛 림라이트 (Rim)</span><span id="val-rim">1.00</span></div>
+        <input id="opt-rim" type="range" min="0" max="2" step="0.05" value="1.0" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>수심 색 흡수 (Absorb)</span><span id="val-absorb">1.00</span></div>
+        <input id="opt-absorb" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>모델 색감 강화 (Color)</span><span id="val-color">0.28</span></div>
+        <input id="opt-color" type="range" min="0" max="0.8" step="0.02" value="0.28" />
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        <button class="btn accent" id="btn-copy-optics" style="flex:1">광학 수치 JSON 복사</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>기준 시트 대조</h2>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button class="btn" id="btn-pip" style="flex:1">좌하단 시트 보기</button>
+        <button class="btn" id="btn-overlay" style="flex:1">반투명 겹치기</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>오버레이 투명도</span><span id="val-overlay">40%</span></div>
+        <input id="opt-overlay" type="range" min="0" max="100" step="5" value="40" />
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>뼈대 인스펙터 <span id="bone-count" style="color:var(--muted);font-weight:500">0</span></h2>
+      <div class="bone-list" id="bone-list">모델을 불러오면 뼈대가 표시됩니다.</div>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+<script type="module" src="/design/aqua3d-review/tools/studio.mjs"></script>
+</body>
+</html>

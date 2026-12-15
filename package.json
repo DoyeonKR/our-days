@@ -11,6 +11,7 @@
     "test": "TZ=UTC node --test src/lib/logslot.test.ts && TZ=Asia/Seoul node --test 'src/**/*.test.ts'",
     "test:fast": "TZ=UTC node --test src/lib/logslot.test.ts && TZ=Asia/Seoul node --test 'src/lib/*.test.ts' 'src/components/*.test.ts'",
     "test:3d": "TZ=Asia/Seoul node --test 'src/lib/aqua3d/*.test.ts'",
+    "studio": "node design/aqua3d-review/tools/studio-serve.mjs",
     "build:app": "NEXT_PUBLIC_BASE_PATH= next build"
   },
   "dependencies": {

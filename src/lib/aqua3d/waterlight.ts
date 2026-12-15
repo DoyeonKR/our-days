@@ -3,6 +3,7 @@
  * 그림자 지도 · 후처리 없이 재질 셰이더에 몇 줄만 더한다(폰 프레임). 시간 · 색은 모듈 하나의 값을 모든 재질이 같이 본다. */
 import * as T from "three";
 import {modelColorMaterial} from './color-quality.ts';
+import { BIO_OPTICS_FRAGMENT_GLSL, BIO_OPTICS_REVISION, BIO_OPTICS_UNIFORMS_GLSL, bindBioOptics } from "./biofx.ts";
 import { CAUSTIC_TILE, WAVE_SIZE, WAVE_TILE, readTile, wavePixels } from "./waves.ts";
 
 /** 한 번에 하나의 수조만 돈다 — 값 하나를 모든 재질이 참조한다(재질마다 시간을 올리지 않는다) */
@@ -100,6 +101,7 @@ export function waterLit(material: T.Material, rim: boolean): void {
     shader.uniforms.aquaRimColor = WATER_LIGHT.aquaRimColor;
     shader.uniforms.aquaClarity = WATER_LIGHT.aquaClarity;
     bindWater(shader.uniforms as Record<string, T.IUniform>);
+    bindBioOptics(shader.uniforms as Record<string, T.IUniform>);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vAquaWorld;\nvarying float vAquaUp;")
       .replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\nvAquaUp=(vec4(transformedNormal,0.)*viewMatrix).y;")
@@ -113,20 +115,21 @@ export function waterLit(material: T.Material, rim: boolean): void {
         #endif
         vAquaWorld=(modelMatrix*aquaW).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vAquaWorld;\nvarying float vAquaUp;\nuniform float aquaTime;\nuniform vec3 aquaRimColor;\nuniform float aquaClarity;\n${CAUSTIC_GLSL}`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vAquaWorld;\nvarying float vAquaUp;\nuniform float aquaTime;\nuniform vec3 aquaRimColor;\nuniform float aquaClarity;\n${BIO_OPTICS_UNIFORMS_GLSL}\n${CAUSTIC_GLSL}`)
       // 위를 보는 면만 빛을 받는다 — 옆면 · 밑면까지 일렁이면 빛이 어디서 오는지 흐려진다.
       //   (이 설명은 셰이더 원문 밖에 둔다 — 2026-11-12 전엔 GLSL 주석으로 들어가 있었다. GLSL ES 는 주석 속 한글도 컴파일 오류로 보는 기기가 있다)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         float aquaD=aquaDepth01(vAquaWorld.y);float aquaDepth=1.-aquaD;
         float aquaUnder=smoothstep(.02,-.12,vAquaWorld.y-aquaTop);
-        vec3 aquaC=aquaCaustic3(aquaDrop(vAquaWorld),aquaTime,aquaD*2.4)*smoothstep(.15,.85,vAquaUp)*aquaClarity*aquaUnder;
+        vec3 aquaC=aquaCaustic3(aquaDrop(vAquaWorld),aquaTime,aquaD*2.4)*smoothstep(.15,.85,vAquaUp)*aquaClarity*aquaUnder*aquaCausticBoost;
         totalEmissiveRadiance+=diffuseColor.rgb*aquaC*vec3(1.05,1.12,1.08)*(.5+.75*aquaDepth);
-        float aquaAbsorb=aquaD*.12;
+        float aquaAbsorb=clamp(aquaD*.12*aquaAbsorbBoost,0.,.65);
         diffuseColor.rgb*=vec3(1.-aquaAbsorb,1.-aquaAbsorb*.32,1.);
         ${rim ? `float aquaRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.7);
-        totalEmissiveRadiance+=aquaRimColor*aquaRim*(.46+.22*aquaDepth)*(vec3(.28)+diffuseColor.rgb*.72);` : ""}`);
+        totalEmissiveRadiance+=aquaRimColor*aquaRim*(.46+.22*aquaDepth)*(vec3(.28)+diffuseColor.rgb*.72)*aquaRimBoost;
+        ${BIO_OPTICS_FRAGMENT_GLSL}` : ""}`);
   };
-  material.customProgramCacheKey = () => `${previousKey}|${KEY}|${rim ? 1 : 0}`;
+  material.customProgramCacheKey = () => `${previousKey}|${KEY}|${BIO_OPTICS_REVISION}|${rim ? 1 : 0}`;
   material.needsUpdate = true;
 }
 
