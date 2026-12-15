@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { GRADES } from "./aquarium.ts";
 import { SPOTS } from "./fishing.ts";
 import { startHerd } from "./fishingmodes.ts";
-import { BLADE_SPEED, BOSS_LEAPS, COMBO_N, PRIZE_ROLLS, SPLASH_STUN_S, STROKE_LEN, bossHp, slashSplash, splashPrize, splashSlow, splashTune, startSplash, stepSplash, type SplashFish, type SplashKind, type SplashState } from "./fishsplash.ts";
+import { BLADE_SPEED, BOSS_LEAPS, COMBO_N, PRIZE_ROLLS, SPLASH_STUN_S, bossHp, slashSplash, splashPrize, splashSlow, splashTune, startSplash, stepSplash, type SplashFish, type SplashKind, type SplashState } from "./fishsplash.ts";
 import { FX_SPLASH_MAX, FxSplashLayer } from "./fishingfxsplash.ts";
-import { CASUAL, SKILLED, playSplash } from "./splashbots.ts";
+import { CASUAL, SKILLED, ZIGZAG, playSplash } from "./splashbots.ts";
 
 const code = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
 const spotOf = (k: string) => SPOTS.find((s) => s.key === k)!;
@@ -31,30 +31,21 @@ test("날은 빠르게 그을 때만 선다 — 천천히 끌기 · 톡 누르�
   assert.equal(slashSplash(s, 0.5, 0.4, 0.5, 0.4, 1, 0.02, tune).cuts, 0, "제자리 누르기");
 });
 
-test("한 획엔 한도가 있다 — 손을 떼야 다시 선다", () => {
-  const s = { ...put(base(), [{ x: 0.5 }]), stroke: { id: 1, hits: 0, len: STROKE_LEN, time: 0.1, dull: false } };
-  assert.equal(swipe(s, 0.3, 0.7, 0.4, 1).cuts, 0, "이미 다 쓴 획");
-  assert.equal(swipe(s, 0.3, 0.7, 0.4, 2).cuts, 1, "새 획");
-});
-
-test("한 획 안에서 거꾸로 꺾으면(비비기) 날이 무뎌진다 · 곧게 그은 획은 그대로 · 대물 때는 마음껏", () => {
-  const s = put(base(), [{ x: 0.3 }, { x: 0.7 }]);
-  // 0.5 → 0.9 로 긋고 같은 획으로 0.1 까지 되돌아오면 되돌아오는 길(0.3)은 안 벤다
-  let z = slashSplash(s, 0.5, 0.4, 0.9, 0.4, 1, 0.08, tune);
-  assert.equal(z.cuts, 1, "가는 길의 0.7");
-  z = slashSplash(z, 0.9, 0.4, 0.1, 0.4, 1, 0.12, tune);
-  assert.equal(z.cuts, 1, "꺾은 뒤는 무뎌짐");
-  assert.ok(z.stroke.dull);
-  // 손을 떼고 새 획이면 다시 선다
-  assert.equal(slashSplash(z, 0.5, 0.4, 0.1, 0.4, 2, 0.08, tune).cuts, 2);
-  // 곧은 획은 조금 휘어도 무뎌지지 않는다
-  const bend = slashSplash(slashSplash(s, 0.1, 0.4, 0.5, 0.42, 1, 0.08, tune), 0.5, 0.42, 0.9, 0.38, 1, 0.08, tune);
-  assert.equal(bend.cuts, 2);
-  assert.ok(!bend.stroke.dull);
-  // 대물이 떠 있으면 비벼도 된다
-  const boss = { ...put(base(), [{ kind: "boss", x: 0.5, hp: 9 }]), boss: true };
-  const rub = slashSplash(slashSplash(boss, 0.2, 0.4, 0.8, 0.4, 1, 0.08, tune), 0.8, 0.4, 0.2, 0.4, 1, 0.08, tune);
-  assert.ok(!rub.stroke.dull);
+test("손을 떼지 않고 지그재그로 이어 그어도 끊기지 않는다 — 꺾을 때마다 날이 다시 서고 콤보는 새로 센다(2026-12-15)", () => {
+  // 0.1 → 0.9 → 0.1 → 0.9 를 한 획(손을 안 뗌)으로 — 예전엔 꺾자마자 무뎌져 첫 줄의 물고기만 벴다
+  const s = put(base(), [{ x: 0.3, y: 0.3 }, { x: 0.7, y: 0.3375 }, { x: 0.3, y: 0.4875 }]);
+  let z = s;
+  const leg = (x0: number, x1: number, y0: number, y1: number) => { for (let i = 0; i < 8; i++) z = slashSplash(z, x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8, x0 + ((x1 - x0) * (i + 1)) / 8, y0 + ((y1 - y0) * (i + 1)) / 8, 1, 0.12 / 8, tune); };
+  leg(0.1, 0.9, 0.3, 0.3);
+  leg(0.9, 0.1, 0.3, 0.45);
+  leg(0.1, 0.9, 0.45, 0.6);
+  assert.equal(z.cuts, 3, "세 줄 모두");
+  assert.ok(!z.stroke.dull);
+  assert.equal(z.combos, 0, "꺾을 때 콤보를 새로 세니 줄마다 하나씩은 콤보가 아니다");
+  // 1초 넘게 이어 그어도(곡선) 날이 그대로다 — 예전엔 0.6초에서 무뎌졌다
+  let c = put(base(), [{ x: 0.5, y: 0.25 }]);
+  for (let i = 0; i < 90; i++) { const a0 = (i * Math.PI) / 30, a1 = ((i + 1) * Math.PI) / 30; c = slashSplash(c, 0.5 + 0.25 * Math.cos(a0), 0.45 + 0.2 * Math.sin(a0), 0.5 + 0.25 * Math.cos(a1), 0.45 + 0.2 * Math.sin(a1), 1, 1 / 60, tune); }
+  assert.equal(c.cuts, 1, "원을 1.5초 그리는 동안 위쪽 물고기");
 });
 
 test("콤보는 획으로 센다 — 토막이 나뉘어도 한 획에 셋이면 하트가 돌아온다", () => {
@@ -123,11 +114,15 @@ test("사람 흉내 봇 — 보통 손은 대체로, 익숙한 손은 거의 건
     const t = splashTune(net, { power: stat, line: stat });
     const many = (bot: Parameters<typeof playSplash>[3]) => Array.from({ length: runs }, (_, i) => playSplash(spotOf(key), t, 1000 + i * 37, bot, 5, bait));
     const won = (r: ReturnType<typeof many>) => r.filter((v) => v.s.status === "caught" && !v.s.prize!.junk);
-    const casual = many(CASUAL), skilled = many(SKILLED), rub = many("scribble");
+    const casual = many(CASUAL), skilled = many(SKILLED), rub = many("scribble"), zig = many(ZIGZAG);
     const rate = (r: ReturnType<typeof many>) => won(r).length / runs;
-    assert.ok(rate(casual) >= 0.8 && rate(casual) <= 0.98, `${key} 보통 손 ${rate(casual)}`);
-    assert.ok(rate(skilled) >= 0.85, `${key} 익숙한 손 ${rate(skilled)}`);
-    assert.ok(rate(rub) <= 0.1, `${key} 문지르기 ${rate(rub)}`);
+    assert.ok(rate(casual) >= 0.9, `${key} 보통 손 ${rate(casual)}`);
+    assert.ok(rate(skilled) >= 0.9, `${key} 익숙한 손 ${rate(skilled)}`);
+    // 2026-12-15 비비기 막기를 뺐다(지그재그 이어 긋기를 살리려고) — 마구 문지르기도 조금 통하지만 겨누는 손보다 확실히 못하다(쓰레기 · 놓침)
+    assert.ok(rate(rub) <= 0.65 && rate(rub) <= rate(casual) - 0.3, `${key} 문지르기 ${rate(rub)}`);
+    // 손을 떼지 않고 이어 긋는 손도 한 판에 열 마리 넘게 벤다 — 예전엔 첫 획 뒤로 날이 무뎌져 1.4 마리였다
+    const zc = zig.reduce((a, v) => a + v.s.cuts, 0) / runs;
+    assert.ok(zc >= 10, `${key} 이어 긋기 벤 수 ${zc}`);
     assert.ok(mid(won(skilled).map((v) => v.s.t)) >= 14, `${key} 판 길이`);
     assert.ok(Math.min(...won(skilled).map((v) => v.s.t)) >= 11, `${key} 가장 빠른 판도 11초`);
     for (const bot of ["tap", "idle"] as const) assert.equal(won(many(bot)).length, 0, `${key} ${bot}`);

@@ -1,6 +1,6 @@
 /* 뜰채 v5 — 공중 베기(2026-12-12) [사용자: "지금 1마리 잡는데까지 시간이 1초도 안걸려 조금 어렵게 만들어주고 퀄리티도 높여줘 닌자후르츠 같은 게임으로"]
  * v4 는 손가락을 문지르기만 해도 다 잡혔고(빠르기 · 획 구분 없음) 첫 물결 3마리로 판이 끝났다. 지금은 과일 베기 장르의 뼈대를 갖춘다:
- *  · 획 — 손가락을 **빠르게** 그을 때만 날이 선다(BLADE_SPEED). 한 획은 길이 · 시간에 한도가 있어 손을 떼야 다시 선다(문지르기 막기).
+ *  · 획 — 손가락을 **빠르게** 그을 때만 날이 선다(BLADE_SPEED). 손을 떼지 않고 지그재그 · 곡선으로 이어 그어도 끊기지 않는다(2026-12-15).
  *    톡 누르기로는 안 잡힌다. 한 획에 3마리 이상이면 콤보 — 하트를 하나 되찾는다.
  *  · 하트 — 물고기를 놓치거나 쓰레기를 베면 하나 준다. 다 떨어지면 판이 끝난다.
  *  · 물결 — 5~7번. 갈수록 많이 · 빠르게 · 쓰레기를 끼고 뛴다. 얼음 물고기는 시간을 늦추고, 황금 물고기는 물고기 떼를 부른다.
@@ -8,7 +8,8 @@
  * 경제: 판마다 물고기 한 마리(prize). 실제 뽑기는 PRIZE_ROLLS 번 중 가장 귀한 것이고(몰이 시절 4~5마리 중 고르기보다 적다),
  * 물결에 뛰는 물고기는 그 낚시터의 흔한 얼굴이라 대물보다 귀하지 않다 — 판이 길어져도 귀한 물고기가 더 나오지 않는다.
  * 2026-12-14 [사용자: "난이도가 너무 높아서 쓰레기 나오는 빈도수를 살짝 내리고 목숨도 하나 많이 줘야"] 하트 3 → 4(줄 22 이상 5) · 쓰레기를 낮은 낚시터 물결 셋째와
- *  높은 낚시터(난이도 6~7)에서 하나씩 덜 끼운다. 하트가 늘어 비비기가 다시 통하던 것은 '한 획 안에서 거꾸로 꺾으면 무뎌짐'(TURN_LEN · TURN_DOT)으로 막았다.
+ *  높은 낚시터(난이도 6~7)에서 하나씩 덜 끼운다. 비비기 막기(꺾으면 무뎌짐 · 한 획 0.6초 한도)는 2026-12-15 에 뺐다 —
+ *  [사용자: "지그재그로 드래그할떄도 안끊기게"] 손을 떼지 않고 이어 그으면 첫 획 뒤로 하나도 안 벴다. 지금은 꺾을 때 콤보만 새로 센다.
  * 순수 함수 · 결정적(난수는 seed 하나) · 고정 걸음(1/60초). 좌표는 화면 비율(0~1), 세로는 HY 로 편다. */
 import { GRADES } from "./aquarium.ts";
 import { fightLevel, rollCatch, shadowSize, softStat, type FishCatch, type FishSpot, type FishStat } from "./fishing.ts";
@@ -21,12 +22,10 @@ export const SPLASH_WATER_Y = 0.77;
 /** 쓰레기를 벤 뒤 뜰채가 튕겨 못 쓰는 시간 */
 export const SPLASH_STUN_S = 0.5;
 /** 날이 서는 손가락 빠르기(화면 너비/초) — 천천히 끄는 것으로는 안 잡힌다 */
-export const BLADE_SPEED = 0.9;
-/** 한 획의 한도 — 넘으면 손을 떼야 다시 날이 선다. 대물이 떠 있는 동안은 마음껏 벤다 */
-export const STROKE_LEN = 1.9, STROKE_S = 0.6;
+export const BLADE_SPEED = 0.6;
 /** 한 획에 이만큼 베면 콤보(하트 +1) */
 export const COMBO_N = 3;
-/** 한 획 안에서 방향을 재는 길이 · 이보다 거꾸로 꺾이면(cos) 무뎌진다 — 비비기 막기(2026-12-14, 하트를 하나 늘리며 더했다) */
+/** 한 획 안에서 방향을 재는 길이 · 이보다 거꾸로 꺾이면(cos) 새 획으로 센다(2026-12-15 — 예전엔 무뎌졌다) */
 export const TURN_LEN = 0.06, TURN_DOT = -0.35;
 /** 실제 물고기 뽑기 수 — 이 중 가장 귀한 것이 대물(이번 판의 수확) */
 export const PRIZE_ROLLS = 3;
@@ -92,7 +91,7 @@ export function splashTune(netTier: number, eff: Eff): SplashTune {
     bladeR: 0.012 + clamp(netTier, 0, 5) * 0.005,
     apexVel: 0.2 + line * 0.003,
     grav: Math.max(0.8, 1 - power * 0.004),
-    hearts: 4 + (line >= 22 ? 1 : 0),
+    hearts: 5 + (line >= 22 ? 1 : 0),
   };
 }
 
@@ -225,20 +224,26 @@ export function slashSplash(s0: SplashState, x0: number, y0: number, x1: number,
   if (s0.status !== "on") return s0;
   const len = Math.hypot(x1 - x0, (y1 - y0) * HY);
   const st = s0.stroke.id === stroke ? { ...s0.stroke } : { id: stroke, hits: 0, len: 0, time: 0, dull: false };
-  st.len += len;
-  st.time += dt;
-  if (!s0.boss && (st.len > STROKE_LEN || st.time > STROKE_S)) st.dull = true;
-  // 문지르기 막기 — 한 획 안에서 거의 거꾸로 꺾으면(좌우로 비비기) 날이 무뎌진다. 손떨림에 안 걸리게 TURN_LEN 마다 방향을 잰다
+  const fast = len / Math.max(0.004, dt) >= BLADE_SPEED;
+  // 이어 긋기(2026-12-15) [사용자: "한방향말고 이어서 지그재그로 드래그할떄도 안끊기게"] — 손을 떼지 않아도 거꾸로 꺾거나(TURN_DOT) 천천히 끌면
+  //   새 획처럼 날이 다시 선다(한도 · 콤보를 새로 센다). 예전엔 꺾으면 무뎌지고 한 획 0.6초가 지나도 무뎌져, 손을 떼지 않고 이어 그으면 첫 획 뒤로 아무것도 안 벴다
   const acc: [number, number] = [(st.acc?.[0] ?? 0) + (x1 - x0), (st.acc?.[1] ?? 0) + (y1 - y0) * HY];
   const al = Math.hypot(acc[0], acc[1]);
+  let turned = false;
   if (al >= TURN_LEN) {
     const u: [number, number] = [acc[0] / al, acc[1] / al];
-    if (!s0.boss && st.dir && st.dir[0] * u[0] + st.dir[1] * u[1] < TURN_DOT) st.dull = true;
+    turned = !!st.dir && st.dir[0] * u[0] + st.dir[1] * u[1] < TURN_DOT;
     st.dir = u;
     st.acc = [0, 0];
   } else st.acc = acc;
+  // 콤보만 꺾을 때 새로 센다 — 천천히 지나간 한 토막(손가락 샘플은 빠르기가 고르지 않다)으로 콤보가 끊기지 않게.
+  //   쓰레기로 무뎌진 날은 튕김(SPLASH_STUN_S)이 끝나면 손을 떼지 않아도 다시 선다
+  if (turned) st.hits = 0;
+  if (s0.stun <= 0) st.dull = false;
+  st.len += len;
+  st.time += dt;
   const s: SplashState = { ...s0, stroke: st };
-  if (s.stun > 0 || st.dull || len / Math.max(0.004, dt) < BLADE_SPEED) return s;
+  if (s.stun > 0 || st.dull || !fast) return s;
 
   const ang = Math.atan2((y1 - y0) * HY, x1 - x0);
   s.fish = s.fish.map((f) => ({ ...f }));
