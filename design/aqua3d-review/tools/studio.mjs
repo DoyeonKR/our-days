@@ -9,6 +9,7 @@ import { fishShading } from '/src/lib/aqua3d/post.ts';
 import { WATER_LIGHT, waterLitTree } from '/src/lib/aqua3d/waterlight.ts';
 import { BIO_OPTICS, resetBioOptics } from '/src/lib/aqua3d/biofx.ts';
 import { MODEL_COLOR } from '/src/lib/aqua3d/color-quality.ts';
+import { createAquaPhysics, MAX_BODIES } from '/src/lib/aqua3d/physics/engine.ts';
 
 const qs = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
@@ -491,6 +492,182 @@ $('#opt-overlay').addEventListener('input', (e) => {
   $('#sheet-overlay-img').style.opacity = String(v / 100);
 });
 
+// ---------- C++20 WASM Physics Sandbox ----------
+let phys = null;
+let physEnabled = false;
+let physGroup = new T.Group();
+physGroup.visible = false;
+scene.add(physGroup);
+
+let physFloorMesh = null;
+let physBodyInst = null;
+let physChainMeta = [];
+let physChainLines = [];
+let physVortexMesh = null;
+const physDummy = new T.Object3D();
+const physCol = new T.Color();
+let physStepMs = 0;
+
+function rebuildPhysicsScene() {
+  if (!phys) return;
+  while (physGroup.children.length) physGroup.remove(physGroup.children[0]);
+  physChainMeta = [];
+  physChainLines = [];
+
+  phys.reset();
+  phys.setTank(-2.4, 2.4, -1.15, 1.35, -1.7, 1.7);
+  const cur = +$('#opt-current').value;
+  phys.setCurrent(cur, 0, cur * 0.18, 0.45);
+
+  // 1. Sand heightmap floor matching world.floorAt(x, z)
+  const fg = new T.PlaneGeometry(4.8, 3.4, 32, 24);
+  fg.rotateX(-Math.PI / 2);
+  const fp = fg.attributes.position;
+  for (let i = 0; i < fp.count; i++) {
+    fp.setY(i, phys.floorAt(fp.getX(i), fp.getZ(i)));
+  }
+  fg.computeVertexNormals();
+  physFloorMesh = new T.Mesh(fg, new T.MeshStandardMaterial({ color: 0xc9b489, roughness: 0.9, metalness: 0.02, transparent: true, opacity: 0.72 }));
+  physGroup.add(physFloorMesh);
+
+  // Subtle tank glass bounds wireframe
+  const boxGeo = new T.EdgesGeometry(new T.BoxGeometry(4.8, 2.5, 3.4));
+  const boxLine = new T.LineSegments(boxGeo, new T.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 }));
+  boxLine.position.y = 0.1;
+  physGroup.add(boxLine);
+
+  // 2. XPBD kelp / soft chains (6 strands x 10 segments)
+  const kelpSpots = [
+    [-1.7, -0.9], [-1.3, 0.7], [-0.7, -1.1],
+    [ 1.5, -0.8], [ 1.8, 0.6], [ 0.9,  1.1],
+  ];
+  for (const [kx, kz] of kelpSpots) {
+    const ky = phys.floorAt(kx, kz);
+    const segs = 10;
+    const rootId = phys.addChain(kx, ky, kz, segs, 0.145, 1.38, 0.0004, 0.03, 1);
+    physChainMeta.push({ rootId, count: segs + 1 });
+    const lGeo = new T.BufferGeometry();
+    lGeo.setAttribute('position', new T.BufferAttribute(new Float32Array((segs + 1) * 3), 3));
+    const line = new T.Line(lGeo, new T.LineBasicMaterial({ color: 0x34d399, linewidth: 2 }));
+    physChainLines.push(line);
+    physGroup.add(line);
+  }
+
+  // 3. InstancedMesh for rigid bodies (buoyant orbs & sinking pebbles/pellets)
+  const bGeo = new T.SphereGeometry(1, 14, 10);
+  const bMat = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.1 });
+  physBodyInst = new T.InstancedMesh(bGeo, bMat, MAX_BODIES);
+  physBodyInst.count = 0;
+  physBodyInst.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  physGroup.add(physBodyInst);
+
+  // 4. Vortex visual ring
+  const vGeo = new T.TorusGeometry(0.65, 0.018, 8, 40);
+  vGeo.rotateX(Math.PI / 2);
+  physVortexMesh = new T.Mesh(vGeo, new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }));
+  physVortexMesh.visible = false;
+  physGroup.add(physVortexMesh);
+
+  spawnPhysicsBodies(14);
+}
+
+function spawnPhysicsBodies(n) {
+  if (!phys || !physBodyInst) return;
+  for (let i = 0; i < n; i++) {
+    const isFloater = i % 3 === 0;
+    const x = (Math.random() - 0.5) * 3.4;
+    const y = isFloater ? -0.5 + Math.random() * 0.4 : 0.9 + Math.random() * 0.45;
+    const z = (Math.random() - 0.5) * 2.2;
+    const r = isFloater ? 0.055 + Math.random() * 0.025 : 0.065 + Math.random() * 0.03;
+    const buoy = isFloater ? 1.25 + Math.random() * 0.25 : 0.42 + Math.random() * 0.22;
+    const id = phys.addBody(x, y, z, r, 1.0, buoy, 0.65, 1.4);
+    if (id < 0) break;
+    physCol.setHex(isFloater ? 0x38bdf8 : 0xfbbf24);
+    physBodyInst.setColorAt(id, physCol);
+  }
+  if (physBodyInst.instanceColor) physBodyInst.instanceColor.needsUpdate = true;
+}
+
+function stepPhysics(dt) {
+  if (!phys || !physEnabled) return;
+  const t0 = performance.now();
+  phys.step(dt, 4);
+  physStepMs = performance.now() - t0;
+
+  // Sync rigid bodies (Zero-copy WASM Float32Array read)
+  const bCount = phys.bodyCount();
+  const bPos = phys.bodyPositions();
+  const bRad = phys.bodyRadii();
+  physBodyInst.count = bCount;
+  for (let i = 0; i < bCount; i++) {
+    physDummy.position.set(bPos[i * 3], bPos[i * 3 + 1], bPos[i * 3 + 2]);
+    const r = bRad[i];
+    physDummy.scale.set(r, r, r);
+    physDummy.updateMatrix();
+    physBodyInst.setMatrixAt(i, physDummy.matrix);
+  }
+  physBodyInst.instanceMatrix.needsUpdate = true;
+
+  // Sync XPBD kelp chains (Zero-copy WASM Float32Array read)
+  const nPos = phys.nodePositions();
+  for (let c = 0; c < physChainMeta.length; c++) {
+    const { rootId, count } = physChainMeta[c];
+    const attr = physChainLines[c].geometry.attributes.position;
+    for (let i = 0; i < count; i++) {
+      const idx = (rootId + i) * 3;
+      attr.setXYZ(i, nPos[idx], nPos[idx + 1], nPos[idx + 2]);
+    }
+    attr.needsUpdate = true;
+  }
+
+  if (physVortexMesh && physVortexMesh.visible) {
+    physVortexMesh.rotation.y += dt * 3.5;
+  }
+
+  $('#phys-stats').textContent = `${phys.backend.toUpperCase()} · ${physStepMs.toFixed(2)}ms · 강체 ${bCount} · XPBD ${phys.nodeCount()} · 소용돌이 ${phys.vortexCount()}`;
+}
+
+async function setPhysicsEnabled(on) {
+  if (on && !phys) {
+    phys = await createAquaPhysics('/public/aqua/physics/aqua_physics.wasm');
+    rebuildPhysicsScene();
+  }
+  physEnabled = on;
+  physGroup.visible = on;
+  $('#btn-phys-toggle').textContent = on ? '물리 샌드박스 끄기' : '물리 샌드박스 켜기';
+  $('#phys-badge').textContent = on ? (phys?.backend === 'wasm' ? 'C++20 WASM' : 'TS FALLBACK') : 'OFF';
+  if (!on) $('#phys-stats').textContent = '일시 중지됨';
+}
+
+$('#btn-phys-toggle').addEventListener('click', () => setPhysicsEnabled(!physEnabled));
+$('#btn-phys-reset').addEventListener('click', () => {
+  if (!phys) return;
+  rebuildPhysicsScene();
+  toast('물리 월드 초기화됨');
+});
+$('#btn-phys-drop').addEventListener('click', async () => {
+  if (!physEnabled) await setPhysicsEnabled(true);
+  spawnPhysicsBodies(12);
+  toast('강체 12개 투하 (부력 · 충돌 활성)');
+});
+$('#btn-phys-vortex').addEventListener('click', async () => {
+  if (!physEnabled) await setPhysicsEnabled(true);
+  if (phys.vortexCount() > 0) {
+    phys.clearVortices();
+    if (physVortexMesh) physVortexMesh.visible = false;
+    toast('소용돌이 해제됨');
+  } else {
+    phys.addVortex(0, 0.0, 0, 3.2, 2.2);
+    if (physVortexMesh) physVortexMesh.visible = true;
+    toast('3D 수중 소용돌이 활성화');
+  }
+});
+$('#opt-current').addEventListener('input', (e) => {
+  const v = +e.target.value;
+  $('#val-current').textContent = v.toFixed(2);
+  if (phys) phys.setCurrent(v, 0, v * 0.18, 0.45);
+});
+
 // ---------- Render Loop ----------
 let lastTs = performance.now(), fpsFrames = 0, fpsAcc = 0, boneTick = 0;
 function tick(now) {
@@ -504,7 +681,10 @@ function tick(now) {
     fpsFrames = 0;
     fpsAcc = 0;
   }
-  if (playing) stepMotion(dt * timeScale);
+  if (playing) {
+    stepMotion(dt * timeScale);
+    stepPhysics(dt * timeScale);
+  }
   boneTick++;
   if (boneTick % 8 === 0 && bones.length) updateBoneReadout();
   controls.update();
@@ -527,5 +707,12 @@ requestAnimationFrame(tick);
   if (found) {
     await loadModel(found, currentStage);
     renderList();
+  }
+  if (qs.get('physics') === '1') {
+    await setPhysicsEnabled(true);
+    if (qs.get('vortex') === '1') {
+      phys.addVortex(0, 0, 0, 3.2, 2.2);
+      if (physVortexMesh) physVortexMesh.visible = true;
+    }
   }
 })();
