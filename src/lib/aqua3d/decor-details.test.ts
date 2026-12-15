@@ -8,6 +8,7 @@ import {makeDecor} from "./decor.ts";
 import {shellGeometry} from "./decor-details.ts";
 import {seatDecor} from "./decor-layout.ts";
 import {bodyBounds,swapBody} from "./glb.ts";
+import {isPlant} from "./plants.ts";
 
 test("all 40 decorations use detailed volumetric meshes, texture relief and finite animation",()=>{
   assert.equal(DECOR.length,40);
@@ -19,6 +20,8 @@ test("all 40 decorations use detailed volumetric meshes, texture relief and fini
       if(o.material instanceof T.MeshStandardMaterial&&o.material.map&&o.material.bumpMap)textured++;
       if(o instanceof T.InstancedMesh)for(const n of o.instanceMatrix.array)assert.ok(Number.isFinite(n),d.key);
     }});
+    // 물풀(plants.ts, 2026-12-16)은 그림 파일 대신 잎 좌표(aPlant)로 잎맥 · 투과를 그린다 — 그 값이 있는지 본다
+    if(isPlant(d.key)){const leaf=m.root.children[0] as T.Mesh;assert.ok(leaf.geometry.attributes.aPlant&&leaf.geometry.attributes.aSway,d.key);textured++;}
     assert.ok(textured>0,d.key);assert.ok(triangles<80000,`${d.key}: ${triangles}`);
     const bounds=new T.Box3().setFromObject(m.root).getSize(new T.Vector3());assert.ok(bounds.x>.1&&bounds.y>.1&&bounds.z>.1,d.key);
   }

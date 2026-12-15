@@ -38,7 +38,7 @@ export type Food = {
   /** 먹이를 뿌린다(t0 = 수조 시계) — 앞의 것은 거둔다(한 묶음) */
   drop: (t0: number, x: number, w: FoodWorld) => void;
   /** 한 프레임 — still 이면 움직이지 않는 한 장면(먹지도 않는다). 남은 알 수 */
-  step: (now: number, dt: number, fish: FoodFish, still: boolean) => number;
+  step: (now: number, dt: number, fish: FoodFish, still: boolean, wake?: (x: number, y: number, z: number, out: Float32Array) => void) => number;
   clear: () => void;
   dispose: () => void;
 };
@@ -70,7 +70,7 @@ export function makeFood(): Food {
 
   function clear() { live = 0; alpha.fill(0); al.needsUpdate = true; geometry.setDrawRange(0, 0); }
   function drop(start: number, x: number, w: FoodWorld) {
-    drops++; t0 = start; top = w.top; cx = x; live = N; wallAt = typeof performance !== "undefined" ? performance.now() : 0;
+    carried.fill(0); drops++; t0 = start; top = w.top; cx = x; live = N; wallAt = typeof performance !== "undefined" ? performance.now() : 0;
     for (let i = 0; i < N; i++) {
       const h1 = hash(i, 1, drops), h2 = hash(i, 2, drops), h3 = hash(i, 3, drops), h4 = hash(i, 4, drops);
       // 물고기가 맴도는 자리와 같은 넓이 — 가로 ±0.9 · 앞뒤 ±0.9 × 깊이(타원 안에 고르게)
@@ -90,7 +90,9 @@ export function makeFood(): Food {
     }
     tn.needsUpdate = true; geometry.setDrawRange(0, N);
   }
-  function step(now: number, dt: number, fish: FoodFish, still: boolean) {
+  /** 물살에 실려 간 몫(2026-12-16) — 달려드는 물고기가 일으킨 물살에 먹이가 흩어진다 */
+  const carried = new Float32Array(N * 3), wakeAt = new Float32Array(3);
+  function step(now: number, dt: number, fish: FoodFish, still: boolean, wake?: (x: number, y: number, z: number, out: Float32Array) => void) {
     if (!live) return 0;
     let age = now - t0;
     if (still) {
@@ -112,7 +114,11 @@ export function makeFood(): Food {
       if (landed) y = floorY[i];
       // 팔랑임 — 조각은 좌우로 크게 흔들리며 뒤집혀(점 크기가 숨 쉬듯), 알갱이는 조금만
       const flut = landed ? 0 : pellet[i] ? 0.25 : 1;
-      const x = cx + ox[i] * spread + Math.sin(age * 1.9 + ph[i]) * 0.07 * flut, z = oz[i] * spread + Math.cos(age * 1.4 + ph[i] * 1.3) * 0.05 * flut;
+      let x = cx + ox[i] * spread + Math.sin(age * 1.9 + ph[i]) * 0.07 * flut, z = oz[i] * spread + Math.cos(age * 1.4 + ph[i] * 1.3) * 0.05 * flut;
+      if (wake && !still) {
+        const k = i * 3; if (dt > 0 && !landed) { wake(x + carried[k], y + carried[k + 1], z + carried[k + 2], wakeAt); for (let c = 0; c < 3; c++) carried[k + c] = Math.max(-1.4, Math.min(1.4, carried[k + c] + wakeAt[c] * dt * (pellet[i] ? 0.4 : 0.8))); }
+        x += carried[k]; z += carried[k + 2]; if (!landed) y = Math.min(top, Math.max(floorY[i], y + carried[k + 1]));
+      }
       position[i * 3] = x; position[i * 3 + 1] = y; position[i * 3 + 2] = z;
       let s = base[i] * (pellet[i] ? 1 : 0.72 + 0.28 * Math.abs(Math.sin(age * 2.6 + ph[i])));
       let a = 0.95 * fadeIn * fadeOut;

@@ -129,7 +129,7 @@ test("feeding lines up with the real-time pellets at any pace (the course feed c
   const scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8");
   assert.match(scene, /const fishFeed=motion\.feed\?\(feedShift\.t=fishT-\(elapsed-motion\.feed\.t\),feedShift\.x=motion\.feed\.x,feedShift\):null;/);
   // 알갱이는 실제 시계 그대로
-  assert.match(scene, /food\.step\(elapsed,dt,motion,reduced\.matches\)/);
+  assert.match(scene, /food\.step\(elapsed,dt,motion,reduced\.matches,waterAt\)/);
 });
 
 test("hunts, replays and startles stay on the tank clock and read this frame's positions (any fish clock lines up)", () => {

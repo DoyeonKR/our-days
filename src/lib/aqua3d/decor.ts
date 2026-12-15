@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ModelKit } from "./models.ts";
 import { leafGeometry, surfaceMap } from "./habitat.ts";
+import { isPlant, makePlant } from "./plants.ts";
 import { addDecorDetails, shellGeometry, roofGeometry } from "./decor-details.ts";
 type V = readonly [number, number, number];
 /** effects: 몸과 따로 도는 효과(거품) — 제작 모델로 갈아 끼운 뒤에도 남아 계속 돈다 */
@@ -21,8 +22,11 @@ function ribbonGeometry(len: number, width: number, waves: number, frill: number
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); return g;
 }
 
-export function makeDecor(kit: ModelKit, key: string): DecorModel {
+/** preview — 상점 미리보기(물속 빛 · 물 계산이 없는 곳) */
+export function makeDecor(kit: ModelKit, key: string, preview = false): DecorModel {
   const root = new T.Group(); root.name = key;
+  // 물풀은 전용 모델(plants.ts) — 물살 · 물고기에 밀려 휘는 건 재질이 한다(여기서 돌리는 부품이 없다)
+  if (isPlant(key)) { root.add(makePlant(key, preview)); root.userData.detailVersion = 2; return { root, effects: () => {}, animate: () => {} }; }
   const rockMaterials = new Map<number,T.MeshStandardMaterial>();
   const moving: { node: T.Object3D; phase: number; axis: "x" | "y" | "z"; amount: number }[] = [];
   const box = (c: number, p: V, s: V) => kit.mesh(root, "box", c, p, s);

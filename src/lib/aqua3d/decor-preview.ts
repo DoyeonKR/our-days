@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ModelKit } from "./models.ts";
 import { makeDecor } from "./decor.ts";
+import { isPlant } from "./plants.ts";
 import { DECOR_GLB, GlbLibrary, decorMotion, swapBody } from "./glb.ts";
 import { WATER_LIGHT, releaseWaterMaps } from "./waterlight.ts";
 import {modelColorTree,modelTextureQuality} from './color-quality.ts';
@@ -16,7 +17,7 @@ export function createDecorPreview(host: HTMLDivElement, key: string) {
   scene.add(new T.HemisphereLight(0xc9ece4,0x5b503d,2.3));
   const light=new T.DirectionalLight(0xffedc7,3);light.position.set(-3,5,6);scene.add(light);
   const rim=new T.DirectionalLight(0x6acbd6,2);rim.position.set(4,2,-4);scene.add(rim);
-  const kit=new ModelKit(),model=makeDecor(kit,key);modelColorTree(model.root);scene.add(model.root);
+  const kit=new ModelKit(),model=makeDecor(kit,key,true);modelColorTree(model.root);scene.add(model.root);
   let animate=model.animate;
   const bounds=new T.Box3().setFromObject(model.root),center=bounds.getCenter(new T.Vector3());
   let size=bounds.getSize(new T.Vector3()),radius=Math.max(size.x,size.y,size.z)*1.9;
@@ -35,7 +36,7 @@ export function createDecorPreview(host: HTMLDivElement, key: string) {
   canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);
   const observer=new ResizeObserver(resize);observer.observe(host);resize();frame=requestAnimationFrame(tick);
   // 거품은 몸과 따로 남는다(userData.aquaKeep) — 효과와 부품 움직임을 같이 돌린다
-  if(DECOR_GLB.has(key))void glb.load("decor",key).then(src=>{if(disposed||!src)return;const inner=glb.instance(src);const old=swapBody(model.root,inner,"base");old.traverse(o=>{if(o instanceof T.Mesh&&!o.userData.glbShared&&o.geometry!==kit.box&&o.geometry!==kit.sphere&&o.geometry!==kit.cylinder)o.geometry.dispose();});
+  if(DECOR_GLB.has(key)&&!isPlant(key))void glb.load("decor",key).then(src=>{if(disposed||!src)return;const inner=glb.instance(src);const old=swapBody(model.root,inner,"base");old.traverse(o=>{if(o instanceof T.Mesh&&!o.userData.glbShared&&o.geometry!==kit.box&&o.geometry!==kit.sphere&&o.geometry!==kit.cylinder)o.geometry.dispose();});
     modelTextureQuality(inner,renderer.capabilities.getMaxAnisotropy());const parts=decorMotion(inner),fx=model.effects;animate=t=>{fx(t);parts(t);};const b=new T.Box3().setFromObject(model.root);b.getCenter(center);size=b.getSize(new T.Vector3());radius=Math.max(size.x,size.y,size.z)*1.9;draw(last);});
   return {dispose(){disposed=true;glb.dispose();cancelAnimationFrame(frame);observer.disconnect();intersection.disconnect();canvas.removeEventListener("pointerdown",down);canvas.removeEventListener("pointermove",move);canvas.removeEventListener("pointerup",end);canvas.removeEventListener("pointercancel",end);
     const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>(),textures=new Set<T.Texture>();

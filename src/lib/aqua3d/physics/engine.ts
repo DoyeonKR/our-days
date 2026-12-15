@@ -3,6 +3,10 @@
  *    → WASM 선형 메모리를 Float32Array 로 Zero-Copy 매핑하여 프레임당 복사 비용 0.
  *  - 폴백 백엔드: WASM 로드 불가 환경에서도 100% 동일한 API · 수식으로 동작하는 순수 TS SoA 엔진. */
 
+/* ⚠ 실험용이다(2026-12-16) — 검수 스튜디오의 물리 놀이터만 쓴다. 게임 수조의 물은 ../flow.ts(유체) · ../tankwater.ts 다:
+ *  이 코어는 상자 수조 · 공 모양 몸뿐이고 수조의 모래 · 해변 · 터널을 모르며, 이 PC 에 컴파일러가 없어 wasm 을 다시 굽지 못한다. */
+import { asset } from "../../base.ts";
+
 export const MAX_BODIES = 256;
 export const MAX_NODES = 512;
 export const MAX_EDGES = 512;
@@ -12,6 +16,8 @@ const HASH_SIZE = 1024;
 
 export interface AquaPhysicsWorld {
   readonly backend: "wasm" | "ts";
+  /** wasm 을 못 써서 TS 로 물러난 까닭 — 예전엔 말없이 물러나, 주소가 틀려도 아무도 몰랐다 */
+  fallbackReason?: string;
   reset(): void;
   setTank(minX: number, maxX: number, floorY: number, waterTop: number, minZ: number, maxZ: number): void;
   setCurrent(cx: number, cy: number, cz: number, turbulence: number): void;
@@ -105,7 +111,7 @@ function wrapWasm(exp: WasmExports): AquaPhysicsWorld {
 }
 
 /** C++20 WASM 코어 인스턴스 생성 (URL 또는 ArrayBuffer/Uint8Array 지원). 실패 시 TS 폴백으로 자동 전환. */
-export async function createAquaPhysics(source: string | ArrayBuffer | Uint8Array = "/public/aqua/physics/aqua_physics.wasm"): Promise<AquaPhysicsWorld> {
+export async function createAquaPhysics(source: string | ArrayBuffer | Uint8Array = asset("/aqua/physics/aqua_physics.wasm")): Promise<AquaPhysicsWorld> {
   try {
     let bytes: ArrayBuffer;
     if (typeof source === "string") {
@@ -119,8 +125,10 @@ export async function createAquaPhysics(source: string | ArrayBuffer | Uint8Arra
     }
     const { instance } = await WebAssembly.instantiate(bytes, {});
     return wrapWasm(instance.exports as unknown as WasmExports);
-  } catch {
-    return createTsAquaPhysics();
+  } catch (e) {
+    const world = createTsAquaPhysics();
+    world.fallbackReason = e instanceof Error ? e.message : String(e);
+    return world;
   }
 }
 

@@ -162,7 +162,7 @@ void main(){
   if(split>.5){vec2 ca=d*r2*.006;float k=smoothstep(.04,.2,r2);c.r=mix(c.r,fix(uv+ca).r,k);c.b=mix(c.b,fix(uv-ca).b,k);}
   if(aperture>.001){float r0=coc(uv);c=mix(c,texture2D(tBlur,uv).rgb,.75*smoothstep(.1,.7,r0));}
   if(xray>.5){float h=hidden(vUv);if(h>0.){vec2 o=px*2.;float e=4.-hidden(vUv+vec2(o.x,0.))-hidden(vUv-vec2(o.x,0.))-hidden(vUv+vec2(0.,o.y))-hidden(vUv-vec2(0.,o.y));
-    c=c*.82+vec3(.05,.09,.12)*(.35+.65*clamp(e,0.,1.))+vec3(.02,.03,.035);}}
+    c=c*.92+vec3(.05,.09,.12)*(.12+.5*clamp(e,0.,1.))+vec3(.006,.010,.012);}}
   if(seaPath>0.){
     c*=exp(-seaLoss*seaDep/(seaBox.z-seaBox.y));
     if(seaHit>.5){

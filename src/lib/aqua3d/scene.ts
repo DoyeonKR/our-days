@@ -37,6 +37,10 @@ import { SEA_FAR } from "./seaside.ts";
 import {modelTextureQuality} from './color-quality.ts';
 import { FOOD_LIFE, makeFood } from "./food.ts";
 import { makeMotes, type Motes } from "./murk.ts";
+import { makeTankWater } from "./tankwater.ts";
+import { OCEAN } from "./ocean.ts";
+import { SKIN_RELIEF } from "./biofx.ts";
+import { isPlant } from "./plants.ts";
 import { decorTints, makeDecorGlow, makeSurfaceFx, type DecorGlow, type SeasonLayer, type SurfaceFx } from "./seasonfx.ts";
 import { bubbleStream, type BubbleStream } from "./bubbles.ts";
 import { eventDef, swimPaceAt, visitWeight, visitWindow, visitorFor, VISIT_MIN_S, type AquaEventKey } from "../aquaevent.ts";
@@ -173,7 +177,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 물 맑기는 모든 재질이 보는 값 하나 — 미리보기(decor-preview)가 탁한 채로 남지 않게 되돌린다
     WATER_LIGHT.aquaClarity.value=1;if(observer)observer.disconnect();intersection?.disconnect();
     for(const off of unbind.splice(0))off();
-    post?.dispose();envMap?.dispose();habitat?.dispose();releaseWaterMaps();WATER_LIGHT.aquaTop.value=5.56;tunnel?.dispose();dome?.dispose();giants?.dispose();
+    closeWater?.();post?.dispose();envMap?.dispose();habitat?.dispose();releaseWaterMaps();WATER_LIGHT.aquaTop.value=5.56;tunnel?.dispose();dome?.dispose();giants?.dispose();
     // 나눠 쓰는 GLB 형상 · 재질은 glb 가 센다(다른 수조 · 미리보기가 곧 다시 쓴다) — 여기선 지우지 않는다
     // ⚠ 단, 이 렌더러가 그것들에 단 dispose 리스너(three 내부 — 형상 · 재질 · 텍스처마다 렌더러의 닫힌 함수)는 renderer.dispose 가 안 뗀다.
     //   캐시가 들고 있는 형상이 닫은 렌더러를 끝까지 붙잡아(수조를 오갈 때마다 하나씩) WebGL 상태 · 프로그램이 통째로 남았다(2026-11-11).
@@ -194,6 +198,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const collectBorrowed=(o:T.Object3D)=>{const mesh=o as T.Mesh;if(!mesh.isMesh||!o.userData.glbShared)return;borrowed.add(mesh.geometry);
     for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){borrowed.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)borrowed.add(v);}};
   let tunnel:Tunnel|null=null,inTunnel=false,deep=1,deepTier=1,giants:Giants|null=null,dome:Dome|null=null,inDome=false,domeYaw=0;
+  let closeWater:(()=>void)|null=null;
   let start:{x:number;y:number;angle:number;pitch:number;pan:number;yaw:number}|null=null;
   // 두 손가락 · 휠 당기기 배율 — 0.28 배까지 가까이 다가가고 1.85 배까지 넓게 물러난다
   const ZOOM_MIN=.28,ZOOM_MAX=1.85;let userZoom=1;
@@ -240,6 +245,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 고른 물고기를 가리는 장식 흐리게(2026-11-17 [사용자: "포유류는 물 위에서 생활하는데 너무 잘 보이지가 않아 선택을해도 주변 조형물에 가려져"]) —
   //   카메라 → 고른 몸 사이 선분이 장식의 경계 구를 지나면 그 장식만 재질을 복제해 반투명(OCCLUDE_ALPHA)으로, 비키면 천천히 되돌린 뒤 원래 재질로
   let aboveK=0,beachK=0;
+  let devEye:[number[],number[]]|null=null;
   const fadeSeg=new T.Vector3(),fadeTo=new T.Vector3(),fadeC=new T.Vector3(),fadeBox=new T.Box3(),fadeSphere=new T.Sphere();
   // 장식의 경계 구 — 장식은 거의 안 움직이니 자리 · 크기가 그대로면 지난 값을 쓴다(2026-11-23 — 물고기를 따라가는 동안 매 프레임 장식마다 Box3.setFromObject 를 돌았다)
   //   묶음(batch)에 들어간 부품도 같은 상자를 쓴다. 결과는 fadeSphere 에
@@ -260,7 +266,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       const next=dt>0?now+(want-now)*Math.min(1,dt*4):want;d.root.userData.fade=next;
       d.root.traverse(o=>{if(!(o instanceof T.Mesh))return;const ud=o.userData;
         if(next>=.995){if(ud.fadeOrig){(o.material as T.Material|T.Material[])=ud.fadeOrig;const c=ud.fadeMat as T.Material[]|undefined;c?.forEach(m=>m.dispose());delete ud.fadeOrig;delete ud.fadeMat;batchesDirty=true;}return;}
-        if(!ud.fadeOrig){batchesDirty=true;ud.fadeOrig=o.material;const list=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;return c;});ud.fadeMat=list;o.material=Array.isArray(o.material)?list:list[0];}
+        if(!ud.fadeOrig){batchesDirty=true;ud.fadeOrig=o.material;const list=(Array.isArray(o.material)?o.material:[o.material]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;c.onBeforeCompile=m.onBeforeCompile;const pk=m.customProgramCacheKey.bind(m);c.customProgramCacheKey=pk;return c;});ud.fadeMat=list;o.material=Array.isArray(o.material)?list:list[0];}
         for(const m of ud.fadeMat as T.Material[])m.opacity=next;});
       if(next>=.995)delete d.root.userData.fade;
     }
@@ -515,6 +521,12 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const postNow=makePost(renderer,{still:()=>reduced.matches});post=postNow;
   renderer.debug.onShaderError=()=>{lost=true;schedule();events.error(ERROR_GPU);};
   // 먹이 알갱이(food.ts, 2026-11-12) — 먹이를 주면 물고기가 모이는 자리에 뿌린다. 수조를 열 때 지어 두어 셰이더도 미리 짓는다(빈 동안엔 그리기 범위 0)
+  // 물(2026-12-16, tankwater · flow · ocean) — 물고기가 민 물살이 남아 물풀 · 부유물 · 먹이 · 모래 먼지가 같은 물을 탄다. 움직임 줄이기 · 멈춘 그리기는 흐르지 않는다
+  const water=makeTankWater(),waterAt=(x:number,y:number,z:number,out:Float32Array)=>{const f=water.flow();if(f)f.wake(x,y,z,out);else out.fill(0);},waterAll=(x:number,y:number,z:number,out:Float32Array)=>{const f=water.flow();if(f)f.sample(x,y,z,elapsed,out);else out.fill(0);};
+  // 먼바다 고래는 껐다(2026-12-16 [사용자: "수조뒤에 저 고래같은 그림자는 뭐야 도대체"]) — 내 물고기가 아닌 게 지나가 헷갈렸다. 켜면 예전 뭉툭한 실루엣 대신 대왕고래 몸으로 지나간다
+  const FAR_WHALE_ON=false as boolean,FAR_WHALE="blue_whale";let farWhaleHeld=false;
+  const GLOW_LIGHTS:Record<string,number>={glow:1,galaxy:.8,moon:.7,aurora:.5},bodyDir=new T.Vector3(),bodyAt={id:0,at:new T.Vector3(),dir:bodyDir,length:1,loose:0},nudged=new T.Vector3();
+  closeWater=()=>water.dispose();
   const food=makeFood();scene.add(food.points);let foodFeed:FeedEvent|null=null;
   /** 먹이가 내려앉는 높이 — 모래, 터널 · 돔 자리면 그 유리 위(둥근 단면으로 어림) */
   const foodFloor=(x:number,z:number)=>{let y=heightAt(x,z);const h=motion.hall;
@@ -612,7 +624,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const tint=state.season?.tints?.[p.id]??null;
     const made=makeDecor(kit,p.key);waterLitTree(made.root,false);tintReg.apply(made.root,tint);
     const d:Decoration={...made,key:p.key,glb:false,glbKey:null,pose:"",tint};d.root.userData={type:"decor",id:p.id};scene.add(d.root);decorations.set(p.id,d);
-    if(DECOR_GLB.has(p.key)){d.glbKey=p.key;void glb.load("decor",p.key).then(src=>{if(disposed||!src)return;
+    if(DECOR_GLB.has(p.key)&&!isPlant(p.key)){d.glbKey=p.key;void glb.load("decor",p.key).then(src=>{if(disposed||!src)return;
       queueSwap(()=>{if(decorations.get(p.id)!==d||d.glb)return;const inner=glb.instance(src);release(swapBody(d.root,inner,"base"));
         modelTextureQuality(inner,anisotropy);
         // 거품은 몸과 따로 남아 있다(decor-details) — 효과와 부품 움직임을 같이 돌린다
@@ -624,6 +636,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   function refreshObstacles(){
     // 물고기 길은 앞뒤 · 높이를 늘리기 전 좌표에서 계산한다(장식은 늘린 뒤 월드 좌표) — 같은 자리로 되돌려 넣는다(2026-11-11, 깊은 수조에서 장식을 뚫고 지나갔다)
     motion.obstacles=[...decorations.values()].map(d=>{const b=new T.Box3().setFromObject(d.root),o=obstacleFromBox(b.min,b.max);return deep===1&&tall===1?o:{...o,z:o.z/deep,h:o.h/tall};});
+    {const spots:{x:number;y:number;z:number;h:number;r:number}[]=[];for(const d of decorations.values())if(isPlant(d.key)){const b=new T.Box3().setFromObject(d.root);spots.push({x:d.root.position.x,y:b.min.y,z:d.root.position.z,h:b.max.y-b.min.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2});}water.plants(spots);}
     // 터널 · 돔 유리(낮은 물고기는 옆 길 · 둘레로만 — motion.hall) · 바닥 바위(2026-11-11 — 예전엔 바위가 장애물이 아니라 흰동가리 · 우럭이 바위 속을 지났다). 장식이 목록 앞(구경은 장식만)
     const hallObs=tunnel?tunnelObstacles(deep,tall):dome?domeObstacles(tall):[];motion.hall=hallFrom(tunnel?"tunnel":"dome",hallObs[0]);
     for(const o of hallObs)motion.obstacles.push({...o,kind:"hall"});
@@ -756,7 +769,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     }
     // 터널 — 대수족관에서만, 넓힌 폭을 따라 길이가 바뀐다
     // 단계별 볼거리 — 고래 9 · 터널 10 · 돔 11(tunnel.ts 의 기준값 한곳). 정어리 떼(8)는 2026-11-18 걷었다 [사용자: "수조안의 작은 물고기떼 형상도 없애"]
-    const wantTunnel=habitatTier>=TUNNEL_TIER&&habitatTier<DOME_TIER,wantDome=habitatTier>=DOME_TIER,wantWhale=habitatTier>=WHALE_TIER;
+    const wantTunnel=habitatTier>=TUNNEL_TIER&&habitatTier<DOME_TIER,wantDome=habitatTier>=DOME_TIER,wantWhale=FAR_WHALE_ON&&habitatTier>=WHALE_TIER;
     if(tunnel&&!wantTunnel){release(tunnel.root);tunnel.dispose();tunnel=null;topologyChanged=true;}
     if(wantTunnel&&!tunnel){tunnel=makeTunnel(deep);scene.add(tunnel.root);topologyChanged=true;}
     const domeKey=`${wide},${deep},${tall}`;
@@ -765,7 +778,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 빛줄기는 모든 수조에, 고래 그림자는 대수족관에만
     const giantKey=`${wide},${deep},${tall},${wantWhale}`;
     if(giants&&giants.root.userData.key!==giantKey){giants.dispose();giants=null;}
-    if(!giants&&habitat){giants=makeGiants({halfX:4.6*wide,backZ:deep>1?-3*deep+1.6:-2.2,glassZ:-3*deep,top:tallY(5.4,tall),whale:wantWhale});giants.root.userData.key=giantKey;scene.add(giants.root);}
+    if(!giants&&habitat){giants=makeGiants({halfX:4.6*wide,backZ:deep>1?-3*deep+1.6:-2.2,glassZ:-3*deep,top:tallY(5.4,tall),whale:wantWhale});giants.root.userData.key=giantKey;scene.add(giants.root);
+      // 먼바다의 고래 — 게임의 대왕고래 몸으로(못 받으면 예전 실루엣). 수조 크기가 바뀌면 새로 지은 자리에 다시 건다
+      if(wantWhale){const g=giants;void glb.load("fish",FAR_WHALE).then(src=>{if(!farWhaleHeld&&src)farWhaleHeld=true;else if(src)glb.release("fish",FAR_WHALE);if(disposed||!src||giants!==g)return;queueSwap(()=>{if(giants!==g)return;const inner=glb.instance(src),swim=fishMotion(inner,FAR_WHALE,FAR_WHALE),pose={x:0,y:0,z:0,dx:1,dy:0,dz:0,effort:1,turn:0,amp:1,pulse:0,ground:0,puff:-1,hover:0,dt:0};let at=-1;g.setBody(inner,t=>{pose.dt=at<0?0:clamp(t-at,0,.1);at=t;swim(t*.55,1,pose);});});});}}
     const nextIn=!!next.tunnel&&!!(tunnel||dome)&&!next.editing;
     if(nextIn!==inTunnel){inTunnel=nextIn;camera.fov=inTunnel?72:44;camera.updateProjectionMatrix();angle=0;pitch=0;}
     inDome=inTunnel&&!!dome;dome?.setInside(inDome);
@@ -776,6 +791,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const rescaled=habitatTier!==tierBefore||wide!==wideBefore||habitatSink!==sinkBefore;
     // 물 속 부유물(murk.ts) — 수조 크기 · 단계마다 한 묶음. 터널 · 돔 안(공기)에는 두지 않는다
     const moteKey=`${wide},${deep},${tall},${habitatTier}`;
+    if(habitat)water.fit(moteKey,{halfX:5*wide,halfZ:3*deep,floor:WORLD.floor,top:tallY(5.56,tall)},(x,y,z)=>y<foodFloor(x,z));
     if(motes&&motes.points.userData.key!==moteKey){motes.dispose();motes=null;}
     if(!motes&&habitat){const h=motion.hall,back=tunnelSpan(deep).back,top=h?WORLD.floor+h.h*tall+.2:0;
       motes=makeMotes({halfX:4.5*wide,halfZ:3*deep-.4,bottom:WORLD.floor+.3,top:tallY(4.8,tall)},h?(x,y,z)=>y<top&&(h.kind==="tunnel"?Math.abs(x)<h.r+.2&&z>back-.2:Math.hypot(x,z)<h.r+.2):undefined);
@@ -954,6 +970,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(murkK>.001&&scene.fog instanceof T.Fog){const f=scene.fog,span=f.far-f.near;f.near=Math.max(.5,f.near-1.5*murkK);f.far=f.near+span*(1-.45*murkK);}
     // 뜯는 순간 화면이 흔들린다(0.3초) — 움직임 줄이기면 없음
     {const k=Math.max(0,1-(elapsed-shakeAt)/.3);if(k>0&&!reduced.matches){camera.position.x+=Math.sin(elapsed*90)*.09*k;camera.position.y+=Math.cos(elapsed*77)*.07*k;}}
+    // 개발 전용 — 같은 자리에서 전후를 견준다(host.__aquaEye([눈 x,y,z],[보는 곳 x,y,z]) · 인자 없이 부르면 풀린다)
+    if(devEye){camera.position.fromArray(devEye[0]);lookAt.fromArray(devEye[1]);if(scene.fog instanceof T.Fog){const d=camera.position.distanceTo(lookAt);scene.fog.near=d-2;scene.fog.far=d+12+4*deep;}}
     camera.lookAt(lookAt);camera.updateMatrixWorld();
     // 피가 퍼진 물 — 물빛(안개)이 붉게 물들었다가 천천히 가신다
     bloodLevel=Math.max(0,bloodLevel-dt*.12);
@@ -1050,7 +1068,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(splash.active)splash.step(elapsed,renderer.domElement.height*.9);
     // 먹이 알갱이 — 새 먹이면 물고기가 모이는 자리에 뿌리고, 먹이 쪽으로 온 물고기 입에 닿은 알은 먹힌다(food.ts). 움직임 줄이기면 한 장면
     if(motion.feed&&motion.feed!==foodFeed){foodFeed=motion.feed;food.drop(motion.feed.t,motion.feed.x,{top:tallY(4.75,tall),deep,floorAt:foodFloor});}
-    food.step(elapsed,dt,motion,reduced.matches);
+    food.step(elapsed,dt,motion,reduced.matches,waterAt);
     // 쫓기 → 실제 입 접촉 → 점차 힘을 잃음 → 가라앉으며 소멸. 전신 축소 없음.
     let mealGhost:Swimmer|null=null,mealPredS:Swimmer|null=null,mealLock=false,mealGone=0,mealGrip=0,mealSwallow=0,mealVitality=1;
     if(meal){const pred=swimmers.get(meal.predId),ghost=swimmers.get(meal.ghostId);
@@ -1196,7 +1214,13 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       for(const burst of meal.bursts)if(burst.t0===elapsed){const origin=mealLock||burst.kind==="suck"?contact:ghost.root.position;burst.x=origin.x;burst.y=origin.y;burst.z=origin.z;animateBurst(burst,elapsed);}
       if(meal.wrap){let grip=armGrips.get(pred.root);if(!grip){grip=makeMealGrip(pred.root);armGrips.set(pred.root,grip);}grip(ghost.root.position,ghost.length,mealGrip);}
     }
-    puffs.update(motion.courses,motion.positions,motion.lengths,motion.count,reduced.matches);
+    puffs.update(motion.courses,motion.positions,motion.lengths,motion.count,reduced.matches,waterAll);
+    // 물 — 이번 프레임에 그려지는 몸이 물을 민다. 밀린 물은 물풀 · 부유물 · 먹이 · 작은 물고기에게 돌아온다(그리는 자리만 — 길은 그대로)
+    {const wdt=reduced.matches?0:dt;water.begin();let j=0;for(const[id,m]of swimmers){const busy=motion.busy[j++];if(!m.root.visible)continue;bodyDir.set(1,0,0).applyQuaternion(m.root.quaternion);bodyAt.id=id;bodyAt.at.copy(m.root.position);bodyAt.length=shownLength(m);
+        bodyAt.loose=busy||m.visit||(m.course.land??0)>.05||m.course.ground>.5||m.course.upright?0:m.family==="jellyfish"||m.family==="moon_jelly"||m.family==="salp"||m.family==="clione"?1:.35;water.body(bodyAt);}
+      const w0=process.env.NODE_ENV!=="production"?performance.now():0;water.tick(wdt,elapsed);if(process.env.NODE_ENV!=="production"&&wdt>0){const w=((host as HTMLElement&{__aquaWaterMs?:number[]}).__aquaWaterMs??=[]);w.push(performance.now()-w0);if(w.length>600)w.shift();}
+      for(const[id,m]of swimmers){water.nudge(id,nudged);m.root.position.add(nudged);}
+      motes?.stir(waterAt,wdt,elapsed,GLOW_LIGHTS[lightKey??""]??0);}
     // 계절 행사 — 거품은 시계로, 빗방울 물결은 움직임 줄이기면 숨긴다(멈춘 물결 고리는 얼룩으로 보인다)
     heat?.update(elapsed);if(seasonLayer)seasonLayer.points.visible=!(seasonLayer.kind==="rain"&&reduced.matches);
     fishShadows.count=Math.min(i,fishShadows.instanceMatrix.count);fishShadows.instanceMatrix.needsUpdate=true;if(fishShadows.instanceColor)fishShadows.instanceColor.needsUpdate=true;
@@ -1250,6 +1274,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 개발 전용: 행사 손님을 바로 부른다(host.__aquaGuest(key?, 초?)) — key 를 안 주면 지금 행사의 손님. 지금 손님 key(없으면 "none") · 빠르기 확인(host.__aquaPace(배율?) — 0 이면 날짜대로)
   if(process.env.NODE_ENV!=="production"){(host as HTMLElement&{__aquaGuest?:(key?:string,sec?:number)=>string}).__aquaGuest=(key?:string,sec=30)=>{const k=key??visitorFor(state.season?.keys??[]);if(!k||reduced.matches)return "none";if(!startGuest(k,Math.max(4,sec)))return "none";if(!active)draw(0);return k;};
     (host as HTMLElement&{__aquaPace?:(k?:number)=>unknown}).__aquaPace=(k?:number)=>{if(k!==undefined){paceDev=Math.max(0,k);paceAt=-1;}return{pace,fishT,elapsed,dated:swimPaceAt(gameClock()),guest:guest?{key:guest.key,t:guest.t0<0?-1:+(elapsed-guest.t0).toFixed(2),dur:+guest.dur.toFixed(1),w:+(swimmers.get(GUEST_ID)?.visit?.w??0).toFixed(3),pos:swimmers.get(GUEST_ID)?.root.position.toArray().map(v=>+v.toFixed(2)),visible:!!swimmers.get(GUEST_ID)?.root.visible}:null};};}
+  // 개발 전용 — 물의 상태: 가장 센 물살 · 그 자리의 물살 · 헤치는 몸 수 · 계산 시간(ms 가운데값 · 상위 5%)
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaWater?:(x?:number,y?:number,z?:number)=>unknown}).__aquaWater=(x=0,y=0,z=0)=>{const f=water.flow();if(!f)return null;let m=0;for(let q=0;q<f.u.length;q++)m=Math.max(m,Math.hypot(f.u[q],f.v[q],f.w[q]));const o=[0,0,0];f.wake(x,y,z,o);const ms=[...((host as HTMLElement&{__aquaWaterMs?:number[]}).__aquaWaterMs??[])].sort((a,b)=>a-b);return{max:m,wake:[...o],push:OCEAN.aquaPushA.value.filter(v=>v.w>0).map(v=>v.toArray().map(n=>+n.toFixed(2))),ms:[ms[ms.length>>1],ms[Math.floor(ms.length*.95)]]};};
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaRelief?:(v:number)=>void}).__aquaRelief=v=>{SKIN_RELIEF.value=v;};
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaEye?:(eye?:number[],look?:number[])=>void}).__aquaEye=(eye,look)=>{devEye=eye&&look?[eye,look]:null;};
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaStep?:(s:number)=>void}).__aquaStep=(sec:number)=>{if(swaps.length)flushSwaps();for(let t=0;t<sec;t+=1/30){elapsed+=1/30;draw(1/30);}};
   /** 점 입자(거품) 크기 — 그리는 버퍼 높이의 절반 */
   // 점은 장면 그림에 찍힌다 — 계단 3(장면 그림 0.75배)이면 그만큼 작게

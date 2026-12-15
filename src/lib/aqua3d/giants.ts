@@ -6,7 +6,9 @@ import { WATER_LIGHT } from "./waterlight.ts";
  *  ① 고래 그림자 — 수조 맨 뒤 깊은 물속을 큰 고래가 천천히 가로지른다(안개에 반쯤 묻혀 실루엣으로). 한 번 지나가고 한참 쉰다.
  *  ② 빛줄기 — 수면에서 비스듬히 내려오는 빛 기둥 몇 개가 천천히 흔들린다(더하기 섞기 · 깊이 쓰기 없음).
  *  모양은 우리가 짠 도형이다(실제 동물 모델 아님). 같은 시각 = 같은 모습(순수). */
-export type Giants = { root: T.Group; animate: (t: number) => void; dispose: () => void };
+export type Giants = { root: T.Group; animate: (t: number) => void;
+  /** 먼바다 고래를 진짜 고래 몸으로 바꾼다(2026-12-16) — 예전 회전체는 뭉툭한 씨앗처럼 보였다. body 는 머리 +x · 길이 2(게임 GLB), move 는 제 헤엄. 물빛에 잠긴 반투명 재질로 갈아 끼운다 */
+  setBody: (body: T.Object3D, move: (t: number) => void) => void; dispose: () => void };
 /** 빛줄기 정점 — 묶음의 instanceMatrix 를 곱한다(전처리 줄은 따로 줄을 띄워야 한다). ASCII 만 */
 export const BEAM_VERT = "varying vec2 vUv;void main(){vUv=uv;vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}";
 
@@ -59,6 +61,7 @@ export function makeGiants(bounds: { halfX: number; backZ: number; top: number; 
   // 꼬리지느러미 — 예전엔 몸과 한 덩어리로 굳어 고래가 미끄러지기만 했다(2026-11-11). 꼬리 끝 축에서 천천히 위아래로 친다
   const fluke = parts[1];
   fluke.position.x = -0.5;
+  let swim: ((t: number) => void) | null = null; const veils: T.MeshStandardMaterial[] = [];
   // 수조 안에서만 — 옆벽 밖으로 삐져나오면 밖에서 볼 때 수조 바깥에 고래가 떠 보인다. 양끝에선 물빛 속으로 사라진다(투명도)
   const L = Math.min(9, bounds.halfX * 0.95);
   whale.scale.setScalar(L);
@@ -109,6 +112,8 @@ export function makeGiants(bounds: { halfX: number; backZ: number; top: number; 
     const reach = Math.max(0, bounds.halfX - L * 0.68); // 꼬리지느러미까지 몸길이의 0.66
     const x = dir * (-reach + p * reach * 2);
     skin.opacity = Math.min(1, Math.sin(p * Math.PI) * 2.2) * 0.92;
+    for (const v of veils) v.opacity = Math.min(1, Math.sin(p * Math.PI) * 2.2) * 0.6; // 먼 물에 반쯤 묻힌다
+    swim?.(t);
     whale.position.set(x, WORLD.floor + span * (0.55 + 0.08 * Math.sin(p * Math.PI * 2)), backZ);
     whale.rotation.set(0, (dir > 0 ? 0 : Math.PI) + Math.sin(t * 1.1) * 0.04, Math.sin(p * Math.PI * 4) * 0.03);
     fluke.rotation.z = Math.sin(t * 0.85) * 0.28; // 한 번 치는 데 약 7초 — 큰 몸은 느리게 친다
@@ -117,6 +122,17 @@ export function makeGiants(bounds: { halfX: number; backZ: number; top: number; 
   return {
     root,
     animate,
+    setBody(body, move) {
+      const seen = new Map<T.Material, T.MeshStandardMaterial>();
+      body.traverse((o) => {
+        if (!(o instanceof T.Mesh)) return; o.raycast = () => {};
+        const src = (Array.isArray(o.material) ? o.material[0] : o.material) as T.MeshStandardMaterial; let v = seen.get(src);
+        if (!v) { v = new T.MeshStandardMaterial({ map: src.map ?? null, color: 0x7fa9c4, roughness: 0.9, metalness: 0, transparent: true, opacity: 0, envMapIntensity: 0.25, forceSinglePass: true, side: T.FrontSide }); seen.set(src, v); veils.push(v); materials.push(v); }
+        o.material = v;
+      });
+      for (const m of parts) m.visible = false;
+      body.scale.setScalar(0.5); whale.add(body); swim = move;
+    },
     dispose() { beams.dispose(); geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
   };
 }

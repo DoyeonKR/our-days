@@ -3,7 +3,7 @@
  * 그림자 지도 · 후처리 없이 재질 셰이더에 몇 줄만 더한다(폰 프레임). 시간 · 색은 모듈 하나의 값을 모든 재질이 같이 본다. */
 import * as T from "three";
 import {modelColorMaterial} from './color-quality.ts';
-import { BIO_OPTICS_FRAGMENT_GLSL, BIO_OPTICS_REVISION, BIO_OPTICS_UNIFORMS_GLSL, bindBioOptics } from "./biofx.ts";
+import { BIO_OPTICS_FRAGMENT_GLSL, BIO_OPTICS_REVISION, BIO_OPTICS_UNIFORMS_GLSL, SKIN_RELIEF_GLSL, bindBioOptics } from "./biofx.ts";
 import { CAUSTIC_TILE, WAVE_SIZE, WAVE_TILE, readTile, wavePixels } from "./waves.ts";
 
 /** 한 번에 하나의 수조만 돈다 — 값 하나를 모든 재질이 참조한다(재질마다 시간을 올리지 않는다) */
@@ -128,6 +128,7 @@ export function waterLit(material: T.Material, rim: boolean): void {
         ${rim ? `float aquaRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.7);
         totalEmissiveRadiance+=aquaRimColor*aquaRim*(.46+.22*aquaDepth)*(vec3(.28)+diffuseColor.rgb*.72)*aquaRimBoost;
         ${BIO_OPTICS_FRAGMENT_GLSL}` : ""}`);
+    if (rim) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", SKIN_RELIEF_GLSL);
   };
   material.customProgramCacheKey = () => `${previousKey}|${KEY}|${BIO_OPTICS_REVISION}|${rim ? 1 : 0}`;
   material.needsUpdate = true;

@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { glbUpright } from '/src/lib/aqua3d/anatomy.ts';
 import { fishMotion, prepareFishSource } from '/src/lib/aqua3d/glb.ts';
-import { fishShading } from '/src/lib/aqua3d/post.ts';
+import { calmSpecular, fishShading, underwaterEnvironment } from '/src/lib/aqua3d/post.ts';
 import { WATER_LIGHT, waterLitTree } from '/src/lib/aqua3d/waterlight.ts';
 import { BIO_OPTICS, resetBioOptics } from '/src/lib/aqua3d/biofx.ts';
 import { MODEL_COLOR } from '/src/lib/aqua3d/color-quality.ts';
@@ -32,12 +32,13 @@ const vp = $('#viewport');
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.toneMapping = T.NeutralToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.3; // 게임 수조(scene.ts)와 같은 노출 · 환경광 · 조명 — 1.05 에 환경광이 없어, 여기서 맞춘 값이 수조에선 다르게 보였다
 renderer.outputColorSpace = T.SRGBColorSpace;
 vp.appendChild(renderer.domElement);
 
 const scene = new T.Scene();
-const hemi = new T.HemisphereLight(0xe8f3ff, 0x5c6860, 1.55);
+scene.environment = underwaterEnvironment(renderer); scene.environmentIntensity = 0.55;
+const hemi = new T.HemisphereLight(0xe8f3ff, 0x5c6860, 1.35);
 const sun = new T.DirectionalLight(0xfff2e0, 2.1);
 sun.position.set(2.8, 5.2, 4.2);
 const fill = new T.DirectionalLight(0x8fd6e8, 0.85);
@@ -262,6 +263,7 @@ async function loadModel(item, stage) {
     root.rotation.z = glbUpright(item.family, st.key);
     prepareFishSource(root, st.key);
     waterLitTree(root, true);
+    calmSpecular(root);
     fishShading(root);
 
     let tris = 0, verts = 0;

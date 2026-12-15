@@ -119,7 +119,7 @@ test("탁한 물 — 후처리 · 재질 · 수조가 물 값을 받는다(물 6
 test("먹이 · 사냥 · 자라기 — 수조가 쓰는 곳", () => {
   // 먹이 — 새 먹이면 뿌리고 매 프레임 한 번(물고기 입 · 먹이 반응), 움직임 줄이기면 한 장면 + 먹이 창 뒤에 거둔다
   assert.match(scene, /if\(motion\.feed&&motion\.feed!==foodFeed\)\{foodFeed=motion\.feed;food\.drop\(/);
-  assert.match(scene, /food\.step\(elapsed,dt,motion,reduced\.matches\)/);
+  assert.match(scene, /food\.step\(elapsed,dt,motion,reduced\.matches,waterAt\)/);
   assert.match(scene, /foodTimer=window\.setTimeout\(\(\)=>\{if\(!disposed&&!active\)draw\(0\);\},FOOD_LIFE\*1000\+60\)/);
   // 움직임 줄이기 — 사냥 장면을 만들지 않고 끝났다고만 알린다 · 도중에 바뀌면 바로 끝낸다
   assert.match(scene, /const opened=!reduced\.matches&&openMeal\(last,-last\.n,"real"\),done=opened\?plan\.skip:\[\.\.\.plan\.skip,last\.n\];/);

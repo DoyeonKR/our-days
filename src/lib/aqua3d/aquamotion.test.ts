@@ -287,7 +287,7 @@ test("모래 먼지 — 내려앉은 바닥 물고기 둘레에 점 60 알 안�
   puffs.update([c(-1)], pos, len, 1, false);
   assert.ok([...(puffs.points.geometry.getAttribute("aAlpha").array as Float32Array)].every((v) => v === 0), "내려앉은 물고기가 없으면 없다");
   const scene = readFileSync(join(import.meta.dirname, "scene.ts"), "utf8");
-  assert.match(scene, /puffs\.update\(motion\.courses,motion\.positions,motion\.lengths,motion\.count,reduced\.matches\)/);
+  assert.match(scene, /puffs\.update\(motion\.courses,motion\.positions,motion\.lengths,motion\.count,reduced\.matches,waterAll\)/);
 });
 
 test("무리 짓는 윗물 종은 몇 분에 한 번 아랫물까지 나들이를 간다 — 흔한 작은 무리 넷 × 여덟 마리가 위 40% 에만 몰렸다(2026-12-14 · 84% 대 아래 40% 0%)", () => {

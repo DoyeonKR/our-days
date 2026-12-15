@@ -6,7 +6,7 @@ import { WATER_LIGHT } from "./waterlight.ts";
 import type { Course } from "./habits.ts";
 
 const SLOTS = 6, GRAINS = 10, LIFE = 1.6;
-export type SandPuffs = { points: T.Points; update: (courses: readonly Course[], positions: ArrayLike<number>, lengths: ArrayLike<number>, count: number, still: boolean) => void };
+export type SandPuffs = { points: T.Points; update: (courses: readonly Course[], positions: ArrayLike<number>, lengths: ArrayLike<number>, count: number, still: boolean, water?: (x: number, y: number, z: number, out: Float32Array) => void) => void };
 
 export function makeSandPuffs(heightAt: (x: number, z: number) => number): SandPuffs {
   const n = SLOTS * GRAINS, position = new Float32Array(n * 3), alpha = new Float32Array(n), size = new Float32Array(n);
@@ -27,8 +27,9 @@ export function makeSandPuffs(heightAt: (x: number, z: number) => number): SandP
   });
   const points = new T.Points(geometry, material);
   points.name = "sand-puffs"; points.frustumCulled = false; points.raycast = () => {}; points.renderOrder = 2;
+  const drift = new Float32Array(3), drifts = new Float32Array(SLOTS * 3);
   const pick = new Int32Array(SLOTS), age = new Float32Array(SLOTS);
-  function update(courses: readonly Course[], positions: ArrayLike<number>, lengths: ArrayLike<number>, count: number, still: boolean) {
+  function update(courses: readonly Course[], positions: ArrayLike<number>, lengths: ArrayLike<number>, count: number, still: boolean, water?: (x: number, y: number, z: number, out: Float32Array) => void) {
     points.visible = !still;
     if (still) return;
     // 막 내려앉은 바닥 물고기 중 가장 최근 것부터 여섯
@@ -40,6 +41,7 @@ export function makeSandPuffs(heightAt: (x: number, z: number) => number): SandP
       let old = 0; for (let s = 1; s < SLOTS; s++) if (age[s] > age[old]) old = s;
       if (c.puff < age[old]) { pick[old] = k; age[old] = c.puff; }
     }
+    if (water) for (let s = 0; s < m; s++) { const k = pick[s], L = lengths[k], x = positions[k * 3], z = positions[k * 3 + 2]; water(x, heightAt(x, z) + L * 0.2, z, drift); for (let c = 0; c < 3; c++) drifts[s * 3 + c] = drift[c]; }
     for (let s = 0; s < SLOTS; s++) for (let g = 0; g < GRAINS; g++) {
       const i = s * GRAINS + g;
       if (s >= m) { alpha[i] = 0; continue; }
@@ -47,7 +49,8 @@ export function makeSandPuffs(heightAt: (x: number, z: number) => number): SandP
       // 알마다 정해진 방향 · 빠르기 — 몸 둘레로 퍼지며 조금 떠올랐다 가라앉는다
       const th = g * 2.399 + k * 1.7, sp = 0.55 + 0.45 * ((g * 7 + k * 3) % 5) / 4, out = 1 - Math.exp(-2.6 * a);
       const r = L * (0.22 + 0.42 * sp * out), rise = Math.max(0.02, L * 0.14 * sp * out - 0.08 * a * a);
-      const px = x + Math.cos(th) * r, pz = z + Math.sin(th) * r * 0.8;
+      // 떠오른 모래는 그 자리의 물살에 실려 간다(물살이 없으면 예전 그대로)
+      const px = x + Math.cos(th) * r + (water ? drifts[s * 3] * a * 0.6 : 0), pz = z + Math.sin(th) * r * 0.8 + (water ? drifts[s * 3 + 2] * a * 0.6 : 0);
       position[i * 3] = px; position[i * 3 + 1] = heightAt(px, pz) + rise; position[i * 3 + 2] = pz;
       const fade = 1 - a / LIFE;
       alpha[i] = 0.5 * fade * fade * Math.min(1, a * 8);

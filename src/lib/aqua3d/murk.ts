@@ -15,7 +15,7 @@ export const MOTE_CLEAR = 0.4;
 export const MOTE_FLOW_GLSL = "float moteFlow(float t){return .11*t+.65*sin(t*.07)+.25*sin(t*.19+1.3);}";
 export function moteFlow(t: number): number { return 0.11 * t + 0.65 * Math.sin(t * 0.07) + 0.25 * Math.sin(t * 0.19 + 1.3); }
 export const MOTE_VERT = `#include <fog_pars_vertex>
-uniform float aquaTime;uniform float aquaPointScale;uniform float uMurk;uniform float uFlow;uniform vec4 uBox;attribute float aSeed;attribute float aSize;varying float vA;varying float vLit;
+uniform float aquaTime;uniform float aquaPointScale;uniform float uMurk;uniform float uFlow;uniform vec4 uBox;attribute float aSeed;attribute float aSize;attribute vec4 aStir;uniform float uGlow;varying float vA;varying float vLit;varying float vGlow;
 ${MOTE_FLOW_GLSL}
 void main(){vec3 p=position;float t=aquaTime;float w=uBox.y-uBox.x;
 float sp=.6+.8*fract(aSeed*7.13);
@@ -24,22 +24,26 @@ float edge=1.;if(uFlow>.5){float u=fract((p.x-uBox.x)/w);p.x=uBox.x+u*w;edge=smo
 p.y+=sin(p.x*.9+t*.37+aSeed*6.283)*.14+sin(t*.09+aSeed*12.1)*.22-uFlow*.012*fract(t*.004+aSeed)*(uBox.w-uBox.z);
 p.z+=cos(p.x*.7-t*.29+aSeed*9.3)*.22+cos(t*.11+aSeed*9.3)*.18;
 p.x+=sin(p.y*1.1+t*.41+aSeed*4.)*.12;
+p+=aStir.xyz;
 p.y=clamp(p.y,uBox.z,uBox.w);
 vec4 mvPosition=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;
 float clear=step(aSeed,${MOTE_CLEAR.toFixed(2)});float show=max(clear*.8,smoothstep(aSeed*.85,aSeed*.85+.15,uMurk));float tw=.65+.35*sin(t*.5+aSeed*20.);
 vLit=smoothstep(uBox.z,uBox.w,p.y)*(1.-uMurk);
-vA=show*tw*edge*(.28+.47*uMurk+.12*vLit)*smoothstep(.3,1.6,-mvPosition.z);
+vGlow=uGlow*aStir.w*(1.-uMurk);
+vA=show*tw*edge*(.28+.47*uMurk+.12*vLit+.3*aStir.w*(1.-uMurk)+.6*vGlow)*smoothstep(.3,1.6,-mvPosition.z);
 gl_PointSize=vA>.003?max(1.,aSize*(1.-.15*clear*(1.-uMurk))*aquaPointScale/max(.1,-mvPosition.z)):0.;
 #include <fog_vertex>
 }`;
 export const MOTE_FRAG = `#include <common>
 #include <fog_pars_fragment>
-uniform vec3 uColor;uniform vec3 uClear;uniform float uMurk;varying float vA;varying float vLit;
-void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;if(r>1.||vA<=0.)discard;vec3 c=mix(uClear*(1.+.6*vLit),uColor,smoothstep(0.,.5,uMurk));gl_FragColor=vec4(c,vA*exp(-r*r*3.));
+uniform vec3 uColor;uniform vec3 uClear;uniform float uMurk;varying float vA;varying float vLit;varying float vGlow;
+void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;if(r>1.||vA<=0.)discard;vec3 c=mix(uClear*(1.+.6*vLit),uColor,smoothstep(0.,.5,uMurk));c=mix(c,vec3(.25,1.25,1.5),min(1.,vGlow*1.4));gl_FragColor=vec4(c,vA*exp(-r*r*3.));
 #include <fog_fragment>
 }`;
 
-export type Motes = { points: T.Points; setMurk: (murk: number) => void; dispose: () => void };
+export type Motes = { points: T.Points; setMurk: (murk: number) => void;
+  /** 물고기가 일으킨 물살에 실린다(2026-12-16) — 알의 제 길은 그대로 두고 밀린 만큼만 얹었다가 천천히 되돌린다. glow 0~1 이면 휘저어진 알이 빛난다(밤바다의 발광 플랑크톤) */
+  stir: (wake: (x: number, y: number, z: number, out: Float32Array) => void, dt: number, time: number, glow: number) => void; dispose: () => void };
 /** 수조 안 상자 — 가로 반폭 · 앞뒤 반폭(월드) · 바닥 · 수면 높이. skip — 알을 두지 않을 자리(터널 · 돔 안의 공기), 걸리면 다른 자리를 몇 번 더 뽑는다 */
 export function makeMotes(box: { halfX: number; halfZ: number; bottom: number; top: number }, skip?: (x: number, y: number, z: number) => boolean): Motes {
   // 공기 방이 있는 수조(skip 이 있다)는 물살에 싣지 않는다 — 흘러가면 공기 속으로 들어간다
@@ -62,9 +66,11 @@ export function makeMotes(box: { halfX: number; halfZ: number; bottom: number; t
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.BufferAttribute(position, 3));
+  const stirred = new Float32Array(N * 4), stirAttr = new T.BufferAttribute(stirred, 4), wakeAt = new Float32Array(3); stirAttr.setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("aStir", stirAttr);
   geometry.setAttribute("aSeed", new T.BufferAttribute(seed, 1));
   geometry.setAttribute("aSize", new T.BufferAttribute(size, 1));
-  const uniforms = T.UniformsUtils.merge([T.UniformsLib.fog, { uMurk: { value: 0 }, uColor: { value: new T.Color(0.34, 0.36, 0.2) }, uClear: { value: new T.Color(0.62, 0.74, 0.72) },
+  const uniforms = T.UniformsUtils.merge([T.UniformsLib.fog, { uGlow: { value: 0 }, uMurk: { value: 0 }, uColor: { value: new T.Color(0.34, 0.36, 0.2) }, uClear: { value: new T.Color(0.62, 0.74, 0.72) },
     uFlow: { value: skip ? 0 : 1 }, uBox: { value: new T.Vector4(-box.halfX, box.halfX, box.bottom, box.top) } }]);
   uniforms.aquaTime = WATER_LIGHT.aquaTime; uniforms.aquaPointScale = WATER_LIGHT.aquaPointScale;
   const material = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms, vertexShader: MOTE_VERT, fragmentShader: MOTE_FRAG });
@@ -73,6 +79,20 @@ export function makeMotes(box: { halfX: number; halfZ: number; bottom: number; t
   return {
     points,
     setMurk(m) { uniforms.uMurk.value = m; },
+    stir(wake, dt, time, glow) {
+      uniforms.uGlow.value += (glow - uniforms.uGlow.value) * Math.min(1, Math.max(0, dt) * 2);
+      if (!(dt > 0)) return;
+      const back = Math.exp(-dt / 5), cool = Math.exp(-dt / 0.9), w = 2 * box.halfX, flow = skip ? 0 : moteFlow(time);
+      for (let i = 0; i < N; i++) {
+        // 셰이더의 큰 움직임만 따라 잰다(작은 흔들림 0.2 안쪽은 물 칸보다 훨씬 작다)
+        const s = seed[i] * 7.13, u0 = (position[i * 3] + flow * (0.6 + 0.8 * (s - Math.floor(s))) + box.halfX) / w, k = i * 4;
+        const x = (skip ? position[i * 3] : -box.halfX + (u0 - Math.floor(u0)) * w) + stirred[k], y = position[i * 3 + 1] + stirred[k + 1], z = position[i * 3 + 2] + stirred[k + 2];
+        wake(x, y, z, wakeAt); const v = Math.min(1, Math.hypot(wakeAt[0], wakeAt[1], wakeAt[2]));
+        for (let c = 0; c < 3; c++) stirred[k + c] = (stirred[k + c] + wakeAt[c] * dt) * back;
+        stirred[k + 3] = Math.max(stirred[k + 3] * cool, v > 0.06 ? v : 0);
+      }
+      stirAttr.needsUpdate = true;
+    },
     dispose() { points.removeFromParent(); geometry.dispose(); material.dispose(); },
   };
 }
