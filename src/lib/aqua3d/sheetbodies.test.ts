@@ -24,7 +24,7 @@ async function walk(key: string, family: string, sec: number, each: (k: number, 
 }
 
 test("새우 · 대왕등각류의 딛은 발은 땅에서 미끄러지지 않고, 발마다 번갈아 든다", async () => {
-  for (const [f, n] of [["fleshy_prawn", 5], ["dokdo_shrimp", 5], ["giant_isopod", 7]] as const) for (const key of ages(f)) {
+  for (const [f, n] of [["fleshy_prawn", 5], ["dokdo_shrimp", 5], ["cherry_shrimp", 5], ["giant_isopod", 7]] as const) for (const key of ages(f)) {
     const last = new Map<string, T.Vector3>(), slip: number[] = [], low = new Map<string, number>(), high = new Map<string, number>();
     await walk(key, f, 5, (_k, m) => { for (const s of ["L", "R"]) for (let i = 1; i <= n; i++) { const name = `foot_${s}${i}`, p = at(m.bone(name)), q = last.get(name); low.set(name, Math.min(low.get(name) ?? 9, p.y)); high.set(name, Math.max(high.get(name) ?? -9, p.y)); if (q && Math.abs(p.y - low.get(name)!) < 0.012) slip.push(Math.hypot(p.x - q.x, p.z - q.z) / DT / (SPEED * 2)); last.set(name, p); } });
     slip.sort((a, b) => a - b); assert.ok(slip.length > 200, `${key} 딛은 프레임 ${slip.length}`); assert.ok(slip[slip.length >> 1] < 0.25, `${key} 미끄러짐 가운데값 ${slip[slip.length >> 1].toFixed(2)}`);
@@ -32,7 +32,7 @@ test("새우 · 대왕등각류의 딛은 발은 땅에서 미끄러지지 않�
   }
 });
 test("새우는 헤엄다리를 물결치듯 젓는다", async () => {
-  for (const f of ["fleshy_prawn", "dokdo_shrimp"]) { const A: number[][] = [[], []]; await walk(f, f, 5, (_k, m) => { A[0].push(m.bone("plp_1").quaternion.z); A[1].push(m.bone("plp_4").quaternion.z); }); for (const a of A) assert.ok(Math.max(...a) - Math.min(...a) > 0.15, f); assert.ok(A[0].some((v, i) => Math.sign(v - 0.05) !== Math.sign(A[1][i] - 0.05)), `${f} 앞뒤가 같은 박자가 아니다`); }
+  for (const f of ["fleshy_prawn", "dokdo_shrimp", "cherry_shrimp"]) { const A: number[][] = [[], []]; await walk(f, f, 5, (_k, m) => { A[0].push(m.bone("plp_1").quaternion.z); A[1].push(m.bone("plp_4").quaternion.z); }); for (const a of A) assert.ok(Math.max(...a) - Math.min(...a) > 0.15, f); assert.ok(A[0].some((v, i) => Math.sign(v - 0.05) !== Math.sign(A[1][i] - 0.05)), `${f} 앞뒤가 같은 박자가 아니다`); }
 });
 test("해마는 엔진이 세운 만큼만 선다 — 머리가 위, 꼬리가 아래", async () => {
   for (const key of ages("seahorse")) { const m = await load(key, "seahorse"); assert.ok(m.inner.rotation.z > 1.5); let min = 9; for (let k = 0; k < 900; k++) { m.anim(k * DT, 1, { dt: DT, speed: k > 400 ? 0.15 : 0 } as SwimPose); m.holder.updateMatrixWorld(true); min = Math.min(min, at(m.bone("head")).y - at(m.bone("tail_4")).y); } assert.ok(min > 0.9, `${key} ${min.toFixed(2)}`); }

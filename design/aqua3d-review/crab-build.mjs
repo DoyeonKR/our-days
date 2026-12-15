@@ -4,7 +4,7 @@
 //   다리 · 집게처럼 가는 곳은 단면이 둥근 관이 되고, 넓은 등딱지는 낮은 돔(DOME 배)이 된다 — 옆모습 판(relief)과 달리 어느 쪽에서 봐도 입체다(ART-GUIDE 검수 규칙 2).
 // 다리는 몸 가운데에서 멀어질수록 바닥으로 처진다(끝이 바닥을 짚는다). 그림을 위 · 아래에 입힌다(아래는 조금 옅게 — 배 쪽).
 // 게임 규칙: 머리(그림의 위) = +X, 위 = +Y, 길이 2, 뼈 10개 — 몸통 spine_0, 왼쪽 다리 fin_L(→ tip), 오른쪽 다리 fin_R(→ tip). 저장 전 updateMatrixWorld(bindpose.test).
-// 2026-11-18 다리마다 따로 걷기(src/lib/aqua3d/crabwalk.ts 의 CRAB_ART — 다리 가운데 선 표): 다른 다리끼리 맞닿은 칸을 자르고, 그림에서 위 다리에 가려진
+// 2026-11-18 다리마다 따로 걷기(crabs/crabwalk.ts — 2026-12-16 게임에서 걷어냄 의 CRAB_ART — 다리 가운데 선 표): 다른 다리끼리 맞닿은 칸을 자르고, 그림에서 위 다리에 가려진
 //   아래 다리 자리에 그 다리의 둥근 관을 한 겹 더 깔고(채움), 정점마다 다리 번호를 _AQUA_PART(uint8 ×4, +1 · 0 = 몸통)로 굽는다. 표가 .ts 라 Node 22.6+ 의 타입 지우기로 돈다(이 저장소는 Node 25).
 // node design/aqua3d-review/crab-build.mjs <key> <reference.png> [dome .42] [droop .55] [rotate 0]
 import * as T from 'three';
@@ -14,7 +14,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 import {compressGLB} from './glb-compress.mjs';
 import {packAsset} from './shrimp-pack.mjs';
 import {material,distance} from './relief-build.mjs';
-import {CRAB_ART,crabFamilyOf,crabLabeler,lineProject} from '../../src/lib/aqua3d/crabwalk.ts';
+import {CRAB_ART,crabFamilyOf,crabLabeler,lineProject} from './crabs/crabwalk.ts';
 
 export async function crabGLB(key,ref,{dome=.42,droop=.55,tint=null,targetTris=7000,alpha=1,source='NOAA Fisheries dorsal illustration (public domain)',belly=.45,zmul=null}={}){
  const {data,info}=await sharp(ref).ensureAlpha().raw().toBuffer({resolveWithObject:true}),W=info.width,H=info.height;
@@ -31,7 +31,7 @@ export async function crabGLB(key,ref,{dome=.42,droop=.55,tint=null,targetTris=7
  // 격자(2px) 앞 · 뒤면 + 가장자리 띠
  const step=2,cols=Math.floor(W/step),rows=Math.floor(H/step),id=new Int32Array(cols*rows).fill(-1),P=[],UV=[],SIDE=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*step,y=r*step;if(!mask[y*W+x])continue;id[r*cols+c]=P.length/3;P.push(x,y,zOf(x,y));UV.push(x/W,y/H*.5);}
- // 다리 사이 자르기(2026-11-18) — 게임이 다리마다 따로 걷게 한다(src/lib/aqua3d/crabwalk.ts). 그림에서 다리끼리 겹친 곳(대게의 발끝마디가 옆 다리 위)은
+ // 다리 사이 자르기(2026-11-18) — 게임이 다리마다 따로 걷게 한다(crabs/crabwalk.ts — 2026-12-16 게임에서 걷어냄). 그림에서 다리끼리 겹친 곳(대게의 발끝마디가 옆 다리 위)은
  // 메시가 한 장이라 다리마다 따로 움직이면 그 사이가 막처럼 늘어난다 → 같은 표(다리 가운데 선)로 칸의 네 꼭짓점이 서로 다른 다리면 그 칸을 비운다.
  // 다리와 몸통 사이 · 움직이지 않는 부속(바닷가재 더듬이)과의 사이는 자르지 않는다(붙어 있어야 한다). 비운 칸의 가장자리는 아래 가장자리 띠가 막는다
  // 다리마다 반폭 — 가운데 선을 따라 1px 마다 거리 지도(D)를 재고, 앞뒤 8px 안의 가장 작은 값(다른 다리와 겹친 곳은 거리 지도가 부풀어 있다)

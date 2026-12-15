@@ -8,16 +8,16 @@ import { bodyMeasure, type SwimPose } from "./anatomy.ts";
 import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
 
 export type Leg = { b: [T.Object3D, T.Object3D, T.Object3D]; side: 1 | -1; hip: T.Vector3; l1: number; l2: number; l3: number; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; home: T.Vector3; /** 지금 발 자리(몸 틀) */ at: T.Vector3; from: T.Vector3; phase: number; swing: boolean; /** 발목에서 발끝까지 */ toe: T.Vector3 };
-export const isCrabRig = (inner: T.Object3D) => hasBones(inner, ["hip_L4", "palm_L", "pinch_L"]);
-export const isLobsterRig = (inner: T.Object3D) => hasBones(inner, ["hip_L5", "abd_6", "whip_L3"]);
+export const isCrabRig = (inner: T.Object3D) => hasBones(inner, ["hip_L3", "palm_L", "pinch_L"]) && !hasBones(inner, ["abd_6"]);
+export const isLobsterRig = (inner: T.Object3D) => hasBones(inner, ["hip_L4", "abd_6", "whip_L3"]);
 /** 딛고 있는 몫 */
 export const LEG_DUTY = 0.58;
 
-export function legsOf(inner: T.Object3D, n: number, far: (name: string, from: T.Vector3) => T.Vector3): Leg[] {
+export function legsOf(inner: T.Object3D, n: number, far: (name: string, from: T.Vector3) => T.Vector3, crab = n === 4): Leg[] {
   const root = inner.getObjectByName("spine_0")!.position.clone(), out: Leg[] = [];
   for (let i = 1; i <= n; i++) for (const [s, side] of [["L", 1], ["R", -1]] as const) {
     const b = ["hip", "knee", "foot"].map((k) => inner.getObjectByName(`${k}_${s}${i}`)!) as Leg["b"], hip = b[0].position.clone(), K = hip.clone().add(b[1].position), A = K.clone().add(b[2].position), F = far(b[2].name, A.clone().add(root)).sub(root), d1 = K.clone().sub(hip), d2 = A.clone().sub(K), d3 = F.clone().sub(A), nn = d1.clone().cross(d2);
-    out.push({ b, side, hip, l1: d1.length(), l2: d2.length(), l3: d3.length(), r1: basis(d1, nn, new T.Quaternion()).invert(), r2: basis(d2, nn, new T.Quaternion()).invert(), r3: basis(d3, nn, new T.Quaternion()).invert(), home: F.clone(), at: F.clone(), from: F.clone(), phase: n === 4 ? ((i + (side > 0 ? 0 : 1)) % 2) * 0.5 + (i - 1) * 0.035 : mod1((n - i) * 0.2 + (side > 0 ? 0 : 0.5)), swing: false, toe: d3 });
+    out.push({ b, side, hip, l1: d1.length(), l2: d2.length(), l3: d3.length(), r1: basis(d1, nn, new T.Quaternion()).invert(), r2: basis(d2, nn, new T.Quaternion()).invert(), r3: basis(d3, nn, new T.Quaternion()).invert(), home: F.clone(), at: F.clone(), from: F.clone(), phase: crab ? ((i + (side > 0 ? 0 : 1)) % 2) * 0.5 + (i - 1) * 0.035 : mod1((n - i) * 0.2 + (side > 0 ? 0 : 0.5)), swing: false, toe: d3 });
   }
   return out;
 }
@@ -71,7 +71,7 @@ export class Walker {
 const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
 
 export function crabMotion(inner: T.Group, family: string, hug: number): (time: number, effort: number, pose?: SwimPose) => void {
-  const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone().setX(0), legs = legsOf(inner, 4, farOf(inner)), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[2], 0.83), W = new Walker(legs, foot, 0.08 * k, 0.4 * k);
+  const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone().setX(0), legs = legsOf(inner, hasBones(inner, ["hip_L4"]) ? 4 : 3, farOf(inner), true), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[2], 0.83), W = new Walker(legs, foot, 0.08 * k, 0.4 * k);
   const arm = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, a: inner.getObjectByName(`arm_${s}`)!, p: inner.getObjectByName(`palm_${s}`)!, f: inner.getObjectByName(`pinch_${s}`)!, e: inner.getObjectByName(`eye_${s}`)! }));
   const base = new T.Quaternion(), body = new T.Quaternion(), q = new T.Quaternion(), pos = new T.Vector3(), wq = new T.Quaternion(), fwd = new T.Vector3(), up = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.41; let yaw = NaN, last = NaN, rest = 1, wait = 0;
   return (time, _e, pose) => {
@@ -85,7 +85,7 @@ export function crabMotion(inner: T.Group, family: string, hug: number): (time: 
     rest += ((V < 0.03 ? 1 : 0) - rest) * pace.ex(0.5); wait = V < 0.03 ? wait + dt : 0;
     const w2 = W.walk * Math.PI * 4, go = 1 - rest, crouch = rest * ease(0.4, 0.95, Math.sin(clk * 0.23)); // 멈추면 가끔 납작 엎드린다
     pos.copy(p0); pos.y += drop + 0.012 * go * Math.sin(w2) - 0.05 * crouch + 0.004 * rest * Math.sin(clk * 1.6); body.copy(base).multiply(q.setFromAxisAngle(X, 0.03 * go * Math.sin(w2 * 0.5 + 0.6) + 0.05 * go * Math.sign(vz || 1))).multiply(q.setFromAxisAngle(Z, 0.05 + 0.02 * Math.sin(clk * 0.7) * rest));
-    root.position.copy(pos); root.quaternion.copy(body); up.set(0, drop, 0); pos.sub(up).sub(p0); W.fit(body, pos, base, 0, (l, i) => (rest > 0.5 && i === Math.floor(mod1(clk / 13) * 8) ? 0.05 * Math.max(0, Math.sin(clk * 5)) * rest : 0)); // 가끔 다리 하나를 들썩인다
+    root.position.copy(pos); root.quaternion.copy(body); up.set(0, drop, 0); pos.sub(up).sub(p0); W.fit(body, pos, base, 0, (l, i) => (rest > 0.5 && i === Math.floor(mod1(clk / 13) * legs.length) ? 0.05 * Math.max(0, Math.sin(clk * 5)) * rest : 0)); // 가끔 다리 하나를 들썩인다
     for (const c of arm) {
       // 먹기 — 번갈아 바닥을 집어 입으로. 걷는 동안은 몸 앞에 접어 든다
       const u = mod1(clk / 3.1 + (c.side > 0 ? 0 : 0.5)), eat = rest * ease(-0.2, 0.3, Math.sin(clk * 0.31 + 1)), down = Math.sin(Math.PI * ease(0, 0.5, u)) * (u < 0.5 ? 1 : 0), mouth = u >= 0.5 ? Math.sin(Math.PI * ((u - 0.5) / 0.5)) : 0;
@@ -98,9 +98,10 @@ export function crabMotion(inner: T.Group, family: string, hug: number): (time: 
 
 const ph0 = (inner: T.Object3D) => (inner.id % 13) / 13;
 export function lobsterMotion(inner: T.Group, family: string, hug: number): (time: number, effort: number, pose?: SwimPose) => void {
-  const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), legs = legsOf(inner, 5, farOf(inner)), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[4], 0.72), W = new Walker(legs, foot, 0.05 * k, 0.34 * k);
+  const claw = hasBones(inner, ["pinch_L"]) ? (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, a: inner.getObjectByName(`arm_${s}`)!, p: inner.getObjectByName(`palm_${s}`)!, f: inner.getObjectByName(`pinch_${s}`)! })) : [];
+  const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), legs = legsOf(inner, hasBones(inner, ["hip_L5"]) ? 5 : 4, farOf(inner), false), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[claw.length ? 2 : 4], 0.72), W = new Walker(legs, foot, 0.05 * k, 0.34 * k);
   const plp = [1, 2, 3, 4, 5].map((i) => inner.getObjectByName(`plp_${i}`)).filter((b): b is T.Object3D => !!b); // 헤엄다리 — 새우에만 있다(shrimps-build.mjs)
-  let paddle = ph0(inner); const abd = [1, 2, 3, 4, 5, 6].map((i) => inner.getObjectByName(`abd_${i}`)!), fan = inner.getObjectByName("fan")!, ant = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`, `whip_${s}2`, `whip_${s}3`].map((n) => inner.getObjectByName(n)!) }));
+  let paddle = ph0(inner), pinch = 0; const abd = [1, 2, 3, 4, 5, 6].map((i) => inner.getObjectByName(`abd_${i}`)!), fan = inner.getObjectByName("fan")!, ant = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`, `whip_${s}2`, `whip_${s}3`].map((n) => inner.getObjectByName(n)!) }));
   const base = new T.Quaternion(), body = new T.Quaternion(), q = new T.Quaternion(), pos = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.41, wq = new T.Quaternion(), fwd = new T.Vector3(); let flip = 0, curl = 0, last = NaN;
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.16); const { dt, vel, turn } = pace, clk = pace.clock + ph, V = vel * unit, tr = clampN(turn, -1.1, 1.1);
@@ -110,11 +111,14 @@ export function lobsterMotion(inner: T.Group, family: string, hug: number): (tim
     W.step(dt, V * (1 - flip), -om * p0.x, om, 0); // 도는 축은 모델 가운데 — 발 자리는 가슴(p0) 기준이라 그만큼 옆으로 밀린다
     const w2 = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
     pos.copy(p0); pos.y += drop + 0.005 * go * Math.sin(w2 * 2) + 0.004 * Math.sin(clk * 1.3) + 0.1 * flip; body.setFromAxisAngle(Y, tr * 0.12).multiply(q.setFromAxisAngle(Z, 0.05 + 0.012 * Math.sin(clk * 0.8))).multiply(q.setFromAxisAngle(X, 0.018 * go * Math.sin(w2)));
-    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * 10) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) : 0));
+    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * legs.length) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) : 0));
     const beat = Math.max(0, Math.sin(curl * Math.PI * 2)) * flip;
     abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
     // 헤엄다리 — 뒤에서 앞으로 물결치며 젓는다. 걸을 땐 느긋하게, 튈 땐 배에 붙인다
     paddle = mod1(paddle + (0.55 + 1.5 * ease(0.02, 0.4, vel)) * dt); plp.forEach((b, i) => b.quaternion.setFromAxisAngle(Z, (1 - flip) * (0.1 + 0.34 * lerp(0.5, 1, go) * Math.sin((paddle + i * 0.15) * Math.PI * 2)) - 0.9 * flip));
+    // 큰 집게(바닷가재) — 앞으로 모아 들고 걸음마다 조금 흔들린다. 멈추면 한쪽씩 들어 벌렸다 탁 닫는다. 튈 땐 앞으로 쭉 모은다
+    for (const c of claw) { const u = mod1(clk / 9 + (c.side > 0 ? 0 : 0.5)), up = (1 - go) * (1 - flip) * ease(0, 0.2, u) * (1 - ease(0.42, 0.6, u)), open = up * ease(0.1, 0.26, u) * (1 - ease(0.34, 0.37, u)); pinch = Math.max(open, (1 - flip) * 0.12 * Math.max(0, Math.sin(clk * 0.7 + c.side)));
+      c.a.quaternion.setFromAxisAngle(Y, c.side * (0.04 * Math.sin(clk * 0.6 + c.side) - 0.15 * up + 0.16 * flip) + tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.02 * go * Math.sin(w2 + c.side) + 0.16 * up)); c.p.quaternion.setFromAxisAngle(Y, c.side * (0.05 * Math.sin(clk * 0.5 + c.side * 2) + 0.1 * flip)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 0.8 + c.side) + 0.2 * up)); c.f.quaternion.setFromAxisAngle(Y, c.side * 0.42 * pinch); }
     for (const a of ant) a.b.forEach((b, i) => { const s = Math.sin(clk * 0.75 + a.side * 1.3 - i * 0.75), s2 = Math.sin(clk * 0.52 + a.side * 2.1 - i * 0.6), k = [0.09, 0.1, 0.12, 0.16][i]; b.quaternion.setFromAxisAngle(Y, a.side * (k * s - 0.14 * flip) - tr * 0.05 - 0.05 * go * a.side * i * 0.3).multiply(q.setFromAxisAngle(Z, k * 0.9 * s2 + 0.02 * go * i)); });
   };
 }

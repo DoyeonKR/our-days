@@ -1612,15 +1612,15 @@
     },
     "fry_cherry_shrimp": {
       "sourceHash": "d44a99dcc3658322e16898cb19d7a745aaeff341af027de30d902b80383ca249",
-      "sheet": "design/aqua3d-review/shrimp-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "juv_cherry_shrimp": {
       "sourceHash": "59bd7ea4ebfa07a324c3ed8ac7219d3131fbcb90544d8f6e06ce1f8c4ae981bc",
-      "sheet": "design/aqua3d-review/shrimp-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "cherry_shrimp": {
       "sourceHash": "20869b16e6a53d5c835b648ccdaefaa3ffeef88c686151bca9503099339d4a9e",
-      "sheet": "design/aqua3d-review/shrimp-models-1.webp"
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "fry_fleshy_prawn": {
       "sourceHash": "2635f09fe509f82e79ce1c8f711fe89dfed399d8744582f0ae2899516333191f",
@@ -1659,40 +1659,40 @@
       "sheet": "design/aqua3d-review/galapagos/sculpt/review-whales.webp"
     },
     "fry_snow_crab": {
-      "sourceHash": "64e3a7c93e213a9abacfed23ed79e3cefa744a4343683c3d3719e282ad3f9dc2",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "63ce6aaf88b65ae71586140b7ef3987eeb9db58acf2db9d5e567d6ab2fcea412",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "juv_snow_crab": {
-      "sourceHash": "61a5a7f5a9e1a29cee70d01a456f3a64ff1eb1972d6d3ba22c74c142b9706958",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "c1b01bca8ab86830fa58f04cf1c6b1f36469541bb80206739ed7ce0d6a7dc5ae",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "snow_crab": {
-      "sourceHash": "d8153dd688ca4b1f9f79e0f8eb32cda0d120feb98dd95dc7baa159712aa4bb3f",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "7559cd64f72ec0c850512fa0e1c87f74f729cf002a1104a5c235578fb84db3dc",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "fry_king_crab": {
-      "sourceHash": "9436145b530fc528d5afdd517b1f86cea369468462e30dbb14cfa316ffe5d933",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "6b58a8e26af3c48e489cb66289d1f2b9acb8cf386d429898a98133887ddada24",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "juv_king_crab": {
-      "sourceHash": "7867677c5834adf410ed6c18ea47851f21a13973f44f7b5db7b6abfda34199b5",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "bbcd45ad9afcb23d2e30e3c7314390c152120464babb1e26b4d4779f425eb47a",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "king_crab": {
-      "sourceHash": "7f14269b712087664f0e272a4a8d34aa226519d055fa42bfeee1e5e8662dd51f",
-      "sheet": "design/aqua3d-review/crabs/review.webp"
+      "sourceHash": "367d07796d454aaf01a2a7b3b53a3177bc773fc8fce72179475fbef2e44abf61",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "fry_lobster": {
-      "sourceHash": "7047b60d90071c4955af8e7344e291eff3652b4b40cd2f51d476081746c837ab",
-      "sheet": "design/aqua3d-review/crabs/review-lobster.webp"
+      "sourceHash": "55426209bef95088ae0391d76eca444b43d3350f4f5e6f7239a8fe3d10eb008e",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "juv_lobster": {
-      "sourceHash": "f462fd295880c871d1d7cda975cdeaab256bd0075648ba0e075fe7cda2cf1bdd",
-      "sheet": "design/aqua3d-review/crabs/review-lobster.webp"
+      "sourceHash": "d3e482abcbf8cc9421ab7e13d452f680a4c2567d3ecce4933b7e87c085e88af4",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "lobster": {
-      "sourceHash": "cc688daeac65456cf3fb151aa128865b2a588fd18d27d7667fc5f258cfde3154",
-      "sheet": "design/aqua3d-review/crabs/review-lobster.webp"
+      "sourceHash": "44320f22b2ddc0edd671582bcd692d3c7791d135a266723fa954446ac71e44a6",
+      "sheet": "design/aqua3d-review/galapagos/sculpt/review-crust-1216.webp"
     },
     "fry_minke_whale": {
       "sourceHash": "8ec3e57114b01dd8488a50dc428079f4ebf43cedf0d2a6578443e36aee7c105f",

@@ -15,6 +15,14 @@ const SPEC = {
     shell: (c, a, y, az, S) => { c = mix3(c, S.dark, smooth(.55, .72, N3(a * 5, az * 4, y * 3 + 4)) * .75 * smooth(-.5, .1, y)); c = mix3(c, S.warm, smooth(.52, .7, N3(a * 4 + 9, az * 3, y * 4)) * .65); return mix3(c, [70, 82, 104], smooth(.58, .72, N3(a * 6 + 3, az * 5 + 8, y * 2)) * .5 * smooth(0, .5, y)); },
     tergite: (c, a, y, S) => { c = mix3(c, S.dark, smooth(.34, .08, a) * smooth(-.3, .35, y) * .72); return mix3(c, S.light, smooth(.5, .7, a) * smooth(.95, .8, a) * .35); },
     fan: (a, ray) => { let c = mix3([150, 152, 138], [112, 112, 98], ray * .5); c = mix3(c, [46, 56, 98], smooth(.5, .74, a)); return mix3(c, [156, 74, 76], smooth(.93, .99, a)); }},
+  // 체리새우(2026-12-16) — 통째로 진한 빨강에 마디 가장자리만 옅다. 이마뿔이 짧고 다리 끝이 크림색
+  cherry_shrimp: { pale: .86,
+    base: [192, 58, 46], dark: [146, 30, 28], light: [230, 146, 118], belly: [214, 92, 74], warm: [222, 78, 52], leg: [214, 70, 52], legBand: null, joint: [240, 196, 160], whip: [206, 110, 84], eye: [[14, 12, 14], [52, 40, 44]],
+    rostrum: [[.16, .112, .012], [.34, .12, .022], [.48, .104, .022], [.58, .094, .014], [.655, .096, .003]], teeth: 7, GY: -.32, spread: .46,
+    whipPath: (t) => [.56 - 1.0 * t + .2 * Math.sin(t * 3), -.02 - .05 * t + .1 * Math.sin(t * 2.4), .1 + .24 * Math.sin(Math.min(1, t * 1.4) * Math.PI / 2) - .02 * t],
+    shell: (c, a, y, az, S) => { c = mix3(c, S.dark, smooth(.5, .7, N3(a * 6, az * 5, y * 3 + 4)) * .6); c = mix3(c, S.light, smooth(.62, .76, N3(a * 9 + 3, az * 8, y * 6)) * .4); return mix3(c, [120, 12, 16], smooth(.26, .1, len(a - .4, az * .5)) * smooth(.4, .85, y) * .45); },
+    tergite: (c, a, y, S, i) => { c = mix3(c, S.dark, smooth(.4, .08, a) * .45); c = mix3(c, S.light, smooth(.62, .76, N3(a * 2 + i, y * 6, i)) * .35); return mix3(c, S.light, smooth(.1, .03, Math.abs(a - .93)) * .5); },
+    fan: (a, ray) => { let c = mix3([214, 70, 48], [180, 34, 28], ray * .6); c = mix3(c, [226, 96, 52], smooth(.4, .7, a) * .6); return mix3(c, [246, 220, 180], smooth(.92, .985, a)); }},
   dokdo_shrimp: {
     base: [214, 104, 66], dark: [176, 46, 34], light: [248, 226, 204], belly: [238, 190, 160], warm: [232, 140, 84], leg: [246, 222, 198], legBand: [200, 44, 36], joint: [232, 176, 110], whip: [198, 84, 62], eye: [[28, 24, 24], [80, 66, 58]],
     rostrum: [[.16, .122, .014], [.32, .128, .026], [.46, .12, .034], [.6, .146, .028], [.72, .2, .018], [.82, .27, .004]], teeth: 11, GY: -.36, spread: .44,
@@ -28,7 +36,7 @@ function seg(M, a, b, rows, rect, w, {m = 6, n = 5, up = [0, 1, 0], bow = [0, 0,
 async function shrimp(key) {
   const S0 = SPEC[key.replace(/^(fry|juv)_/, '')], g = key.startsWith('fry_') ? 1 : key.startsWith('juv_') ? .5 : 0, M = new Mesh(1024), t0 = Date.now(), bones = [], bi = {}, B = (name, parent, at) => { bi[name] = bones.length; bones.push({name, parent, at}); return bi[name]; };
   // 어릴수록 옅고 비친다 — 무늬가 흐리고 눈이 크다
-  const pale = (c) => mix3(c, [232, 226, 212], g * .42), S = {...S0, ...Object.fromEntries(['base', 'dark', 'light', 'belly', 'warm', 'leg', 'joint', 'whip'].map((k) => [k, pale(S0[k])])), legBand: S0.legBand && pale(S0.legBand)}, rock = 'M';
+  const pk = S0.pale ?? .42, pale = (c) => mix3(c, [232, 226, 212], g * pk), S = {...S0, ...Object.fromEntries(['base', 'dark', 'light', 'belly', 'warm', 'leg', 'joint', 'whip'].map((k) => [k, pale(S0[k])])), legBand: S0.legBand && pale(S0.legBand)}, rock = 'M';
   const hk = L3(1, 1.1, g), tk = L3(1, .9, g), GY = S.GY * L3(1, .94, g);
   // 배마디 — 등이 한 번 솟았다가 꼬리로 내려간다 [x, y, 위아래 반, 좌우 반]
   const AX = [[.055, .004, .114, .098], [-.085, .012, .113, .099], [-.205, .006, .111, .096], [-.325, -.012, .104, .089], [-.435, -.05, .088, .075], [-.53, -.098, .07, .058], [-.655, -.166, .042, .036]];
@@ -50,7 +58,7 @@ async function shrimp(key) {
   const rP = M.rect(70, 50); M.paint(rP, (a, b) => mul(mix3(S.belly, S.legBand ? S.base : S.dark, .18 + .3 * noise(a * 7, b * 9, 2) + .25 * smooth(.6, 1, a)), .95 + .1 * Math.cos(b * 40)));
   for (let i = 0; i < 5; i++) { const x = L3(AX[i][0], AX[i + 1][0], .5), y = L3(AX[i][1], AX[i + 1][1], .5) - AX[i][2] * .74 * tk, Lp = [.15, .165, .16, .15, .125][i] * L3(1, .85, g), b = B(`plp_${i + 1}`, `abd_${i + 1}`, [x, y, 0]); for (const s of [1, -1]) M.plate(6, 4, (u, v) => { const wd = (.018 + .024 * Math.sin(Math.PI * (.12 + .8 * u))) * (u > .96 ? .35 : 1); return [x - .035 * u + .05 * Math.sin(u * 1.6) + (v - .5) * 2 * wd, y + .02 - u * Lp, s * (.042 + .02 * Math.sin(u * 2.2) + .008 * (v - .5))]; }, (u) => .009 * (1 - .75 * u) + .001, rP, () => [[b, 1]]); }
   // 부채꼬리 — 가운데 뾰족한 꼬리마디, 양쪽 잎 둘씩
-  const rF = M.rect(190, 100); M.paint(rF, (a, b) => { const ray = .5 + .5 * Math.cos(b * 44); return mul(mix3(S0.fan(a, ray), [232, 226, 212], g * .35), .9 + .16 * ray + .06 * smooth(.06, 0, Math.abs(b - .5))); });
+  const rF = M.rect(190, 100); M.paint(rF, (a, b) => { const ray = .5 + .5 * Math.cos(b * 44); return mul(mix3(S0.fan(a, ray), [232, 226, 212], g * (S0.pale ? .75 : .35)), .9 + .16 * ray + .06 * smooth(.06, 0, Math.abs(b - .5))); });
   const T = AX[6], D = nrm([-.82, -.57, 0]), U = [-D[1], D[0], 0].map((v) => -v), fb = [[bi.fan, 1]]; U[0] = D[1]; U[1] = -D[0];
   const leaf = (an, l, wd, lift, tip) => M.plate(8, 5, (u, v) => { const h = (v - .5) * 2 * wd * (tip ? (1 - u) ** .8 * .9 + .08 : (.3 + .7 * Math.sin(Math.PI * Math.min(.6, .1 + u * .58))) * (u > .97 ? .72 : 1)), r = u * l * (tip ? 1 : 1 - .08 * Math.abs(v - .5) * u), f = Math.cos(an) * r - Math.sin(Math.abs(an)) * Math.abs(h) * .0, z = Math.sin(an) * r + h * Math.cos(an); const up2 = lift - .01 * u + (tip ? .02 * (1 - ((v - .5) * 2) ** 2) : -.1 * Math.abs(z) * u); return [T[0] + .025 + D[0] * f + U[0] * up2 + h * Math.sin(an) * .55, T[1] + .012 + D[1] * f + U[1] * up2 + h * Math.sin(an) * .38, z + Math.sign(an) * .012]; }, (u) => .0085 * (1 - u * .75) + .0012, rF, () => fb, {uv: (u, v) => [u, v]});
   leaf(0, .21, .036, .02, true); for (const s of [1, -1]) { leaf(s * .3, .255, .046, .004); leaf(s * .66, .25, .05, -.008); }
