@@ -5220,8 +5220,8 @@
       "family": "bluefin",
       "form": "adult",
       "file": "public/aqua/models/fish/bluefin_tuna.glb",
-      "triangles": 2568,
-      "bytes": 56940,
+      "triangles": 7458,
+      "bytes": 112180,
       "bones": [
         "spine_0",
         "spine_1",
@@ -5250,10 +5250,10 @@
       },
       "validation": {
         "errors": 0,
-        "warnings": 0,
+        "warnings": 1,
         "infos": 1
       },
-      "sha256": "0e00cf9cfc9de0b6ff4ab1555f2002fea74720f10bcfa807b5a5a165ef0ec636",
+      "sha256": "de2750a4c9a4118f3273bce4c8d1eb4001031a43f02083e4fe129ad81e4b56a0",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -5265,7 +5265,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs + slim.mjs",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -10947,8 +10947,8 @@
       "family": "great_white",
       "form": "adult",
       "file": "public/aqua/models/fish/great_white.glb",
-      "triangles": 2444,
-      "bytes": 44256,
+      "triangles": 5512,
+      "bytes": 92252,
       "bones": [
         "spine_0",
         "spine_1",
@@ -10983,10 +10983,10 @@
       "sourceSHA256": "7b372361f1b5ab4ec14ad4f3b7860bb09b3bc2ae600546577dbfff9b8dfa7ce5",
       "approval": "user_requested_revision_release_2026-11-13",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs + slim.mjs",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -11032,10 +11032,10 @@
       "activation": "existing game species",
       "validation": {
         "errors": 0,
-        "warnings": 0,
+        "warnings": 1,
         "infos": 1
       },
-      "sha256": "1b8cba32898c812e3f36ad87092309549ec4167a7acc4760f91b2c917f462eff",
+      "sha256": "7019a5022251738a4a19882cc39edbd63bd59af446592e3ed7acf62f84df3abe",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "sourceArtApproval": "user_approved_2026-11-05",
       "releaseAuthority": "User explicitly requested implementation and deployment; no numerical visual self-approval"
@@ -11241,8 +11241,8 @@
       "family": "megamouth",
       "form": "adult",
       "file": "public/aqua/models/fish/megamouth.glb",
-      "triangles": 1974,
-      "bytes": 25044,
+      "triangles": 7970,
+      "bytes": 99116,
       "bones": [
         "spine_0",
         "spine_1",
@@ -11266,40 +11266,15 @@
       "sourceSHA256": "fd190433041e97ed713abff84a32f34ca069f3db23d8c30bdf5f68af689e7677",
       "approval": "user_approved_2026-11-05",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
         "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "warnings": 1,
+        "infos": 1
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.23591488437788563
-      },
-      "sha256": "1572d9c48a371740e4701597021418989c62c76b1a2780af6a9791badb99b4a3",
+      "sha256": "d5c068773012d76c2b30fad03a36022e2faa6e5c9c8e347e5f1e8e5ce79757e8",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -11312,7 +11287,8 @@
         },
         "uncompressedBytes": 128392,
         "uncompressedSha256": "fe9eaf914cc71da904f7d70f6820931ed8deb1c8b92302a1251350483e6877ae"
-      }
+      },
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs + slim.mjs"
     },
     "fry_megamouth": {
       "kind": "fish",
@@ -30599,8 +30575,8 @@
       "family": "sunfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_sunfish.glb",
-      "triangles": 2924,
-      "bytes": 52228,
+      "triangles": 6116,
+      "bytes": 125108,
       "bones": [
         "spine_0",
         "spine_1",
@@ -30635,10 +30611,10 @@
       "sourceSHA256": "a20e6b506342679cf0f5fc7eaacf94102fa321907bc3722243f4a33de82f485d",
       "approval": "user_approved_2026-11-13",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs + slim.mjs",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -30684,10 +30660,10 @@
       "activation": "not enabled",
       "validation": {
         "errors": 0,
-        "warnings": 0,
+        "warnings": 1,
         "infos": 1
       },
-      "sha256": "40d52a3b2af8004e9468a8320978fa3df6d1d12e551c28f5aee2749aa21b2103",
+      "sha256": "e80423fc2f483e7c576548aa24661b876f84f3e82e3b6bb0e14c491399e960a0",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
     "sunfish": {

@@ -45,7 +45,7 @@ export function modelColorTree(root:T.Object3D):void {
 export function modelTextureQuality(root:T.Object3D,deviceMaximum:number):void {
   const quality=Number.isFinite(deviceMaximum)?Math.max(1,Math.min(8,deviceMaximum)):1;
   root.traverse(o=>{if(!(o instanceof T.Mesh))return;for(const m of Array.isArray(o.material)?o.material:[o.material]){
-    if(!(m instanceof T.MeshStandardMaterial)||!m.map||m.map.anisotropy===quality)continue;
-    m.map.anisotropy=quality;m.map.needsUpdate=true;
+    if(!(m instanceof T.MeshStandardMaterial))continue;
+    for(const x of [m.map,m.normalMap,m.roughnessMap]){if(!x||x.anisotropy===quality)continue;x.anisotropy=quality;x.needsUpdate=true;}
   }});
 }

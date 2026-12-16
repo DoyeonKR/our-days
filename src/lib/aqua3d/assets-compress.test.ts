@@ -15,6 +15,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 /** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
 const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
 const rigOf = (key: string) => RIGS[key] ?? RIGS[key.replace(/^(fry|juv)_/, "")];
+/** 물고기 틀(design/FISH-FRAMEWORK.md, 2026-12-16)로 지은 모델 — 색 · 굴곡 · 광택 그림 세 장을 담는다. 한 장씩의 크기 상한(512)은 다른 모델과 같다. 파일은 130KB 안쪽(slim.mjs). */
+const MAPPED = new Set(["bluefin_tuna", "great_white", "megamouth", "juv_sunfish"]);
 const DEPLOY = ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"];
 const files = (["fish", "decor"] as const).flatMap((kind) => readdirSync(`public/aqua/models/${kind}`).filter((f) => f.endsWith(".glb")).map((f) => ({ kind, key: f.slice(0, -4), path: `public/aqua/models/${kind}/${f}` })));
 
@@ -70,12 +72,17 @@ test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이�
     assert.equal(j.buffers.length, 2, key); assert.equal(j.buffers[0].uri, undefined, key); assert.equal(j.buffers[1].uri, undefined, key);
     assert.equal(j.buffers[1].extensions?.EXT_meshopt_compression?.fallback, true, key);
     // 텍스처: 파일 하나로 완결(외부 uri 없음) · WebP · 512 이하
-    assert.equal(j.images.length, 1, key); assert.equal(j.images[0].uri, undefined, key); assert.equal(j.images[0].mimeType, "image/webp", key);
-    for (const t of j.textures) { assert.equal(t.source, undefined, key); assert.equal(t.extensions?.EXT_texture_webp?.source, 0, key); }
-    const iv = j.bufferViews[j.images[0].bufferView!], img = bin.subarray((iv as { byteOffset?: number }).byteOffset ?? 0, ((iv as { byteOffset?: number }).byteOffset ?? 0) + iv.byteLength);
+    const maps = MAPPED.has(key) ? 3 : 1;
+    assert.equal(j.images.length, maps, key); assert.equal(j.textures.length, maps, key);
+    if (maps > 1) assert.ok(b.length < 130 * 1024, `${key}: ${b.length} — slim.mjs 로 줄인 파일을 넣는다`);
+    j.textures.forEach((t, i) => { assert.equal(t.source, undefined, key); assert.equal(t.extensions?.EXT_texture_webp?.source, i, key); });
+    for (const image of j.images) {
+    assert.equal(image.uri, undefined, key); assert.equal(image.mimeType, "image/webp", key);
+    const iv = j.bufferViews[image.bufferView!], img = bin.subarray((iv as { byteOffset?: number }).byteOffset ?? 0, ((iv as { byteOffset?: number }).byteOffset ?? 0) + iv.byteLength);
     const [w, h] = webpSize(Buffer.from(img)); // 유진(사람 — 2026-11-26 [사용자: "해상도 높히고"])만 1024 — 얼굴이 512 에선 뭉개졌다
     const tmax = rigOf(key) ? rigOf(key).texture : /yujin$/.test(key) ? 2048 : /(polar_bear|marine_iguana)$/.test(key) ? 1024 : 512; // 북극곰 · 바다이구아나(2026-12-03) — 수면 · 뭍에서 가까이 보는 큰 몸이라 털 결 · 비늘 · 얼굴이 512 에선 뭉갰다
     assert.ok(w <= tmax && h <= tmax && w >= 256 && h >= 256, `${key} ${w}x${h}`);
+    }
     const decode = (accessor: number) => {
       const a = j.accessors[accessor], ext = j.bufferViews[a.bufferView].extensions?.EXT_meshopt_compression;
       assert.ok(ext, `${key}: 형상 bufferView ${a.bufferView} 가 압축되지 않았다`);

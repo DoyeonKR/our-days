@@ -252,7 +252,7 @@
     },
     "bluefin_tuna": {
       "sourceHash": "22cc3f388b88f904d0ba20054e07e933680e8d2f083d68bd3d67cbd0405d5e3f",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/fishframe/tank-first-before-after.jpg"
     },
     "fry_sea_turtle": {
       "sourceHash": "d1e3f21a920837d554385eea4a26bf3dbcd8b5cb1e8d786158e8d1aa8eb0a984",
@@ -424,7 +424,7 @@
     },
     "great_white": {
       "sourceHash": "7b372361f1b5ab4ec14ad4f3b7860bb09b3bc2ae600546577dbfff9b8dfa7ce5",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/fishframe/tank-first-before-after.jpg"
     },
     "fry_great_white": {
       "sourceHash": "bb872c9e3d46b7a5a4f7394c564801a00aa8f79628bcc130e09a316aeadb229c",
@@ -436,7 +436,7 @@
     },
     "megamouth": {
       "sourceHash": "fd190433041e97ed713abff84a32f34ca069f3db23d8c30bdf5f68af689e7677",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/fishframe/tank-first-before-after.jpg"
     },
     "fry_megamouth": {
       "sourceHash": "f6f5630528e8fb1dde67519c12d976964ef8124200363025f9735759b091c481",
@@ -1268,7 +1268,7 @@
     },
     "juv_sunfish": {
       "sourceHash": "a20e6b506342679cf0f5fc7eaacf94102fa321907bc3722243f4a33de82f485d",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/fishframe/tank-first-before-after.jpg"
     },
     "sunfish": {
       "sourceHash": "407825497c95c00b0c64db409a411edf8029c3db352b7f8993776e8dfa328fa6",

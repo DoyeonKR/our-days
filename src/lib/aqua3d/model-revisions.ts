@@ -2,6 +2,7 @@
  * Hashes are of the delivered GLB bytes, not a guessed app/deployment version.
  */
 export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
+ megamouth:'d5c068773012',
  fry_geumbi_mandarin:'5bedec205bd1',
  juv_geumbi_mandarin:'97e3357d8c89',
  geumbi_mandarin:'7d8407e71b25',
@@ -305,7 +306,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  molly:'a75e432b65be',
  fry_molly:'519bd3e64925',
  juv_molly:'d4bcb1b24649',
- great_white:'1b8cba32898c',
+ great_white:'7019a5022251',
  juv_great_white:'8b671943f280',
  fry_great_white:'94463d10754a',
  leopard_shark:'38d62094f899',
@@ -384,7 +385,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  fry_octopus:'151ee01ccf72',
  juv_octopus:'368731f67977',
  fry_sunfish:'5961fcc92f3c',
- juv_sunfish:'40d52a3b2af8',
+ juv_sunfish:'e80423fc2f48',
  sunfish:'e55a1815ec2e',
  juv_anglerfish:'2384197eb008',
  anglerfish:'735094a7ef0e',
@@ -397,7 +398,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  barred_knifejaw:'da3ef825b079',
  black_seabream:'50f17c79bb15',
  blackice_clown:'3f5835367f20',
- bluefin_tuna:'0e00cf9cfc9d',
+ bluefin_tuna:'de2750a4c9a4',
  cardinal_tetra:'9c78b4600b9b',
  chinese_minnow:'7f0632b2bcda',
  comet_gold:'74f5c7163471',

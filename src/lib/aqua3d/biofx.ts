@@ -66,10 +66,11 @@ totalEmissiveRadiance+=mix(vec3(1.),aquaRimColor,.45)*aqWetGraz*aquaWetSheen*(.5
 
 /** 살갗 굴곡(2026-12-16) [사용자: "모델들 퀄리티가 업그레이드 된건 아니야 ?"] — 물고기 모델은 그림을 입힌 매끈한 몸이라, 가까이 보면 비늘이 인쇄된 것처럼 납작했다.
  *  모델을 다시 굽지 않고, 그 모델의 그림에서 밝고 어두운 잔결을 높낮이로 읽어 법선을 기울인다 — 비늘 · 주름 · 지느러미 살이 빛에 따라 번들거린다(669개 전부에 듣는다).
- *  큰 무늬(흰동가리의 띠)의 경계가 턱처럼 솟지 않게 기울기를 눌러 쓰고, 멀어서 잔결이 한 픽셀보다 작아지면 끈다(반짝이 잡음 방지). 그림을 세 번 읽는다. */
+ *  큰 무늬(흰동가리의 띠)의 경계가 턱처럼 솟지 않게 기울기를 눌러 쓰고, 멀어서 잔결이 한 픽셀보다 작아지면 끈다(반짝이 잡음 방지). 그림을 세 번 읽는다.
+ *  요철 지도(normal map)를 가진 모델은 그 지도가 이미 진짜 높낮이라 이 흉내를 겹치지 않는다(2026-12-16 비단잉어 시범판). */
 export const SKIN_RELIEF = { value: 1 };
 export const SKIN_RELIEF_GLSL = `#include <normal_fragment_maps>
-#ifdef USE_MAP
+#if defined(USE_MAP) && !defined(USE_NORMALMAP_TANGENTSPACE)
 {
   vec2 rU=vMapUv,rX=dFdx(rU),rY=dFdy(rU);vec2 rS=vec2(textureSize(map,0));float rT=sqrt(max(dot(rX*rS,rX*rS),dot(rY*rS,rY*rS)));
   float rK=aquaRelief*(1.-smoothstep(.9,2.6,rT));
