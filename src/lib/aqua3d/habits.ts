@@ -823,6 +823,19 @@ function jetAt(t: number, period: number, phase: number) {
 }
 
 const SURFACE_Y = 5;
+/** 잠수(2026-12-16) — 숨 쉬는 동물이 숨과 숨 사이에 바닥 쪽으로 내려갔다 온다(길 좌표로 내려가는 만큼, 0 이하). 예전엔 사는 높이가 중간이라 돌고래 · 범고래 · 바다사자가 아래 40% 에 0 ~ 5% 만 있었다.
+ *  숨 창(turtleAt 의 첫 창)과 쉼터를 오가는 동안(haulRest)은 0 이다 — 깊은 데서 바로 숨 쉬러 오르면 곧게 솟는다. 내려가는 깊이는 숨마다 다르고(창이 시작되는 순간 = 0 일 때만 바뀐다),
+ *  빠르기 상한(climb) 안에서 다녀올 수 있는 만큼만 내려간다. 시각만의 닫힌 식 */
+const V = { id: 0, hash: 0, mid: 0, low: 0, climb: 1, tall: 1, haul: false };
+function diveAt(t: number) {
+  const period = U.breathe, dur = 22 * U.bstretch * 0.85, l = t + unit(V.hash, 71) * period, n = Math.floor(l / period), gap = period - dur, x = l - n * period - dur;
+  if (x <= 0 || V.mid <= V.low) return 0;
+  let room = gap, before = x, after = gap - x;
+  if (V.haul) { haulClock(V.id, t); if (HC.before <= 0 || HC.after <= 0) return 0; room = Math.min(room, HC.span); before = Math.min(before, HC.before); after = Math.min(after, HC.after); }
+  const deep = Math.min((V.mid - V.low) * (1 - 0.6 * unit(Math.imul(V.hash ^ (n * 40503), 2654435761) >>> 0, 151)), (V.climb * room * 0.4) / 1.5);
+  const ramp = (1.5 * deep) / Math.max(1e-4, V.climb);
+  return -deep * ease(before / ramp) * ease(after / ramp);
+}
 /** 거북 높이 — 숨 쉬러 올라간 몫(b)과 모래 위에서 쉬는 몫(s)을 섞는다(habitCourse 안에서 화살표 함수로 두면 부를 때마다 함수 객체가 생겼다) */
 const breathMix = (y: number, b: number, s: number, breathY: number, sandY: number) => { const up = y + (breathY - y) * b; return up + (sandY - up) * s; };
 const FEED_END = 16;
@@ -1018,6 +1031,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
   const u1 = warpU(pathU(seconds + h), warp), u0 = warpU(pathU(seconds - h), warp), u = warpU(pathU(seconds), warp);
   const udot = (u1 - u0) / (2 * h);
   const moving = U.moving, hoverW = U.hoverW, hoverN = U.hoverN, cycle = U.c;
+  let diveV = 0; // 깊이 나들이로 오르내리는 빠르기(머리 방향에 넣는다)
   // 같은 고리를 영원히 되풀이하지 않게 — 고리 중심 · 크기가 물고기마다 다른 긴 주기(3 ~ 6분)로 천천히 떠돈다(2026-11-11 — 고래상어는 68.5초마다 몸길이의 2% 안으로 같은 길을 돌았다).
   // 시계는 길 위치(u)로 잰다 — 쉬는 물고기는 쉬는 동안 고리도 그대로다(모래 위에서 미끄러지지 않게)
   {
@@ -1036,19 +1050,36 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     if (!S.lane && !S.lap && !S.rk) S.cz += Math.sin((tw * TAU) / (pd * 1.37) + phase * 2) * az * k;
     // 헤엄치는 물고기는 사는 높이도 조금 떠돈다(고리가 유리를 꽉 채운 큰 물고기는 이것과 크기만 달라진다)
     if (!floorHab && !habit.breathe && !habit.jet) S.mid += Math.sin((tw * TAU) / (pd * 0.71) + phase * 7) * 0.3 * k;
-    // 깊이 나들이(2026-12-14) [사용자: "또 물 위에서만 몰려있는 것 같아 좀 다채롭게 움직였으면"] — 흔히 잡는 작은 무리(구피 · 몰리 · 멸치 · 다니오)는 사는 높이가 윗물이라
-    //   그런 종 넷 × 여덟 마리 수조에서 시간의 84% 가 위 40% 에 있고 아래 40% 는 0% 였다. 무리 짓는 종(습성 school)만 — 수면에만 사는 종(사는 높이 아래 끝 2 이상 · 아로와나 · 학공치)은 그대로.
-    //   물고기마다 2 ~ 3.5분에 한 번 반대쪽 물(윗물이면 아랫물 · 아랫물이면 가운데)까지
-    //   천천히 내려갔다 돌아온다(무리는 대장을 따라 함께). 시계는 실제 시각 — 길 시계(tw)는 쉬다 가면 건너뛰어 높이가 한 프레임에 1.2 튀었다. 오르내리는 빠르기는 가로 빠르기의 FISH_CLIMB 기울기 절반 안 — 승강기처럼 곧게 가라앉지 않는다
-    if (habit.school && habit.lo < 2 && !floorHab && !habit.breathe && !habit.jet && !S.lap && !habit.ceph && !S.lane) {
-      const P = 120 + 90 * unit(hash, 141), sw = 0.5 - 0.5 * Math.cos((seconds * TAU) / P + phase * 11), w = ease((sw - 0.5) / 0.5);
-      const lowMid = floorY + 0.3 * (WATER_TOP - floorY), highMid = floorY + 0.6 * (WATER_TOP - floorY);
-      const floorMid = floorY + 2.4 + S.amp + S.ay + S.bodyH;
-      // 어느 쪽으로 갈지는 습성의 가운데 높이로 정한다(물고기마다 고정) — 떠도는 지금 높이로 정하면 경계를 넘는 순간 목표가 바뀌어 한 프레임에 튀었다
-      const base = (habit.lo + hi) / 2, want = base > highMid ? Math.max(lowMid, floorMid) : base < lowMid ? highMid : S.mid;
-      const vh = U.speed * (S.brx + S.bzr * D) * 0.5, cap = (Math.tan(FISH_CLIMB) * 0.5 * vh * P) / (2.6 * Math.PI);
-      const dive = Math.max(-cap, Math.min(cap, want - S.mid)) * (0.8 + 0.2 * unit(hash, 143)) * w;
-      S.mid += dive; if (dive < 0) S.minBottom += dive;
+    // 깊이 나들이(2026-12-14 · 2026-12-16 다시) [사용자: "물고기들이 움직임도 다 거의 윗부분에서만 하잖아 … 자유롭게좀"] — 처음엔 무리 짓는 작은 물고기만 내려가게 해서,
+    //   포유류 · 펭귄 · 상어 · 개복치가 많은 수조(9단계 50마리)는 쉼터 + 위 40% 에 시간의 54% · 아래 40% 에 17% 그대로였다. 이제 물속을 헤엄치는 종은 모두 바닥 가까이 ~ 수면 아래를 오간다.
+    //   수면에만 사는 종(사는 높이 아래 끝 2 이상 · 아로와나 · 학공치) · 바닥 · 해파리 · 두족류 · 경기장 고리 · 터널 옆 길은 그대로
+    if (roams && !habit.jet && !S.lane && (habit.breathe || habit.lo < 2)) {
+      const swing = (habit.stand ? 1.2 : 0.75) * (S.amp + S.ay) + S.bodyH + (half * (habit.stand ? 0.7 : 0.3)) / tall, hallTop = hall ? floorY + hall.h + 0.4 + 0.25 * (S.amp + S.ay) : -Infinity;
+      // 바닥에서 띄우는 거리는 월드로(1단계는 예전 나들이와 같은 2.4 — 흔한 물고기가 모래까지 내려가지 않는다). 높은 수조일수록 바닥 가까이
+      const low = Math.max(floorY + Math.max(0.5, (habit.breathe ? 1.5 : 2.4) / tall), hallTop) + swing, high = nearTop(4, tall) - swing;
+      const climb = (0.5 * Math.tan(habit.haul ? MAMMAL_CLIMB : FISH_CLIMB) * U.speed * (S.brx + S.bzr * D) * 0.5 * (1 - rest) * (rest ? 0.5 : 1)) / tall; // 오르내리는 빠르기 상한(길 좌표/초) — 쉬엄쉬엄 가는 몸은 멈춘 채 떠오르지 않게 더 천천히
+      if (high > low) {
+        S.minBottom = Math.min(S.minBottom, low - S.amp - S.ay - S.bodyH);
+        if (habit.breathe) {
+          V.id = id; V.hash = hash; V.mid = S.mid; V.low = low; V.climb = climb; V.tall = tall; V.haul = !!habit.haul;
+          const dive = diveAt(seconds); diveV = (diveAt(seconds + h) - diveAt(seconds - h)) / (2 * h);
+          S.mid += dive;
+        } else {
+          const base = (habit.lo + hi) / 2, lowMid = floorY + 0.3 * (WATER_TOP - floorY), highMid = floorY + 0.6 * (WATER_TOP - floorY);
+          if (habit.school && tall < 2.4) {
+            // 낮은 수조의 무리 물고기는 2026-12-14 나들이 그대로 — 2 ~ 3.5분에 한 번 반대쪽 물까지 갔다 온다
+            const P = 120 + 90 * unit(hash, 141), want = base > highMid ? Math.max(lowMid, floorY + 2.4 + S.amp + S.ay + S.bodyH) : base < lowMid ? highMid : S.mid;
+            const cap = (climb * tall * P) / (2.6 * Math.PI), D0 = Math.max(-cap, Math.min(cap, want - S.mid)) * (0.8 + 0.2 * unit(hash, 143)), at = (s: number) => ease((0.5 - 0.5 * Math.cos((s * TAU) / P + phase * 11) - 0.5) / 0.5);
+            S.mid += D0 * at(seconds); diveV = (D0 * (at(seconds + h) - at(seconds - h))) / (2 * h);
+          } else {
+            // 윗물 종은 위에 · 아랫물 종은 아래에 조금 더 오래(skew) — 사는 높이의 순서는 남는다
+            const A = (high - low) / 2, skew = 0.7 * Math.max(-1, Math.min(1, ((habit.lo + hi) / 2 - (low + high) / 2) / A)), P = Math.max(120 + 90 * unit(hash, 141), (TAU * A * 1.41 * (1 + 0.5 * Math.abs(skew))) / Math.max(1e-4, climb));
+            const th = (seconds * TAU) / P + phase * 11, f2 = phase * 5, K = 0.85, f = 0.5 + (Math.sin(th) + 0.3 * Math.sin(2.3 * th + f2)) / 2.6;
+            S.mid += (low + 2 * A * (f + skew * f * (1 - f)) - S.mid) * K;
+            diveV = K * 2 * A * (1 + skew * (1 - 2 * f)) * ((Math.cos(th) + 0.69 * Math.cos(2.3 * th + f2)) / 2.6) * (TAU / P);
+          }
+        }
+      }
     }
     if (!S.lane && !S.lap) S.rx *= 1 - 0.18 * k * (0.5 + 0.5 * Math.sin((tw * TAU) / (pd * 0.83) + phase * 3));
     if (!S.lap) S.zr *= 1 - 0.18 * k * (0.5 + 0.5 * Math.sin((tw * TAU) / (pd * 1.19) + phase * 5));
@@ -1073,9 +1104,10 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     const forageY = floorY + length * 0.3;
     for (let i = 1; i < 9; i += 3) { const v = breathMix(Q[i], B.breath, B.sand, breathY, sandY); Q[i] = v + (forageY - v) * B.forage; }
     const mixP = breathMix(Q[4], bp, sp, breathY, sandY), mixM = breathMix(Q[4], bm, sm, breathY, sandY);
-    vyT = (mixP + (forageY - mixP) * fp - (mixM + (forageY - mixM) * fm)) / (2 * h);
+    vyT = (mixP + (forageY - mixP) * fp - (mixM + (forageY - mixM) * fm)) / (2 * h) + diveV * (1 - B.breath) * (1 - B.sand) * (1 - B.forage);
     ground = Math.max(B.sand, B.forage);
-  } else if (habit.jet) {
+  } else if (diveV) vyT = diveV;
+  else if (habit.jet) {
     const p = unit(hash, 17);
     jetAt(seconds + h, habit.jet, p); const rp = J.rise;
     jetAt(seconds - h, habit.jet, p); const rm = J.rise;
@@ -1563,9 +1595,17 @@ export function haulAssign(fish: readonly { id: number; length: number; leader?:
   }
   return out;
 }
+/** 쉼 한 바퀴(초) — 높은 수조에서 길게 늘여 봤지만(2026-12-16) 깊이는 그대로이고 바다사자가 뭍을 떠날 때 튀는 일만 늘어 거뒀다 */
+const haulPer = (h: number) => 140 + 50 * unit(h, 113);
+/** 헤엄 구간에서 쉼터를 오가는 동안을 뺀 시간(초) — 시작된 지 · 남은 · 전체 */
+const HC = { before: 0, after: 0, span: 0 };
+function haulClock(id: number, seconds: number) {
+  const h = denHash(id + 7), per = haulPer(h), s = (seconds + per * unit(h, 127)) % per, r = HAUL_RAMP * per, end = (1 - HAUL_REST) * per - r;
+  HC.before = s - r; HC.after = end - s; HC.span = end - r;
+}
 /** 지금 바위 위에 있는 정도(0 헤엄 ~ 1 쉼) — 한 바퀴의 처음 절반(1 − HAUL_REST)이 헤엄(양 끝 HAUL_RAMP 는 내려가고 · 올라오는 중) */
 export function haulRest(id: number, seconds: number): number {
-  const h = denHash(id + 7), per = 140 + 50 * unit(h, 113), u = ((seconds + per * unit(h, 127)) % per) / per;
+  const h = denHash(id + 7), per = haulPer(h), u = ((seconds + per * unit(h, 127)) % per) / per;
   const swimSpan = 1 - HAUL_REST;
   if (u >= swimSpan) return 1;
   if (u < HAUL_RAMP) return 1 - ease(u / HAUL_RAMP);
@@ -1605,7 +1645,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     //   포유류 가족(pod)이면 어미 옆에 나란히 떠서 함께 쉰다(해달 떼 짓기 rafting).
     //   몸 가운데는 수면 바로 아래(뛰어오르기의 누워 떠 있기와 같은 높이 — 몸길이 0.08 아래). 길 좌표 높이라 tall 로 나눈다
     const hf = hLead, deep = opts.deep || 1;
-    const per = 140 + 50 * unit(hf, 113), n = Math.floor(((seconds - stagger) + per * unit(hf, 127)) / per), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
+    const per = haulPer(hf), n = Math.floor(((seconds - stagger) + per * unit(hf, 127)) / per), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
     const lim = 5 * scale - length * 0.6, zl = Math.max(0.2, roomZ(length / 2) * deep - 0.3);
     const drift = Math.sin(seconds / 11 + unit(hn, 7) * TAU);
     rx = Math.max(-lim, Math.min(lim, (-0.15 - 0.6 * unit(hn, 3)) * 5 * scale + drift * leadL * 0.6));
