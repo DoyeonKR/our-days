@@ -299,7 +299,7 @@ export const hugsFloor = (key: string): boolean => habitOf(key).hug !== undefine
 /** 장식 · 바위 — 물고기 길이 피해 간다. x · r 은 월드(넓힌 어항이면 넓힌 뒤), z 는 물고기 길 좌표(깊은 수조면 월드 z ÷ 깊이), h 는 꼭대기 높이(WORLD.floor 에서 잰 값, 길 좌표).
  *  r 은 월드 반지름이다 — 깊은 수조에서도 발자국은 월드에서 원이다(2026-11-11 — 예전엔 길 좌표에서 원으로 봐서 깊이만큼 앞뒤로 부풀었다. 돔은 앞뒤를 거의 다 막았다).
  *  kind: 없거나 "decor" 면 장식(들여다보러 간다) · "rock" 은 바닥 바위 · "hall" 은 터널 · 돔 유리 */
-export type Obstacle = { x: number; z: number; r: number; h: number; kind?: "decor" | "rock" | "hall" | "beach" };
+export type Obstacle = { x: number; z: number; r: number; h: number; kind?: "decor" | "rock" | "hall" | "beach"; /** 받침이 바닥에서 떠 있는 높이(h 와 같은 좌표) — 모래사장 위에 놓인 장식 */ base?: number };
 /** 터널 · 돔 — 낮게 사는 물고기는 이 둘레를 아예 안 지나가게 고리를 옮긴다. r 은 월드 반지름, h 는 Obstacle.h 와 같은 높이(길 좌표) */
 export type Hall = { kind: "tunnel" | "dome"; r: number; h: number };
 /** 먹이 — t 는 course 와 같은 시계의 초, x 는 먹이를 뿌린 가로 위치(월드 좌표) */
@@ -377,7 +377,7 @@ const frac = (x: number) => x - Math.floor(x);
 /** 0~1 고른 값 — id 와 소금(salt)만으로 정한다 */
 const unit = (hash: number, salt: number) => ((Math.imul(hash ^ salt, 2246822519) >>> 0) % 10007) / 10007;
 /** 물높이 — 수면은 길 좌표 5.56(엔진이 tallY 로 늘린다). 위로 늘린 수조에서 수면 · 먹이 높이는 월드에서 수면과의 거리를 지킨다 */
-const WATER_TOP = 5.56;
+export const WATER_TOP = 5.56;
 /** tall 배로 늘린 수조에서 '1단계의 y' 와 수면까지 월드 거리가 같은 길 좌표 — tall 1 이면 그대로 */
 const nearTop = (y: number, tall: number) => WATER_TOP - (WATER_TOP - y) / tall;
 /** smoothstep 의 적분(0~x) — 창 안에서 늦춰진 시간을 닫힌 식으로 구한다 */

@@ -1,5 +1,5 @@
 import { FISH_BASE_CM } from "../aquarium.ts";
-import { hyp2, restWindow, ringTangent, roomX, roomZ, habitCourse, habitOf, settleFollower, softClamp, type Course, type CourseOptions, type Hall, type Obstacle } from "./habits.ts";
+import { hyp2, restWindow, ringTangent, roomX, roomZ, habitCourse, habitOf, settleFollower, softClamp, WATER_TOP, type Course, type CourseOptions, type Hall, type Obstacle } from "./habits.ts";
 
 export type { Course, CourseOptions, Feed, Hall, Obstacle } from "./habits.ts";
 
@@ -262,7 +262,16 @@ export function schoolsOf(fish: readonly { id: number; family: string; length?: 
 export function obstacleFromBox(min: { x: number; y: number; z: number }, max: { x: number; y: number; z: number }): Obstacle {
   const w = max.x - min.x, d = max.z - min.z;
   // 바닥에서 본 반지름 — 긴 변의 절반과 대각선 절반 사이(네모를 원으로 덮되 너무 부풀리지 않게)
-  return { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, r: Math.max(0.15, (Math.max(w, d) / 2) * 0.75 + (hyp2(w, d) / 2) * 0.25), h: Math.max(0.1, max.y - WORLD.floor) };
+  return { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, r: Math.max(0.15, (Math.max(w, d) / 2) * 0.75 + (hyp2(w, d) / 2) * 0.25), h: Math.max(0.1, max.y - WORLD.floor), base: Math.max(0, min.y - WORLD.floor) };
+}
+/** 헤엄 길이 피할 장애물만(2026-12-16) — 모래사장(8단계부터) · 절벽 위에 놓인 장식은 뺀다. 장애물은 바닥부터 h 까지 찬 기둥으로 보므로,
+ *  모래사장 위 히터 · 산호 하나가 '수면까지 솟은 기둥'이 되어 장식 넘기(habits.liftOver)가 수조 전체의 물고기를 수면으로 밀어 올렸다
+ *  (실제 9단계 수조 50마리: 아래 40% 에 29% → 3%). 그 밑의 절벽은 물가(shore)가 이미 막는다. 바닥 모래 언덕은 수심의 10% 안, 모래사장은 85% 부터라 20% 로 가른다 */
+const ASHORE = 0.2 * (WATER_TOP - WORLD.floor), SWIM_OBS = new WeakMap<readonly Obstacle[], readonly Obstacle[]>();
+export function swimObstacles(all: readonly Obstacle[]): readonly Obstacle[] {
+  let out = SWIM_OBS.get(all);
+  if (!out) { out = all.some((o) => (o.base ?? 0) > ASHORE) ? all.filter((o) => !((o.base ?? 0) > ASHORE)) : all; SWIM_OBS.set(all, out); }
+  return out;
 }
 
 let sepTarget = new Float32Array(0);

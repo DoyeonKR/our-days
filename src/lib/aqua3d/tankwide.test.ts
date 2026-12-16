@@ -171,9 +171,9 @@ test("단계별 볼거리 — 기준값은 tiers.ts 한곳(three 없음) · 정�
   assert.ok(o.x === 0 && o.z === 0 && o.r >= DOME_R);
   const scene = readFileSync(join(import.meta.dirname, "scene.ts"), "utf8");
   assert.match(scene, /wantTunnel=habitatTier>=TUNNEL_TIER&&habitatTier<DOME_TIER,wantDome=habitatTier>=DOME_TIER/);
-  assert.match(scene, /\{\.\.\.o,z:o\.z\/deep,h:o\.h\/tall\}/, "장식 장애물도 물고기 길 좌표로");
+  assert.match(scene, /\{\.\.\.o,z:o\.z\/deep,h:o\.h\/tall,base:\(o\.base\?\?0\)\/tall\}/, "장식 장애물도 물고기 길 좌표로(받침 높이까지)");
   const step = readFileSync(join(import.meta.dirname, "fishstep.ts"), "utf8");
-  assert.match(step, /if \(m\.family === 'starfish'\) \{ const s = starCourse\(id, elapsed, m\.length, wide, \{ obstacles: w\.obstacles, deep, tall, hall \}\)/, "불가사리도 장식 · 터널 · 돔을 비켜 간다");
+  assert.match(step, /if \(m\.family === 'starfish'\) \{ const s = starCourse\(id, elapsed, m\.length, wide, \{ obstacles: swimObs, deep, tall, hall \}\)/, "불가사리도 장식 · 터널 · 돔을 비켜 간다");
   const ui = readFileSync(join(import.meta.dirname, "../../components/Aquarium3D.tsx"), "utf8");
   assert.match(ui, /from "@\/lib\/aqua3d\/tiers"/);
   assert.doesNotMatch(ui, /tank >= 7/);

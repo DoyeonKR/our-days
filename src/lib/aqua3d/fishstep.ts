@@ -5,7 +5,7 @@ import { FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, habit
 import { anatomy, bendProfile } from "./anatomy.ts";
 import { starCourse } from "./invertebrates.ts";
 import { bearCourse, bearNear, type BearWorld } from "./bearcourse.ts";
-import { WORLD, floorPose, resolveContacts, schoolCourse, separate, tallY, type SeparateOptions } from "./world.ts";
+import { WORLD, floorPose, resolveContacts, schoolCourse, separate, swimObstacles, tallY, type SeparateOptions } from "./world.ts";
 const SEP: SeparateOptions = {};
 import { tunnelSpan } from "./tunnel.ts";
 
@@ -259,25 +259,25 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   // 몸 단계 스위치 — 테스트가 몸 단계 없는 기준을 잰다(__noBody, contacts.test 의 __noContacts 와 같은 방식)
   const bodyOn = !(globalThis as { __noBody?: boolean }).__noBody;
   const opts = OPTS;
-  opts.obstacles = w.obstacles; opts.feed = w.feed; opts.deep = deep; opts.tall = tall; opts.hall = hall; opts.leaderLength = 0; opts.out = undefined;
+  const swimObs = swimObstacles(w.obstacles); opts.obstacles = swimObs; opts.feed = w.feed; opts.deep = deep; opts.tall = tall; opts.hall = hall; opts.leaderLength = 0; opts.out = undefined;
   const span = hall?.kind === "tunnel" ? tunnelSpan(deep) : null;
   let n = 0;
   const fishes = STEP_FISH;
-  const dens = denPlan(swimmers, w.obstacles);
+  const dens = denPlan(swimmers, swimObs);
   for (const [, m] of swimmers) { const sw = (m.swim ??= swimStateOf(m)); if (sw.raft) sw.float = !b.beach; }
-  const hauls = haulPlan(swimmers, schools, w.obstacles, wide, b.beach);
+  const hauls = haulPlan(swimmers, schools, swimObs, wide, b.beach);
   BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: m.length });
   // 북극곰 가족 — 가장 큰 어른(어미)이 앞장서고 새끼 · 동반자가 호길이 간격으로 뒤따른다
   const bears = BEARS.length; if (bears > 1) BEARS.sort((p, o) => o.L - p.L || p.id - o.id);
   const bearLead = bears > 1 ? BEARS[0] : undefined;
-  if (bears) { BEAR_W.wide = wide; BEAR_W.tall = tall; BEAR_W.deep = deep; BEAR_W.heightAt = w.heightAt; BEAR_W.shore = b.shore; BEAR_W.hall = hall; BEAR_W.obstacles = w.obstacles; BEAR_W.water = tallY(FLOAT_Y, tall); }
+  if (bears) { BEAR_W.wide = wide; BEAR_W.tall = tall; BEAR_W.deep = deep; BEAR_W.heightAt = w.heightAt; BEAR_W.shore = b.shore; BEAR_W.hall = hall; BEAR_W.obstacles = swimObs; BEAR_W.water = tallY(FLOAT_Y, tall); }
   // 1) 이번 프레임 길 — 모두의 자리를 먼저 채운다
   for (const [id, m] of swimmers) {
     const sc = schools.get(id), c = m.course, prevTurn = c.turn;
     // 길 — 장식 · 바위 · 터널 · 돔을 피하고(obstacles · hall) 먹이에 모인다(feed). 무리는 대장 몸으로 길을 계산해야 같은 길을 따라간다
-    if (m.family === 'starfish') { const s = starCourse(id, elapsed, m.length, wide, { obstacles: w.obstacles, deep, tall, hall }); c.x = s.x; c.y = s.y; c.z = s.z; c.dx = s.dx; c.dy = s.dy; c.dz = s.dz; c.effort = s.effort; c.turn = 0; c.amp = 1; c.pulse = 0; c.ground = 1; c.puff = -1; c.hover = 0; c.feed = 0; }
-    else if ((m.swim ??= swimStateOf(m)).seat) { let nth = 0; for (const [o, q] of swimmers) if (o < id && q.family === m.family) nth++; seatCourse(m.family, nth, m.length, wide, WORLD.floor, habitOf(habitKey(m.family, m.key)), { obstacles: w.obstacles, deep }, c); }
-    else if ((m.swim ??= swimStateOf(m)).den) { const d = dens?.get(id); denCourse(id, elapsed, m.length, wide, WORLD.floor, { obstacles: w.obstacles, deep, ...(d ? { rock: d.rock, share: d.share } : {}) }, c); }
+    if (m.family === 'starfish') { const s = starCourse(id, elapsed, m.length, wide, { obstacles: swimObs, deep, tall, hall }); c.x = s.x; c.y = s.y; c.z = s.z; c.dx = s.dx; c.dy = s.dy; c.dz = s.dz; c.effort = s.effort; c.turn = 0; c.amp = 1; c.pulse = 0; c.ground = 1; c.puff = -1; c.hover = 0; c.feed = 0; }
+    else if ((m.swim ??= swimStateOf(m)).seat) { let nth = 0; for (const [o, q] of swimmers) if (o < id && q.family === m.family) nth++; seatCourse(m.family, nth, m.length, wide, WORLD.floor, habitOf(habitKey(m.family, m.key)), { obstacles: swimObs, deep }, c); }
+    else if ((m.swim ??= swimStateOf(m)).den) { const d = dens?.get(id); denCourse(id, elapsed, m.length, wide, WORLD.floor, { obstacles: swimObs, deep, ...(d ? { rock: d.rock, share: d.share } : {}) }, c); }
     else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed, m.length, BEAR_W, share, bears, c, bearLead); }
     else {
       // 행사 손님은 먹이에 안 모인다(먹이 알갱이도 안 먹는다 — food.ts 가 course.feed 를 본다)

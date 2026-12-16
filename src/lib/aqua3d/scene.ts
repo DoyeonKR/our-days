@@ -635,7 +635,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   }
   function refreshObstacles(){
     // 물고기 길은 앞뒤 · 높이를 늘리기 전 좌표에서 계산한다(장식은 늘린 뒤 월드 좌표) — 같은 자리로 되돌려 넣는다(2026-11-11, 깊은 수조에서 장식을 뚫고 지나갔다)
-    motion.obstacles=[...decorations.values()].map(d=>{const b=new T.Box3().setFromObject(d.root),o=obstacleFromBox(b.min,b.max);return deep===1&&tall===1?o:{...o,z:o.z/deep,h:o.h/tall};});
+    motion.obstacles=[...decorations.values()].map(d=>{const b=new T.Box3().setFromObject(d.root),o=obstacleFromBox(b.min,b.max);return deep===1&&tall===1?o:{...o,z:o.z/deep,h:o.h/tall,base:(o.base??0)/tall};});
     {const spots:{x:number;y:number;z:number;h:number;r:number}[]=[];for(const d of decorations.values())if(isPlant(d.key)){const b=new T.Box3().setFromObject(d.root);spots.push({x:d.root.position.x,y:b.min.y,z:d.root.position.z,h:b.max.y-b.min.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2});}water.plants(spots);}
     // 터널 · 돔 유리(낮은 물고기는 옆 길 · 둘레로만 — motion.hall) · 바닥 바위(2026-11-11 — 예전엔 바위가 장애물이 아니라 흰동가리 · 우럭이 바위 속을 지났다). 장식이 목록 앞(구경은 장식만)
     const hallObs=tunnel?tunnelObstacles(deep,tall):dome?domeObstacles(tall):[];motion.hall=hallFrom(tunnel?"tunnel":"dome",hallObs[0]);
