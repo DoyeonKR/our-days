@@ -45,3 +45,6 @@ test("상대의 차림 — 저장된 상대의 옷, 아직 안 고른 상대는 
   const s = createIsland("둘", null, 0), w = (wear: object) => ({ ...s, fishPlus: { voyage: { wear } } }) as typeof s;
   assert.equal(mateLook(w({ me: { body: "m" }, you: { body: "f", skin: 3 } }), "me").skin, 3); assert.deepEqual(mateLook(w({ me: { body: "m" } }), "me"), BARE.f); assert.deepEqual(mateLook(w({ me: { body: "f" } }), "me"), BARE.m);
 });
+test("방해하지 않기 — 거절하면 3분 쉬고, 상대의 몸은 낚는 도중에 짓지 않는다", () => {
+  assert.match(coop, /REST_MS = 180_000/); assert.match(coop, /ready: ready && !rest/); assert.match(coop, /link\.decline\(\); setRest\(true\)/); assert.match(game, /if \(calm \|\| crewAct\) game\.current\?\.crew\(/);
+});

@@ -168,8 +168,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const C = useCoop({ coupleId, who, ready: ready && idle && !masked && !sheet && !coach && !busy && !glDown && !noGl && !isNewcomer(st!, who), rootRef: shell, say }), covered = masked || C.helping;
   useEffect(() => { coopRef.current = { ask: C.ask, lost: C.lost }; }, [C.ask, C.lost]);
   useEffect(() => { if (C.helping) game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
-  const mate = st && C.partner.present ? JSON.stringify(mateLook(st, who)) : "", crewAct = C.act;
-  useEffect(() => { game.current?.crew(mate ? (JSON.parse(mate) as Outfit) : null, crewAct); }, [mate, crewAct, ready, gen]);
+  const mate = st && C.partner.present ? JSON.stringify(mateLook(st, who)) : "", crewAct = C.act, calm = idle || seen.phase === "landed";
+  // 상대의 몸은 쉬는 때 미리 짓는다 — 찌를 보고 있거나 힘겨루는 중에 지으면 한 프레임이 멈춘다
+  useEffect(() => { if (calm || crewAct) game.current?.crew(mate ? (JSON.parse(mate) as Outfit) : null, crewAct); }, [mate, crewAct, calm, ready, gen]);
 
   const press = () => {
     const g = game.current, r = g?.round(); if (!g || !r || busy || sheet || covered) return;

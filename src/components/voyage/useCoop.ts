@@ -9,10 +9,11 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { coopBonus, coopRoundId, wantHelp } from "@/lib/fishcoop";
 import { useFishCoop } from "@/lib/usefishcoop";
 
+const REST_MS = 180_000;
 const LINE = { accepted: "상대가 뜰채를 들고 왔어요!", helped: "상대가 뜰채로 받쳤어요!", missed: "상대가 놓쳤어요 · 혼자 힘으로 담아요", fallback: "상대가 오지 못했어요", partnerLeft: "상대가 바다를 떠났어요", partnerDone: "상대가 먼저 끝냈어요" } as const;
 
 export function useCoop({ coupleId, who, ready, rootRef, say }: { coupleId: string | null; who: string; /** 부탁을 받을 수 있다 — 내 판이 안 돌고 덮는 창이 없다 */ ready: boolean; rootRef: RefObject<HTMLElement | null>; say: (t: string, big?: boolean) => void }) {
-  const link = useFishCoop({ coupleId, me: who, ready, rootRef }), { coop, note, partner, stateRef, partnerRef, close, ask: send } = link;
+  const [rest, setRest] = useState(false), link = useFishCoop({ coupleId, me: who, ready: ready && !rest, rootRef }), { coop, note, partner, stateRef, partnerRef, close, ask: send } = link;
   const asked = useRef<string | null>(null), [round, setRound] = useState<string | null>(null), [kept, setKept] = useState(false), met = useRef(false);
   /** 힘겨루기 끝자락이면 한 판에 한 번 부른다 — 꽝 · 유리병도 거르지 않는다(거르면 안 부르는 것만으로 정체가 드러난다) */
   const ask = useCallback((dist: number) => {
@@ -30,5 +31,8 @@ export function useCoop({ coupleId, who, ready, rootRef, say }: { coupleId: stri
   const mine = !!round && coop.k !== "idle" && coop.round === round, waiting = mine && (coop.k === "askSent" || coop.k === "helping"), helping = coop.k === "prompt" || ((coop.k === "helping" || coop.k === "result") && coop.role === "helper");
   /** 배 위에 선 상대의 몸짓 */
   const act: "reach" | "cheer" | "miss" | null = helped ? "cheer" : mine && coop.k === "helping" ? "reach" : mine && coop.k === "result" ? "miss" : null;
-  return { ...link, ask, lost, clear, keep, helped, waiting, helping, act };
+  /** 괜찮아요 — 상대가 낚을 때마다 창이 떠서 내 항해가 끊기지 않게 3분은 다시 묻지 않는다 */
+  const decline = () => { link.decline(); setRest(true); say("3분 동안은 묻지 않을게요"); };
+  useEffect(() => { if (!rest) return; const id = window.setTimeout(() => setRest(false), REST_MS); return () => window.clearTimeout(id); }, [rest]);
+  return { ...link, decline, ask, lost, clear, keep, helped, waiting, helping, act };
 }
