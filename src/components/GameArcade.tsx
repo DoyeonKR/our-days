@@ -10,9 +10,7 @@ import dynamic from "next/dynamic";
 import MergeArt from "@/components/MergeArt";
 import GameWindowGuard from "@/components/GameWindowGuard";
 import { asset } from "@/lib/base";
-import { fishingOf, formsSeen, spotArtKey, SPOTS } from "@/lib/fishing";
-import { BOSSES, bossDuo, bossHp } from "@/lib/fishingworld";
-import { kstDate } from "@/lib/kst";
+import { formsSeen } from "@/lib/fishing";
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
 import { TANK_IMAGE_KEYS } from "@/lib/aquaimages";
 import { aquaAlert } from "@/lib/aquatoday";
@@ -106,7 +104,7 @@ export default function GameArcade({
     if (openAquaReq) setOpen("aquarium");
   }, [openAquaReq]);
   useEffect(() => {
-    if (openFishReq) setOpen("fishing");
+    if (openFishReq) setOpen("voyage"); // 낚시 카드를 내린 뒤로 낚시로 가는 링크(?go=fishing)는 바다 여행을 연다
   }, [openFishReq]);
 
   const load = useCallback(async (force = false) => {
@@ -163,20 +161,10 @@ export default function GameArcade({
   const myMergeBest = mrec?.best[myKey] ?? 0;
   const myMergeTop = mrec?.top[myKey] ?? 0;
   const aqua = s && now ? tickAqua(aquaOf(s, now), now).a : null;
-  const fishStat = s ? fishingOf(s) : null;
   const aquaLead = aqua?.fish[aqua.fish.length - 1];
-  /* 진행 중인 주인 레이드(2026-11-10) — 체력이 깎인 채 쉬지 않는 주인 중 가장 많이 깎인 것. 카드에 띄워 '같이 잡으러 가자'를 만든다 */
-  const today = now ? kstDate(now) : "";
-  const raid = fishStat && today
-    ? BOSSES.map((b) => ({ b, r: fishStat.bosses[b.key] })).filter(({ b, r }) => r && fishStat.level >= b.level && !(r.until && r.until > today) && bossHp(r, today) < 0.999)
-        .sort((x, y) => bossHp(x.r, today) - bossHp(y.r, today))[0] ?? null
-    : null;
-  const raidDuo = raid ? bossDuo(raid.r, myKey, today) : false;
   // 배고픈 사냥꾼 · 먹이 · 물 · 손님 중 급한 것을 먼저(2026-11-21, lib/aquatoday) — 앱을 열지 않으면 물고기를 잃는 줄 몰랐다
   const aquaWarn = aqua && aqua.fish.length ? aquaAlert(aqua) ?? growBlock(aqua) : null;
   /* 카드 배경은 그 게임의 실제 그림 — 지금 내 낚시터 · 내 수조가 그대로 보인다 */
-  const openSpots = fishStat ? SPOTS.filter((x) => x.minLevel <= fishStat.level) : SPOTS.slice(0, 1);
-  const spotKey = spotArtKey(openSpots[openSpots.length - 1]);
   const tankKey = `tank_${Math.min(aqua?.tank ?? 1, TANK_ART_COUNT)}`; // 배경 그림은 9장 — 10 · 11단계는 9 를 쓴다
   const partnerMergeBest = mrec ? Object.entries(mrec.best).find(([k]) => k !== myKey)?.[1] : undefined;
 
@@ -244,31 +232,10 @@ export default function GameArcade({
 
       {/* 카드는 '읽는 표'가 아니라 '들어가고 싶은 그림'이다 [사용자: "너무 카드 형태가 예전스타일이야"] — 게임 그림을 깔고,
           이름 · 지금 상태 한 줄 · 할 일 버튼만 얹는다. 번호 · 영어 배지 · 점선 구분선은 걷었다. */}
-      {/* ── 낚시 ── 게임 탭의 주인공. 잡은 물고기만 수조에 들어간다 [사용자: "낚시 게임을 메인으로"] */}
-      <button type="button" onClick={() => setOpen("fishing")} className="tap game-mode-card game-mode-fish is-hero block w-full text-left">
-        <GameBg src={FISHING_IMAGE_KEYS.has(spotKey) ? fishingCardArt(spotKey) : null} />
-        <span className="game-card-art is-float">
-          <FishArt artKey={aquaLead ? fishArtKey(aquaLead) : "fry_guppy"} size={118} />
-        </span>
-        <span className="game-card-body">
-          <strong className="game-card-title">낚시</strong>
-          <span className="game-card-sub">
-            {fishStat && fishStat.landed > 0
-              ? `Lv.${fishStat.level} · 낚시터 ${openSpots.length}/${SPOTS.length} · 지금까지 담은 ${fishStat.stored}마리`
-              : "던지고, 챔질하고, 줄을 감아 수조에 담아요"}
-          </span>
-          {raid && (
-            <span className={`game-raid ${raidDuo ? "is-duo" : ""}`}>
-              <span aria-hidden>👑</span> {raid.b.name} 레이드 · 체력 {Math.round(bossHp(raid.r, today) * 100)}%{coupleId ? (raidDuo ? " · 오늘 상대가 겨뤘어요 — 협공!" : " · 같이 겨루면 협공") : ""}
-              <i aria-hidden><b style={{ width: `${bossHp(raid.r, today) * 100}%` }} /></i>
-            </span>
-          )}
-          <span className="game-mode-cta">낚시하러 가기</span>
-        </span>
-      </button>
-
-      {/* ── 바다 여행 ── 배를 몰고 낚시터로 가서 낚는 3D 낚시(2026-12-16). 빼려면 이 카드와 아래 open === "voyage" 줄만 지운다 */}
-      <button type="button" onClick={() => setOpen("voyage")} className="tap game-mode-card game-mode-fish is-wide block w-full text-left">
+      {/* ── 낚시 ── 2026-12-17 카드를 내렸다 [사용자: "바다여행만 열고 낚시는 이제 카드에서 닫아줘"]. 낚시 창(FishingGame)과 저장은 그대로 둔다 —
+          되살리려면 이 자리에 낚시 카드를 다시 넣고, 아래 openFishReq · onFish 가 "voyage" 를 여는 것을 "fishing" 으로 되돌린다. */}
+      {/* ── 바다 여행 ── 배를 몰고 낚시터로 가서 낚는 3D 낚시(2026-12-16). 2026-12-17 부터 게임 탭의 주인공(낚시 카드 자리) */}
+      <button type="button" onClick={() => setOpen("voyage")} className="tap game-mode-card game-mode-fish is-hero block w-full text-left">
         <GameBg src={FISHING_IMAGE_KEYS.has("spot_harbor") ? fishingCardArt("spot_harbor") : null} />
         <span className="game-card-body">
           <strong className="game-card-title">바다 여행</strong>
@@ -360,7 +327,7 @@ export default function GameArcade({
       )}
       {open && <GameWindowGuard />}
       {open === "aquarium" && (
-        <AquariumGame coupleId={coupleId} myUserId={myUserId} myName={myName} partnerName={partnerName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} onFish={() => setOpen("fishing")} />
+        <AquariumGame coupleId={coupleId} myUserId={myUserId} myName={myName} partnerName={partnerName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} onFish={() => setOpen("voyage")} />
       )}
       {open === "fishing" && (
         <FishingGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} />

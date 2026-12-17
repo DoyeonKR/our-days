@@ -81,7 +81,8 @@ test("게임 탭 카드 — 원화마다 작은 사본이 있고 카드는 사�
     assert.equal((await sharp(pub(p.slice(1))).metadata()).width, w, p);
   }
   const hub = code("src/components/GameArcade.tsx");
-  assert.match(hub, /<GameBg src=\{FISHING_IMAGE_KEYS\.has\(spotKey\) \? fishingCardArt\(spotKey\) : null\} \/>/);
+  // 낚시 카드는 2026-12-17 내렸다 — 바다 여행 카드가 같은 규칙(낚시터 그림의 작은 사본)을 쓴다
+  assert.match(hub, /<GameBg src=\{FISHING_IMAGE_KEYS\.has\("spot_harbor"\) \? fishingCardArt\("spot_harbor"\) : null\} \/>/);
   assert.match(hub, /<GameBg src=\{TANK_IMAGE_KEYS\.has\(tankKey\) \? tankCardArt\(tankKey\) : null\} \/>/);
   assert.match(hub, /<GameBg src=\{ISLAND_CARD_ART\} \/>/);
   assert.doesNotMatch(hub, /<GameBg src=\{?["`]\/(fishing|aqua|island)\//, "카드에 원화를 깔았다");

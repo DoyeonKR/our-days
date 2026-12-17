@@ -68,9 +68,15 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const loadPod = () => { if (podHeld) return; podHeld = true; void lib.load("fish", "bottlenose_dolphin").then((src) => { if (!src || gone) return; for (let i = 0; i < 3; i++) { const w = wrapModel(src, "bottlenose_dolphin", "bottlenose_dolphin", 2.5 - i * 0.25); w.root.visible = false; scene.add(w.root); pods.push({ root: w.root, move: (time, ef) => w.move(time, ef), off: i * 0.9, side: i === 1 ? -1 : 1 }); } }); };
   let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); w.root.visible = false; scene.add(w.root); life.whale = { root: w.root, move: (time, ef) => w.move(time, ef) }; }); };
   const clearFish = () => { if (!fishObj) return; scene.remove(fishObj.root); if (!fishObj.move) disposeTree(fishObj.root); else lib.release("fish", fishObj.key); fishObj = null; };
+  /* 그림도 기다리는 동안 미리 올린다 — 처음 보이는 프레임에 올리면 그 프레임이 늦다 */
+  const upload = (o: T.Object3D) => o.traverse((m) => { const mat = (m as T.Mesh).material; for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) for (const v of Object.values(x)) if (v instanceof T.Texture) renderer.initTexture(v); });
   const setFish = (c: Catchable | null) => { clearFish(); target = c; leap.t = 9; if (!c) return; const junk = c.key.startsWith("junk_"), len = junk ? 0.62 : Math.max(0.42, Math.min(2.6, c.cm / 100 * 1.25)); const key = c.key;
-    const card = () => { const tex = new T.TextureLoader().load(asset(junk ? `/fishing/${key}.webp` : `/aqua/fish/${key}.webp`)); tex.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(len * 1.1, len * 1.1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: T.DoubleSide, toneMapped: false })), g = new T.Group(); g.add(m); g.visible = false; scene.add(g); fishObj = { root: g, move: null, len, key }; };
-    if (!FISH_GLB.has(key)) { card(); return; } void lib.load("fish", key).then((src) => { if (gone || target !== c) { lib.release("fish", key); return; } if (!src) { card(); return; } const w = wrapModel(src, c.family, key, len); w.root.visible = false; scene.add(w.root); fishObj = { root: w.root, move: (time, ef) => w.move(time, ef), len, key }; }); };
+    const card = () => { const tex = new T.TextureLoader().load(asset(junk ? `/fishing/${key}.webp` : `/aqua/fish/${key}.webp`), (x) => { if (!gone) renderer.initTexture(x); }); tex.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(len * 1.1, len * 1.1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: T.DoubleSide, toneMapped: false })), g = new T.Group(); g.add(m); g.visible = false; scene.add(g); fishObj = { root: g, move: null, len, key }; };
+    if (!FISH_GLB.has(key)) { card(); return; } void lib.load("fish", key).then((src) => { if (gone || target !== c) { lib.release("fish", key); return; } if (!src) { card(); return; } const w = wrapModel(src, c.family, key, len); w.root.visible = false;
+      /* 물고기마다 셰이더가 새로 짜였다(뼈 수가 달라서) — 처음 보일 때 그 자리에서 짜느라 챔질 · 끌어올림에서 한 프레임이 멈췄다.
+         보이기 전에 따로 짜 두고(병렬 컴파일 확장이 있으면 기다리는 동안 안 멈춘다) 다 되면 장면에 넣는다. 그동안은 늘 몇 초 걸리는 '기다림'이다 */
+      const put = () => { if (gone || target !== c) { lib.release("fish", key); return; } upload(w.root); scene.add(w.root); fishObj = { root: w.root, move: (time, ef) => w.move(time, ef), len, key }; };
+      Promise.all([renderer.compileAsync(w.root, camera, scene), mirror?.warmAsync(renderer, scene, w.root)]).then(put, put); }); };
 
   const seat = (p: T.Vector3, yaw: number) => { heroSeat.position.copy(p); heroSeat.rotation.y = yaw; };
   const course = (key: string | null) => { dest = key ? placeOf(key) ?? null : null; passed = new Set(); rings = dest ? ringsTo(s, zoneOf(dest), Math.floor(now / 600_000) + (dest.seed * 13), groundAt, boat).slice(0, RING_N) : []; life.course = courseLanes(rings, groundAt); };
@@ -174,6 +180,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   // 하늘이 비추는 빛 — 하늘을 작은 그림에 담아 모든 물체의 둘레 빛으로 쓴다. 시각 · 날씨가 바뀔 때만 다시 굽는다
   const pmrem = new T.PMREMGenerator(renderer), mirror = low ? null : new Mirror(); let envKey = "", envMap: T.WebGLRenderTarget | null = null;
+  /* 오가는 배는 처음 그릴 때 셰이더를 짜느라 한 프레임이 멈췄다 — 지을 때 미리 짠다(화면용 · 물에 비친 판 둘 다) */
+  life.warm = (o) => { renderer.compile(o, camera, scene); mirror?.warm(renderer, scene, o); }; life.prime(now);
+  for (const o of [bob, line, shade]) life.warm(o); /* 닻을 내릴 때 처음 나오는 찌 · 줄 · 물고기 그림자도 — 닻 내리는 프레임이 40ms 걸렸다 */
   function relight() { const k = `${Math.round(hour * 5)}|${wx}`; if (k === envKey) return; envKey = k; const m = pmrem.fromScene(sky.env, 0, 0.1, 10, { size: 64 }); scene.environment = m.texture; envMap?.dispose(); envMap = m; }
   function light() {
     for (const u of [ocean.uniforms, sky.uniforms]) { u.uNight.value = pal.night; u.uCover.value = pal.cover; } ocean.uniforms.uLi.value = pal.li; sky.uniforms.uStar.value = pal.star; clouds.step(pal, frames, level > 0 ? 3 : 1); relight(); sky.uniforms.uTime.value = t; ocean.uniforms.uTime.value = t; ocean.uniforms.uAmp.value = amp; ocean.uniforms.uBoat.value.set(s.x, s.z, Math.min(1, speedOf(s) / 8), 0); ocean.follow(camera.position.x, camera.position.z);

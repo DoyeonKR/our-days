@@ -11,6 +11,9 @@ const LANES_SEEN = 5, ACROSS = 7;
 export type WhaleModel = { root: T.Group; move: (time: number, effort: number) => void };
 export class SeaLife {
   root = new T.Group(); private strips: { mesh: T.Mesh; lane: Lane | null }[] = []; private flowU = { uT: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) } }; private boats = new Map<number, BoatModel>(); private met = new Map<number, number>();
+  /* 오가는 배는 종류마다 한 척만 짓고(크루즈는 개발 PC 에서도 61ms) 나머지는 그 배를 복사한다(0.1ms 안). 멀어진 배는 버리지 않고 남겨 다시 쓴다.
+     원본은 앱을 열 때 모두 짓는다(prime). 1,400m 안에서 짓는 줄은 그래도 빠진 종류가 있을 때의 안전망이다 [사용자: "낚시할떄 렉걸리지는 부분좀 없애줘"] */
+  private proto = new Map<string, BoatModel>(); private spare = new Map<string, BoatModel[]>(); warm: ((o: T.Object3D) => void) | null = null;
   private fish: T.InstancedMesh; private hop = Array.from({ length: 14 }, () => ({ t: 9, x: 0, z: 0, a: 0, k: 1 })); private hopAt = 2; private M = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, "YZX"); private v = new T.Vector3(); private one = new T.Vector3(1.9, 1.9, 1.9);
   /** 놓인 물길을 따라 흐르는 물살 */
   course: Lane[] = []; whale: WhaleModel | null = null; private dive = { t: 99, x: 0, z: 0, a: 0, v: 5, seen: false, next: 24 }; ferries: Ferry[] = [];
@@ -35,7 +38,7 @@ export class SeaLife {
     this.flowU.uT.value = t; this.flowU.uTint.value.copy(tint).multiplyScalar(1 / Math.max(1, tint.r, tint.g, tint.b)); const near = [...this.course, ...lanesOf()].filter((l) => Math.hypot(l.x - me.x, l.z - me.z) < l.r + 260).slice(0, LANES_SEEN);
     this.strips.forEach((s, i) => { const l = near[i]; s.mesh.visible = !!l && me.sailing; if (!l || !me.sailing) return; const P = s.mesh.geometry.attributes.position as T.BufferAttribute, A = s.mesh.geometry.attributes.aA as T.BufferAttribute, fresh = s.lane !== l; s.lane = l; let run = 0; l.pts.forEach((p, k) => { const a = l.pts[Math.max(0, k - 1)], b = l.pts[Math.min(LANE_N - 1, k + 1)], d = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d; if (k) run += Math.hypot(p.x - l.pts[k - 1].x, p.z - l.pts[k - 1].z); for (let j = 0; j < ACROSS; j++) { const o = j / (ACROSS - 1) * 2 - 1, u = o * LANE_W, x = p.x + nx * u, z = p.z + nz * u; P.setXYZ(k * ACROSS + j, x, y(x, z) + 0.07, z); if (fresh) A.setXYZ(k * ACROSS + j, o, run, Math.min(1, k / 4, (LANE_N - 1 - k) / 4)); } }); P.needsUpdate = true; if (fresh) A.needsUpdate = true; });
     // 오가는 배
-    this.ferries = ferriesAt(now); for (const f of this.ferries) { const d = Math.hypot(f.x - me.x, f.z - me.z), has = this.boats.get(f.id); if (d > 620) { if (has) { this.root.remove(has.root); disposeTree(has.root); this.boats.delete(f.id); } continue; } let m = has; if (!m) { m = makeBoat(f.boat, true); m.root.traverse((o) => { o.castShadow = false; }); this.root.add(m.root); this.boats.set(f.id, m); }
+    this.ferries = ferriesAt(now); let built = false; for (const f of this.ferries) { const d = Math.hypot(f.x - me.x, f.z - me.z), has = this.boats.get(f.id); if (d < 1400 && !built && !this.proto.has(f.boat)) { this.protoOf(f.boat); built = true; } if (d > 620) { if (has) { this.root.remove(has.root); this.boats.delete(f.id); this.spareOf(f.boat).push(has); } continue; } let m = has; if (!m) { m = this.spareOf(f.boat).pop() ?? copyBoat(this.protoOf(f.boat)); this.root.add(m.root); this.boats.set(f.id, m); }
       const L = m.len * 0.34, hx = Math.cos(f.heading), hz = Math.sin(f.heading), a = y(f.x + hx * L, f.z + hz * L), b = y(f.x - hx * L, f.z - hz * L); m.root.position.set(f.x, (a + b) / 2, f.z); m.root.rotation.set(Math.sin(t * 0.9 + f.id) * 0.03, -f.heading, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2;
       if (d < 240 && Math.random() < dt * 26) { const s = Math.random() < 0.5 ? -1 : 1; this.spray.splash(f.x + hx * m.bow * 0.85 - hz * s * m.beam * 0.25, 0.2, f.z + hz * m.bow * 0.85 + hx * s * m.beam * 0.25, -hz * s * 1.6, 1.2, hx * s * 1.6, 0.5 + m.len * 0.02, 0.8); if (m.puff) { const p = this.v.copy(m.puff).applyMatrix4(m.root.matrixWorld); this.spray.emit(p.x, p.y, p.z, 0, 1, 0, 0.8, 1.4, 1, 0xd5dbe2); } }
       if (me.sailing && d < 30 + m.len && t - (this.met.get(f.id) ?? -999) > 90) { this.met.set(f.id, t); this.spray.sparkle(f.x, m.len * 0.3 + 2, f.z, 16, 0xffe9a0, 4); this.on.meet(f.boat); } }
@@ -53,5 +56,16 @@ export class SeaLife {
   }
   /** 확인용 — 지금 고래를 부른다 */
   call() { this.dive.next = 0; }
-  dispose() { for (const b of this.boats.values()) disposeTree(b.root); this.boats.clear(); this.fish.dispose(); }
+  /** 앱을 열 때(여는 화면 뒤에서) 오가는 배 여섯 종류를 모두 미리 짓는다 — 낚시하는 동안 짓는 일이 없게(개발 PC 에서 합 약 0.17초) */
+  prime(now: number) { for (const f of ferriesAt(now)) this.protoOf(f.boat); }
+  private protoOf(key: string): BoatModel { let p = this.proto.get(key); if (!p) { p = makeBoat(key, true); p.root.traverse((o) => { o.castShadow = false; }); this.proto.set(key, p); this.warm?.(p.root); } return p; }
+  private spareOf(key: string): BoatModel[] { let a = this.spare.get(key); if (!a) this.spare.set(key, a = []); return a; }
+  /* 복사본은 모양 · 재질을 원본과 같이 쓰므로 원본만 치운다 */
+  dispose() { for (const p of this.proto.values()) disposeTree(p.root); this.proto.clear(); this.spare.clear(); this.boats.clear(); this.fish.dispose(); }
+}
+
+/** 지어 둔 배의 복사본 — 모양 · 재질은 같이 쓰고(밤 등도 같이 켜진다), 도는 부품만 복사본 안에서 다시 찾는다 */
+export function copyBoat(m: BoatModel): BoatModel {
+  const root = m.root.clone(true), at = (o: T.Object3D): T.Object3D => { const path: number[] = []; for (let c = o; c !== m.root && c.parent; c = c.parent) path.unshift(c.parent.children.indexOf(c)); let x: T.Object3D = root; for (const i of path) x = x.children[i]; return x; };
+  return { ...m, root, spin: m.spin.map(at), sails: m.sails.map(at), oars: m.oars.map(at), puff: m.puff?.clone() ?? null };
 }

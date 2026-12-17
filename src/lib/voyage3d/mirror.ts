@@ -6,6 +6,10 @@ export const WIDE = 0.86;
 export class Mirror {
   private rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); private cam = new T.PerspectiveCamera(); private F = new T.Matrix4().makeScale(-1, 1, 1); private V = new T.Matrix4(); private up = new T.Matrix4().makeScale(1, -1, 1); private pl = new T.Plane(); private c = new T.Vector4(); private q = new T.Vector4(); private clear = new T.Color();
   size(v: T.Vector2) { this.rt.setSize(Math.max(4, Math.round(v.x * 0.45)), Math.max(4, Math.round(v.y * 0.45))); }
+  /** 비친 모습용 셰이더도 미리 — 비치는 판은 그림 칸이 달라(반정밀 · 톤 매핑 없음) 화면용과 따로 짜인다 */
+  warm(r: T.WebGLRenderer, scene: T.Scene, o: T.Object3D) { const was = r.getRenderTarget(); r.setRenderTarget(this.rt); r.compile(o, this.cam, scene); r.setRenderTarget(was); }
+  /** 같은 일을 기다리며 — 셰이더를 고르는 일은 지금 끝나고(그래서 판을 잠깐 바꿨다 되돌려도 된다), 짜는 일은 병렬 컴파일 확장이 있으면 뒤에서 */
+  warmAsync(r: T.WebGLRenderer, scene: T.Scene, o: T.Object3D): Promise<unknown> { const was = r.getRenderTarget(); r.setRenderTarget(this.rt); const p = r.compileAsync(o, this.cam, scene); r.setRenderTarget(was); return p; }
   render(r: T.WebGLRenderer, scene: T.Scene, from: T.PerspectiveCamera, only: readonly T.Object3D[]): T.Texture {
     const cam = this.cam; from.updateMatrixWorld(); cam.near = from.near; cam.far = from.far;
     // 물낯에 대고 뒤집은 눈 — 좌우를 한 번 더 뒤집어 면의 안팎이 안 바뀌게 한다(읽을 때 좌우를 되돌린다)
