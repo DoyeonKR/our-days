@@ -20,3 +20,15 @@ test("배마다 모는 자리 · 낚시 자리의 발밑이 갑판과 6cm 안으
     }
   }
 });
+
+const tris = (key: string, far: boolean) => { let n = 0; makeBoat(key, far).root.traverse((o) => { const g = (o as T.Mesh).geometry; if (g) n += (g.index ?? g.attributes.position).count / 3; }); return n; };
+test("배 한 척의 삼각형 수에 상한이 있고, 오가는 배(멀리서 보는 배)는 더 가볍게 짓는다", () => {
+  for (const b of BOATS) {
+    const near = tris(b.key, false), far = tris(b.key, true);
+    assert.ok(near <= 60_000, `${b.key}: ${near}`); assert.ok(far < near * 0.8, `${b.key}: 멀리 ${far} · 가까이 ${near}`);
+  }
+});
+
+test("배의 전체 폭과 길이에 상한이 있다 — 엉뚱한 자리에 붙은 부품을 잡는다(뱃머리 쪽에서 조금 삐져나온 것은 못 잡는다. 사진으로 본다)", () => {
+  for (const b of BOATS) { const m = makeBoat(b.key), box = new T.Box3().setFromObject(m.root.children[0]); assert.ok(box.max.z - box.min.z <= m.beam * 1.75, `${b.key}: 폭 ${(box.max.z - box.min.z).toFixed(2)}`); assert.ok(box.max.x - box.min.x <= m.len * 1.25, `${b.key}: 길이`); }
+});

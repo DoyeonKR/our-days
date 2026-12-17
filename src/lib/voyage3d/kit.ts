@@ -16,11 +16,16 @@ function grain(g: T.BufferGeometry, m: T.Matrix4, nth: number, along?: number): 
 export function clad(g: T.BufferGeometry, kind: keyof typeof KIND): T.BufferGeometry { const a = grain(g, new T.Matrix4(), 1); for (let i = 3; i < a.length; i += 4) a[i] = KIND[kind]; g.setAttribute("aM", new T.BufferAttribute(a, 4)); return g; }
 export class Kit {
   private parts: T.BufferGeometry[] = [];
+  /** 이보다 작은 조각(가장 긴 변, m)은 붙이지 않는다 — 멀리 다니는 배를 가볍게 짓는다 */
+  coarse = 0;
+  /** 둥근 것을 적은 면으로 — 멀리 다니는 배의 등. 빼면 밤에 깜깜해서 모양만 줄인다 */
+  plain = false;
   base = new T.Matrix4(); private kind = -1; private nth = 0;
   /** 다음에 붙이는 것들의 재질 — 안 정하면 색으로 짐작한다(matter.kindOf) */
   as(k: keyof typeof KIND | null): this { this.kind = k === null ? -1 : KIND[k]; return this; }
   /** tint 가 "own" 이면 도형이 들고 온 꼭짓점 색(소품 모델)을 쓴다 */
   add(g: T.BufferGeometry, tint: Tint | "own", o: Place | T.Matrix4 = {}): this {
+    if (this.coarse) { g.computeBoundingBox(); const s = g.boundingBox!.getSize(V); if (Math.max(s.x, s.y, s.z) < this.coarse) { g.dispose(); return this; } }
     let q = g.index ? g.toNonIndexed() : g.clone(); if (q === g) q = g.clone(); g.dispose();
     for (const k of Object.keys(q.attributes)) if (k !== "position" && k !== "normal" && k !== "aM" && !(k === "color" && tint === "own")) q.deleteAttribute(k);
     const m4 = o instanceof T.Matrix4 ? o : mat4(o), given = !!q.attributes.aM, aM = given ? (q.attributes.aM.array as Float32Array) : grain(q, m4, this.nth++, o instanceof T.Matrix4 ? undefined : o.along);
@@ -34,11 +39,11 @@ export class Kit {
   box(w: number, h: number, d: number, tint: Tint, o?: Place) { return this.add(new T.BoxGeometry(w, h, d), tint, o); }
   /** 모서리를 깎은 상자 — 딱딱한 상자보다 빛을 받는다 */
   slab(w: number, h: number, d: number, b: number, tint: Tint, o?: Place) { const s = new T.Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x, -h / 2); s.lineTo(x, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -y); s.lineTo(w / 2, y); s.quadraticCurveTo(w / 2, h / 2, x, h / 2); s.lineTo(-x, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, y); s.lineTo(-w / 2, -y); s.quadraticCurveTo(-w / 2, -h / 2, -x, -h / 2); const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * b), bevelSize: b * 0.6, bevelThickness: b, bevelSegments: 2, curveSegments: 3 }); g.translate(0, 0, -(d - 2 * b) / 2); return this.add(g, tint, o); }
-  cyl(r0: number, r1: number, h: number, seg: number, tint: Tint, o?: Place) { return this.add(new T.CylinderGeometry(r1, r0, h, seg), tint, o); }
-  ball(r: number, tint: Tint, o?: Place, seg = 14) { return this.add(new T.SphereGeometry(r, seg, Math.max(6, Math.round(seg * 0.7))), tint, o); }
+  cyl(r0: number, r1: number, h: number, seg: number, tint: Tint, o?: Place) { if (this.plain) seg = Math.min(seg, 4); return this.add(new T.CylinderGeometry(r1, r0, h, seg), tint, o); }
+  ball(r: number, tint: Tint, o?: Place, seg = 14) { if (this.plain) seg = Math.min(seg, 6); return this.add(new T.SphereGeometry(r, seg, this.plain ? 4 : Math.max(6, Math.round(seg * 0.7))), tint, o); }
   ring(r: number, t: number, tint: Tint, o?: Place, seg = 18, arc = Math.PI * 2) { return this.add(new T.TorusGeometry(r, t, 7, seg, arc), tint, o); }
   cone(r: number, h: number, seg: number, tint: Tint, o?: Place) { return this.add(new T.ConeGeometry(r, h, seg), tint, o); }
-  capsule(r: number, h: number, tint: Tint, o?: Place, seg = 12) { return this.add(new T.CapsuleGeometry(r, h, 5, seg), tint, o); }
+  capsule(r: number, h: number, tint: Tint, o?: Place, seg = 12) { return this.add(new T.CapsuleGeometry(r, h, this.plain ? 2 : 5, this.plain ? 6 : seg), tint, o); }
   lathe(pts: readonly (readonly [number, number])[], seg: number, tint: Tint, o?: Place) { return this.add(new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), seg), tint, o); }
   /** 두 점을 잇는 막대 */
   rod(a: readonly [number, number, number], b: readonly [number, number, number], r: number, tint: Tint, r1 = r, seg = 8) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), m = new T.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()), new T.Vector3(1, 1, 1)); return this.add(new T.CylinderGeometry(r1, r, d.length(), seg), tint, m); }
@@ -63,8 +68,8 @@ export function hullGeo(o: HullSpec): { shell: T.BufferGeometry; deck: T.BufferG
   return { shell: g, deck: d };
 }
 /** 갑판 널판 — 줄 사이를 조금 띄워 밑판(짙은 색)이 줄눈으로 보인다. 널판 너비는 같고 뱃전에서 잘린다 */
-export function deckPlanks(o: HullSpec, wide = 0.24): T.BufferGeometry {
-  const n = o.stations ?? 22, ins = o.inset ?? 0.1, pos: number[] = [], idx: number[] = [], at = (i: number) => { const t = i / n; return { x: (t - 0.5) * o.len + Math.max(0, (t - 0.8) / 0.2) * o.sheer * 0.9 * (1 - ins / Math.max(0.2, o.deck + o.keel)), y: hullDeck(o, t) - ins + 0.016, w: hullHalf(o, t) * 0.98 }; };
+export function deckPlanks(o: HullSpec, wide = 0.24, half = (t: number) => hullHalf(o, t) * 0.98): T.BufferGeometry {
+  const n = o.stations ?? 22, ins = o.inset ?? 0.1, pos: number[] = [], idx: number[] = [], at = (i: number) => { const t = i / n; return { x: (t - 0.5) * o.len + Math.max(0, (t - 0.8) / 0.2) * o.sheer * 0.9 * (1 - ins / Math.max(0.2, o.deck + o.keel)), y: hullDeck(o, t) - ins + 0.016, w: half(t) }; };
   for (let i = 0; i < n; i++) { const a = at(i), b = at(i + 1), w = Math.max(a.w, b.w); for (let j = Math.floor(-w / wide); j * wide < w; j++) { const l = j * wide + 0.014, r = (j + 1) * wide - 0.014, c = (z: number, q: number) => Math.max(-q, Math.min(q, z)), k = pos.length / 3; if (c(l, a.w) >= c(r, a.w) && c(l, b.w) >= c(r, b.w)) continue; pos.push(a.x, a.y, c(l, a.w), a.x, a.y, c(r, a.w), b.x, b.y, c(l, b.w), b.x, b.y, c(r, b.w)); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
