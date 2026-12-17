@@ -16,7 +16,9 @@ import { Coin } from "@/components/island/UiIcon";
 import SeaMap, { drawMini } from "@/components/voyage/SeaMap";
 import Wardrobe, { BodyPick } from "@/components/voyage/Wardrobe";
 import { useIslandAct } from "@/components/voyage/useIslandAct";
+import { useCoop } from "@/components/voyage/useCoop";
 import { useRaid } from "@/components/voyage/useRaid";
+import FishCoopHelp from "@/components/FishCoopHelp";
 import { CraftBaitIcon } from "@/components/FishCraft";
 import { GRADES } from "@/lib/aquarium";
 import { submitFishCatch } from "@/lib/couple";
@@ -32,6 +34,7 @@ import { noteTrophy } from "@/lib/fishtrophy";
 import { bossLookOf } from "@/lib/aqua3d/bosslook";
 import { bossCallHours } from "@/lib/bosscall";
 import { confirmDialog } from "@/lib/confirm";
+import { coopChance } from "@/lib/fishcoop";
 import { isEventFamily } from "@/lib/eventfish";
 import { landSpecial, rollSpecial, type SpecialCard, type SpecialCtx } from "@/lib/fishplus";
 import { imugiPending, imugiVisible } from "@/lib/imugi";
@@ -43,7 +46,7 @@ import { kstDate } from "@/lib/kst";
 import { seasonAdd } from "@/lib/season";
 import { useBackClose } from "@/lib/useBackClose";
 import { useDialogFocus } from "@/lib/useDialogFocus";
-import { BOATS, CRATES_A_DAY, HOME_KEY, boatBars, boatBlock, boatOf, buyBoat, crateCoins, cratesOf, cratesTaken, noteTrip, pickBoat, dressUp, isNewcomer, outfitOf, placeOf, voyageFor, voyageOf } from "@/lib/voyage";
+import { BOATS, CRATES_A_DAY, HOME_KEY, boatBars, boatBlock, boatOf, buyBoat, crateCoins, cratesOf, cratesTaken, noteTrip, pickBoat, dressUp, isNewcomer, mateLook, outfitOf, placeOf, voyageFor, voyageOf } from "@/lib/voyage";
 import { IMUGI_GATE, bossLength, bossesOut, bottleSpot, floatingBottle, metBoss, openFloating } from "@/lib/voyagemeet";
 import { catchNews, openedSpots } from "@/lib/voyagenews";
 import { createVoyage, type Hud, type VoyageHandle, type VoyageSnap } from "@/lib/voyage3d/scene";
@@ -63,6 +66,8 @@ const LEVELS: ReadonlyMap<string, number> = new Map(SPOTS.map((s) => [s.key, s.m
 const pct = (v: number) => (v > 0 && v < 0.01 ? `${+(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
 const COACH = ["왼쪽 동그라미를 밀면 배가 나가요. 옆으로 기울이면 그쪽으로 돌아요", "고리와 물살을 타면 빨라져요. 크게 틀었다가 바로 펴면 튀어 나가요", "낚시터에 닿으면 속도를 줄이고 닻을 내려요. 거기서 낚시해요", "섬 앞바다에서 큰 물고기가 뛰면 그곳의 주인이에요. 닻을 내리고 '주인'을 눌러 겨뤄요", "하트로 가게에서 낚싯대와 뜰채를 바꾸고, 레벨이 오르면 능력치를 올려요. 그래야 먼 바다 물고기를 낚아요"] as const;
 
+const COACH_DUO = [...COACH, "둘이 함께 바다에 나와 있으면, 물고기가 가까이 왔을 때 상대에게 도움을 청해요. 상대가 뜰채로 받치면 담길 확률이 15%p 올라가요"] as const;
+
 /** 그래픽 연결이 끊기면(아이폰은 앱을 내렸다 올릴 때 자주) 저절로 새로 짓는 횟수 — 10분에 이만큼까지, 넘으면 단추로 */
 const REBUILD_MAX = 4, REBUILD_WINDOW_MS = 600_000, REBUILD_WAIT_MS = 1500;
 
@@ -76,6 +81,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const { row, loaded, act, fresh } = useIslandAct(coupleId, say);
   const st = row?.state ?? null, who = myUserId ?? "me", whoRef = useRef(who), by = useMemo(() => ({ who, couple: !!coupleId }), [who, coupleId]);
 
+  const shell = useRef<HTMLDivElement>(null), coopRef = useRef<{ ask: (dist: number) => void; lost: () => void } | null>(null);
   const host = useRef<HTMLDivElement>(null), game = useRef<VoyageHandle | null>(null), hud = useRef<Hud | null>(null);
   const [seen, setSeen] = useState<Seen>(FIRST), seenKey = useRef("");
   const [sheet, setSheet] = useState<Sheet>(null), [mapAt, setMapAt] = useState({ x: 0, z: 0, heading: 0 });
@@ -97,6 +103,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     set("arrow", (n) => { n.style.transform = `rotate(${h.destAngle}rad)`; }); set("dist", (n) => { n.textContent = h.destDist > 950 ? `${(h.destDist / 1000).toFixed(1)}km` : `${Math.round(h.destDist / 5) * 5}m`; }); set("wind", (n) => { n.style.transform = `rotate(${h.wind.angle - h.heading}rad)`; });
     set("rush", (n) => { n.style.opacity = String(h.mode === "sail" ? h.rush : 0); }); set("power", (n) => { n.style.transform = `scaleY(${r.power})`; });
     if (r.fight) { const f = r.fight; set("tension", (n) => { n.style.transform = `scaleX(${Math.min(1, f.tension)})`; n.dataset.hot = f.tension > 0.82 ? "1" : f.tension > 0.6 ? "2" : "0"; }); set("far", (n) => { n.style.left = `${Math.max(0, Math.min(1, 1 - f.dist)) * 100}%`; }); set("side", (n) => { n.style.transform = `translateX(${r.side * 42}px)`; }); set("lean", (n) => { n.style.transform = `translateX(${r.lean * 42}px)`; n.dataset.ok = -r.lean * r.side > 0.12 ? "1" : "0"; }); }
+    if (r.phase === "fight" && r.fight) coopRef.current?.ask(r.fight.dist);
     if (mini.current && h.mode === "sail") drawMini(mini.current, h, boatOf(h.top ? boatNow.current : "raft").radar);
     const f = r.fight, ev = r.phase === "fight" && f ? (f.surgeLeft > 0 ? (f.event === "surge" ? "surge" : "jump") : f.warnLeft > 0 ? (f.event === "surge" ? "surge?" : "jump?") : "") : "";
     const next: Seen = { mode: h.mode, place: h.place, school: h.school, canAnchor: h.canAnchor, dest: h.dest, phase: r.phase, warn: ev, combo: h.combo, slow: h.speed < 3.2 }, key = Object.values(next).join("|");
@@ -134,7 +141,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         phase: (r) => {
           if (r.phase === "bite") haptic([50, 30, 90]);
           if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); }
-          if (r.phase === "lost") { haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
+          if (r.phase === "lost") { coopRef.current?.lost(); haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
         },
         lost: () => { lostAt = Date.now(); setGlDown("wait"); rebuild(); }, restored: rebuild,
       });
@@ -152,6 +159,18 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const pick = craft ? craftAsBait(craft) : fs && spot ? currentBait(fs, spot, bait, 1, today) : null, useBait = pick?.bait ?? BAITS[0], left = craft && st ? craftLeft(st, craft.key) : fs ? baitStock(fs, useBait.key, today) : 0;
   const blocked = !fs || !spot ? "낚시터에 닿으면 낚시할 수 있어요" : level < spot.minLevel ? `${josa(spot.name, "은/는")} 낚시 Lv.${spot.minLevel}부터 낚을 수 있어요` : craft && st ? castBlockCraft(st, fs, spot, "float", craft.key, today, night) : castBlock(fs, spot, "float", useBait.key, today, night);
 
+  const caught = useCallback((b: Parameters<typeof bossCatch>[0], note: string) => {
+    const g = game.current, c = bossCatch(b); setBossNote(note); fishRef.current = c; setFish(c); setResult(null); setLostWhy(null); if (!g) return; g.target(prey(c), 0); g.setRound({ ...idleRound(), phase: "landed", quality: 1 });
+  }, []);
+  const R = useRaid({ act, who, couple: !!coupleId, say, onCaught: caught });
+  // 함께 끌어올리기 — 상대를 돕는 창이 떠 있는 동안은 덮는 창과 똑같이 바다를 멈추고 내 조작을 막는다
+  const masked = shop || asking || pond || bossSheet || R.opening || !!R.raid || !!letter, idle = seen.mode === "sail" || seen.phase === "idle" || seen.phase === "lost" || (seen.phase === "landed" && !!result);
+  const C = useCoop({ coupleId, who, ready: ready && idle && !masked && !sheet && !coach && !busy && !glDown && !noGl && !isNewcomer(st!, who), rootRef: shell, say }), covered = masked || C.helping;
+  useEffect(() => { coopRef.current = { ask: C.ask, lost: C.lost }; }, [C.ask, C.lost]);
+  useEffect(() => { if (C.helping) game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
+  const mate = st && C.partner.present ? JSON.stringify(mateLook(st, who)) : "", crewAct = C.act;
+  useEffect(() => { game.current?.crew(mate ? (JSON.parse(mate) as Outfit) : null, crewAct); }, [mate, crewAct, ready, gen]);
+
   const press = () => {
     const g = game.current, r = g?.round(); if (!g || !r || busy || sheet || covered) return;
     if (r.phase === "idle") { if (blocked) { say(blocked); return; } g.setRound(charge(r)); return; }
@@ -161,7 +180,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   };
   const lift = () => {
     const g = game.current, r = g?.round(); if (!g || !r) return; g.hold(false); g.lean(0);
-    if (r.phase !== "power" || !st || !fs || !spot) return;
+    if (r.phase !== "power" || !st || !fs || !spot) return; C.clear();
     const t = gameNow(), eff = withMasteryLuck(gearStats(st, fs, t), st, spot.key), seed = Math.floor(Math.random() * 2 ** 31), moment = { time: fishTimeOf(t), wx: gameWxAt(t), moon: moonMomentOf(t) };
     const ck = craft?.key ?? null, fx = craftEffects(ck, { spot, method: "float", when: moment }); setRoundCraft(ck);
     const next = release(r, { rod: fs.rod, power: eff.power, aim: g.aim(), seed, waitScale: tideEffect(spot.water, moment.moon).wait * (hud.current?.school ? 0.7 : 1) * fx.wait });
@@ -172,7 +191,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     lineRef.current = eff.line; g.target(prey(c), eff.line); g.setRound(next);
     const key = useBait.key, sp = spot; void act((x) => kicked(ck ? spendCraft(x, sp, "float", ck, kstDate(t), next.meters, night) : spendBait(x, sp, "float", key, kstDate(t), next.meters, night), next.kick, t)).then((x) => { if (!x?.ok && alive.current) { fishRef.current = null; setFish(null); g.setRound({ ...g.round(), phase: "idle", t: 0 }); } });
   };
-  const again = () => { const g = game.current; if (!g) return; fishRef.current = null; setFish(null); setResult(null); setLostWhy(null); setBossNote(null); g.target(null); g.setRound({ ...g.round(), phase: "idle", t: 0, fight: null }); };
+  const again = () => { const g = game.current; if (!g) return; C.clear(); fishRef.current = null; setFish(null); setResult(null); setLostWhy(null); setBossNote(null); g.target(null); g.setRound({ ...g.round(), phase: "idle", t: 0, fight: null }); };
   const settled = (r: FishResult | null, c: FishCatch, t: number, kept: boolean) => {
     if (!r?.ok || c.special) return; const name = c.junk ? junkOf(c.junk)?.name ?? "쓰레기" : catchName(c);
     noteFishLog(fishLogKey(r.state.seed, who), kstDate(t), { t, name, art: artOf(c), cm: c.junk ? undefined : c.cm, out: r.outcome === "special" ? "sold" : r.outcome, coins: r.coins + (r.sizeCoins ?? 0), grade: GRADES.indexOf(c.grade) });
@@ -180,9 +199,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   };
   const trophy = (r: FishResult, c: FishCatch, t: number): FishResult => { const n = noteTrophy(r, c, { who, by: myName.trim() || readFishNick(), spot: spot?.key ?? "", day: kstDate(t) }); return n.ok && !c.junk ? { ...n, state: seasonAdd(n.state, t, { landed: 1 }, { kind: c.family }) } : n; };
   const specialCtx = (seed: number, t: number, lure = 1): SpecialCtx => ({ who, couple: !!coupleId, spot: spot ?? SPOTS[0], method: "float", seed, now: t, today: kstDate(t), cast: castScore.current, lure });
-  const eff = st && fs && spot ? withMasteryLuck(gearStats(st, fs, gameNow()), st, spot.key) : null, chance = fish?.boss ? 1 : fish && eff && !fish.junk && !fish.special ? pinCapture(fish.family, captureChance(eff.catch, fish.difficulty, quality, perfect, "float", spot ? craftEffects(roundCraft, { spot, method: "float" }).capture : 0, fish.family)) : 0, full = fish && st && !fish.junk && !fish.special ? storeBlock(st, fish) : null;
+  const eff = st && fs && spot ? withMasteryLuck(gearStats(st, fs, gameNow()), st, spot.key) : null, chance = fish?.boss ? 1 : fish && eff && !fish.junk && !fish.special ? pinCapture(fish.family, coopChance(captureChance(eff.catch, fish.difficulty, quality, perfect, "float", spot ? craftEffects(roundCraft, { spot, method: "float" }).capture : 0, fish.family), C.helped)) : 0, full = fish && st && !fish.junk && !fish.special ? storeBlock(st, fish) : null;
   const finish = async (how: "store" | "net" | "sell" | "junk" | "open"): Promise<boolean> => {
-    const c = fish; if (!c || busy || result) return false; setBusy(true); const t = gameNow(), roll = Math.random(), p = chance;
+    const c = fish; if (!c || busy || result) return false; setBusy(true); const t = gameNow(), roll = Math.random(), p = chance; C.keep();
     const r = await act((x) => (how === "open" ? landSpecial(x, c, specialCtx(Math.floor(t) % 2147483647, t)) : how === "junk" ? haulJunk(x, c, kstDate(t)) : trophy(how === "sell" ? sellCatch(x, c, kstDate(t), by) : how === "net" ? tryNet(x, c, p, roll, t, kstDate(t), by) : tryStore(x, c, p, roll, t, kstDate(t), by), c, t)));
     if (!alive.current) return !!r?.ok; setBusy(false); if (!r?.ok) return false; const kept = r.outcome === "stored" || r.outcome === "netted"; settled(r, c, t, kept); setResult(r); nextStop.current = openedSpots(fishingOf(r.state).level, r.levelUp).at(-1)?.key ?? nextStop.current; haptic(kept ? [40, 40, 40, 40, 160] : 30); return true;
   };
@@ -198,10 +217,6 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       if (afloat.current?.id !== b.id) { const p = bottleSpot(b.id, g.sail()); if (!p) return; afloat.current = { id: b.id, ...p }; say("바다에 유리병이 떠 있어요 · 작은 지도의 분홍 점", true); } g.setBottle(afloat.current); };
     const first = window.setTimeout(look, 2500), id = window.setInterval(look, 60_000); return () => { window.clearTimeout(first); window.clearInterval(id); };
   }, [ready, gen, fresh, coupleId, say]);
-  const caught = useCallback((b: Parameters<typeof bossCatch>[0], note: string) => {
-    const g = game.current, c = bossCatch(b); setBossNote(note); fishRef.current = c; setFish(c); setResult(null); setLostWhy(null); if (!g) return; g.target(prey(c), 0); g.setRound({ ...idleRound(), phase: "landed", quality: 1 });
-  }, []);
-  const R = useRaid({ act, who, couple: !!coupleId, say, onCaught: caught });
   const startRaid = () => { const b = met?.boss; setBossSheet(false); if (!b || !st || !fs || met?.why || seen.phase !== "idle") return; R.open(b, withMasteryLuck(gearStats(st, fs, gameNow()), st, b.spot)); };
   const gate = imugiVisible() && seen.place === IMUGI_GATE, hooked = !!st && !!imugiPending(st, who);
 
@@ -216,7 +231,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     onPointerUp: () => { drag.current = null; if (game.current?.round().phase === "fight") { game.current.hold(false); game.current.lean(0); } }, onPointerCancel: () => { drag.current = null; game.current?.hold(false); game.current?.lean(0); },
   };
   // 가게 · 레이드처럼 화면을 다 덮는 창이 열린 동안은 바다를 안 그린다(폰 발열)
-  const covered = shop || asking || pond || bossSheet || R.opening || !!R.raid || !!letter; useEffect(() => { game.current?.pause(covered); }, [covered, ready, gen]);
+  useEffect(() => { game.current?.pause(covered); }, [covered, ready, gen]);
   const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready, gen]);
   const openShop = () => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
   const live = useRef({ press, lift, seen, sheet, coach, covered }); useEffect(() => { live.current = { press, lift, seen, sheet, coach, covered }; });
@@ -257,14 +272,14 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const hint = phase === "idle" ? blocked ?? "누르고 있다가 꼭대기에서 놓아요" : phase === "power" ? "꼭대기에서 놓으면 바나나킥!" : phase === "fly" ? "" : phase === "wait" ? "찌가 쑥 잠길 때까지 기다려요" : phase === "bite" ? "지금 눌러요!" : phase === "fight" ? (seen.warn === "surge" ? "차고 나가요! 손을 떼요" : seen.warn === "jump" ? "뛰어올라요! 감으면 빨라요" : seen.warn === "surge?" ? "곧 차고 나가요" : seen.warn === "jump?" ? "곧 뛰어올라요" : "누르면 감겨요 · 물고기 반대로 끌면 빨리 감겨요") : "";
 
   return (
-    <div className="aqua-shell voy-shell fixed inset-0 z-[90]">
+    <div ref={shell} className={`aqua-shell voy-shell fixed inset-0 z-[90] ${C.helping ? "is-helping" : ""}`}>
       <div ref={host} className="voy-stage" {...sceneOn} aria-label={sailing ? "바다 — 끌면 둘러봐요" : "낚시 — 누르면 낚싯대를 써요"} role="application" />
       <div className="voy-rush" ref={bind("rush")} aria-hidden />
       {!ready && <div className="voy-load"><p role="status">{loaded ? "섬을 먼저 만들어 주세요. 배와 물고기는 섬의 하트를 같이 써요" : "바다로 나가는 중…"}</p>{loaded && <ActionButton main onClick={onOpenIsland}>우리 섬으로 가기</ActionButton>}</div>}
       {noGl ? <div className="voy-load is-over"><p role="status">이 기기에서는 3D 바다를 열 수 없어요. 그림으로 하는 낚시는 할 수 있어요. 레벨 · 장비 · 물고기는 똑같이 이어져요</p><ActionButton main onClick={onOldFishing}>그림 낚시로 열기</ActionButton></div>
         : glDown ? <div className="voy-load is-over"><p role="status">{glDown === "stuck" ? "그래픽 연결이 자꾸 끊겨요. 지금 자리는 그대로 있어요" : "화면을 다시 그리는 중이에요…"}</p>{glDown === "stuck" && <ActionButton main onClick={() => { rebuilt.current = []; setGen((n) => n + 1); }}>다시 열기</ActionButton>}</div> : null}
       <header className="voy-top">
-        <div className="voy-chips"><span className="voy-chip"><Coin /> {(st?.coins ?? 0).toLocaleString()}</span>{clock && <span className="voy-chip is-soft">{clock}</span>}</div>
+        <div className="voy-chips"><span className="voy-chip"><Coin /> {(st?.coins ?? 0).toLocaleString()}</span>{clock && <span className={`voy-chip is-soft ${C.partner.present ? "is-duo" : ""}`}>{clock}{C.partner.present && <i role="img" aria-label="상대도 바다에 있어요"><DuoIcon /></i>}</span>}</div>
         {sheet !== "wear" && <CloseButton onClose={requestClose} />}
       </header>
 
@@ -293,8 +308,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         {phase === "lost" && <div className="voy-card is-lost"><p>{lostWhy}</p><div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>다시 던지기</ActionButton></div></div>}
         {phase === "landed" && fish && <div className="voy-card" role="dialog" aria-label="잡은 것">
           {fish.special ? <div className="voy-catch"><span className="voy-junk"><SpecialPic kind={fish.special.kind} id={fish.special.id} /></span><div><strong>{result?.ok && result.special ? result.special.title : fish.special.title}</strong><small>{fish.special.kind === "bottle" ? "누가 띄운 걸까요?" : "바다 밑에서 올라왔어요"}</small></div></div> : fish.junk ? <><div className="voy-catch"><span className="voy-junk"><JunkIcon k={fish.junk} /></span><div><strong>{junkOf(fish.junk)?.name ?? "쓰레기"}</strong><small>{result?.ok ? `바다가 깨끗해졌어요 · 하트 ${result.coins}` : "바다에서 건졌어요"}</small></div></div></> : <div className="voy-catch"><FishArt artKey={artOf(fish)} size={76} /><div><span className={`aqua-grade g-${GRADES.indexOf(fish.grade)}`}>{fish.grade}</span><strong>{fish.boss ? <><CrownIcon /> {bossOf(fish.boss)?.name}</> : catchName(fish)}</strong><small>{fish.cm ? fmtCm(fish.cm) : ""}{perfect ? " · 완벽한 챔질" : ""}</small></div></div>}
+          {!result && !fish.junk && !fish.special && !fish.boss && (C.helped ? <p className="voy-duo is-ok">함께 끌어올렸어요 · 담길 확률 +15%p</p> : C.waiting ? <p className="voy-duo" aria-live="polite">{C.coop.k === "askSent" ? "상대를 기다리는 중이에요" : "상대가 뜰채로 받치는 중이에요"} · 건지면 확률이 올라가요</p> : null)}
           {bossNote && <p className="voy-done">{bossNote}</p>}
-          {result?.ok && result.special ? <><Letter card={result.special} /><div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>한 번 더</ActionButton></div></> : fish.special ? <ActionButton main wide disabled={busy} onClick={() => void finish("open")}>열어 보기</ActionButton> : result?.ok ? <><p className="voy-done">{result.outcome === "stored" ? "수조에 담았어요!" : result.outcome === "netted" ? "대기 그물에 두었어요" : result.outcome === "slipped" ? `미끄러져 나갔어요. 하트 ${result.coins} 받았어요` : result.outcome === "sold" ? `하트 ${result.coins.toLocaleString()}에 팔았어요` : "치웠어요"}</p>{news.length > 0 && <ul className="voy-news">{news.map((n) => <li key={n}>{n}</li>)}</ul>}<div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>한 번 더</ActionButton></div></>
+          {result?.ok && result.special ? <><Letter card={result.special} /><div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>한 번 더</ActionButton></div></> : fish.special ? <ActionButton main wide disabled={busy} onClick={() => void finish("open")}>열어 보기</ActionButton> : result?.ok ? <><p className="voy-done">{result.outcome === "stored" ? C.helped ? "둘이 함께 수조에 담았어요!" : "수조에 담았어요!" : result.outcome === "netted" ? "대기 그물에 두었어요" : result.outcome === "slipped" ? `미끄러져 나갔어요. 하트 ${result.coins} 받았어요` : result.outcome === "sold" ? `하트 ${result.coins.toLocaleString()}에 팔았어요` : "치웠어요"}</p>{news.length > 0 && <ul className="voy-news">{news.map((n) => <li key={n}>{n}</li>)}</ul>}<div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>한 번 더</ActionButton></div></>
             : fish.junk ? <ActionButton main wide disabled={busy} onClick={() => void finish("junk")}>치우기</ActionButton>
             : <><div className="voy-row"><ActionButton disabled={busy} onClick={() => void finish("sell")}>팔기 <Coin /> {st ? sellPrice(st, fish).toLocaleString() : ""}</ActionButton><ActionButton main disabled={busy} onClick={() => void finish(full ? "net" : "store")}>{full ? "그물에 두기" : "수조에 담기"} {pct(chance)}</ActionButton></div>{full && <small className="voy-note">{full}</small>}</>}
         </div>}
@@ -321,8 +337,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       {R.raid && <BossRaidGame setup={R.raid} onEnd={R.end} onClose={R.close} onQuit={R.quit} />}
       {pond && st && <ImugiPond st={st} who={who} couple={!!coupleId} today={today} now={gameNow} luck={eff?.luck ?? 0} busy={busy} act={act} onClose={() => setPond(false)} />}
       {letter && <div className="voy-sheet is-letter" role="dialog" aria-modal aria-label="유리병 편지"><div className="voy-back" aria-hidden /><div className="voy-card"><div className="voy-catch"><span className="voy-junk"><SpecialPic kind="bottle" /></span><div><strong>유리병 편지</strong><small>{letter.card ? "물결에 실려 왔어요" : letter.why ?? "열어 보는 중…"}</small></div></div>{letter.card && <Letter card={letter.card} />}{(letter.card || letter.why) && <ActionButton main wide onClick={() => setLetter(null)}>닫기</ActionButton>}</div></div>}
+      <FishCoopHelp coop={C.coop} onAccept={C.accept} onDecline={C.decline} onFinish={C.finish} />
       {ready && newcomer && <BodyPick game={game.current} onPick={pickBody} onClose={onClose} />}
-      {coach && ready && !newcomer && <GameCoach id="voyage_v1" title="바다 여행" steps={COACH} fixed onDone={() => setCoach(false)} />}
+      {coach && ready && !newcomer && <GameCoach id="voyage_v1" title="바다 여행" steps={coupleId ? COACH_DUO : COACH} fixed onDone={() => setCoach(false)} />}
     </div>
   );
 }
@@ -338,6 +355,7 @@ function devNow(): number { const t = gameNow(); if (process.env.NODE_ENV === "p
 /** 개발 빌드에서만 — 콘솔에서 window.__voyWx = "rain" 으로 날씨를 본다 */
 function devWx(): FishWx | undefined { return process.env.NODE_ENV !== "production" ? (window as { __voyWx?: FishWx }).__voyWx : undefined; }
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const DuoIcon = () => <svg {...svg}><circle cx="8" cy="8" r="3" /><circle cx="16.5" cy="9" r="2.5" /><path d="M2.5 19c.4-4 2.6-6 5.5-6s5.1 2 5.5 6M15.5 14c3.3-.6 5.6 1.4 6 5" /></svg>;
 const WearIcon = () => <svg {...svg}><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z" /></svg>;
 const PondIcon = () => <svg {...svg}><path d="M3 15c3-2 6 2 9 0s6-2 9 0M3 19c3-2 6 2 9 0s6-2 9 0M8 11c0-4 3-3 4-6 1 4 4 3 4 6" /></svg>;
 const ShopIcon = () => <svg {...svg}><path d="M4 9h16l-1 11H5zM8 9a4 4 0 0 1 8 0M9 13v2M15 13v2" /></svg>;

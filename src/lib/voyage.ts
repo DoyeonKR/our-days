@@ -370,6 +370,8 @@ export function pickBoat(st: IslandState, key: string, who?: string): GearResult
 }
 /** 이 사람의 차림 — 산 옷만 입고 있다. 아직 안 정했으면 맨몸 */
 export const outfitOf = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => { const v = voyageOf(st); return ownedOnly(outfitFrom(v.wear[who], BARE.m), v.closet); };
+/** 상대의 차림 — 아직 안 고른 상대는 나와 다른 몸의 처음 차림. 커플 섬이라 나 말고 적힌 사람이 상대다(가장 나중에 적힌 사람) */
+export const mateLook = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => { const id = Object.keys(voyageOf(st).wear).filter((k) => k !== who).at(-1); return id ? outfitOf(st, id) : BARE[outfitOf(st, who).body === "m" ? "f" : "m"]; };
 /** 남자 · 여자를 아직 안 골랐나 */
 export const isNewcomer = (st: Pick<IslandState, "fishPlus">, who: string): boolean => { const w = voyageOf(st).wear[who] as { body?: unknown } | undefined; return w?.body !== "m" && w?.body !== "f"; };
 export const deedsOf = (st: IslandState): Deeds => { const v = voyageOf(st); return { level: fishingOf(st).level, found: v.found.filter((k) => k !== HOME_KEY).length, combo: v.combo, km: v.dist / 1000 }; };

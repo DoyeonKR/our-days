@@ -9,6 +9,7 @@ import { CRATE_N, PLACES, DRIFT_MIN, boatOf, courseLanes, flowAt, groundAt, pass
 import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
+import { Crew, crewSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
 import { Peg, type Shelf } from "./peg.ts";
 import type { Outfit } from "../voyagewear.ts";
@@ -53,7 +54,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const sun = new T.DirectionalLight(0xffffff, 2.5), hemi = new T.HemisphereLight(0xffffff, 0x888888, 1.5); sun.castShadow = !low; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target, hemi); const lamp = new T.PointLight(0xffc874, 0, 26, 1.6); scene.add(lamp);
   const spray = new Spray(foam.texture), wake = new Wake(foam.texture), gulls = makeGulls(low ? 10 : 18), rain = makeRain(low ? 350 : 700), props = makeProps(RING_N, CRATE_N); scene.add(spray.points, wake.mesh, gulls.mesh, rain.mesh, props.rings, props.crates);
   const life = new SeaLife(spray, low, { meet: (b) => { s.fuel = Math.min(boat.tank, s.fuel + boat.tank * 0.35); on.meet(b); }, whale: () => { s.fuel = boat.tank; on.whale(); } }); scene.add(life.root);
-  const lib = new GlbLibrary(), rig = new T.Group(), heroSeat = new T.Group(); scene.add(rig); const heroMat = heroSkin(); let boat: Boat = boatOf(start.boat), model: BoatModel = makeBoat(boat.key), hero = new Hero(start.look, heroMat); rig.add(model.root, heroSeat); heroSeat.add(hero.root);
+  const lib = new GlbLibrary(), rig = new T.Group(), heroSeat = new T.Group(); scene.add(rig); const heroMat = heroSkin(); let boat: Boat = boatOf(start.boat), model: BoatModel = makeBoat(boat.key), hero = new Hero(start.look, heroMat); rig.add(model.root, heroSeat); heroSeat.add(hero.root); const crew = new Crew(heroMat), crewAt = new T.Vector3(); let duo = 0; rig.add(crew.root);
   // 찌 · 줄 · 물고기
   const bob = new T.Group(), bobTop = new T.MeshStandardMaterial({ color: 0xe6242d, roughness: 0.35 }); { const r = new T.Mesh(new T.SphereGeometry(0.15, 16, 12), bobTop), w = new T.Mesh(new T.SphereGeometry(0.153, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })), s = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 6), new T.MeshStandardMaterial({ color: 0xffe25a, emissive: 0xffc83a, emissiveIntensity: 0.5 })); s.position.y = 0.3; bob.add(r, w, s); } bob.visible = false; scene.add(bob);
   const LN = 26, lineGeo = new T.BufferGeometry(); lineGeo.setAttribute("position", new T.BufferAttribute(new Float32Array(LN * 3), 3)); const line = new T.Line(lineGeo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); line.frustumCulled = false; line.visible = false; line.renderOrder = 15; scene.add(line);
@@ -132,7 +133,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     rig.position.set(s.x, fl ? y : (a0 + a1) / 2 * 0.6 + y * 0.4, s.z); rig.rotation.set(tilt.roll, -s.heading, tilt.pitch, "YZX");
     for (const r of model.spin) r.rotation.y = t * 2.4; model.sails.forEach((m, i) => { const base = boat.key === "raft" ? Math.PI / 2 : 0, rel = wrap(wind.angle - s.heading); m.rotation.y = base + (boat.key === "yacht" ? Math.max(-0.5, Math.min(0.5, Math.sin(rel) * 0.6)) : Math.sin(t * 2.3 + i) * 0.07); m.scale.z = (boat.key === "yacht" ? (Math.sin(rel) >= 0 ? 1 : -1) : 1) * (0.75 + wind.power * 0.4 + Math.sin(t * 3 + i) * 0.05);  if (boat.key === "yacht") { if (!i) furl += ((mode === "fish" ? 1 : 0) - furl) * ease(dt, 2); if (i) m.scale.x = 1 - furl * 0.9; else m.scale.y = 1 - furl * 0.93; } if (boat.key === "raft") { furl += ((mode === "fish" ? 1 : 0) - furl) * ease(dt, 2.5); const k = 1 - furl * 0.86; m.scale.y = k; m.position.y = 1.2 + 1.5 * (1 - k); } });
     const w = t * (1.5 + Math.min(2.2, v * 0.2)) * 1.6, on2 = mode === "sail" ? Math.min(1, 0.25 + v * 0.12) : 0; model.oars.forEach((m) => { if (model.pose === "row") { const sd = (m.userData.side as number) ?? 1; m.rotation.set(sd * (0.2 + Math.cos(w) * 0.14 * on2) - (mode === "fish" ? sd * 0.5 : 0), Math.sin(w) * 0.5 * on2 * sd, 0); } else m.rotation.set(0.06, 0, Math.sin(w) * 0.26 * on2 + (mode === "fish" ? -0.9 : 0)); });
-    const spot = model.spot, fishing = mode === "fish" || !!dressing; seat(fishing ? tmp.set(spot.x, spot.y, (dressing ? Math.max(0, spot.z - 0.42) : spot.z) * side) : model.helm, fishing ? -(side * Math.PI / 2 + aim) : 0); if (dressing) { turned += dt; if (turned > 3) turn *= Math.exp(-dt * 1.2); heroSeat.rotation.y = -(side * Math.PI / 2) + turn + (dressing === "back" ? Math.PI * 0.8 : -0.32) + Math.sin(t * 0.35) * 0.14; } heroSeat.visible = true; rig.updateMatrixWorld();
+    const spot = model.spot, fishing = mode === "fish" || !!dressing; seat(fishing ? tmp.set(spot.x, spot.y, (dressing ? Math.max(0, spot.z - 0.42) : spot.z) * side) : model.helm, fishing ? -(side * Math.PI / 2 + aim) : 0); if (dressing) { turned += dt; if (turned > 3) turn *= Math.exp(-dt * 1.2); heroSeat.rotation.y = -(side * Math.PI / 2) + turn + (dressing === "back" ? Math.PI * 0.8 : -0.32) + Math.sin(t * 0.35) * 0.14; } heroSeat.visible = true; crew.landed = round.phase === "landed"; crew.update(dt, t, mode === "fish" && !dressing && !showing ? crewSpot(boat.key, side, crewAt) : null, -(side * Math.PI / 2 + aim * 0.5), !!start.reduced); if (model.pose === "pole") for (const o of model.oars) o.visible = !crew.root.visible; /* 세워 둔 상앗대가 상대가 설 자리를 지난다 */ rig.updateMatrixWorld();
     // 찌
     const dir = castYaw(), cx = Math.cos(dir), cz = Math.sin(dir), origin = heroSeat.getWorldPosition(tmp2), D = castDist(), P = round.phase; let pullK = 0.5;
     if (mode === "fish" && P !== "idle" && P !== "power" && P !== "lost") {
@@ -185,7 +186,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       const o = heroSeat.getWorldPosition(new T.Vector3()), a = castYaw() + orbit.yaw, P = round.phase; const sideways = portrait ? 0.62 : 1.15; let back = portrait ? 4.5 : 4.1, up = 2.5, look = portrait ? 7 : 8, ly = 0.75;
       if (P === "fight") { back += 0.5 - (round.fight?.tension ?? 0) * 0.7; up = 2.65; look = 6; ly = 0.4; rate = 3.5; } if (P === "bite") { back -= 0.5; rate = 7; } if (P === "wait") { ly = 0.5; }
       tmp.set(o.x - Math.cos(a) * back - Math.sin(a) * sideways, o.y + up + orbit.pitch * 2, o.z - Math.sin(a) * back + Math.cos(a) * sideways); tmp2.set(o.x + Math.cos(a) * look, o.y * 0.4 + ly, o.z + Math.sin(a) * look);
-      if (P === "landed") { const k = Math.min(1, Math.max(0, round.t - 0.35) / 0.9), big = Math.max(0, (fishObj?.len ?? 0.6) - 1), f = a + 0.35 + Math.sin(t * 0.3) * 0.12, d = (portrait ? 2.9 : 2.5) + big * 1.1; if (k > 0) { tmp.set(o.x + Math.cos(f) * d, o.y + 1.45, o.z + Math.sin(f) * d); tmp2.set(o.x, o.y + (portrait ? 0.95 : 1.12), o.z); rate = 3.2; wantFov = portrait ? 56 : 44; } }
+      duo += ((crew.root.visible ? 1 : 0) - duo) * ease(dt, 3); const gap = Math.abs(crewAt.x - model.spot.x); if (P === "landed") { const k = Math.min(1, Math.max(0, round.t - 0.35) / 0.9), big = Math.max(0, (fishObj?.len ?? 0.6) - 1), f = a + 0.35 * (1 - duo * 0.8) + Math.sin(t * 0.3) * 0.12, d = (portrait ? 2.9 : 2.5) + big * 1.1 + duo * (portrait ? 0.95 + (gap - 0.82) * 1.5 : 0.3); if (duo > 0.01) { o.x -= Math.sin(castYaw()) * gap * 0.5 * duo; o.z += Math.cos(castYaw()) * gap * 0.5 * duo; } if (k > 0) { tmp.set(o.x + Math.cos(f) * d, o.y + 1.45, o.z + Math.sin(f) * d); tmp2.set(o.x, o.y + (portrait ? 0.95 : 1.12), o.z); rate = 3.2; wantFov = portrait ? 56 : 44; } }
       const g = groundAt(tmp.x, tmp.z); if (tmp.y < g + 1) tmp.y = g + 1;
     }
     tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7); if (first) { camPos.copy(tmp); camLook.copy(tmp2); first = false; } else { camPos.lerp(tmp, ease(dt, rate)); camLook.lerp(tmp2, ease(dt, rate * 1.5)); }
@@ -226,6 +227,10 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     course, rings: () => rings.filter((_, i) => !passed.has(i)), setBoat, anchor, weigh, setLook: (o: Outfit) => { const was = hero; hero = new Hero(o, heroMat); heroSeat.add(hero.root); heroSeat.remove(was.root); was.dispose(); },
     /** 새로 지을 때 이어 갈 것 */
     snapshot: (): VoyageSnap => ({ sail: s, mode, side, aim, round, dest: dest?.key ?? null }),
+    /** 함께 끌어올리는 상대 — 차림만 주면 미리 지어 두고, 몸짓을 주면 배에 올라탄다 */
+    crew: (look: Outfit | null, act: CrewAct | null) => crew.set(look, act),
+    /** 확인용 */
+    mate: () => crew,
     /** 나와 있는 주인들 · 떠 있는 유리병(없으면 null) */
     setBosses: (list: readonly BossOut[]) => chief.set(list), setBottle,
     /** 확인용 */
@@ -249,6 +254,6 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 확인용 — 느린 기기의 덜어 낸 단계를 눈으로 본다(-1 은 저절로) */
     detail: (n: number) => { forced = n; },
     info: () => ({ level, ratio: pacer.ratio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures }),
-    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; chief.dispose(); lib.dispose(); hero.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

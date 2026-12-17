@@ -16,7 +16,7 @@ function bend(l: Limb, a: T.Vector3, b: T.Vector3, pole: T.Vector3) {
   const c = Math.max(-1, Math.min(1, (l.l1 ** 2 + d ** 2 - l.l2 ** 2) / (2 * l.l1 * Math.max(d, 1e-4)))), h = l.l1 * Math.sqrt(1 - c * c); K.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); const e = A.copy(a).addScaledVector(D, l.l1 * c).addScaledVector(K, h);
   l.up.position.copy(a); l.up.quaternion.setFromUnitVectors(DOWN, B.copy(e).sub(a).normalize()); const end = K.copy(a).addScaledVector(D, d); l.low.position.copy(e); l.low.quaternion.setFromUnitVectors(DOWN, B.copy(end).sub(e).normalize()); l.end.position.copy(end);
 }
-export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean };
+export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean };
 /** 사람에게 쓰는 재질 하나 — 옷을 갈아입어도 다시 만들지 않는다(셰이더를 새로 굽느라 멈칫하지 않게) */
 export const heroSkin = () => dress(solid(), "hero", (s) => {
   const f = s.fragmentShader, put = (t: string, a: string, b: string) => { if (!t.includes(a)) throw new Error(`voyage hero: ${a}`); return t.replace(a, () => b); };
@@ -81,7 +81,7 @@ export class Hero {
     } else if (holdFish > 0.02) { hl.lerp(new T.Vector3(0.36, 1.02, -0.2), holdFish); hr.lerp(new T.Vector3(0.36, 1.0, 0.2), holdFish); }
     this.hands.set(0.42, 1.08, 0);
     bend(this.arms[0], R, hr, new T.Vector3(-0.45, -1, 0.5)); bend(this.arms[1], L, hl, new T.Vector3(-0.45, -1, -0.5)); for (const a of this.arms) a.end.quaternion.copy(a.low.quaternion);
-    const happy = holdFish > 0.5; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
+    const happy = holdFish > 0.5 || !!o.glad; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
     // 대 휘기 — 끝으로 갈수록 줄 쪽으로
     const P = this.rodGeo.attributes.position as T.BufferAttribute, N = 18, rr = 6, len = 2.35, local = B.copy(pull).applyQuaternion(Q.copy(this.rod.quaternion).invert()).normalize(), f = Math.max(-1, Math.min(1.35, s.bend)), jitter = fish && o.phase === "fight" ? Math.sin(t * 31) * 0.02 * o.tension : 0;
     let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0135 * (1 - u) + 0.0032; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }

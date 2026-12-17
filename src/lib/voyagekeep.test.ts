@@ -20,7 +20,7 @@ test("건진 물고기를 두고 닫으면 묻고, 판 값이 저장된 뒤에�
   const close = game.slice(game.indexOf("const requestClose"), game.indexOf("const sheetRef"));
   assert.match(close, /잡은 물고기를 팔고 닫을까요\?/); assert.match(close, /if \(ok && \(await finish\("sell"\)\)\) onClose\(\);/);
   assert.match(close, /지금 닫으면 이번 판은 끝나요/); assert.match(close, /return requestClose\(\); \}\);/);
-  assert.match(game, /<CloseButton onClose=\{requestClose\} \/>/); assert.match(game, /covered = shop \|\| asking/, "묻는 동안 판은 멈춘다");
+  assert.match(game, /<CloseButton onClose=\{requestClose\} \/>/); assert.match(game, /masked = shop \|\| asking/, "묻는 동안 판은 멈춘다");
 });
 test("3D 를 못 여는 기기는 그림 낚시로 보낸다 — 닫힌 화면을 할 수 있다고 말하지 않는다", () => {
   assert.doesNotMatch(game, /원래 낚시는 그대로/); assert.match(game, /onClick=\{onOldFishing\}>그림 낚시로 열기/); assert.match(arcade, /onOldFishing=\{\(\) => setOpen\("fishing"\)\}/);
