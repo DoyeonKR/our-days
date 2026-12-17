@@ -68,3 +68,8 @@ test("타는 배 · 있던 곳은 사람마다 — 상대가 갈아타도 내 �
   assert.deepEqual([voyageFor(s, "a").boat, voyageFor(s, "a").at, voyageFor(s, "b").boat, voyageFor(s, "b").at], ["fisher", "reef", "raft", "reef"], "a 는 자리를 적은 적이 없어 커플의 것을 본다");
   assert.equal(voyageFor(s, "처음").boat, "raft", "기록이 없는 사람은 예전 칸"); assert.deepEqual(voyageOf({ fishPlus: { voyage: { rides: { x: { boat: "없는배", at: 3 }, y: null } } } } as never).rides, {});
 });
+test("찌가 나가 있는 동안 주인은 숨고, 장면을 새로 지어도 찌 색 · 멈춤이 이어진다", () => {
+  const scene = code("./voyage3d/scene.ts"), boss = code("./voyage3d/bossfish.ts");
+  assert.match(scene, /\(round\.phase !== "idle" && round\.phase !== "power" && round\.phase !== "lost"\) \|\| !!dressing/); assert.match(boss, /if \(!up && !quiet && Math\.random\(\)/, "찌 옆에 물결을 내면 입질로 보인다");
+  assert.match(game, /tackle\(bobber, cord\); \}, \[bobber, cord, ready, gen\]\)/); assert.match(game, /pause\(covered\); \}, \[covered, ready, gen\]\)/);
+});

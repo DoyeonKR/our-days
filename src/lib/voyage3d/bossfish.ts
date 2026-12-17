@@ -32,16 +32,16 @@ export class SeaBoss {
     const model = bossLookOf(b.name, b.species)?.model, me = { b, body: null as Wrapped | null, kind: model ? ("boss" as const) : ("fish" as const), glb: model ?? b.species }; this.now = me; this.t = LEAP_EVERY - 3; this.at = bossCentre(b.place, null);
     void this.lib.load(me.kind, me.glb).then((src) => { if (!src || this.now !== me) return; const w = this.wrap(src, b.family, b.species, b.len); w.root.visible = false; const show = () => { if (this.now === me) { me.body = w; this.root.add(w.root); } }; this.ready(w.root).then(show, show); });
   }
-  /** fishing — 낚시 중이면 낚시꾼이 보는 방향(라디안), 항해 중이면 null · quiet — 물고기를 건져 들고 있는 동안은 뛰지 않는다 */
+  /** fishing — 낚시 중이면 낚시꾼이 보는 방향(라디안), 항해 중이면 null · quiet — 찌가 나가 있거나 물고기를 들고 있는 동안은 숨는다(찌 자리에서 뛰거나 물결을 내면 입질로 보인다) */
   update(dt: number, time: number, s: { x: number; z: number }, fishing: number | null, quiet: boolean, still: boolean, y: (x: number, z: number) => number) {
     let near: BossOut | null = null, low = SEE; for (const b of this.list) { const p = placeOf(b.place)!, z = zoneOf(p), d = Math.hypot(z.x - s.x, z.z - s.z); if (d < low) { low = d; near = b; } }
     if (this.now) { const z = zoneOf(placeOf(this.now.b.place)!); if (Math.hypot(z.x - s.x, z.z - s.z) > GO || (near && near.key !== this.now.b.key)) this.drop(); } if (!this.now && near) this.take(near);
     const n = this.now, m = this.shade.material as T.MeshBasicMaterial; if (!n) return;
     const want = bossCentre(n.b.place, fishing === null ? null : { x: s.x, z: s.z, yaw: fishing }), k = 1 - Math.exp(-dt * 0.8); this.at.x += (want.x - this.at.x) * k; this.at.z += (want.z - this.at.z) * k;
-    this.t += dt; if (this.t > LEAP_EVERY + LEAP_S || ((quiet || still) && this.t > LEAP_EVERY)) this.t = 0;
+    this.t += dt; if (this.t > LEAP_EVERY + LEAP_S || (still && this.t > LEAP_EVERY) || (quiet && this.t > LEAP_EVERY - 2 && this.t < LEAP_EVERY)) this.t = 0; // 뛰던 중이면 마저 뛰고 숨는다
     const L = n.b.len, a = time * (still ? 0 : 0.42), R = fishing === null ? 6.5 : 1.2, u = (this.t - LEAP_EVERY) / LEAP_S, up = u >= 0 && u <= 1, x = this.at.x + Math.cos(a) * R, z = this.at.z + Math.sin(a) * R, dir = fishing !== null && u >= -0.4 ? fishing + (Math.floor(time / (LEAP_EVERY + LEAP_S)) % 2 ? 1 : -1) * Math.PI / 2 : a + Math.PI / 2, sea = y(x, z);
-    this.shade.visible = true; m.opacity += ((up ? 0.16 : 0.42) - m.opacity) * Math.min(1, dt * 4); this.shade.position.set(x, sea + 0.05, z); this.shade.rotation.y = -dir; this.shade.scale.set(L * 0.52, 1, L * 0.17);
-    if (!up && Math.random() < dt * 1.6) this.ripple(x + Math.cos(dir) * L * 0.4, z + Math.sin(dir) * L * 0.4, L * 0.5);
+    this.shade.visible = true; m.opacity += ((quiet ? 0 : up ? 0.16 : 0.42) - m.opacity) * Math.min(1, dt * 4); this.shade.position.set(x, sea + 0.05, z); this.shade.rotation.y = -dir; this.shade.scale.set(L * 0.52, 1, L * 0.17);
+    if (!up && !quiet && Math.random() < dt * 1.6) this.ripple(x + Math.cos(dir) * L * 0.4, z + Math.sin(dir) * L * 0.4, L * 0.5);
     const b = n.body; if (!b) return; b.root.visible = up; if (!up) { this.prev = 0; return; }
     const h = L * 0.62 + 0.9, py = Math.sin(u * Math.PI) * h - L * 0.18, fx = x + Math.cos(dir) * (u - 0.5) * L * 1.1, fz = z + Math.sin(dir) * (u - 0.5) * L * 1.1; b.root.position.set(fx, sea + py, fz); b.root.rotation.set(Math.sin(u * Math.PI) * 0.35, -dir, Math.cos(u * Math.PI) * 0.95, "YZX"); b.move(time, 1.5);
     if (this.prev < 0.06 && u >= 0.06) { this.spray.burst(x, 0.2, z, 60, 7.5, 1); this.spray.sparkle(x, 1.2, z, 18, 0xffe07a, 4); this.ripple(x, z, L * 0.9); } if (this.prev < 0.93 && u >= 0.93) { this.spray.burst(fx, 0.2, fz, 80, 9, 1.2); this.ripple(fx, fz, L); } if (Math.random() < dt * 40) this.spray.emit(fx + (Math.random() - 0.5) * L * 0.5, Math.max(0.4, sea + py), fz + (Math.random() - 0.5), 0, -1, 0, 0.35, 0.7); this.prev = u;

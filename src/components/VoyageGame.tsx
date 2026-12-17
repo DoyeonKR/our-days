@@ -126,7 +126,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         hud: onHud,
         ring: (n) => { haptic(n % 4 === 0 ? [20, 30, 40] : 14); trip.current.combo = Math.max(trip.current.combo, n); if (n === 4) say("돌고래가 따라와요!", true); else if (n === 8 || n === 12) say(`물길 ${n}번 이었어요!`, true); },
         crate: (id) => { haptic([20, 30, 60]); const d = kstDate(gameNow()); if (got.current.day !== d) got.current = { day: d, ids: new Set() }; const all = new Set([...cratesTaken(voyageOf(fresh()?.state ?? island), d), ...got.current.ids]); got.current.ids.add(id); if (all.size >= CRATES_A_DAY) { g.clearCrates(); say("오늘 상자는 둘이 벌써 다 건졌어요 · 내일 또 떠올라요"); return; } trip.current.crates.push(id); all.add(id); const last = all.size >= CRATES_A_DAY; if (last) g.clearCrates(); say(last ? `오늘 상자 ${CRATES_A_DAY}개를 다 건졌어요 · 내일 또 떠올라요` : "상자를 건졌어요"); window.setTimeout(() => void saveRef.current(), 900); },
-        bottle: (id) => { haptic([30, 40, 30, 40, 120]); afloat.current = null; setLetter({ card: null }); void act((x) => openFloating(x, id, { who: whoRef.current, couple: !!coupleId, spot: SPOTS[0], method: "float", seed: 0, now: gameNow(), today: kstDate(gameNow()) })).then((r) => setLetter(r?.ok ? { card: r.special ?? null, why: r.special ? undefined : "편지를 읽지 못했어요" } : { card: null, why: r && !r.ok ? r.reason : "저장하지 못했어요. 다시 떠오르면 건져 주세요" })); },
+        bottle: (id) => { game.current?.helm({ steer: 0, gas: 0, boost: false }); haptic([30, 40, 30, 40, 120]); afloat.current = null; setLetter({ card: null }); void act((x) => openFloating(x, id, { who: whoRef.current, couple: !!coupleId, spot: SPOTS[0], method: "float", seed: 0, now: gameNow(), today: kstDate(gameNow()) })).then((r) => setLetter(r?.ok ? { card: r.special ?? null, why: r.special ? undefined : "편지를 읽지 못했어요" } : { card: null, why: r && !r.ok ? r.reason : "저장하지 못했어요. 다시 떠오르면 건져 주세요" })); },
         found: (k) => { const p = placeOf(k); if (!p) return; trip.current.found.push(k); haptic([30, 40, 80]); say(`${p.name} 발견!`, true); },
         jump: (air) => { haptic([30, 20, 50]); if (air > Math.max(0.75, topAir.current + 0.15)) { topAir.current = air; say(`높이 떴어요! 공중 ${air.toFixed(1)}초`); } },
         meet: (b) => { haptic([30, 60, 30]); say(`${josa(boatOf(b).name, "이/가")} 뱃고동으로 인사해요 · 질주 충전`); }, whale: () => { haptic([60, 60, 120]); say("고래를 만났어요! 질주 가득", true); }, turbo: () => haptic([14, 20, 40]), stream: () => { haptic(16); say("물살을 탔어요!"); },
@@ -216,8 +216,8 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     onPointerUp: () => { drag.current = null; if (game.current?.round().phase === "fight") { game.current.hold(false); game.current.lean(0); } }, onPointerCancel: () => { drag.current = null; game.current?.hold(false); game.current?.lean(0); },
   };
   // 가게 · 레이드처럼 화면을 다 덮는 창이 열린 동안은 바다를 안 그린다(폰 발열)
-  const covered = shop || asking || pond || bossSheet || R.opening || !!R.raid; useEffect(() => { game.current?.pause(covered); }, [covered, ready]);
-  const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready]);
+  const covered = shop || asking || pond || bossSheet || R.opening || !!R.raid || !!letter; useEffect(() => { game.current?.pause(covered); }, [covered, ready, gen]);
+  const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready, gen]);
   const openShop = () => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
   const live = useRef({ press, lift, seen, sheet, coach, covered }); useEffect(() => { live.current = { press, lift, seen, sheet, coach, covered }; });
   useEffect(() => {

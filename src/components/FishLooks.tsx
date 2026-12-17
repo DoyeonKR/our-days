@@ -57,7 +57,7 @@ export default function FishLooks(p: FishTabProps & { kinds?: readonly LookKind[
     <>
       <section className="aqua-card fish-looks">
         <header><strong>장비 꾸미기</strong><small>모습만 바뀌어요 · 산 건 둘이 같이, 끼는 건 각자</small></header>
-        {kind === "bobber" && <p className="aqua-note">찌는 찌낚시에서 보여요 · 뜰채 낚시엔 낚싯대도 안 보여요</p>}
+        {p.kinds ? <p className="aqua-note">바다 여행에서는 찌와 줄의 색이 바뀌어요(찌 모양은 그대로예요)</p> : kind === "bobber" && <p className="aqua-note">찌는 찌낚시에서 보여요 · 뜰채 낚시엔 낚싯대도 안 보여요</p>}
         <div className="fish-look-tabs" role="tablist" aria-label="꾸밀 곳">
           {(p.kinds ?? LOOK_KINDS).map((k) => (
             <ActionButton key={k} role="tab" aria-selected={kind === k} on={kind === k} onClick={() => setKind(k)}>{LOOK_KIND_NAME[k]}</ActionButton>
