@@ -5,7 +5,6 @@ import { test } from "node:test";
 import { sendBottle } from "./fishbottle.ts";
 import { bossOpen, bossWon, fishingOf } from "./fishing.ts";
 import { BOSSES } from "./fishingworld.ts";
-import { bossLookOf } from "./aqua3d/bosslook.ts";
 import { imugiUnlocked } from "./imugi.ts";
 import { createIsland, type IslandState } from "./island.ts";
 import { MISSION_POOL, SEASON_QUOTA } from "./season.ts";

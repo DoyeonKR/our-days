@@ -134,3 +134,5 @@
 .voy-sheet.is-letter { z-index: 21; } .voy-sheet.is-letter .voy-card { animation-delay: 0s; }
 .voy-over { touch-action: pan-y; }
 .voy-pin.is-up em { translate: -50% 5px; } .voy-junk > svg, .voy-shell .voy-junk svg { width: 56px; height: 56px; }
+.voy-over .fish-sheet { touch-action: pan-y; }
+@media (max-height: 480px) and (orientation: landscape) { .voy-side.is-fish { right: 12px; } } /* 낚시 중엔 작은 지도가 없다 — 단추 넷이 안내 글과 겹치지 않게 오른쪽 끝으로 */
