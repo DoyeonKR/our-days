@@ -144,3 +144,4 @@
 .voy-shell.is-helping > :is(.voy-dest, .voy-mini, .voy-side, .voy-stick, .voy-boost, .voy-meter, .voy-combo, .voy-anchor, .voy-port, .voy-slow, .voy-dock, .voy-hint, .voy-card, .voy-toast) { visibility: hidden; }
 .voy-shell .fish-coop-pad .fish-dist { left: 24px; right: 24px; top: calc(var(--game-safe-top, 0px) + 72px); height: 30px; } .voy-shell .fish-coop-pad .fish-coop-time { left: 24px; right: 24px; top: calc(var(--game-safe-top, 0px) + 110px); }
 .voy-shell .fish-coop-pad .fish-sway { left: 24px; right: 24px; top: 34%; bottom: auto; height: 40px; } .voy-shell .fish-coop-pad .fish-coop-hint { top: calc(34% + 56px); bottom: auto; }
+@media (max-width: 374px) { .voy-sheet.is-wear .voy-rooms button { padding: 0 9px; font-size: 14px; } .voy-sheet.is-wear .voy-panel-head span { gap: 4px; } }

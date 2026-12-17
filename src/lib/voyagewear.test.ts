@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createIsland } from "./island.ts";
-import { deedsOf, dressUp, isNewcomer, outfitOf, voyageOf } from "./voyage.ts";
+import { closetOf, deedsOf, dressUp, isNewcomer, mateLook, noteTrip, outfitOf, voyageOf } from "./voyage.ts";
 import { BARE, DYES, HAIRS, LOOKS, SKINS, SLOTS, WEARS, dyesOf, fitting, hasWear, needMet, outfitFrom, sameOutfit, shuffle, wearId, wearOf, wearsOf, withBody, type Deeds, type Outfit } from "./voyagewear.ts";
 
 const T0 = Date.UTC(2026, 11, 16, 3);
@@ -31,13 +31,21 @@ test("섞어 입기는 가진 것만 고르고 몸 · 살갗 · 머리는 그대
 });
 test("입어 본 옷을 사면 그 값만 한 번 빠지고, 같은 저장이 또 와도 다시 안 빠진다", () => {
   const st = isle(), o = put(outfitOf(st, "a"), { [cheap.slot]: [cheap.key, cheap.dye ?? 0] });
-  const r = dressUp(st, "a", o); assert.ok(r.ok); assert.equal(r.state.coins, 60_000 - cheap.price); assert.deepEqual(voyageOf(r.state).closet, [wearId(cheap)]);
-  const again = dressUp(r.state, "a", o); assert.ok(again.ok); assert.equal(again.state.coins, r.state.coins); assert.deepEqual(voyageOf(again.state).closet, [wearId(cheap)]);
+  const r = dressUp(st, "a", o); assert.ok(r.ok); assert.equal(r.state.coins, 60_000 - cheap.price); assert.deepEqual(closetOf(r.state, "a"), [wearId(cheap)]);
+  const again = dressUp(r.state, "a", o); assert.ok(again.ok); assert.equal(again.state.coins, r.state.coins); assert.deepEqual(closetOf(again.state, "a"), [wearId(cheap)]);
 });
-test("산 옷은 둘이 같이 쓰고, 차림은 사람마다 따로다", () => {
+test("캐릭터 · 옷장은 사람마다 — 내가 산 옷은 상대 옷장에 안 걸리고, 상대가 입으려면 제 값을 낸다", () => {
   const st = isle(), base = outfitOf(st, "b"), o = put(outfitOf(st, "a"), { skin: 4, [cheap.slot]: [cheap.key, cheap.dye ?? 0] }), r = dressUp(st, "a", o); assert.ok(r.ok);
-  assert.ok(sameOutfit(outfitOf(r.state, "a"), o)); assert.ok(sameOutfit(outfitOf(r.state, "b"), base));
-  const two = dressUp(r.state, "b", put(base, { [cheap.slot]: [cheap.key, 0] })); assert.ok(two.ok); assert.equal(two.state.coins, r.state.coins); assert.ok(sameOutfit(outfitOf(two.state, "a"), o));
+  assert.ok(sameOutfit(outfitOf(r.state, "a"), o)); assert.ok(sameOutfit(outfitOf(r.state, "b"), base)); assert.deepEqual(closetOf(r.state, "b"), []); assert.deepEqual(voyageOf(r.state).closet, [], "같이 쓰던 옷장엔 더 넣지 않는다");
+  const two = dressUp(r.state, "b", put(BARE.f, { [cheap.slot]: [cheap.key, 0] })); assert.ok(two.ok); assert.equal(two.state.coins, r.state.coins - cheap.price); assert.ok(sameOutfit(outfitOf(two.state, "a"), o)); assert.deepEqual(closetOf(two.state, "a"), [wearId(cheap)]); assert.equal(outfitOf(two.state, "b").body, "f");
+  assert.ok(sameOutfit(mateLook(two.state, "b"), o), "상대 배에 올라탈 때도 제 옷차림");
+});
+test("산 옷을 잃지 않는다 — 같이 쓰던 옷장의 옷은 둘 다 갖고, 항해 칸을 다시 짓는 옛 앱이 저장해도 내 옷장이 남는다", () => {
+  const was = { ...isle(), fishPlus: { voyage: { closet: ["hat:straw"], wear: {} } } } as ReturnType<typeof isle>; for (const who of ["a", "b"]) assert.deepEqual(closetOf(was, who), ["hat:straw"]);
+  const r = dressUp(was, "a", put(BARE.m, { [cheap.slot]: [cheap.key, 0] })); assert.ok(r.ok); assert.deepEqual(closetOf(r.state, "a").sort(), ["hat:straw", wearId(cheap)].sort());
+  const old = { ...r.state, fishPlus: { ...r.state.fishPlus, voyage: { boats: ["raft"], boat: "raft", closet: ["hat:straw"], wear: (r.state.fishPlus as { voyage: { wear: object } }).voyage.wear } } } as typeof r.state, next = noteTrip(old, { at: "brook", found: [], crates: [], dist: 10, combo: 0 }, "2026-12-18", "b"); assert.ok(closetOf(next.state, "a").includes(wearId(cheap))); assert.equal(outfitOf(next.state, "a")[cheap.slot][0], cheap.key);
+  const solo = dressUp(isle(), "me", put(BARE.m, { [cheap.slot]: [cheap.key, 0] })); assert.ok(solo.ok); assert.ok(closetOf(solo.state, "a").includes(wearId(cheap)), "로그인 전에 산 옷");
+  for (const wardrobe of [null, 3, [], { a: "x" }, { a: [1, "hat:없는모자"] }]) assert.deepEqual(closetOf({ ...isle(), fishPlus: { wardrobe } } as never, "a"), []);
 });
 test("하트가 모자라거나 조건이 안 되면 아무것도 안 바뀐다", () => {
   const poor = isle(cheap.price - 1), r = dressUp(poor, "a", put(outfitOf(poor, "a"), { [cheap.slot]: [cheap.key, 0] })); assert.ok(!r.ok && /모자라/.test(r.reason));

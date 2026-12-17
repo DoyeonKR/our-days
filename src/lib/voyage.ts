@@ -333,7 +333,7 @@ export function schoolAt(p: Place, now: number): { x: number; z: number; r: numb
 
 /* ── 저장 ─────────────────────────────────────────── */
 
-export type Voyage = { boats: string[]; boat: string; at: string; found: string[]; day: string; crates: number[]; dist: number; combo: number; /** 산 옷(커플이 같이 갖는다) */ closet: string[]; /** 사람마다 입은 차림 */ wear: Record<string, unknown>; /** 사람마다 타는 배 · 있던 곳 — 예전엔 커플에 하나라 상대가 갈아타면 내 배도 바뀌었다 */ rides: Record<string, { boat?: string; at?: string }> };
+export type Voyage = { boats: string[]; boat: string; at: string; found: string[]; day: string; crates: number[]; dist: number; combo: number; /** 커플이 같이 쓰던 옛 옷장(2026-12-16 ~ 17) — 여기 있는 옷은 둘 다 가진 것으로 친다. 새로 산 옷은 사람마다(closetOf) */ closet: string[]; /** 사람마다 입은 차림 */ wear: Record<string, unknown>; /** 사람마다 타는 배 · 있던 곳 — 예전엔 커플에 하나라 상대가 갈아타면 내 배도 바뀌었다 */ rides: Record<string, { boat?: string; at?: string }> };
 const strs = (v: unknown, ok: (s: string) => boolean) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && ok(x)))] : []);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 /** 읽기 — 모양이 틀린 칸은 버린다. 뗏목은 늘 있다 */
@@ -368,17 +368,24 @@ export function pickBoat(st: IslandState, key: string, who?: string): GearResult
   const v = voyageOf(st); if (!v.boats.includes(key)) return { ok: false, reason: "아직 없는 배예요" };
   return { ok: true, state: put(st, { ...v, boat: key, rides: ride(v, who, { boat: key }) }) };
 }
+/* 옷장은 사람마다(2026-12-18) [사용자: "낚시꾼은 커플 단위로 꾸미는게 아니고 사용자 단위로 꾸미는거야"]
+ * 항해 칸(voyage) 안이 아니라 fishPlus.wardrobe 에 둔다 — 옛 앱은 voyage 를 아는 칸으로 다시 짓고 모르는 칸을 버려서, 하트로 산 옷이 상대의 저장 한 번에 사라진다.
+ * "me" 는 로그인 전 · 기기에만 있던 섬에서 산 것 — 그 섬이 커플 섬이 된 뒤에도 잃지 않게 같이 본다 */
+const rackOf = (st: Pick<IslandState, "fishPlus">): Record<string, unknown> => { const w = fishPlusOf(st).wardrobe; return w && typeof w === "object" && !Array.isArray(w) ? (w as Record<string, unknown>) : {}; };
+/** 이 사람이 가진 옷 */
+export const closetOf = (st: Pick<IslandState, "fishPlus">, who: string): string[] => { const r = rackOf(st), ok = (k: string) => WEAR_IDS.has(k); return [...new Set([...voyageOf(st).closet, ...strs(r[who], ok), ...strs(r.me, ok)])]; };
 /** 이 사람의 차림 — 산 옷만 입고 있다. 아직 안 정했으면 맨몸 */
-export const outfitOf = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => { const v = voyageOf(st); return ownedOnly(outfitFrom(v.wear[who], BARE.m), v.closet); };
+export const outfitOf = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => ownedOnly(outfitFrom(voyageOf(st).wear[who], BARE.m), closetOf(st, who));
 /** 상대의 차림 — 아직 안 고른 상대는 나와 다른 몸의 처음 차림. 커플 섬이라 나 말고 적힌 사람이 상대다(가장 나중에 적힌 사람) */
 export const mateLook = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => { const id = Object.keys(voyageOf(st).wear).filter((k) => k !== who).at(-1); return id ? outfitOf(st, id) : BARE[outfitOf(st, who).body === "m" ? "f" : "m"]; };
 /** 남자 · 여자를 아직 안 골랐나 */
 export const isNewcomer = (st: Pick<IslandState, "fishPlus">, who: string): boolean => { const w = voyageOf(st).wear[who] as { body?: unknown } | undefined; return w?.body !== "m" && w?.body !== "f"; };
 export const deedsOf = (st: IslandState): Deeds => { const v = voyageOf(st); return { level: fishingOf(st).level, found: v.found.filter((k) => k !== HOME_KEY).length, combo: v.combo, km: v.dist / 1000 }; };
-/** 입는다 — 안 가진 옷이 섞여 있으면 그 값을 한 번에 치르고 입는다. 다시 불러도 두 번 사지 않는다 */
+/** 입는다 — 안 가진 옷이 섞여 있으면 그 값을 한 번에 치르고 입는다(하트는 섬의 것, 옷은 산 사람의 것). 다시 불러도 두 번 사지 않는다 */
 export function dressUp(st: IslandState, who: string, outfit: Outfit): GearResult {
-  const v = voyageOf(st), o = outfitFrom(outfit, BARE.m), f = fitting(o, v.closet, deedsOf(st), st.coins); if (f.why) return { ok: false, reason: f.why };
-  const { [who]: _, ...rest } = v.wear; void _; return { ok: true, state: put({ ...st, coins: st.coins - f.cost }, { ...v, closet: [...v.closet, ...f.buy.map(wearId)], wear: { ...rest, [who]: o } }) };
+  const v = voyageOf(st), o = outfitFrom(outfit, BARE.m), f = fitting(o, closetOf(st, who), deedsOf(st), st.coins); if (f.why) return { ok: false, reason: f.why };
+  const { [who]: _, ...rest } = v.wear; void _; const next = put({ ...st, coins: st.coins - f.cost }, { ...v, wear: { ...rest, [who]: o } });
+  if (!f.buy.length) return { ok: true, state: next }; const r = rackOf(st); return { ok: true, state: withFishPlus(next, { wardrobe: { ...r, [who]: [...strs(r[who], () => true), ...f.buy.map(wearId)] } }) };
 }
 /** 오늘 이미 건진 상자 */
 export const cratesTaken = (v: Voyage, today: string) => (v.day === today ? v.crates : []);
