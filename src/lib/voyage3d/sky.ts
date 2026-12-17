@@ -1,0 +1,113 @@
+/* 하늘과 빛 — 섬 시간(2시간에 하루)과 날씨로 색을 정한다. palette 는 순수 계산, 돔은 한 장짜리 셰이더(구름 · 별 · 해 · 달) */
+import * as T from "three";
+import { cloudNoise, pass, type Baker } from "./bake.ts";
+
+type RGB = readonly [number, number, number];
+type Key = { h: number; top: number; mid: number; low: number; sun: number; light: number; amb: number; ground: number; deep: number; shoal: number; cloud: number; shade: number; li: number; ai: number; star: number };
+// 실제 하늘 사진의 밝기 비를 따른다 — 하늘은 위가 짙고 아래가 뿌옇다, 바다는 파랑이 아니라 어두운 청록이고 파란 기는 하늘이 비쳐서 난다
+const KEYS: readonly Key[] = [
+  { h: 0, top: 0x0a1526, mid: 0x1a2c48, low: 0x33475e, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x3c5c94, ground: 0x16243c, deep: 0x02070d, shoal: 0x08222b, cloud: 0x46586f, shade: 0x1a2636, li: 1.5, ai: 1.5, star: 1 },
+  { h: 4.4, top: 0x0f1b33, mid: 0x2a3b58, low: 0x56616f, sun: 0xb9cdf0, light: 0x98b2de, amb: 0x47659c, ground: 0x1c2c46, deep: 0x040d16, shoal: 0x0c2c36, cloud: 0x56657c, shade: 0x243144, li: 1.5, ai: 1, star: 0.6 },
+  { h: 6, top: 0x27446f, mid: 0x7d8ea6, low: 0xe2a888, sun: 0xffb27a, light: 0xffac72, amb: 0x90a6cc, ground: 0x5f6670, deep: 0x0a2330, shoal: 0x2c6468, cloud: 0xffcba6, shade: 0x737a90, li: 2.8, ai: 0.95, star: 0.04 },
+  { h: 8.2, top: 0x1f549b, mid: 0x6c9ccb, low: 0xb9d0db, sun: 0xffeecb, light: 0xffe7c6, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x062c3d, shoal: 0x2a8482, cloud: 0xfffaf0, shade: 0x8aa0ba, li: 4.8, ai: 0.95, star: 0 },
+  { h: 12, top: 0x1a4c94, mid: 0x5f96cc, low: 0xb4cfdd, sun: 0xfff6e2, light: 0xfff4e0, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x052f42, shoal: 0x2c8c8a, cloud: 0xffffff, shade: 0x8fa5c0, li: 5.4, ai: 1, star: 0 },
+  { h: 15.5, top: 0x1e5298, mid: 0x6a9aca, low: 0xbccfd8, sun: 0xfff0d0, light: 0xffe9c8, amb: 0xaad0f0, ground: 0x7c8a7a, deep: 0x062c3d, shoal: 0x2a8482, cloud: 0xfffaf0, shade: 0x8a9fb9, li: 4.9, ai: 0.95, star: 0 },
+  { h: 17.6, top: 0x2b4d82, mid: 0x8f92a6, low: 0xe9ab7c, sun: 0xffbb74, light: 0xffb06a, amb: 0xa996bd, ground: 0x6a5c66, deep: 0x0d2532, shoal: 0x35686a, cloud: 0xffcf9f, shade: 0x76748c, li: 3.5, ai: 0.9, star: 0 },
+  { h: 18.9, top: 0x1b2b50, mid: 0x665f78, low: 0xcf7650, sun: 0xff8a4c, light: 0xff8a52, amb: 0x7d74a6, ground: 0x47425a, deep: 0x0a1a26, shoal: 0x224a50, cloud: 0xe88a66, shade: 0x443f58, li: 2.2, ai: 0.85, star: 0.12 },
+  { h: 20.3, top: 0x0d1830, mid: 0x233350, low: 0x465266, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x42609a, ground: 0x18263f, deep: 0x030a12, shoal: 0x0a2730, cloud: 0x4c5c74, shade: 0x1e2a3c, li: 1.5, ai: 1.4, star: 0.75 },
+  { h: 24, top: 0x0a1526, mid: 0x1a2c48, low: 0x33475e, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x3c5c94, ground: 0x16243c, deep: 0x02070d, shoal: 0x08222b, cloud: 0x46586f, shade: 0x1a2636, li: 1.5, ai: 1.5, star: 1 },
+];
+export type Palette = Record<"top" | "mid" | "low" | "sun" | "light" | "amb" | "ground" | "deep" | "shoal" | "cloud" | "shade", T.Color> & { li: number; ai: number; star: number; dir: T.Vector3; night: number; cover: number };
+export const makePalette = (): Palette => ({ top: new T.Color(), mid: new T.Color(), low: new T.Color(), sun: new T.Color(), light: new T.Color(), amb: new T.Color(), ground: new T.Color(), deep: new T.Color(), shoal: new T.Color(), cloud: new T.Color(), shade: new T.Color(), li: 1, ai: 1, star: 0, dir: new T.Vector3(0, 1, 0), night: 0, cover: 0.4 });
+const B = new T.Color(), GREY = new T.Color();
+const NAMES = ["top", "mid", "low", "sun", "light", "amb", "ground", "deep", "shoal", "cloud", "shade"] as const;
+export function setPalette(out: Palette, hour: number, wx: "rain" | "snow" | "clear" | null): Palette {
+  let i = 0; while (i < KEYS.length - 2 && hour >= KEYS[i + 1].h) i++;
+  const a = KEYS[i], b = KEYS[i + 1], t = Math.max(0, Math.min(1, (hour - a.h) / (b.h - a.h)));
+  for (const k of NAMES) out[k].setHex(a[k]).lerp(B.setHex(b[k]), t);
+  out.li = a.li + (b.li - a.li) * t; out.ai = a.ai + (b.ai - a.ai) * t; out.star = a.star + (b.star - a.star) * t; out.cover = wx === "clear" ? 0.36 : wx === null ? 0.5 : 0.95;
+  if (wx === "rain" || wx === "snow") { const g = wx === "rain" ? 0.72 : 0.6; for (const k of ["top", "mid", "low", "cloud", "shade", "deep", "shoal", "light"] as const) { const l = out[k].r * 0.3 + out[k].g * 0.55 + out[k].b * 0.15; out[k].lerp(GREY.setRGB(l * 0.9, l * 0.98, l * 1.06), g); } out.li *= 0.22; out.ai *= 0.9; out.star *= 0.15; }
+  // 해는 6 ~ 18.6시, 나머지는 달 — 너무 낮아지지 않게 해서 그림자가 길게 찢어지지 않는다
+  const day = hour > 5.4 && hour < 19.3, u = day ? (hour - 5.4) / 13.9 : ((hour + 24 - 19.3) % 24) / 10.1, el = Math.sin(Math.PI * u);
+  out.dir.set(Math.cos(Math.PI * u) * 0.9, 0.12 + el * 0.95, -0.42 + 0.2 * Math.cos(Math.PI * u)).normalize(); out.night = day ? Math.max(0, 1 - el * 4) * 0.5 : 1;
+  return out;
+}
+/** 셰이더 공용 — 방향 → 하늘빛(안개 · 바다 반사도 같은 식). 밝기는 톤매핑 전의 값이다 */
+export const SKY_GLSL = /* glsl */`
+uniform vec3 uTop,uMid,uLow,uSun; uniform vec3 uDir; uniform float uNight,uCover;
+vec3 skyBase(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uMid,uLow,exp(-y*9.)); c=mix(uTop,c,exp(-y*2.6)); float s=max(dot(d,uDir),0.),k=(1.-uNight*.9)*(1.-uCover*.75);
+ float hz=exp(-y*5.); c+=uSun*(pow(s,5.)*.10*hz+pow(s,24.)*.22+pow(s,220.)*.5)*k; return c; }`;
+export const skyUniforms = (p: Palette) => ({ uTop: { value: p.top }, uMid: { value: p.mid }, uLow: { value: p.low }, uSun: { value: p.sun }, uDir: { value: p.dir }, uNight: { value: 0 }, uCover: { value: 0.4 } });
+/** 구름 그림을 하늘색 위에 얹는 식 — 구름 그림엔 빛의 양만 있고 색은 지금 시각의 것을 쓴다 */
+export const CLOUD_GLSL = /* glsl */`
+uniform sampler2D uCloudA,uCloudB; uniform float uMix; uniform vec3 uCloud,uShade;
+vec4 cloudAt(vec3 d,float lod){ float y=max(d.y,.0005); vec2 q=vec2(atan(d.z,d.x)*.15915494+.5,sqrt(y)); return mix(textureLod(uCloudA,q,lod),textureLod(uCloudB,q,lod),uMix); }
+vec3 skyAll(vec3 d,float lod){ vec3 c=skyBase(d); vec4 k=cloudAt(d,max(lod,.8)); float a=k.a*smoothstep(.0,.035,d.y); vec3 cc=uCloud*k.r*k.r*5.2+uShade*k.g; return mix(c,mix(c*k.a,cc,k.b)/max(k.a,.001),a); }`;
+
+/* 구름 — 두께가 있는 구름을 광선으로 따라가며 해 쪽 그늘까지 잰다. 비싸서 화면이 아니라 하늘 전체를 펼친 그림 한 장(방위 × 높이)에
+ * 조각조각 나눠 굽고, 다 구우면 앞 그림에서 새 그림으로 서서히 넘어간다. R 햇빛 · G 하늘빛 · B 공기 속 가까움 · A 가림 */
+const MARCH = /* glsl */`uniform sampler3D uN; uniform vec3 uDir; uniform float uCover,uTime,uSteps;
+const float R0=600000.,LO=1300.,HI=3500.;
+float shell(vec3 d,float h){ float b=R0*d.y; return -b+sqrt(b*b+2.*R0*h+h*h); }
+float dens(vec3 p,float alt,bool fine){ float h=(alt-LO)/(HI-LO); if(h<0.||h>1.) return 0.; vec2 w=p.xz+vec2(uTime*9.,uTime*4.);
+ float slow=textureLod(uN,vec3(w/31000.,.37),0.).b; float big=textureLod(uN,vec3(w/12500.,.71),0.).b; float cov=clamp(uCover+(slow-.5)*1.1+(big-.5)*.7,0.,1.); if(cov<.03) return 0.;
+ float top=.3+.7*cov; float pr=smoothstep(0.,.1,h)*smoothstep(top,top*.35,h); vec3 q=vec3(w.x,alt*1.25,w.y);
+ float s=textureLod(uN,q/4700.,0.).r; float d=s*pr-(1.-cov)*.92; d=clamp(d/max(.1,cov*.85+.08),0.,1.); if(d<=0.||!fine) return d;
+ vec3 e=textureLod(uN,q/1450.+vec3(uTime*.0006),0.).rga; d-=((1.-e.y)*.62+(1.-e.z)*.2)*(1.-d)*.8; return clamp(d*2.6,0.,1.); }
+float hg(float c,float g){ return (1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.25; }
+void main(){ float az=(vUv.x-.5)*6.2831853,y=vUv.y*vUv.y; float r=sqrt(max(0.,1.-y*y)); vec3 d=vec3(cos(az)*r,y,sin(az)*r); float c=dot(d,uDir); float ph=mix(hg(c,.68),hg(c,-.15),.45)*2.1+.28;
+ float t0=shell(d,LO),t1=min(shell(d,HI),t0+14000.); float n=uSteps,dt=(t1-t0)/n; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); float t=t0+dt*(.25+.5*j); float T=1.,S=0.,A=0.,Z=0.,W=0.; float sy=max(uDir.y,.16); vec3 L=normalize(vec3(uDir.x,sy,uDir.z));
+ for(int i=0;i<72;i++){ if(float(i)>=n||T<.02) break; vec3 p=d*t; float alt=length(p+vec3(0.,R0,0.))-R0; float q=dens(p,alt,true);
+  if(q>.004){ float tau=0.,st=90.; vec3 lp=p; float la=alt; for(int k=0;k<5;k++){ lp+=L*st; la+=L.y*st; tau+=dens(lp,la,k<2)*st; st*=1.75; } tau*=.0052;
+   float sun=(exp(-tau)*.82+exp(-tau*.28)*.26)*(1.-.55*exp(-q*9.)); float h=clamp((alt-LO)/(HI-LO),0.,1.); float amb=.42+.58*sqrt(h); float ex=exp(-q*dt*.0085),da=T*(1.-ex); S+=da*sun*ph; A+=da*amb; Z+=da*t; W+=da; T*=ex; }
+  t+=dt; }
+ float a=1.-T; float air=W>0.?exp(-Z/W/26000.):1.;
+ float tc=shell(d,9000.); vec2 w=(d*tc).xz+uTime*22.; float c1=textureLod(uN,vec3(w.x/52000.,w.y/17000.,.2),0.).r,c2=textureLod(uN,vec3(w.x/13000.,w.y/6100.,.6),0.).r,cs=textureLod(uN,vec3(w/90000.,.9),0.).b; float ci=smoothstep(.36,.95,c1*.62+c2*.38)*smoothstep(.38,.7,cs)*.42*exp(-tc/150000.);
+ S+=T*ci*(.5+ph*.35); A+=T*ci*.8; float a2=a+T*ci; air=a2>0.?(air*a+exp(-tc/90000.)*T*ci)/a2:1.; gl_FragColor=vec4(sqrt(clamp(S/4.,0.,1.)),A,air,a2); }`;
+const COLS = 16, ROWS = 4;
+export class CloudMap {
+  readonly uniforms: { uCloudA: { value: T.Texture | null }; uCloudB: { value: T.Texture | null }; uMix: { value: number } } = { uCloudA: { value: null }, uCloudB: { value: null }, uMix: { value: 0 } };
+  private t: T.WebGLRenderTarget[]; private mat: T.ShaderMaterial; private i = 0; private noise: T.WebGL3DRenderTarget; private bake: Baker; private steps: number; private w: number; private h: number; private clock = 0; private ready = false;
+  constructor(bake: Baker, low: boolean) {
+    this.bake = bake; this.w = low ? 1024 : 2048; this.h = low ? 384 : 768; this.steps = low ? 26 : 46; this.noise = cloudNoise(bake, low ? 48 : 64);
+    this.t = [0, 1, 2].map(() => new T.WebGLRenderTarget(this.w, this.h, { depthBuffer: false, wrapS: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true }));
+    for (const x of this.t) x.texture.mipmapsAutoUpdate = false;
+    this.mat = pass(MARCH, { uN: { value: this.noise.texture }, uDir: { value: new T.Vector3(0, 1, 0) }, uCover: { value: 0.4 }, uTime: { value: 0 }, uSteps: { value: this.steps } });
+  }
+  private tile(t: T.WebGLRenderTarget, i: number) { const tw = this.w / COLS, th = this.h / ROWS; t.texture.mipmapsAutoUpdate = i === COLS * ROWS - 1; t.scissorTest = true; t.scissor.set((i % COLS) * tw, Math.floor(i / COLS) * th, tw, th); this.bake.draw(t, this.mat); }
+  private begin(p: Palette) { const u = this.mat.uniforms; (u.uDir.value as T.Vector3).copy(p.dir); u.uCover.value = p.cover; u.uTime.value = this.clock; }
+  /** 처음 · 날씨가 갑자기 바뀌었을 때 — 한 번에 다 굽는다 */
+  fill(p: Palette) { this.begin(p); const [a, b] = this.t; for (let i = 0; i < COLS * ROWS; i++) this.tile(a, i); this.begin(p); this.mat.uniforms.uTime.value = this.clock + 4; for (let i = 0; i < COLS * ROWS; i++) this.tile(b, i); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.uniforms.uMix.value = 0; this.i = 0; this.ready = true; this.clock += 8; this.begin(p); }
+  /** 매 그림 한 조각씩. every = 몇 장에 한 번 굽나(느린 기기는 드물게) */
+  step(p: Palette, frame: number, every: number) {
+    if (!this.ready) return this.fill(p); if (frame % every) return; this.tile(this.t[2], this.i); this.i++; this.uniforms.uMix.value = this.i / (COLS * ROWS);
+    if (this.i >= COLS * ROWS) { const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.uniforms.uMix.value = 0; this.i = 0; this.clock += 4; this.begin(p); }
+  }
+  dispose() { for (const x of this.t) x.dispose(); this.noise.dispose(); this.mat.dispose(); }
+}
+export function makeSky(p: Palette, clouds: CloudMap, grain: T.Texture) {
+  const uniforms = { ...skyUniforms(p), ...clouds.uniforms, uCloud: { value: p.cloud }, uShade: { value: p.shade }, uStar: { value: 0 }, uTime: { value: 0 }, uDeep: { value: p.deep }, uGrain: { value: grain } };
+  const make = (env: boolean) => new T.ShaderMaterial({ uniforms, side: T.BackSide, depthWrite: false, fog: false, defines: env ? { ENV: 1 } : {},
+    vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 q=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=q.xyww; }`,
+    fragmentShader: /* glsl */`precision highp float; varying vec3 vD; uniform vec3 uDeep; uniform float uStar,uTime; uniform sampler2D uGrain; ${SKY_GLSL} ${CLOUD_GLSL}
+float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+void main(){ vec3 d=normalize(vD); float s=dot(d,uDir);
+#ifdef ENV
+ vec3 c=d.y>0.?skyAll(d,3.):mix(uDeep*1.6+skyBase(vec3(d.x,.12,d.z))*.22,skyBase(vec3(d.x,.01,d.z)),exp(d.y*14.)); c=min(c,vec3(6.));
+#else
+ vec3 c=skyBase(d); vec4 k=cloudAt(d,0.); vec2 gq=vec2(atan(d.z,d.x)*9.,sqrt(max(d.y,0.))*11.); float gn=texture2D(uGrain,gq*.16).g*.6+texture2D(uGrain,gq*.42).g*.4; float ka=clamp(k.a+(gn-.5)*2.2*k.a*(1.-k.a),0.,1.); k.rgb*=.92+.16*gn; k.rg*=ka/max(k.a,.02); k.a=ka; float a=k.a*smoothstep(0.,.035,d.y);
+ if(uStar>.01&&d.y>0.){ vec2 g=vec2(atan(d.z,d.x)*80.,asin(d.y)*80.); vec2 i=floor(g); float r=h2(i); vec2 o=fract(g)-.5-vec2(h2(i+7.)-.5,h2(i+3.)-.5)*.7; float tw=.65+.35*sin(uTime*1.7+r*60.); float m=pow(h2(i+11.),5.)*1.4+.16; c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.72),h2(i+5.))*step(.9,r)*smoothstep(.075,.0,length(o))*tw*m*uStar*smoothstep(.02,.3,d.y); }
+ float disc=smoothstep(.99990,.99996,s); c+=mix(uSun*9.,vec3(1.5,1.5,1.42),uNight)*disc; if(uNight>.5) c+=vec3(.35,.42,.55)*pow(max(s,0.),900.)*.35;
+ vec3 cc=uCloud*k.r*k.r*4.+uShade*k.g; c=mix(c,mix(skyBase(d)*k.a,cc,k.b)/max(k.a,.001),a);
+ c+=(h2(gl_FragCoord.xy*.013+uTime*.01)-.5)*.006;
+#endif
+ gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+
+}` });
+  const geo = new T.SphereGeometry(1, 48, 24), mesh = new T.Mesh(geo, make(false)); mesh.frustumCulled = false; mesh.renderOrder = 3; // 섬 · 배를 먼저 그리고 남은 자리만 칠한다
+  const env = new T.Scene(); env.add(new T.Mesh(geo, make(true))); env.children[0].frustumCulled = false;
+  return { mesh, uniforms, env };
+}
+export const asRGB = (c: T.Color): RGB => [c.r, c.g, c.b];

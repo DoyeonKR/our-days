@@ -1,0 +1,264 @@
+"use client";
+
+/* 바다 여행(2026-12-16) — 배를 몰고 낚시터로 가서, 멈추고, 3인칭으로 낚는다.
+ * 여기는 조작 · 글자 · 저장만. 바다 · 배 · 사람은 lib/voyage3d/scene, 항해 규칙은 lib/voyage, 낚시 규칙은 lib/fishing 그대로다(확률 · 값 · 담기를 새로 만들지 않는다).
+ * 저장은 던질 때(미끼) · 건진 뒤 · 닻을 내릴 때 · 상자를 건졌을 때 · 닫을 때뿐이다. */
+import "@/styles/voyage.css";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { FishArt } from "@/components/AquaArt";
+import { ActionButton, CloseButton } from "@/components/AppButtons";
+import { GameCoach, coachSeen } from "@/components/GameHead";
+import { BaitIcon, JunkIcon } from "@/components/FishingIcons";
+import { readFishNick } from "@/components/FishRank";
+import { Coin } from "@/components/island/UiIcon";
+import SeaMap, { drawMini } from "@/components/voyage/SeaMap";
+import Wardrobe, { BodyPick } from "@/components/voyage/Wardrobe";
+import { useIslandAct } from "@/components/voyage/useIslandAct";
+import { GRADES } from "@/lib/aquarium";
+import { submitFishCatch } from "@/lib/couple";
+import { BAITS, SPOTS, STREAK_MAX, baitIndex, baitStock, buyBait, captureChance, castBlock, catchArt, catchName, currentBait, eventDone, fishingOf, haulJunk, junkOf, pinCapture, rollCatch, sellCatch, sellPrice, spendBait, storeBlock, tryNet, tryStore, type FishCatch, type FishResult } from "@/lib/fishing";
+import { WX_NAME, fishTimeOf, fmtCm, gameClockText, gameHourOf, gameWxAt, lightNight, type FishWx } from "@/lib/fishingworld";
+import { gearStats } from "@/lib/fishlooks";
+import { withMasteryLuck } from "@/lib/fishmastery";
+import { fishLogKey, noteFishLog } from "@/lib/fishlog";
+import { moonMomentOf, tideEffect } from "@/lib/fishtide";
+import { noteTrophy } from "@/lib/fishtrophy";
+import { haptic } from "@/lib/haptic";
+import { gameNow } from "@/lib/islandsync";
+import { josa } from "@/lib/josa";
+import { kstDate } from "@/lib/kst";
+import { seasonAdd } from "@/lib/season";
+import { useBackClose } from "@/lib/useBackClose";
+import { useDialogFocus } from "@/lib/useDialogFocus";
+import { BOATS, CRATES_A_DAY, HOME_KEY, boatBars, boatBlock, boatOf, buyBoat, crateCoins, cratesOf, cratesTaken, noteTrip, pickBoat, dressUp, isNewcomer, outfitOf, placeOf, voyageOf } from "@/lib/voyage";
+import { catchNews, openedSpots } from "@/lib/voyagenews";
+import { createVoyage, type Hud, type VoyageHandle } from "@/lib/voyage3d/scene";
+import { BARE, type Body, type Outfit } from "@/lib/voyagewear";
+import { LOST_LINE, charge, release, strike, type RoundPhase } from "@/lib/voyageround";
+
+type Sheet = "map" | "boats" | "bait" | "wear" | null;
+type Seen = { mode: Hud["mode"]; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; phase: RoundPhase; warn: string; combo: number; slow: boolean };
+const FIRST: Seen = { mode: "sail", place: HOME_KEY, school: false, canAnchor: false, dest: null, phase: "idle", warn: "", combo: 0, slow: true };
+const LEVELS: ReadonlyMap<string, number> = new Map(SPOTS.map((s) => [s.key, s.minLevel]));
+const pct = (v: number) => (v > 0 && v < 0.01 ? `${+(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
+const COACH = ["왼쪽 동그라미를 밀면 배가 나가요. 옆으로 기울이면 그쪽으로 돌아요", "고리와 물살을 타면 빨라져요. 크게 틀었다가 바로 펴면 튀어 나가요", "낚시터에 닿으면 속도를 줄이고 닻을 내려요. 거기서 낚시해요", "물고기와 상자로 하트를 모아 옷장의 옷 가게에서 옷을 사 입어요"] as const;
+
+/** 처음 가는 곳 — 레벨 1 부터 낚을 수 있고 항구에서 가장 가깝다 */
+const FIRST_STOP = "brook";
+export default function VoyageGame({ coupleId, myUserId = null, myName = "", onClose, onOpenIsland }: { coupleId: string | null; myUserId?: string | null; myName?: string; onClose: () => void; onOpenIsland: () => void }) {
+  const [toast, setToast] = useState<{ id: number; text: string; big?: boolean } | null>(null);
+  const toastId = useRef(0);
+  const say = useCallback((text: string, big = false) => setToast({ id: ++toastId.current, text, big }), []);
+  useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast((t) => (t?.id === toast.id ? null : t)), toast.big ? 2600 : 2200); return () => window.clearTimeout(id); }, [toast]);
+  const { row, loaded, act, fresh } = useIslandAct(coupleId, say);
+  const st = row?.state ?? null, who = myUserId ?? "me", whoRef = useRef(who), by = useMemo(() => ({ who, couple: !!coupleId }), [who, coupleId]);
+
+  const host = useRef<HTMLDivElement>(null), game = useRef<VoyageHandle | null>(null), hud = useRef<Hud | null>(null);
+  const [seen, setSeen] = useState<Seen>(FIRST), seenKey = useRef("");
+  const [sheet, setSheet] = useState<Sheet>(null), [mapAt, setMapAt] = useState({ x: 0, z: 0, heading: 0 });
+  const [coach, setCoach] = useState(() => !coachSeen("voyage_v1"));
+  const [bait, setBait] = useState<string | null>(null), [fish, setFish] = useState<FishCatch | null>(null), [result, setResult] = useState<FishResult | null>(null), [busy, setBusy] = useState(false), [lostWhy, setLostWhy] = useState<string | null>(null), [quality, setQuality] = useState(0), [perfect, setPerfect] = useState(false);
+  const [tryBoat, setTryBoat] = useState<string | null>(null), [glDown, setGlDown] = useState(false), [noGl, setNoGl] = useState(false), [clock, setClock] = useState("");
+  const el = useRef<Record<string, HTMLElement | null>>({}), mini = useRef<HTMLCanvasElement>(null);
+  const bind = (k: string) => (n: HTMLElement | null) => { el.current[k] = n; };
+  const topAir = useRef(0), nextStop = useRef<string | null>(null);
+  const trip = useRef({ crates: [] as number[], found: [] as string[], dist: 0, combo: 0, saved: 0 }), streak = useRef({ family: "", n: 0 }), fishRef = useRef<FishCatch | null>(null), alive = useRef(true);
+
+  /** 화면이 매번 다시 그려지지 않게 — 움직이는 값은 DOM 에 바로, 갈래가 바뀔 때만 state */
+  const onHud = useCallback((h: Hud) => {
+    hud.current = h; const e = el.current, r = h.round, set = (k: string, f: (n: HTMLElement) => void) => { const n = e[k]; if (n) f(n); };
+    set("speed", (n) => { n.textContent = String(Math.round(h.speed * 3.6)); }); set("fuel", (n) => { n.style.transform = `scaleX(${h.fuel})`; }); set("combo", (n) => { n.style.transform = `scaleX(${Math.max(0, h.comboLeft / 9)})`; });
+    set("arrow", (n) => { n.style.transform = `rotate(${h.destAngle}rad)`; }); set("dist", (n) => { n.textContent = h.destDist > 950 ? `${(h.destDist / 1000).toFixed(1)}km` : `${Math.round(h.destDist / 5) * 5}m`; }); set("wind", (n) => { n.style.transform = `rotate(${h.wind.angle - h.heading}rad)`; });
+    set("rush", (n) => { n.style.opacity = String(h.mode === "sail" ? h.rush : 0); }); set("power", (n) => { n.style.transform = `scaleY(${r.power})`; });
+    if (r.fight) { const f = r.fight; set("tension", (n) => { n.style.transform = `scaleX(${Math.min(1, f.tension)})`; n.dataset.hot = f.tension > 0.82 ? "1" : f.tension > 0.6 ? "2" : "0"; }); set("far", (n) => { n.style.left = `${Math.max(0, Math.min(1, 1 - f.dist)) * 100}%`; }); set("side", (n) => { n.style.transform = `translateX(${r.side * 42}px)`; }); set("lean", (n) => { n.style.transform = `translateX(${r.lean * 42}px)`; n.dataset.ok = -r.lean * r.side > 0.12 ? "1" : "0"; }); }
+    if (mini.current && h.mode === "sail") drawMini(mini.current, h, boatOf(h.top ? boatNow.current : "raft").radar);
+    const f = r.fight, ev = r.phase === "fight" && f ? (f.surgeLeft > 0 ? (f.event === "surge" ? "surge" : "jump") : f.warnLeft > 0 ? (f.event === "surge" ? "surge?" : "jump?") : "") : "";
+    const next: Seen = { mode: h.mode, place: h.place, school: h.school, canAnchor: h.canAnchor, dest: h.dest, phase: r.phase, warn: ev, combo: h.combo, slow: h.speed < 3.2 }, key = Object.values(next).join("|");
+    if (key !== seenKey.current) { seenKey.current = key; setSeen(next); }
+  }, []);
+  const boatNow = useRef("raft");
+
+  /** 항해 적기 — 모아 둔 상자 · 간 거리를 한 번에. 저장이 끝내 안 되면 되돌려 다음에 다시 */
+  const saveTrip = useCallback((quiet = false) => {
+    const g = game.current, t = trip.current; if (!g) return Promise.resolve(null);
+    const s = g.sail(), dist = Math.max(0, s.dist - t.saved), take = { at: hud.current?.place ?? "", found: t.found, crates: t.crates, dist, combo: t.combo };
+    if (!take.crates.length && !take.found.length && dist < 30) return Promise.resolve(null);
+    const before = t.saved; trip.current = { crates: [], found: [], dist: 0, combo: t.combo, saved: s.dist };
+    return act((x) => noteTrip(x, take, kstDate(gameNow()))).then((r) => { if (!r?.ok) { const n = trip.current; trip.current = { ...n, crates: [...take.crates, ...n.crates], found: [...take.found, ...n.found], saved: before }; } else if (r.coins > 0 && !quiet) say(`떠다니던 상자에서 하트 ${r.coins}`); return r; });
+  }, [act, say]);
+  const saveRef = useRef(saveTrip); useEffect(() => { saveRef.current = saveTrip; });
+
+  const ready = loaded && !!st;
+  useEffect(() => {
+    const node = host.current; if (!ready || !node || game.current) return;
+    alive.current = true; const now = gameNow(), island = fresh()?.state; if (!island) return; const v = voyageOf(island), day = kstDate(now), had = cratesTaken(v, day); boatNow.current = v.boat;
+    let g: VoyageHandle;
+    try {
+      g = createVoyage(node, { boat: v.boat, at: v.at, look: outfitOf(island, whoRef.current), found: v.found, crates: had.length >= CRATES_A_DAY ? [] : cratesOf(day).filter((c) => !had.includes(c.id)), now: devNow, wx: () => devWx() ?? gameWxAt(gameNow()), quality: navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 ? "low" : "high", reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches }, {
+        hud: onHud,
+        ring: (n) => { haptic(n % 4 === 0 ? [20, 30, 40] : 14); trip.current.combo = Math.max(trip.current.combo, n); if (n === 4) say("돌고래가 따라와요!", true); else if (n === 8 || n === 12) say(`물길 ${n}번 이었어요!`, true); },
+        crate: (id) => { haptic([20, 30, 60]); trip.current.crates.push(id); say("상자를 건졌어요"); window.setTimeout(() => void saveRef.current(), 900); },
+        found: (k) => { const p = placeOf(k); if (!p) return; trip.current.found.push(k); haptic([30, 40, 80]); say(`${p.name} 발견!`, true); },
+        jump: (air) => { haptic([30, 20, 50]); if (air > Math.max(0.75, topAir.current + 0.15)) { topAir.current = air; say(`높이 떴어요! 공중 ${air.toFixed(1)}초`); } },
+        meet: (b) => { haptic([30, 60, 30]); say(`${josa(boatOf(b).name, "이/가")} 뱃고동으로 인사해요 · 질주 충전`); }, whale: () => { haptic([60, 60, 120]); say("고래를 만났어요! 질주 가득", true); }, turbo: () => haptic([14, 20, 40]), stream: () => { haptic(16); say("물살을 탔어요!"); },
+        crash: () => { haptic([80, 30, 40]); },
+        phase: (r) => {
+          if (r.phase === "bite") haptic([50, 30, 90]);
+          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); }
+          if (r.phase === "lost") { haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
+        },
+        lost: () => setGlDown(true), restored: () => setGlDown(false),
+      });
+    } catch { queueMicrotask(() => setNoGl(true)); return; }
+    if (v.found.every((k) => k === HOME_KEY)) g.course(FIRST_STOP); // 처음 나온 사람에겐 첫 낚시터까지 물길을 놓아 준다
+    game.current = g; if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
+    const tick = () => { const n = gameNow(); setClock(`${gameClockText(n)}${gameWxAt(n) ? ` · ${WX_NAME[gameWxAt(n) as Exclude<FishWx, null>]}` : ""}`); }; tick(); const id = window.setInterval(tick, 5000), keep = window.setInterval(() => void saveRef.current(true), 90_000), hide = () => { if (document.hidden) void saveRef.current(true); }; document.addEventListener("visibilitychange", hide);
+    return () => { alive.current = false; window.clearInterval(id); window.clearInterval(keep); document.removeEventListener("visibilitychange", hide); void saveRef.current(true); game.current = null; g.dispose(); };
+  }, [ready, fresh, onHud, say]);
+
+  const fs = st ? fishingOf(st) : null, spot = SPOTS.find((s) => s.key === seen.place) ?? null, voyage = st ? voyageOf(st) : null, level = fs?.level ?? 1;
+  const today = kstDate(gameNow()), night = lightNight(gameNow());
+  const pick = fs && spot ? currentBait(fs, spot, bait, 1, today) : null, useBait = pick?.bait ?? BAITS[0], left = fs ? baitStock(fs, useBait.key, today) : 0;
+  const blocked = !fs || !spot ? "낚시터에 닿으면 낚시할 수 있어요" : level < spot.minLevel ? `${josa(spot.name, "은/는")} 낚시 Lv.${spot.minLevel}부터 낚을 수 있어요` : castBlock(fs, spot, "float", useBait.key, today, night);
+
+  const press = () => {
+    const g = game.current, r = g?.round(); if (!g || !r || busy || sheet) return;
+    if (r.phase === "idle") { if (blocked) { say(blocked); return; } g.setRound(charge(r)); return; }
+    if ((r.phase === "wait" || r.phase === "bite") && fishRef.current && st && spot) { g.setRound(strike(r, fishRef.current, withMasteryLuck(gearStats(st, fishingOf(st), gameNow()), st, spot.key))); return; }
+    if (r.phase === "fight") g.hold(true);
+    if (r.phase === "lost" && r.t > 0.6) again();
+  };
+  const lift = () => {
+    const g = game.current, r = g?.round(); if (!g || !r) return; g.hold(false); g.lean(0);
+    if (r.phase !== "power" || !st || !fs || !spot) return;
+    const t = gameNow(), eff = withMasteryLuck(gearStats(st, fs, t), st, spot.key), seed = Math.floor(Math.random() * 2 ** 31), moment = { time: fishTimeOf(t), wx: gameWxAt(t), moon: moonMomentOf(t) };
+    const next = release(r, { rod: fs.rod, power: eff.power, aim: g.aim(), seed, waitScale: tideEffect(spot.water, moment.moon).wait * (hud.current?.school ? 0.7 : 1) });
+    const c = rollCatch(spot, eff.luck, next.score, seed, { bait: baitIndex(useBait.key), method: "float", junk: true, when: moment, avoid: streak.current.n >= STREAK_MAX ? streak.current.family : undefined, eventDone: eventDone(st) });
+    if (!c.junk) streak.current = c.family === streak.current.family ? { family: c.family, n: streak.current.n + 1 } : { family: c.family, n: 1 };
+    fishRef.current = c; setFish(c); setResult(null); setLostWhy(null); haptic(next.score > 0.92 ? [20, 30, 60] : 20); if (next.score > 0.94) say(`${next.meters}m! 힘껏 날아갔어요`);
+    g.target({ key: c.junk ?? catchArt(c), cm: c.cm ?? 30, family: c.family, raw: c }, eff.line); g.setRound(next);
+    const key = useBait.key, sp = spot; void act((x) => spendBait(x, sp, "float", key, kstDate(t), next.meters, night)).then((x) => { if (!x?.ok && alive.current) { fishRef.current = null; setFish(null); g.setRound({ ...g.round(), phase: "idle", t: 0 }); } });
+  };
+  const again = () => { const g = game.current; if (!g) return; fishRef.current = null; setFish(null); setResult(null); setLostWhy(null); g.target(null); g.setRound({ ...g.round(), phase: "idle", t: 0, fight: null }); };
+  const settled = (r: FishResult | null, c: FishCatch, t: number, kept: boolean) => {
+    if (!r?.ok) return; const name = c.junk ? junkOf(c.junk)?.name ?? "쓰레기" : catchName(c);
+    noteFishLog(fishLogKey(r.state.seed, who), kstDate(t), { t, name, art: catchArt(c), cm: c.junk ? undefined : c.cm, out: r.outcome === "special" ? "sold" : r.outcome, coins: r.coins + (r.sizeCoins ?? 0), grade: GRADES.indexOf(c.grade) });
+    void submitFishCatch(myName.trim() || readFishNick(), name, GRADES.indexOf(c.grade), c.stage, quality, perfect, kept, !!c.junk, c.junk ? null : c.family, c.junk ? null : c.cm ?? null).catch(() => null);
+  };
+  const trophy = (r: FishResult, c: FishCatch, t: number): FishResult => { const n = noteTrophy(r, c, { who, by: myName.trim() || readFishNick(), spot: spot?.key ?? "", day: kstDate(t) }); return n.ok && !c.junk ? { ...n, state: seasonAdd(n.state, t, { landed: 1 }, { kind: c.family }) } : n; };
+  const eff = st && fs && spot ? withMasteryLuck(gearStats(st, fs, gameNow()), st, spot.key) : null, chance = fish && eff && !fish.junk ? pinCapture(fish.family, captureChance(eff.catch, fish.difficulty, quality, perfect, "float", 0, fish.family)) : 0, full = fish && st && !fish.junk ? storeBlock(st, fish) : null;
+  const finish = async (how: "store" | "net" | "sell" | "junk") => {
+    const c = fish; if (!c || busy || result) return; setBusy(true); const t = gameNow(), roll = Math.random(), p = chance;
+    const r = await act((x) => (how === "junk" ? haulJunk(x, c, kstDate(t)) : trophy(how === "sell" ? sellCatch(x, c, kstDate(t), by) : how === "net" ? tryNet(x, c, p, roll, t, kstDate(t), by) : tryStore(x, c, p, roll, t, kstDate(t), by), c, t)));
+    if (!alive.current) return; setBusy(false); if (!r?.ok) return; const kept = r.outcome === "stored" || r.outcome === "netted"; settled(r, c, t, kept); setResult(r); nextStop.current = openedSpots(fishingOf(r.state).level, r.levelUp).at(-1)?.key ?? nextStop.current; haptic(kept ? [40, 40, 40, 40, 160] : 30);
+  };
+
+  // ── 조작: 왼쪽 동그라미(키 · 속도) · 화면 끌기(둘러보기 / 겨누기 / 낚싯대 눕히기)
+  const stick = useRef<{ id: number; x: number; y: number } | null>(null), drag = useRef<{ id: number; x: number; y: number; x0: number } | null>(null);
+  const steer = (x: number, y: number) => { const d = Math.hypot(x, y), k = d > 1 ? 1 / d : 1, sx = x * k, sy = y * k, n = el.current.knob; if (n) n.style.transform = `translate(${sx * 42}px, ${sy * 42}px)`; const a = Math.abs(sx) < 0.12 ? 0 : (Math.abs(sx) - 0.12) / 0.88 * Math.sign(sx); game.current?.helm({ steer: a, gas: d < 0.14 ? 0 : sy > 0.55 ? -Math.min(1, (sy - 0.55) * 2.4) : Math.min(1, 0.35 + d * 0.75) }); };
+  const stickOn = { onPointerDown: (e: RPointerEvent<HTMLDivElement>) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); const b = e.currentTarget.getBoundingClientRect(); stick.current = { id: e.pointerId, x: b.left + b.width / 2, y: b.top + b.height / 2 }; steer((e.clientX - stick.current.x) / 48, (e.clientY - stick.current.y) / 48); }, onPointerMove: (e: RPointerEvent<HTMLDivElement>) => { const s = stick.current; if (s?.id === e.pointerId) steer((e.clientX - s.x) / 48, (e.clientY - s.y) / 48); }, onPointerUp: () => { stick.current = null; steer(0, 0); }, onPointerCancel: () => { stick.current = null; steer(0, 0); }, onLostPointerCapture: () => { if (stick.current) { stick.current = null; steer(0, 0); } } };
+  const boostOn = { onPointerDown: (e: RPointerEvent<HTMLButtonElement>) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); game.current?.helm({ boost: true }); haptic(16); }, onPointerUp: () => game.current?.helm({ boost: false }), onPointerCancel: () => game.current?.helm({ boost: false }), onLostPointerCapture: () => game.current?.helm({ boost: false }) };
+  const sceneOn = {
+    onPointerDown: (e: RPointerEvent<HTMLDivElement>) => { if (drag.current) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX }; if (seen.mode === "fish" && game.current?.round().phase !== "idle") press(); },
+    onPointerMove: (e: RPointerEvent<HTMLDivElement>) => { const d = drag.current; if (d?.id !== e.pointerId) return; const g = game.current; if (g?.round().phase === "fight") g.lean((e.clientX - d.x0) / 70); else g?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; },
+    onPointerUp: () => { drag.current = null; if (game.current?.round().phase === "fight") { game.current.hold(false); game.current.lean(0); } }, onPointerCancel: () => { drag.current = null; game.current?.hold(false); game.current?.lean(0); },
+  };
+  const live = useRef({ press, lift, seen, sheet, coach }); useEffect(() => { live.current = { press, lift, seen, sheet, coach }; });
+  useEffect(() => {
+    const keys = new Set<string>(), apply = () => { const g = game.current; if (!g) return; const has = (...k: string[]) => k.some((x) => keys.has(x)), x = (has("ArrowRight", "d", "ㅇ") ? 1 : 0) - (has("ArrowLeft", "a", "ㅁ") ? 1 : 0); if (live.current.seen.mode === "fish") { g.lean(x); return; } g.helm({ steer: x, gas: has("ArrowUp", "w", "ㅈ") ? 1 : has("ArrowDown", "s", "ㄴ") ? -1 : 0, boost: has("Shift") }); };
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && t.matches("input, textarea, button.voy-text");
+    const down = (e: KeyboardEvent) => { const L = live.current; if (L.sheet || L.coach || typing(e.target)) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === " ") { e.preventDefault(); if (e.repeat) return; if (L.seen.mode === "fish") L.press(); else if (L.seen.canAnchor) drop(); return; } if (/^Arrow|^[wasd]$|^[ㅈㅁㄴㅇ]$|^Shift$/.test(k)) { e.preventDefault(); keys.add(k); apply(); } };
+    const up = (e: KeyboardEvent) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === " ") { if (live.current.seen.mode === "fish") live.current.lift(); return; } if (keys.delete(k)) apply(); }, blur = () => { if (keys.size) { keys.clear(); apply(); } };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", blur); return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur); };
+    // drop 은 ref 만 읽는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function drop() { const g = game.current; if (!g) return; if (g.anchor()) { haptic([30, 40, 60]); void saveTrip(); } }
+  const news = catchNews(result, level);
+  // 새 낚시터가 열렸으면 닻을 올릴 때 그리로 물길을 놓는다
+  const sailOn = () => { const to = nextStop.current; again(); game.current?.weigh(); if (to && placeOf(to)) { nextStop.current = null; game.current?.course(to); } };
+  const open = (s: Exclude<Sheet, null>) => { const h = hud.current; if (h) setMapAt({ x: h.x, z: h.z, heading: h.heading }); game.current?.helm({ steer: 0, gas: 0, boost: false }); setTryBoat(voyage?.boat ?? "raft"); if (s === "boats") game.current?.showcase(true); setSheet(s); };
+  const shut = () => { game.current?.showcase(false); if (sheet === "boats" && voyage) game.current?.setBoat(voyage.boat); setSheet(null); };
+  useBackClose(() => { if (sheet) { shut(); return false; } onClose(); });
+  const sheetRef = useDialogFocus(!!sheet, shut);
+  const buy = async (key: string, own: boolean) => { setBusy(true); const r = await act((x) => (own ? pickBoat(x, key) : buyBoat(x, key))); setBusy(false); if (r?.ok) { boatNow.current = key; game.current?.setBoat(key); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(boatOf(key).name, "으로/로")} 갈아탔어요` : `${boatOf(key).name} 진수!`, true); setSheet(null); } };
+  const newcomer = !!st && isNewcomer(st, who), pickBody = async (b: Body) => { const r = await act((x) => dressUp(x, who, BARE[b])); if (r?.ok) { game.current?.setLook(BARE[b]); haptic(20); } return !!r?.ok; };
+  const wear = async (o: Outfit, bought: boolean) => { const r = await act((x) => dressUp(x, who, o)); if (r?.ok) { haptic([30, 40, 90]); say(bought ? "옷장에 걸었어요!" : "새 차림이에요!", true); if (!bought) setSheet(null); } return !!r?.ok; };
+  const showBoat = (key: string) => { setTryBoat(key); game.current?.setBoat(key); haptic(12); };
+
+  const phase = seen.phase, sailing = seen.mode === "sail", dest = seen.dest ? placeOf(seen.dest) : null, here = seen.place ? placeOf(seen.place) : null, B = boatOf(tryBoat ?? voyage?.boat), own = !!voyage?.boats.includes(B.key), why = st ? boatBlock(st, B.key) : null, taken = voyage ? cratesTaken(voyage, today).length : 0;
+  const hint = phase === "idle" ? blocked ?? "누르고 있다가 꼭대기에서 놓아요" : phase === "power" ? "지금 놓으면 날아가요" : phase === "fly" ? "" : phase === "wait" ? "찌가 쑥 잠길 때까지 기다려요" : phase === "bite" ? "지금 눌러요!" : phase === "fight" ? (seen.warn === "surge" ? "차고 나가요! 손을 떼요" : seen.warn === "jump" ? "뛰어올라요! 감으면 빨라요" : seen.warn === "surge?" ? "곧 차고 나가요" : seen.warn === "jump?" ? "곧 뛰어올라요" : "누르면 감겨요 · 물고기 반대로 끌면 빨리 감겨요") : "";
+
+  return (
+    <div className="aqua-shell voy-shell fixed inset-0 z-[90]">
+      <div ref={host} className="voy-stage" {...sceneOn} aria-label={sailing ? "바다 — 끌면 둘러봐요" : "낚시 — 누르면 낚싯대를 써요"} role="application" />
+      <div className="voy-rush" ref={bind("rush")} aria-hidden />
+      {!ready && <div className="voy-load"><p role="status">{loaded ? "섬을 먼저 만들어 주세요. 배와 물고기는 섬의 하트를 같이 써요" : "바다로 나가는 중…"}</p>{loaded && <ActionButton main onClick={onOpenIsland}>우리 섬으로 가기</ActionButton>}</div>}
+      {(noGl || glDown) && <p className="voy-load" role="status">{noGl ? "이 기기에서는 3D 바다를 열 수 없어요. 원래 낚시는 그대로 할 수 있어요" : "화면을 다시 그리는 중이에요…"}</p>}
+      <header className="voy-top">
+        <div className="voy-chips"><span className="voy-chip"><Coin /> {(st?.coins ?? 0).toLocaleString()}</span>{clock && <span className="voy-chip is-soft">{clock}</span>}</div>
+        {sheet !== "wear" && <CloseButton onClose={onClose} />}
+      </header>
+
+      {ready && sailing && sheet !== "wear" && <>
+        {dest ? <button type="button" className="voy-dest" onClick={() => open("map")}><i ref={bind("arrow")} aria-hidden /><span>{dest.name}</span><b ref={bind("dist")} /></button> : here ? <div className="voy-dest is-here"><span>{here.name}</span><small>{here.line}</small></div> : null}
+        <button type="button" className="voy-mini" onClick={() => open("map")} aria-label="바다 지도 열기"><canvas ref={mini} width={216} height={216} /></button>
+        <div className="voy-side"><button type="button" onClick={() => open("map")}><MapIcon />지도</button><button type="button" onClick={() => open("boats")}><BoatIcon />배</button><button type="button" onClick={() => open("wear")}><WearIcon />옷장</button></div>
+        {seen.combo > 1 && <div className="voy-combo" key={seen.combo}><strong>{seen.combo}</strong><span>물길</span><i><b ref={bind("combo")} /></i></div>}
+        <div className="voy-meter"><strong ref={bind("speed")}>0</strong><span>km/h</span><i className="voy-wind" ref={bind("wind")} aria-hidden /></div>
+        <div className="voy-stick" {...stickOn} role="slider" aria-label="키와 속도" aria-valuenow={0}><i aria-hidden /><b ref={bind("knob")} aria-hidden /></div>
+        <button type="button" className="voy-boost" {...boostOn} aria-label="질주"><svg viewBox="0 0 24 24" aria-hidden><path d="M13 2 5 14h6l-1 8 9-13h-6z" /></svg>질주<i><b ref={bind("fuel")} /></i></button>
+        {here && (spot || here.key === HOME_KEY) && (here.key === HOME_KEY ? (seen.slow && <button type="button" className="voy-anchor" onClick={() => open("boats")}><BoatIcon />배 고르기</button>) : seen.canAnchor ? <button type="button" className="voy-anchor" onClick={drop}><AnchorIcon />닻 내리고 낚시{seen.school ? <em>물고기 떼</em> : null}</button> : <p className="voy-slow">속도를 줄이면 닻을 내릴 수 있어요</p>)}
+      </>}
+
+      {ready && !sailing && sheet !== "wear" && <>
+        <div className="voy-dest is-here"><span>{here?.name}</span><small>{seen.school ? "물고기 떼 위예요. 입질이 빨라요" : spot ? `낚시 Lv.${level}` : ""}</small></div>
+        {phase === "idle" && <div className="voy-side"><button type="button" onClick={() => open("wear")}><WearIcon />옷장</button></div>}
+        {hint && phase !== "landed" && <p className={`voy-hint ${phase === "bite" ? "is-bite" : ""} ${seen.warn ? `is-${seen.warn.replace("?", "-soon")}` : ""}`} aria-live="polite">{hint}</p>}
+        {phase === "power" && <div className="voy-power" aria-hidden><b ref={bind("power")} /><i /></div>}
+        {phase === "fight" && <div className="voy-fight"><div className="voy-far" aria-hidden><i ref={bind("far")} /></div><div className="voy-tension" aria-hidden><b ref={bind("tension")} /><i /></div><div className="voy-lean" aria-hidden><span ref={bind("side")} /><b ref={bind("lean")} /></div></div>}
+        {(phase === "idle" || phase === "power") && <div className="voy-dock">
+          <button type="button" className="voy-round" onClick={() => open("bait")} aria-label="미끼 고르기"><BaitIcon k={useBait.key} /><small>{useBait.name} {left}</small></button>
+          <button type="button" className={`voy-cast ${phase === "power" ? "is-down" : blocked ? "is-off" : ""}`} onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); press(); }} onPointerUp={lift} onPointerCancel={lift} onContextMenu={(e) => e.preventDefault()}><RodIcon />던지기</button>
+          <button type="button" className="voy-round" onClick={sailOn}><AnchorIcon /><small>닻 올리기</small></button>
+        </div>}
+        {phase === "lost" && <div className="voy-card is-lost"><p>{lostWhy}</p><div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>다시 던지기</ActionButton></div></div>}
+        {phase === "landed" && fish && <div className="voy-card" role="dialog" aria-label="잡은 것">
+          {fish.junk ? <><div className="voy-catch"><span className="voy-junk"><JunkIcon k={fish.junk} /></span><div><strong>{junkOf(fish.junk)?.name ?? "쓰레기"}</strong><small>{result?.ok ? `바다가 깨끗해졌어요 · 하트 ${result.coins}` : "바다에서 건졌어요"}</small></div></div></> : <div className="voy-catch"><FishArt artKey={catchArt(fish)} size={76} /><div><span className={`aqua-grade g-${GRADES.indexOf(fish.grade)}`}>{fish.grade}</span><strong>{catchName(fish)}</strong><small>{fish.cm ? fmtCm(fish.cm) : ""}{perfect ? " · 완벽한 챔질" : ""}</small></div></div>}
+          {result?.ok ? <><p className="voy-done">{result.outcome === "stored" ? "수조에 담았어요!" : result.outcome === "netted" ? "대기 그물에 두었어요" : result.outcome === "slipped" ? `미끄러져 나갔어요. 하트 ${result.coins} 받았어요` : result.outcome === "sold" ? `하트 ${result.coins.toLocaleString()}에 팔았어요` : "치웠어요"}</p>{news.length > 0 && <ul className="voy-news">{news.map((n) => <li key={n}>{n}</li>)}</ul>}<div className="voy-row"><ActionButton onClick={sailOn}>닻 올리기</ActionButton><ActionButton main onClick={again}>한 번 더</ActionButton></div></>
+            : fish.junk ? <ActionButton main wide disabled={busy} onClick={() => void finish("junk")}>치우기</ActionButton>
+            : <><div className="voy-row"><ActionButton disabled={busy} onClick={() => void finish("sell")}>팔기 <Coin /> {st ? sellPrice(st, fish).toLocaleString() : ""}</ActionButton><ActionButton main disabled={busy} onClick={() => void finish(full ? "net" : "store")}>{full ? "그물에 두기" : "수조에 담기"} {pct(chance)}</ActionButton></div>{full && <small className="voy-note">{full}</small>}</>}
+        </div>}
+      </>}
+
+      {toast && <p key={toast.id} className={`voy-toast ${toast.big ? "is-big" : ""}`} role="status">{toast.text}</p>}
+
+      {sheet && st && fs && voyage && <div className={`voy-sheet is-${sheet}`} ref={sheetRef} tabIndex={-1} role="dialog" aria-modal aria-label={sheet === "map" ? "바다 지도" : sheet === "boats" ? "배" : sheet === "wear" ? "옷장" : "미끼"}>
+        {sheet !== "wear" && <div className="voy-back" onClick={shut} aria-hidden />}
+        <div className="voy-panel">
+          {sheet === "wear" && <Wardrobe game={game.current} st={st} who={who} onWear={wear} onClose={shut} />}
+          {sheet !== "wear" && <div className="voy-panel-head"><strong>{sheet === "map" ? "어디로 갈까요?" : sheet === "boats" ? "배" : "미끼"}</strong><CloseButton onClose={shut} /></div>}
+          {sheet === "map" && <><SeaMap at={mapAt} level={level} found={new Set(voyage.found)} dest={seen.dest} spots={LEVELS} onPick={(k) => { if (seen.dest === k) { game.current?.course(null); return; } game.current?.course(k); haptic(16); const need = LEVELS.get(k) ?? 1; if (need > level) say(`가 볼 수는 있어요. 낚시는 Lv.${need}부터`); setSheet(null); }} /><p className="voy-note">가고 싶은 곳을 누르면 물길이 놓여요 · 오늘 건진 상자 {taken}/{CRATES_A_DAY} (하나에 하트 {crateCoins(level)})</p><p className="voy-note">지금까지 {(voyage.dist / 1000).toFixed(1)}km 항해 · 이은 물길 최고 {voyage.combo}번 · 찾은 곳 {voyage.found.length}/{LEVELS.size + 1}</p></>}
+          {sheet === "boats" && <>
+            <div className="voy-boat"><div><strong>{B.name}</strong><small>{B.len}m · 최고 {Math.round(B.speed * 3.6)}km/h</small></div><ul>{boatBars(B).map(([n, v]) => <li key={n}><span>{n}</span><i><b style={{ width: `${Math.max(4, Math.min(1, v) * 100)}%` }} /></i></li>)}</ul></div>
+            <div className="voy-boats">{BOATS.map((b) => <button key={b.key} type="button" className={`${b.key === B.key ? "is-on" : ""} ${voyage.boats.includes(b.key) ? "is-own" : ""}`} onClick={() => showBoat(b.key)}><strong>{b.name}</strong><small>{voyage.boat === b.key ? "타는 중" : voyage.boats.includes(b.key) ? "내 배" : level < b.level ? `Lv.${b.level}` : b.price.toLocaleString()}</small></button>)}</div>
+            {voyage.boat === B.key ? <ActionButton wide disabled>지금 타는 배예요</ActionButton> : <ActionButton main wide disabled={busy || (!own && !!why)} onClick={() => void buy(B.key, own)}>{own ? "이 배로 갈아타기" : why ?? <><Coin /> {B.price.toLocaleString()} 하트로 사기</>}</ActionButton>}
+          </>}
+          {sheet === "bait" && <div className="voy-baits">{BAITS.map((b) => { const n = baitStock(fs, b.key, today); return <div key={b.key} className={b.key === useBait.key ? "is-on" : ""}><BaitIcon k={b.key} /><div><strong>{b.name}</strong><small>{n}번 남음</small></div>{n > 0 ? <ActionButton on={b.key === useBait.key} onClick={() => { setBait(b.key); setSheet(null); }}>{b.key === useBait.key ? "쓰는 중" : "쓰기"}</ActionButton> : <ActionButton disabled={busy || b.price === 0} onClick={() => { void act((x) => buyBait(x, b.key, kstDate(gameNow()))).then((r) => { if (r?.ok) { setBait(b.key); haptic(20); } }); }}>{b.price ? <><Coin /> {b.price.toLocaleString()}</> : "내일 또"}</ActionButton>}</div>; })}</div>}
+        </div>
+      </div>}
+      {ready && newcomer && <BodyPick game={game.current} onPick={pickBody} onClose={onClose} />}
+      {coach && ready && !newcomer && <GameCoach id="voyage_v1" title="바다 여행" steps={COACH} fixed onDone={() => setCoach(false)} />}
+    </div>
+  );
+}
+/** 개발 빌드에서만 — 콘솔에서 window.__voyHour = 12 로 게임 시각을 본다(게임 하루 = 두 시간) */
+function devNow(): number { const t = gameNow(); if (process.env.NODE_ENV === "production") return t; const h = (window as { __voyHour?: number }).__voyHour; return h === undefined ? t : t + (h - gameHourOf(t)) * 300_000; }
+/** 개발 빌드에서만 — 콘솔에서 window.__voyWx = "rain" 으로 날씨를 본다 */
+function devWx(): FishWx | undefined { return process.env.NODE_ENV !== "production" ? (window as { __voyWx?: FishWx }).__voyWx : undefined; }
+const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const WearIcon = () => <svg {...svg}><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z" /></svg>;
+const MapIcon = () => <svg {...svg}><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" /></svg>;
+const BoatIcon = () => <svg {...svg}><path d="M3 15h18l-2.5 5h-13zM12 3v9M12 4l6 8H6z" /></svg>;
+const AnchorIcon = () => <svg {...svg}><circle cx="12" cy="5" r="2.3" /><path d="M12 7.5V21M8 11h8M4 13c.4 5 3.6 8 8 8s7.6-3 8-8" /></svg>;
+const RodIcon = () => <svg {...svg}><path d="M4 21 18 4M18 4c3 2 3 6 2 9M20 13v2a1.6 1.6 0 1 1-3 .5M7.5 14.5l2.5 2" /></svg>;

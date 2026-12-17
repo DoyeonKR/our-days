@@ -57,6 +57,7 @@ const IslandGame = dynamic(() => import("@/components/IslandGame"), { ssr: false
 const MergeGame = dynamic(() => import("@/components/MergeGame"), { ssr: false, loading: GameOpening });
 const AquariumGame = dynamic(() => import("@/components/AquariumGame"), { ssr: false, loading: GameOpening });
 const FishingGame = dynamic(() => import("@/components/FishingGame"), { ssr: false, loading: GameOpening });
+const VoyageGame = dynamic(() => import("@/components/VoyageGame"), { ssr: false, loading: GameOpening });
 const SeasonSheet = dynamic(() => import("@/components/SeasonSheet"), { ssr: false });
 
 export default function GameArcade({
@@ -84,7 +85,7 @@ export default function GameArcade({
   /** 링크(?go=fishing)로 들어오면 낚시를 바로 연다. */
   openFishReq?: number;
 }) {
-  const [open, setOpen] = useState<"island" | "merge" | "aquarium" | "fishing" | null>(null);
+  const [open, setOpen] = useState<"island" | "merge" | "aquarium" | "fishing" | "voyage" | null>(null);
   const [seasonOpen, setSeasonOpen] = useState(false);
   // 공유 섬 저장소 — 섬 · 홈 펫과 같은 구독 · 같은 캐시. 게임 창이 저장하면 그 응답이 바로 카드에 온다.
   const { row } = useIslandStore(coupleId);
@@ -266,6 +267,16 @@ export default function GameArcade({
         </span>
       </button>
 
+      {/* ── 바다 여행 ── 배를 몰고 낚시터로 가서 낚는 3D 낚시(2026-12-16). 빼려면 이 카드와 아래 open === "voyage" 줄만 지운다 */}
+      <button type="button" onClick={() => setOpen("voyage")} className="tap game-mode-card game-mode-fish is-wide block w-full text-left">
+        <GameBg src={FISHING_IMAGE_KEYS.has("spot_harbor") ? fishingCardArt("spot_harbor") : null} />
+        <span className="game-card-body">
+          <strong className="game-card-title">바다 여행</strong>
+          <span className="game-card-sub">배를 몰고 섬을 찾아가, 멈춰 서서 낚아요</span>
+          <span className="game-mode-cta">배 타러 가기</span>
+        </span>
+      </button>
+
       {/* ── 우리 섬 ── */}
       <button
         type="button"
@@ -354,6 +365,7 @@ export default function GameArcade({
       {open === "fishing" && (
         <FishingGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} />
       )}
+      {open === "voyage" && <VoyageGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} />}
       {seasonOpen && s && <SeasonSheet coupleId={coupleId} myUserId={myUserId} state={s} onClose={() => setSeasonOpen(false)} />}
       {open === "merge" && (
         <MergeGame coupleId={coupleId} myUserId={myUserId} myName={myName} partnerName={partnerName} onClose={() => setOpen(null)} />

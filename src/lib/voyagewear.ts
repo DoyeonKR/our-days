@@ -1,0 +1,79 @@
+/* 바다 여행의 옷장 — 낚시꾼의 머리 · 모자 · 옷 · 가방 · 낚싯대. 순수 데이터와 규칙만(그리기는 voyage3d/hero).
+ *   산 것은 커플이 같이 갖고(하트를 같이 쓰니까), 입은 차림은 사람마다 따로다 — 섬 저장은 커플에 한 줄이라 사람 id 로 나눠 적는다.
+ *   처음엔 기본 속옷만 입은 맨몸이고, 옷 · 신발 · 소품은 전부 가게에서 산다. 몸(남자 · 여자 · 살갗 · 머리 모양)과 색, 기본 낚싯대만 공짜다.
+ *   겉모습만 바뀐다. 능력치는 없다. */
+
+export const SLOTS = ["hair", "hat", "face", "top", "vest", "bottom", "shoes", "back", "rod"] as const;
+export type Slot = (typeof SLOTS)[number];
+export const SLOT_NAME: Record<Slot, string> = { hair: "머리", hat: "모자", face: "안경", top: "윗옷", vest: "겉옷", bottom: "바지", shoes: "신발", back: "가방", rod: "낚싯대" };
+/** 얻는 길 — price 0 은 처음부터 있다(몸 · 벗기 · 기본 낚싯대). 나머지는 산다. need 가 있으면 해낸 뒤에 살 수 있다 */
+export type Need = { lv?: number; found?: number; combo?: number; km?: number };
+export type Wear = { key: string; slot: Slot; name: string; price: number; need?: Need; /** 고를 수 있는 색(팔레트 번호) — 없으면 색이 정해진 물건 */ dye?: number };
+const W = (slot: Slot, key: string, name: string, price = 0, dye?: number, need?: Need): Wear => ({ slot, key, name, price, dye, need });
+export const WEARS: readonly Wear[] = [
+  W("hair", "short", "짧은 머리", 0, 1), W("hair", "bob", "단발", 0, 1), W("hair", "pony", "묶은 머리", 0, 2), W("hair", "long", "긴 머리", 0, 1), W("hair", "curl", "곱슬머리", 0, 2), W("hair", "bun", "올림머리", 0, 1),
+  W("hat", "none", "맨머리"), W("hat", "straw", "밀짚모자", 300, 7), W("hat", "cap", "볼캡", 600, 1), W("hat", "bucket", "벙거지", 1500, 8), W("hat", "beanie", "털모자", 3000, 2), W("hat", "rain", "비옷 모자", 5000, 3), W("hat", "captain", "선장 모자", 18000, undefined, { lv: 14 }), W("hat", "bandana", "항해사 두건", 8000, 2, { found: 6 }), W("hat", "crown", "진주 왕관", 60000, undefined, { found: 17 }),
+  W("face", "none", "안 쓰기"), W("face", "round", "동그란 안경", 800, 0), W("face", "sun", "선글라스", 4000, 0), W("face", "goggle", "물안경", 9000, 5, { combo: 8 }),
+  W("top", "none", "안 입기"), W("top", "tee", "반팔 티", 200, 11), W("top", "stripe", "줄무늬 긴팔", 900, 1), W("top", "check", "체크 남방", 2500, 2), W("top", "hoodie", "후드 티", 6000, 9), W("top", "knit", "꽈배기 니트", 12000, 11), W("top", "rain", "바다 비옷", 15000, 3),
+  W("vest", "none", "안 입기"), W("vest", "life", "구명조끼", 1200, 4), W("vest", "pocket", "주머니 조끼", 5000, 8), W("vest", "puffer", "패딩 조끼", 11000, 1), W("vest", "captain", "선장 재킷", 45000, undefined, { lv: 20 }),
+  W("bottom", "none", "안 입기"), W("bottom", "shorts", "반바지", 200, 8), W("bottom", "jeans", "청바지", 900, 5), W("bottom", "cargo", "주머니 바지", 3000, 10), W("bottom", "wader", "가슴 장화", 14000, 10),
+  W("shoes", "none", "맨발"), W("shoes", "sandal", "샌들", 150, 7), W("shoes", "sneaker", "캔버스 운동화", 700, 0), W("shoes", "boots", "고무장화", 900, 3), W("shoes", "hike", "등산화", 5000, 7),
+  W("back", "none", "안 메기"), W("back", "pack", "배낭", 4000, 5), W("back", "net", "뜰채", 6000), W("back", "cooler", "아이스박스", 9000, 6), W("back", "guitar", "통기타", 30000), W("back", "shell", "거북 등딱지", 25000, undefined, { km: 60 }),
+  W("rod", "classic", "기본 낚싯대"), W("rod", "bamboo", "대나무 낚싯대", 3000), W("rod", "carbon", "카본 낚싯대", 20000), W("rod", "coral", "산호빛 낚싯대", 28000), W("rod", "gold", "황금 낚싯대", 80000, undefined, { lv: 27 }),
+];
+const BY = new Map(WEARS.map((w) => [`${w.slot}:${w.key}`, w]));
+export const wearOf = (slot: Slot, key: string): Wear => BY.get(`${slot}:${key}`) ?? WEARS.find((w) => w.slot === slot)!;
+export const wearsOf = (slot: Slot) => WEARS.filter((w) => w.slot === slot);
+/** 천 색 — 바닷바람에 조금 바랜 색들 */
+export const DYES: readonly (readonly [string, number])[] = [["검정", 0x24262b], ["남색", 0x27385a], ["벽돌", 0x9c3d33], ["노랑", 0xd9a62e], ["주황", 0xd0602a], ["파랑", 0x3c5f8e], ["하늘", 0x8fb4c9], ["모래", 0xc9ac7c], ["올리브", 0x6a6b42], ["분홍", 0xcf8f94], ["흙", 0x6b5a48], ["흰색", 0xe9e6de]];
+export const HAIRS: readonly (readonly [string, number])[] = [["검정", 0x17130f], ["밤색", 0x3a2417], ["갈색", 0x5c3a22], ["꿀색", 0x8f6334], ["금발", 0xb8935a], ["은색", 0x9a9a98], ["와인", 0x5a1e26], ["청록", 0x24545c]];
+export const SKINS: readonly (readonly [string, number])[] = [["밝은", 0xecc4a6], ["살구", 0xdfae8a], ["따뜻한", 0xc99067], ["구릿빛", 0xa56d48], ["갈색", 0x7c4c31], ["짙은", 0x513022]];
+export const dyesOf = (slot: Slot) => (slot === "hair" ? HAIRS : DYES);
+
+export type Body = "m" | "f";
+export const BODIES: readonly (readonly [Body, string])[] = [["m", "남자"], ["f", "여자"]];
+export type Outfit = { body: Body; skin: number } & Record<Slot, readonly [key: string, dye: number]>;
+const fit = (o: Record<Slot, string>, skin = 1, dye: Partial<Record<Slot, number>> = {}): Outfit => ({ body: "m", skin, ...Object.fromEntries(SLOTS.map((s) => [s, [o[s], dye[s] ?? wearOf(s, o[s]).dye ?? 0]])) }) as Outfit;
+/** 처음 모습 — 기본 속옷만 입은 맨몸과 기본 낚싯대 */
+const naked = (body: Body, hair: string): Outfit => ({ ...fit({ hair, hat: "none", face: "none", top: "none", vest: "none", bottom: "none", shoes: "none", back: "none", rod: "classic" }, 1, { hair: 1 }), body });
+export const BARE: Record<Body, Outfit> = { m: naked("m", "short"), f: naked("f", "pony") };
+/** 남자 ↔ 여자 — 옷은 그대로. 머리 모양은 손대지 않은 처음 머리일 때만 따라 바뀐다 */
+export const withBody = (o: Outfit, body: Body): Outfit => ({ ...o, body, hair: o.hair[0] === BARE[o.body].hair[0] ? [BARE[body].hair[0], o.hair[1]] : o.hair });
+/** 한 벌로 갖춰 입기 — 이름 붙은 차림. 마음에 드는 것에서 시작해 하나씩 바꾼다 */
+export const LOOKS: readonly { name: string; outfit: Outfit }[] = [
+  { name: "첫 출항", outfit: fit({ hair: "short", hat: "straw", face: "none", top: "stripe", vest: "life", bottom: "jeans", shoes: "boots", back: "none", rod: "classic" }, 1, { top: 11 }) }, { name: "바닷가 산책", outfit: fit({ hair: "bob", hat: "none", face: "none", top: "tee", vest: "life", bottom: "shorts", shoes: "sneaker", back: "none", rod: "classic" }, 0, { vest: 6, shoes: 11 }) }, { name: "동네 낚시", outfit: fit({ hair: "curl", hat: "cap", face: "round", top: "stripe", vest: "none", bottom: "jeans", shoes: "boots", back: "none", rod: "classic" }, 2, { hat: 8, top: 3, shoes: 8 }) }, { name: "여름 휴가", outfit: fit({ hair: "pony", hat: "straw", face: "none", top: "tee", vest: "none", bottom: "jeans", shoes: "sneaker", back: "none", rod: "classic" }, 1, { top: 2, bottom: 1 }) },
+  { name: "비 오는 부두", outfit: fit({ hair: "short", hat: "rain", face: "none", top: "rain", vest: "none", bottom: "wader", shoes: "boots", back: "net", rod: "bamboo" }, 1, { bottom: 8 }) },
+  { name: "겨울 방파제", outfit: fit({ hair: "bob", hat: "beanie", face: "round", top: "knit", vest: "puffer", bottom: "cargo", shoes: "hike", back: "cooler", rod: "classic" }, 0) },
+  { name: "떠돌이 악사", outfit: fit({ hair: "curl", hat: "bucket", face: "sun", top: "check", vest: "none", bottom: "jeans", shoes: "hike", back: "guitar", rod: "bamboo" }, 3, { bottom: 1 }) },
+  { name: "선장님", outfit: fit({ hair: "short", hat: "captain", face: "none", top: "knit", vest: "captain", bottom: "cargo", shoes: "hike", back: "none", rod: "carbon" }, 2, { bottom: 0, shoes: 0, hair: 5 }) },
+  { name: "바다의 전설", outfit: fit({ hair: "long", hat: "crown", face: "none", top: "stripe", vest: "captain", bottom: "jeans", shoes: "boots", back: "shell", rod: "gold" }, 1, { bottom: 1, shoes: 0, top: 1 }) },
+];
+/** 가진 것만으로 섞어 입기 — 몸은 그대로 둔다 */
+export function shuffle(o: Outfit, own: readonly string[], rnd: () => number): Outfit {
+  const out = { ...o }, any = <X,>(a: readonly X[]) => a[Math.min(a.length - 1, Math.floor(rnd() * a.length))];
+  for (const s of SLOTS) { if (s === "hair") continue; const w = any(wearsOf(s).filter((x) => hasWear(x, own))); out[s] = [w.key, w.dye === undefined ? 0 : Math.floor(rnd() * DYES.length) % DYES.length]; }
+  return out;
+}
+/** 안 가진 옷은 벗긴다 — 저장이 어떻든 산 것만 입고 있다 */
+export const ownedOnly = (o: Outfit, own: readonly string[]): Outfit => { const out = { ...o }; for (const s of SLOTS) if (!hasWear(wearOf(s, o[s][0]), own)) out[s] = BARE[o.body][s]; return out; };
+const int = (v: unknown, n: number, d: number) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < n ? v : d);
+/** 저장된 차림 읽기 — 모르는 옷 · 틀린 색은 base 의 것으로 */
+export function outfitFrom(v: unknown, base: Outfit): Outfit {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, out = { ...base, body: o.body === "m" || o.body === "f" ? o.body : base.body, skin: int(o.skin, SKINS.length, base.skin) } as Outfit;
+  for (const s of SLOTS) { const p = o[s]; if (!Array.isArray(p) || typeof p[0] !== "string" || !BY.has(`${s}:${p[0]}`)) continue; out[s] = [p[0], int(p[1], dyesOf(s).length, wearOf(s, p[0]).dye ?? 0)]; }
+  return out;
+}
+export const sameOutfit = (a: Outfit, b: Outfit) => a.body === b.body && a.skin === b.skin && SLOTS.every((s) => a[s][0] === b[s][0] && a[s][1] === b[s][1]);
+
+export type Deeds = { level: number; found: number; combo: number; km: number };
+export const needMet = (n: Need | undefined, d: Deeds) => !n || ((n.lv ?? 0) <= d.level && (n.found ?? 0) <= d.found && (n.combo ?? 0) <= d.combo && (n.km ?? 0) <= d.km);
+export const needText = (n: Need): string => (n.lv ? `낚시 Lv.${n.lv}` : n.found ? `낚시터 ${n.found}곳 찾기` : n.combo ? `물길 ${n.combo}번 잇기` : `${n.km}km 항해`);
+export const wearId = (w: Pick<Wear, "slot" | "key">) => `${w.slot}:${w.key}`;
+/** 지금 입을 수 있나 — 공짜거나 샀거나 */
+export const hasWear = (w: Wear, own: readonly string[]) => w.price === 0 || own.includes(wearId(w));
+/** 이 차림을 입으려면 — 새로 사야 할 것 · 값 · 못 입는 까닭 */
+export function fitting(o: Outfit, own: readonly string[], d: Deeds, coins: number): { buy: Wear[]; cost: number; why: string | null } {
+  const miss = SLOTS.map((s) => wearOf(s, o[s][0])).filter((w) => !hasWear(w, own)), lock = miss.find((w) => !needMet(w.need, d)), cost = miss.reduce((n, w) => n + w.price, 0);
+  return { buy: miss, cost, why: lock ? `${lock.name} · ${needText(lock.need!)}` : cost > coins ? `하트가 ${(cost - coins).toLocaleString()} 모자라요` : null };
+}
+export const WEAR_IDS: ReadonlySet<string> = new Set(WEARS.filter((w) => w.price > 0).map(wearId));

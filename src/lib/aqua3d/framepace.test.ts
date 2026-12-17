@@ -177,3 +177,30 @@ test("장면 — 후처리 계단을 post 에 옮기고 점 입자 크기도 맞
   assert.match(post, /split\.value = level < 1 \? 1 : 0/);
   assert.match(post, /const bloom = level < 2/);
 });
+
+// 2026-12-16 — 60Hz 화면에서 GPU 가 느리면 간격이 16.7 → 33.3 으로 건너뛴다. 한 칸 내려서는 여전히 33.3 이라 예전 조절기는 30 에 영영 머물렀다
+/** 그리는 데 cost(ms) 걸리는 기기 — 화면은 다음 vsync 에 맞춰서만 바뀐다 */
+function locked(p: Pacer, cost: (ratio: number, level: number) => number, seconds: number) {
+  const log: { ms: number; ratio: number; level: number }[] = [];
+  for (let t = 0; t < seconds * 1000; ) { const ms = Math.ceil(cost(p.ratio(), p.level()) / (1000 / 60)) * (1000 / 60); p.feed(ms, 1000 / 60); t += ms; log.push({ ms, ratio: p.ratio(), level: p.level() }); }
+  return log;
+}
+const slowShare = (log: { ms: number }[]) => log.filter((f) => f.ms > 17).reduce((n, f) => n + f.ms, 0) / log.reduce((n, f) => n + f.ms, 0);
+
+test("GPU 가 느려 30에 딱 걸린 폰은 바닥까지 내려 보고 60을 찾는다 — 되찾다 무거우면 그 칸만 물리고 오르내리지 않는다", () => {
+  const cost = (r: number, l: number) => 6 * r * r - l * 0.6; // 2배에서 24ms, 1.6배쯤이면 16.7 안
+  const old = createPacer(2, 1); assert.ok(slowShare(locked(old, cost, 120)) > 0.9, "예전 조절기는 30에 머문다(고친 까닭)");
+  const p = createPacer(2, 1, true); locked(p, cost, 60);
+  const log = locked(p, cost, 600);
+  assert.ok(slowShare(log) < 0.03, `느린 시간 ${slowShare(log)}`);
+  assert.ok(p.ratio() >= 1.4, `괜히 흐리지 않다 ${p.ratio()}`);
+  assert.ok(log.filter((f, i) => i && f.ratio !== log[i - 1].ratio).length <= 16, "10분 동안 해상도가 오르내리지 않는다");
+});
+
+test("probe — 바닥이어야 겨우 60인 폰은 덜어 낸 채 머물고, 저전력 30Hz 는 선명도를 되돌린다, 넉넉하면 건드리지 않는다", () => {
+  const weak = createPacer(2, 1, true); locked(weak, (r, l) => 17.5 * r - l * 0.6, 60);
+  assert.ok(slowShare(locked(weak, (r, l) => 17.5 * r - l * 0.6, 600)) < 0.03); assert.equal(weak.ratio(), 1); assert.ok(weak.level() >= 2);
+  const saver = createPacer(2, 1, true); const drops = run(saver, 33.3, 600).filter((r) => r < 2);
+  assert.equal(saver.ratio(), 2); assert.equal(saver.level(), 0); assert.ok(drops.length <= 4, String(drops.length));
+  const fine = createPacer(2, 1, true); assert.deepEqual(run(fine, 16.7, 120), []);
+});

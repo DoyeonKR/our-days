@@ -6,6 +6,9 @@
  * ⚠ 2026-11-11 — 해상도가 바닥(DPR 2 이상은 CSS 1:1)에 닿아도 느린 폰은 거기서 멈췄다. 그 아래로는 후처리를 한 칸씩 덜어 낸다(POST_LEVELS):
  *   1 색 갈라짐 끔 → 2 빛 번짐 끔 → 3 장면 그림 0.75배(화면 그림과 따로). 해상도와 같은 시험 · 되돌리기 규칙을 쓴다 — 30Hz 로 묶인 화면에선 효과를 헛되이 잃지 않는다.
  *   되돌릴 땐 거꾸로(후처리를 먼저 되찾고, 그다음 해상도), 해상도와 같은 점점 드문 오르기(upWait 두 배)로.
+ * ⚠ 2026-12-16 — GPU 가 느려 30Hz 에 딱 걸린 폰은 해상도 한 칸으로는 여전히 30Hz 라 '화면 쪽 제한'으로 잘못 알고 30에 영영 머물렀다(60Hz 화면은 16.7 과 33.3 사이가 없다).
+ *   probe 를 켜면 한 칸이 헛일일 때 바닥까지 한 번 내려 본다. 빨라지면 거기서 한 칸씩 되찾고, 되찾은 칸이 무거우면 그 칸만 물린다. 바닥도 헛일이면 예전처럼 되돌린다.
+ *   바다 여행만 켠다 — 수조는 예전 그대로다.
  * 순수 함수 — 기기 없이 시험한다(framepace.test). */
 
 /** 그리는 최소 간격 — 60Hz · 90Hz 는 모든 프레임, 120Hz 는 격 프레임(60), 144Hz 는 격 프레임(72).
@@ -18,6 +21,7 @@ const STEP_DOWN = 0.2;
 const STEP_UP = 0.1;
 const FIRST_HOLD_MS = 30000;
 const MAX_HOLD_MS = 300000;
+const PROBE_UP_MS = 3000;
 
 /** 몇 번의 vsync 마다 한 번 그리게 되나 — scene 의 tick 과 같은 판단(MIN_FRAME_MS 를 넘는 첫 vsync) */
 export const framesPerDraw = (vsyncMs: number) => Math.max(1, Math.ceil((MIN_FRAME_MS - 0.5) / Math.max(1, vsyncMs)));
@@ -42,7 +46,7 @@ export type Pacer = {
   level: () => number;
 };
 
-export function createPacer(max: number, min = 0.75): Pacer {
+export function createPacer(max: number, min = 0.75, probe = false): Pacer {
   const top = Math.max(min, max);
   let ratio = top, avg = 16.7, since = 0, upWait = 6000, hold = 0, backoff = FIRST_HOLD_MS;
   // 주사율 — 가장 짧은 간격을 따르되, 더 긴 간격만 이어지면(30Hz 로 묶인 화면) 아주 천천히 따라 올라간다.
@@ -50,7 +54,9 @@ export function createPacer(max: number, min = 0.75): Pacer {
   let vsync = 1000 / 60;
   let level = 0;
   /** 시험 중인 한 칸 — 해상도(from) 또는 후처리 계단(fromLevel) */
-  let trial: { before: number; from: number; fromLevel: number } | null = null;
+  let trial: { before: number; from: number; fromLevel: number; floor?: boolean } | null = null;
+  /** probe — 마지막으로 되찾기 전의 자리. 되찾고 느려지면 여기로 물린다 */
+  let climbed: { ratio: number; level: number } | null = null;
   /** 시험이 실패했던 박자(vsync 의 몇 배) — 그 박자에 그대로 머물면 다시 시험하지 않는다 */
   const failedMultiples = new Set<number>();
   const observe = (raw: number) => {
@@ -72,8 +78,16 @@ export function createPacer(max: number, min = 0.75): Pacer {
       if (hold > 0) hold -= ms;
       if (since < SETTLE_MS) return null;
       if (trial) {
-        const { before, from, fromLevel } = trial;
+        const { before, from, fromLevel, floor } = trial;
         trial = null;
+        if (probe && !floor && avg > before * 0.93 && (ratio > min || level < POST_LEVELS)) {
+          trial = { before, from, fromLevel, floor: true };
+          since = 0;
+          ratio = min;
+          level = POST_LEVELS;
+          return ratio;
+        }
+        if (floor && avg <= before * 0.93) upWait = PROBE_UP_MS; // GPU 가 느린 기기다 — 바닥에서 얼른 되찾는다
         // 내렸는데 안 빨라졌다 — 화면 쪽 제한(저전력 모드)이다. 되돌리고 쉰다. 쉬는 시간은 실패할 때마다 두 배(5분까지)
         if (avg > before * 0.93) {
           const ratioTrial = ratio !== from;
@@ -91,6 +105,14 @@ export function createPacer(max: number, min = 0.75): Pacer {
       }
       if (hold > 0) return null;
       const expected = vsync * framesPerDraw(vsync);
+      if (climbed && avg > expected * SLOW_RATIO) {
+        const was = ratio;
+        ({ ratio, level } = climbed);
+        climbed = null;
+        since = 0;
+        upWait = Math.min(MAX_HOLD_MS, Math.max(60000, upWait * 2));
+        return ratio !== was ? ratio : null;
+      }
       // vsync 의 정수 배에 딱 붙어 있고, 그 박자에서 이미 실패했다면 화면이 정한 박자다 — 해상도를 내려도 안 빨라진다
       const blocked = failedMultiples.has(onMultiple());
       if (avg > expected * SLOW_RATIO && !blocked && (ratio > min || level < POST_LEVELS)) {
@@ -103,15 +125,17 @@ export function createPacer(max: number, min = 0.75): Pacer {
       }
       // 되찾기는 거꾸로 — 후처리 계단을 먼저, 다 되찾은 뒤에 해상도
       if (avg < expected * FAST_RATIO && level > 0 && since >= upWait) {
+        if (probe) climbed = { ratio, level };
         level--;
         since = 0;
-        upWait = Math.min(60000, upWait * 2);
+        if (!probe) upWait = Math.min(60000, upWait * 2);
         return null;
       }
       if (avg < expected * FAST_RATIO && ratio < top && since >= upWait) {
+        if (probe) climbed = { ratio, level };
         ratio = Math.min(top, Math.round((ratio + STEP_UP) * 100) / 100);
         since = 0;
-        upWait = Math.min(60000, upWait * 2); // 오르내림을 되풀이하지 않게 점점 드물게
+        if (!probe) upWait = Math.min(60000, upWait * 2); // 오르내림을 되풀이하지 않게 점점 드물게
         return ratio;
       }
       return null;

@@ -1,0 +1,156 @@
+/* 섬 — 땅은 voyage.placeHeight 그대로 올리고(배가 부딪히는 곳과 보이는 곳이 같다), 그 위에 곳마다 다른 것을 세운다. 낚시터 배경 그림의 알아볼 만한 것들이 기준이다. */
+import * as T from "three";
+import { PLACES, fbm, noise2, placeHeight, type Biome, type Place } from "../voyage.ts";
+import { Cards, PLANTS, broad, leaf, rngOf, type Plant } from "./foliage.ts";
+import { Kit, fade, hullGeo, solid } from "./kit.ts";
+import { dress, groundMat as makeGround, leafMat, lit } from "./matter.ts";
+
+const C = (h: number) => new T.Color(h);
+type Skin = { low: number; high: number; rock: number; dark: number; sand: number; top?: number; topAt?: number };
+const SKIN: Record<Biome, Skin> = {
+  home: { low: 0x6fae4e, high: 0x3f8040, rock: 0xa79c8c, dark: 0x6f675e, sand: 0xd9c79c }, river: { low: 0x8cc05a, high: 0x4f9447, rock: 0x9c968a, dark: 0x6b665e, sand: 0xdccb9f },
+  willow: { low: 0x96bd5c, high: 0x5f9a48, rock: 0xa09a8c, dark: 0x6f6a60, sand: 0xcdbb8f }, wetland: { low: 0x9aa858, high: 0x6f9148, rock: 0x7c755f, dark: 0x5b5745, sand: 0x8f8560 },
+  lake: { low: 0x5f9c55, high: 0x2f6a4b, rock: 0x8d958f, dark: 0x5c6766, sand: 0xc2b892 }, valley: { low: 0x5d9b4c, high: 0x2f6b3d, rock: 0x9a9a98, dark: 0x5f6264, sand: 0xb4ad9c },
+  hall: { low: 0x79b95a, high: 0x3d8b48, rock: 0xaaa394, dark: 0x746e62, sand: 0xe4d6ac }, gorge: { low: 0x5b9450, high: 0x3b7147, rock: 0xa8a29a, dark: 0x66625e, sand: 0xc4b99c },
+  harbor: { low: 0x77ad55, high: 0x3f7f43, rock: 0xa59a8a, dark: 0x6d655b, sand: 0xd6c69e }, reef: { low: 0x62a253, high: 0x34743f, rock: 0x6d6862, dark: 0x3e3c3b, sand: 0xe9dcae },
+  cliff: { low: 0x5f9f4b, high: 0x2f733c, rock: 0x96826c, dark: 0x57493e, sand: 0xb5a88c }, temple: { low: 0x62964a, high: 0x356b3b, rock: 0xc0a488, dark: 0x7c6656, sand: 0xcdb995 },
+  ice: { low: 0xf4fafe, high: 0xffffff, rock: 0xbfe3f2, dark: 0x6fb4d6, sand: 0xdff1f8 }, squid: { low: 0x6a9a52, high: 0x3b6f44, rock: 0x8f8b86, dark: 0x5a5856, sand: 0xc9bb98 },
+  abyss: { low: 0x3a3f4b, high: 0x2a2f3b, rock: 0x343844, dark: 0x191c26, sand: 0x3f4450 }, basalt: { low: 0x7fb04b, high: 0x4c8a3c, rock: 0x3c3d42, dark: 0x1f2024, sand: 0x56534e },
+};
+
+/** 나무 · 집 밑은 어둡다(그림자를 따로 그리지 않는 대신) — [x, z, 반지름, 세기] */
+type Shade = [number, number, number, number];
+function ground(p: Place, mat: T.Material, fine: boolean, under: readonly Shade[]): T.Mesh {
+  const cell = 8, near = new Map<string, Shade[]>(); for (const u of under) for (let i = Math.floor((u[0] - u[2]) / cell); i <= Math.floor((u[0] + u[2]) / cell); i++) for (let k = Math.floor((u[1] - u[2]) / cell); k <= Math.floor((u[1] + u[2]) / cell); k++) { const key = `${i},${k}`, l = near.get(key); if (l) l.push(u); else near.set(key, [u]); }
+  const rings = fine ? 60 : 40, seg = fine ? 128 : 84, R = p.r * 1.5, pos: number[] = [], col: number[] = [], idx: number[] = [], sk = SKIN[p.biome];
+  const at = (x: number, z: number) => placeHeight(p, p.x + x, p.z + z), veg = p.biome === "ice" || p.biome === "abyss" ? C(0xffffff) : new T.Color(0.74, 0.46, 0.62), low = C(sk.low).multiply(veg), high = C(sk.high).multiply(veg), rock = C(sk.rock), dark = C(sk.dark), sand = C(sk.sand), c = new T.Color(), q = new T.Color();
+  for (let i = 0; i <= rings; i++) for (let k = 0; k < seg; k++) {
+    const r = R * (i / rings) ** 0.86 + 0.01, a = k / seg * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, h = Math.max(-7, at(x, z)); pos.push(x, h, z);
+    const e = 1.4, sx = at(x + e, z) - at(x - e, z), sz = at(x, z + e) - at(x, z - e), slope = Math.hypot(sx, sz) / (2 * e), n = fbm((p.x + x) / 13, (p.z + z) / 13, p.seed + 40), t = Math.max(0, Math.min(1, h / Math.max(6, p.tall)));
+    c.copy(low).lerp(high, Math.max(0, Math.min(1, n * 1.5 - 0.25 + t * 0.25)));
+    /* 검은 섬은 풀밭 둔덕이 잘아서, 같은 기준이면 꼭대기가 검은 줄무늬가 된다 */ const steep = Math.max(0, Math.min(1, (slope - (p.biome === "basalt" ? 0.62 + 0.75 * Math.max(0, Math.min(1, (t - 0.45) * 5)) : 0.62)) / 0.5)); q.copy(dark).lerp(rock, Math.max(0, Math.min(1, n * 1.5 - 0.2 + t * 0.35))); if (p.biome !== "ice") c.lerp(q, steep); else c.lerp(q, Math.min(1, steep * 0.9));
+    if (p.biome === "gorge" && p.key === "hwacheon" && h > 9) c.lerp(C(0xf3f8fc), Math.min(1, (h - 9) / 7) * (1 - steep * 0.7));
+    const beach = Math.max(0, 1 - Math.abs(h - 0.5) / 1.1) * (1 - steep); c.lerp(sand, Math.min(1, beach * 1.2)); if (h < 0.25) c.lerp(q.copy(sand).multiplyScalar(0.62), Math.min(1, (0.25 - h) * 0.9)); if (h < 1.1 && steep > 0.3) c.multiplyScalar(0.72);
+    { let ao = 1; for (const [ux, uz, ur, uk] of near.get(`${Math.floor(x / cell)},${Math.floor(z / cell)}`) ?? []) { const d = Math.hypot(x - ux, z - uz) / ur; if (d < 1) ao *= 1 - uk * (1 - d * d); } c.multiplyScalar(Math.max(0.34, ao)); }
+    col.push(c.r, c.g, c.b);
+  }
+  for (let i = 0; i < rings; i++) for (let k = 0; k < seg; k++) { const a = i * seg + k, b = i * seg + (k + 1) % seg, d = (i + 1) * seg + k, e = (i + 1) * seg + (k + 1) % seg, y = (j: number) => pos[j * 3 + 1]; /* 높이가 비슷한 두 점을 잇는 쪽으로 가른다 — 한쪽으로만 가르면 물가 비탈이 톱니로 보인다 */ if (Math.abs(y(a) - y(e)) < Math.abs(y(b) - y(d)) || (Math.abs(Math.abs(y(a) - y(e)) - Math.abs(y(b) - y(d))) < 0.02 && (i + k) % 2)) idx.push(a, b, e, a, e, d); else idx.push(a, b, d, b, e, d); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new T.Mesh(g, mat); m.receiveShadow = true; return m;
+}
+/* ── 나무 · 바위 ─────────────────────────────── */
+type Spread = { kind: string; n: number; min: number; max: number; lo: number; hi: number; tint?: number; slope?: number; in?: number; out?: number };
+const PLANT: Partial<Record<Biome, readonly Spread[]>> = {
+  home: [{ kind: "bush", n: 46, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 34, min: 3.4, max: 40, lo: 0.9, hi: 1.5 }, { kind: "broad", n: 26, min: 3.4, max: 40, lo: 0.9, hi: 1.4 }, { kind: "rock", n: 16, min: -1, max: 0.8, lo: 0.8, hi: 2.2, tint: 0xa79c8c, slope: 9 }],
+  river: [{ kind: "bush", n: 40, min: 1.4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "willow", n: 16, min: 0.9, max: 4, lo: 0.9, hi: 1.5 }, { kind: "broad", n: 46, min: 2, max: 40, lo: 0.9, hi: 1.6 }, { kind: "reed", n: 40, min: -0.3, max: 1, lo: 0.8, hi: 1.3 }],
+  willow: [{ kind: "bush", n: 46, min: 1.4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "willow", n: 22, min: 0.9, max: 5, lo: 0.9, hi: 1.5 }, { kind: "broad", n: 44, min: 2.6, max: 40, lo: 1, hi: 1.7 }, { kind: "reed", n: 60, min: -0.4, max: 1, lo: 0.8, hi: 1.3 }],
+  wetland: [{ kind: "reed", n: 230, min: -0.5, max: 2.2, lo: 0.9, hi: 1.7, slope: 9 }, { kind: "willow", n: 9, min: 1.4, max: 9, lo: 0.8, hi: 1.3 }],
+  lake: [{ kind: "bush", n: 50, min: 1.4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "fir", n: 120, min: 1.6, max: 60, lo: 0.9, hi: 1.8, slope: 1.3 }, { kind: "broad", n: 22, min: 1, max: 9, lo: 0.9, hi: 1.4 }],
+  valley: [{ kind: "bush", n: 50, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "fir", n: 80, min: 2, max: 60, lo: 0.9, hi: 1.7, slope: 1.3 }, { kind: "broad", n: 36, min: 1.5, max: 20, lo: 0.9, hi: 1.5 }, { kind: "rock", n: 46, min: -1.4, max: 2.5, lo: 0.8, hi: 3, tint: 0x9a9a98, slope: 9 }],
+  hall: [{ kind: "bush", n: 36, min: 1.2, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "palm", n: 46, min: 1, max: 12, lo: 0.9, hi: 1.5 }, { kind: "broad", n: 24, min: 2, max: 12, lo: 0.9, hi: 1.4 }],
+  gorge: [{ kind: "bush", n: 44, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "fir", n: 90, min: 2, max: 60, lo: 0.9, hi: 1.7, slope: 1.2 }, { kind: "rock", n: 26, min: -1.2, max: 2, lo: 1, hi: 3, tint: 0xa8a29a, slope: 9 }],
+  harbor: [{ kind: "bush", n: 46, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 40, min: 4, max: 40, lo: 0.9, hi: 1.5, in: 0.5 }, { kind: "broad", n: 28, min: 4, max: 40, lo: 0.9, hi: 1.4, in: 0.5 }],
+  reef: [{ kind: "bush", n: 60, min: 3, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "palm", n: 22, min: 1, max: 60, lo: 0.9, hi: 1.4, slope: 1 }, { kind: "broad", n: 44, min: 4, max: 60, lo: 0.8, hi: 1.3, slope: 1.1 }, { kind: "column", n: 110, min: -3, max: 5, lo: 0.8, hi: 1.5, tint: 0x67625e, slope: 0.9 }],
+  cliff: [{ kind: "bush", n: 70, min: 6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 90, min: 8, max: 99, lo: 0.9, hi: 1.6, slope: 1.4 }, { kind: "broad", n: 60, min: 6, max: 99, lo: 0.8, hi: 1.4, slope: 1.4 }, { kind: "rock", n: 60, min: -4, max: 2, lo: 1.2, hi: 4.5, tint: 0x8c7863, slope: 99 }],
+  temple: [{ kind: "bush", n: 50, min: 3, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 70, min: 4, max: 60, lo: 0.9, hi: 1.6, slope: 1.5 }, { kind: "rock", n: 80, min: -3, max: 3, lo: 1.2, hi: 4, tint: 0xc0a488, slope: 99 }],
+  ice: [{ kind: "floe", n: 70, min: -26, max: -1.5, lo: 1, hi: 4.5, slope: 99, out: 1.9 }, { kind: "berg", n: 16, min: -26, max: -3, lo: 2.4, hi: 7, slope: 99, out: 1.9 }],
+  squid: [{ kind: "bush", n: 40, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 46, min: 4, max: 40, lo: 0.9, hi: 1.5, in: 0.5 }],
+  abyss: [{ kind: "rock", n: 60, min: -6, max: 3, lo: 1.4, hi: 5, tint: 0x3b4050, slope: 99 }],
+  basalt: [{ kind: "bush", n: 60, min: 4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "column", n: 520, min: -4, max: 16, lo: 0.9, hi: 1.9, tint: 0x4a4b51, slope: 99 }, { kind: "broad", n: 70, min: 4, max: 60, lo: 0.8, hi: 1.4, slope: 1.2 }, { kind: "saguaro", n: 30, min: 3, max: 60, lo: 0.9, hi: 1.6, slope: 1.2 }],
+};
+function plants(p: Place, lib: Map<string, Plant>, mat: T.Material, leaves: T.Material, under: Shade[]): T.Object3D[] {
+  const out: T.Object3D[] = [], M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s = new T.Vector3(), col = new T.Color();
+  for (const [j, d] of (PLANT[p.biome] ?? []).entries()) {
+    const rnd = rngOf(p.seed * 977 + j * 131 + 5), list: T.Matrix4[] = [], tints: T.Color[] = [];
+    for (let tries = 0; tries < d.n * 14 && list.length < d.n; tries++) {
+      const r = p.r * (d.out ?? 1.12) * Math.sqrt(rnd()), a = rnd() * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, h = placeHeight(p, p.x + x, p.z + z); if (h < d.min || h > d.max) continue;
+      const e = 1, sl = Math.hypot(placeHeight(p, p.x + x + e, p.z + z) - placeHeight(p, p.x + x - e, p.z + z), placeHeight(p, p.x + x, p.z + z + e) - placeHeight(p, p.x + x, p.z + z - e)) / 2; if (sl > (d.slope ?? 0.9)) continue;
+      if (d.in && r > p.r * (1 - d.in) + 8) continue;
+      // 낚시 자리 한가운데는 비워 둔다 — 배가 멈추는 곳에 얼음 · 바위가 겹치지 않게
+      const zx = Math.cos(p.face) * (p.r + 40), zz = Math.sin(p.face) * (p.r + 40); if (h < -1 && Math.hypot(x - zx, z - zz) < 34) continue;
+      if (d.kind === "broad" && noise2((p.x + x) / 16, (p.z + z) / 16, p.seed) < 0.36) continue;
+      const k = d.lo + (d.hi - d.lo) * rnd();
+      // 기둥은 둘레에서 가장 낮은 땅까지 내려 박는다 — 벼랑에 걸치면 밑동이 허공에 떴다
+      let foot = h; if (d.kind === "column") for (let i = 0; i < 6; i++) foot = Math.min(foot, placeHeight(p, p.x + x + Math.cos(i * 1.047) * k * 1.3, p.z + z + Math.sin(i * 1.047) * k * 1.3)); if (h - foot > 7) continue;
+      const tall = d.kind === "column" ? 3 + rnd() * 5 + Math.max(0, h) * 0.12 + h - foot : k; v.set(x, d.kind === "floe" ? -0.05 : d.kind === "berg" ? -0.2 * k : d.kind === "column" ? foot - 2.4 : h - 0.12, z); q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, tall, k); list.push(M.clone().compose(v, q, s)); tints.push(col.setHex(d.tint ?? 0xffffff).clone().multiplyScalar(0.86 + rnd() * 0.28));
+    }
+    if (!list.length) continue;
+    let g = lib.get(d.kind); if (!g) lib.set(d.kind, g = PLANTS[d.kind]());
+    const wide = { broad: 2.3, pine: 2, fir: 1.8, willow: 2.4, palm: 1.6, bush: 1.1, rock: 1.6 }[d.kind]; if (wide) for (const x of list) { const e = x.elements, k = Math.hypot(e[0], e[1], e[2]); under.push([e[12], e[14], wide * k * 1.15, d.kind === "rock" ? 0.35 : 0.5]); }
+    for (const [geo, mt] of [[g.wood, mat], [g.leaf, leaves]] as const) { if (!geo) continue; const m = new T.InstancedMesh(geo, mt, list.length); list.forEach((x, i) => { m.setMatrixAt(i, x); m.setColorAt(i, tints[i]); }); m.castShadow = false; m.receiveShadow = false; m.computeBoundingSphere(); m.name = d.kind; out.push(m); }
+  }
+  return out;
+}
+
+/* ── 사람이 지은 것 ───────────────────────────── */
+const WALL = [0xe6e0d4, 0xdcc9a6, 0xd3b3a0, 0xb9cacb, 0xdfd6ba, 0xc9cfbf, 0xd8cdc6], ROOF = [0xa8573f, 0x3f5d78, 0x4a6b60, 0x9a6b3c, 0x6f4d42, 0x565f70];
+type Lit = { solid: Kit; glow: Kit; leaf: Kit };
+const set = (k: Lit, x: number, y: number, z: number, a: number, s = 1) => { const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a), new T.Vector3(s, s, s)); k.solid.base.copy(m); k.glow.base.copy(m); k.leaf.base.copy(m); };
+function house(k: Lit, i: number, floors = 1) {
+  const w = 4.2 + (i % 3) * 0.7, d = 3.6 + (i % 2) * 0.8, h = 2.5 * floors, wall = WALL[i % WALL.length], roof = ROOF[(i * 5 + 2) % ROOF.length];
+  const K = k.solid.as("plaster").box(w, h + 1.6, d, fade(new T.Color(wall).multiplyScalar(0.72).getHex(), wall, -1, 1.6), { p: [0, h / 2 - 0.8, 0] }).as("rock").box(w + 0.16, 0.9, d + 0.16, 0xb4ada0, { p: [0, -0.15, 0] }).as("plaster"), sh = (pts: number[][]) => { const q = new T.Shape(); pts.forEach(([x, y], j) => (j ? q.lineTo(x, y) : q.moveTo(x, y))); return q; }, ex = (q: T.Shape, len: number) => { const g = new T.ExtrudeGeometry(q, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return g; };
+  const e = d / 2 + 0.45, hi = 1.5; K.add(ex(sh([[-d / 2, 0], [0, hi - 0.3], [d / 2, 0]]), w - 0.02), wall, { p: [0, h, 0], r: [0, Math.PI / 2, 0] }).as("tile").add(ex(sh([[-e, -0.18], [0, hi], [e, -0.18], [e, -0.34], [0, hi - 0.17], [-e, -0.34]]), w + 0.8), roof, { p: [0, h, 0], r: [0, Math.PI / 2, 0], along: 2 }).as("plaster").cyl(0.1, 0.1, w + 0.84, 6, new T.Color(roof).multiplyScalar(0.7).getHex(), { p: [0, h + hi, 0], r: [0, 0, Math.PI / 2] }).as(null); if (i % 3 === 0) K.as("rock").box(0.5, 1.3, 0.5, 0xa08a7a, { p: [w * 0.28, h + 1.4, d * 0.16] }).as(null);
+  for (let f = 0; f < floors; f++) for (const x of [-w * 0.27, w * 0.27]) for (const s2 of [-1, 1]) { k.solid.box(0.95, 1.05, 0.08, 0xe9e6dd, { p: [x, 1.35 + f * 2.5, s2 * (d / 2 + 0.02)] }); k.glow.box(0.75, 0.85, 0.1, 0xffd58a, { p: [x, 1.35 + f * 2.5, s2 * (d / 2 + 0.04)] }); }
+  k.solid.box(0.9, 1.75, 0.12, 0x6a4a34, { p: [0, 0.82, d / 2 + 0.04] }).as("rock").box(1.5, 0.3, 0.7, 0xb4ada0, { p: [0, -0.05, d / 2 + 0.4] }).as(null);
+}
+function lighthouse(k: Lit, body: number, h = 9) {
+  k.solid.as("rock").cyl(2.2, 2, 1.6, 18, 0xc9c3b6, { p: [0, 0.2, 0] }).as("plaster").lathe([[1.25, 1], [1.02, h * 0.5], [0.86, h]], 26, body, {}).as(null).cyl(1.3, 1.3, 0.25, 16, 0xffffff, { p: [0, h, 0] }).ring(1.25, 0.05, 0xffffff, { p: [0, h + 0.75, 0], r: [Math.PI / 2, 0, 0] }).cone(0.95, 1.1, 14, body, { p: [0, h + 2.25, 0] }).ball(0.16, 0xffffff, { p: [0, h + 2.9, 0] });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; k.solid.rod([Math.cos(a) * 1.25, h, Math.sin(a) * 1.25], [Math.cos(a) * 1.25, h + 0.75, Math.sin(a) * 1.25], 0.035, 0xffffff); }
+  k.solid.box(0.7, 1.3, 0.1, 0x5a4636, { p: [0, 1.7, 1.2] }); k.glow.cyl(0.66, 0.66, 1.35, 14, 0xfff0b0, { p: [0, h + 0.95, 0] });
+}
+function moored(k: Lit, c: number, lamps = false) {
+  const h = hullGeo({ len: 7, beam: 2.3, deck: 0.85, keel: 0.45, sheer: 0.7, sharp: 2.4, stern: 0.8 }); k.solid.add(h.shell, (p) => (p.y > 0.55 ? c : 0xf7f5ee)).add(h.deck, 0xc99d68).slab(1.9, 1.5, 1.5, 0.12, 0xffffff, { p: [-0.9, 1.4, 0] }).box(2.2, 0.14, 1.8, c, { p: [-0.9, 2.2, 0] }).rod([-0.4, 2.2, 0], [-0.4, 4, 0], 0.05, 0xffffff).rod([1.4, 0.9, 0], [1.4, 3, 0], 0.05, 0xd8d8d8); k.glow.box(1.95, 0.5, 1.2, 0xffe2a0, { p: [-0.88, 1.6, 0] });
+  if (lamps) { k.solid.rod([-2.6, 2.7, 0.8], [2.6, 2.9, 0.8], 0.035, 0xdddddd).rod([-2.6, 2.7, -0.8], [2.6, 2.9, -0.8], 0.035, 0xdddddd); for (let i = 0; i < 9; i++) for (const z of [0.8, -0.8]) k.glow.ball(0.17, 0xc8ffe2, { p: [-2.4 + i * 0.6, 2.5 + i * 0.02, z] }, 7); }
+}
+/** 부두 — 섬 안쪽에서 낚시 자리 쪽으로 뻗는다 */
+function pier(k: Lit, len: number) { for (let i = 0; i < len / 0.62; i++) k.solid.box(0.54, 0.14, 2.9, i % 3 ? 0xa97c50 : 0xb98a5b, { p: [i * 0.62, 1.15, (i * 7 % 3) * 0.02] }); for (let i = 0; i <= len; i += 3.4) for (const z of [-1.3, 1.3]) k.solid.cyl(0.16, 0.16, 7, 7, 0x6f4d34, { p: [i, -1.6, z] }).ball(0.2, 0xf2efe6, { p: [i, 1.95, z] }, 7); for (const z of [-1.5, 1.5]) for (let i = 2; i < len; i += 5) k.solid.ring(0.42, 0.14, i % 2 ? 0xff7a59 : 0xffffff, { p: [i, 0.7, z] }, 12); }
+/** 기와집 — 날아오르는 처마 */
+function hanok(k: Lit, w: number, d: number, h: number, roof = 0x4a4f58) {
+  k.solid.as("rock").box(w + 1.4, 0.8, d + 1.4, 0xb9ad9b, { p: [0, 0.1, 0] }).as("plaster").box(w, h, d, 0xe6dcc8, { p: [0, 0.5 + h / 2, 0] }).as("wood"); for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) k.solid.cyl(0.17, 0.17, h, 10, 0x8c3a2b, { p: [-w / 2 + i * w / 4, 0.5 + h / 2, s * (d / 2 + 0.1)] }); for (let i = 0; i < 4; i++) k.glow.box(w / 4 - 0.6, h * 0.55, 0.08, 0xffcf85, { p: [-w / 2 + (i + 0.5) * w / 4, 0.5 + h * 0.46, d / 2 + 0.06] });
+  k.solid.as("paint").box(w + 0.3, 0.35, d + 0.3, 0x35705f, { p: [0, 0.5 + h, 0] });
+  const n = 16, m = 8, pos: number[] = [], idx: number[] = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = i / n * 2 - 1, v = j / m * 2 - 1, e = Math.abs(v), hip = Math.max(0, Math.abs(u) - 0.62) / 0.38, y = 0.6 + h + (1 - e) ** 1.35 * d * 0.42 * (1 - hip * hip * 0.75) + (Math.abs(u) ** 5 + e ** 4) * 0.36 * (Math.abs(u) ** 3 * 0.8 + 0.2); pos.push(u * (w / 2 + 1.25), y, v * (d / 2 + 1.3)); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; idx.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; idx.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.toNonIndexed(); q.computeVertexNormals(); g.dispose(); k.solid.as("tile").add(q, roof, { along: 0 }).as("plaster").rod([-w * 0.36, 0.72 + h + d * 0.42, 0], [w * 0.36, 0.72 + h + d * 0.42, 0], 0.2, 0x3a3e46).as(null);
+}
+const tetra = (k: Lit, x: number, y: number, z: number, s: number, r: number) => { for (const [a, b, c] of [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]] as const) { const c0 = Math.cos(r), s0 = Math.sin(r); k.solid.as("plaster").rod([x, y, z], [x + (a * c0 - c * s0) * s, y + b * s, z + (a * s0 + c * c0) * s], 0.34 * s, 0xb9b4a8, 0.22 * s, 8).as(null); } };
+/** 방파제 — 낚시 자리 옆으로 굽은 돌둑, 끝에 등대 */
+function breakwater(k: Lit, p: Place, side: 1 | -1, color: number) {
+  const pts: [number, number][] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = p.face + side * (0.95 - t * 0.5), r = p.r * 0.7 + t * 58; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  for (let i = 0; i < 12; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0); k.solid.as("plaster").box(l + 0.4, 9, 4.2, fade(0x6f6b62, 0xbdb7a9, -1, 2), { p: [(x0 + x1) / 2, -2.4, (z0 + z1) / 2], r: [0, -Math.atan2(z1 - z0, x1 - x0), 0] }); for (let j = 0; j < 3; j++) { const t = j / 3, nx = -(z1 - z0) / l * side, nz = (x1 - x0) / l * side; tetra(k, x0 + (x1 - x0) * t + nx * 3.1, 0.1 + (j % 2) * 0.5, z0 + (z1 - z0) * t + nz * 3.1, 1.15, i * 2.1 + j); } }
+  const [ex, ez] = pts[12]; set(k, ex, 2, ez, 0); lighthouse(k, color); set(k, 0, 0, 0, 0); return { x: ex, y: 12, z: ez };
+}
+
+export type Isle = { place: Place; root: T.Group; lamp: { x: number; y: number; z: number } | null; trees: T.Object3D[] };
+function build(p: Place, ctx: { groundMat: T.Material; mat: T.Material; glow: T.Material; glass: T.Material; leaves: T.Material; lib: Map<string, Plant>; fine: boolean }): Isle {
+  const root = new T.Group(); root.position.set(p.x, 0, p.z); root.name = p.key; const under: Shade[] = [], k: Lit = { solid: new Kit(), glow: new Kit(), leaf: new Kit() }, rnd = rngOf(p.seed * 313), H = (x: number, z: number) => placeHeight(p, p.x + x, p.z + z), fx = Math.cos(p.face), fz = Math.sin(p.face); let lamp: Isle["lamp"] = null;
+  const trees = plants(p, ctx.lib, ctx.mat, ctx.leaves, under); root.add(...trees);
+  const rim = (a: number) => { let r = p.r * 0.2; while (r < p.r * 1.4 && H(Math.cos(a) * r, Math.sin(a) * r) > 0.35) r += 1; return r; };
+  const town = (n: number, r0: number, r1: number, spread: number, tall = 0) => { for (let i = 0, t = 0; i < n && t < n * 12; t++) { const a = p.face + (rnd() - 0.5) * spread, r = rim(a) * (r0 + (r1 - r0) * rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = H(x, z); if (y < 1.6 || y > 16) continue; set(k, x, y, z, -a + Math.PI / 2 + (rnd() - 0.5) * 0.4, 1.12); under.push([x, z, 4.8, 0.55]); house(k, i + p.seed, rnd() < tall ? 2 : 1); i++; } set(k, 0, 0, 0, 0); };
+  if (p.biome === "home" || p.biome === "harbor" || p.biome === "squid") {
+    const r = rim(p.face) - 3; set(k, fx * r, 0.75, fz * r, -p.face); pier(k, 25); set(k, 0, 0, 0, 0);
+    town(p.biome === "harbor" ? 30 : p.biome === "home" ? 15 : 14, 0.42, 0.9, p.biome === "harbor" ? 3 : 2.3, 0.35);
+    lamp = breakwater(k, p, 1, p.biome === "home" ? 0xf6f3ea : 0xd84a3a); if (p.biome !== "home") breakwater(k, p, -1, 0xf6f3ea);
+    for (let i = 0; i < (p.biome === "home" ? 2 : 5); i++) { const s = i % 2 ? 1 : -1, d = r + 5 + i * 3.6; set(k, fx * d - fz * s * 4.6, 0.1, fz * d + fx * s * 4.6, -p.face + (s > 0 ? 0.04 : Math.PI)); moored(k, [0x3f7fb8, 0xd9603f, 0x3f9a82, 0xe0a43a, 0x4a5f9a][i % 5], p.biome === "squid"); }
+    if (p.biome === "squid") for (let i = 0; i < 4; i++) { const a = p.face + 0.75 + i * 0.45, d = p.r + 58 + i * 14; set(k, Math.cos(a) * d, 0.1, Math.sin(a) * d, i * 1.7, 1.5); moored(k, [0x3f7fb8, 0x3f9a82][i % 2], true); }
+    if (p.biome === "home") { const a = p.face - 0.36, q = rim(a) * 0.86, x = Math.cos(a) * q, z = Math.sin(a) * q; set(k, x, H(x, z), z, -a + Math.PI / 2, 1.35); k.solid.box(8, 5.4, 6, fade(0x2f6f8f, 0x5fb0c8, -1, 4), { p: [0, 1.5, 0] }).box(8.6, 0.4, 6.8, 0xf7f3e8, { p: [0, 4.3, 0] }).box(5.4, 1.3, 0.3, 0xffd36b, { p: [0, 5.2, 3] }).ring(0.42, 0.1, 0x2f5f7f, { p: [0, 5.35, 3.2] }).rod([0, 4.75, 3.2], [0, 5.4, 3.2], 0.09, 0x2f5f7f).ring(0.6, 0.1, 0x2f5f7f, { p: [0, 5.05, 3.2], r: [0, 0, Math.PI] }, 12, Math.PI); k.glow.box(2.6, 2.6, 0.1, 0xffe0a0, { p: [0, 0.9, 3.04] }); }
+  }
+  if (p.key === "brook") { const a = p.face, r = rim(a) * 0.62; set(k, Math.cos(a) * r, H(Math.cos(a) * r, Math.sin(a) * r) - 0.2, Math.sin(a) * r, -a + Math.PI / 2, 1.2); k.solid.ring(4.2, 0.55, 0xd2c8b4, { p: [0, 0, 0] }, 20, Math.PI).box(11, 0.5, 2.6, 0xe0d7c4, { p: [0, 4.4, 0] }).box(11, 0.8, 0.22, 0xcabfa9, { p: [0, 5, 1.2] }).box(11, 0.8, 0.22, 0xcabfa9, { p: [0, 5, -1.2] }); for (let i = 0; i < 6; i++) k.glow.ball(0.28, 0xffd58a, { p: [-5 + i * 2, 5.9, 1.2] }, 8); town(7, 0.5, 0.72, 2, 1); }
+  if (p.key === "dumulmeori") { const r = rim(p.face) + 13; set(k, fx * r - fz * 22, 0.05, fz * r + fx * 22, 0.5, 1.35); const h = hullGeo({ len: 8, beam: 2.2, deck: 0.8, keel: 0.35, sheer: 0.5, sharp: 2, stern: 0.75 }); k.solid.add(h.shell, 0x7c5433).add(h.deck, 0xa87a4b).rod([0.3, 0.6, 0], [0.3, 7, 0], 0.11, 0x6b4a33); for (let i = 0; i < 5; i++) k.solid.box(3.4, 0.98, 0.06, i % 2 ? 0xe3cfa4 : 0xd6bf90, { p: [0.4, 2.3 + i, 0.1], r: [0, 0.35, 0] }).rod([-1.2, 2.8 + i, 0.7], [2, 2.8 + i, -0.5], 0.04, 0x8a6543); town(5, 0.5, 0.75, 2); set(k, 0, H(0, 0), 0, 0); { const sc = new T.Matrix4().makeScale(3.4, 3, 3.4); k.solid.base.multiply(sc); k.leaf.base.multiply(sc); k.solid.as("wood").cyl(0.34, 0.2, 2.2, 11, 0x5b4a3c, { p: [0, 1, 0] }).as(null); const c = new Cards(); broad(k.solid, c, [[0, 3.1, 0, 1.2], [1.2, 2.7, 0.3, 0.95], [-1.15, 2.75, -0.3, 0.95], [0.2, 2.6, 1.1, 0.9], [-0.1, 2.65, -1.1, 0.9]], 0.75, 40, rnd); k.leaf.add(c.build(), leaf(0x3c5223, 0x83994a)); under.push([0, 0, 8, 0.5]); } }
+  if (p.key === "pond") { for (let i = 0; i < 46; i++) { const a = p.face + (rnd() - 0.5) * 1.7, r = p.r * (0.6 + rnd() * 0.65), x = Math.cos(a) * r, z = Math.sin(a) * r; if (H(x, z) > -0.2) continue; k.solid.cyl(0.8, 0.8, 0.06, 11, i % 3 ? 0x5f9a4a : 0x79b05a, { p: [x, 0.12, z], s: 0.7 + rnd() }); if (i % 4 === 0) k.solid.cone(0.34, 0.6, 7, 0xf7a8c0, { p: [x, 0.45, z] }); } const r = rim(p.face) - 2; set(k, fx * r, 0.2, fz * r, -p.face, 0.9); pier(k, 12); }
+  if (p.key === "seomjin") { for (let i = 0; i < 90; i++) { const a = rnd() * 6.28, r = p.r * 0.55 * Math.sqrt(rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 5 + rnd() * 4; k.solid.cyl(0.11, 0.07, h, 5, 0x7fae4e, { p: [x, H(x, z) + h / 2, z], r: [0, 0, (rnd() - 0.5) * 0.14] }); const c = new Cards().puff(new T.Vector3(0, 0, 0), new T.Vector3(0.7, 1.7, 0.7), 11, 1.15, "broad", rnd); k.leaf.add(c.build(), leaf(0x4a5f28, 0x93a552), { p: [x, H(x, z) + h * 0.84, z] }); } town(4, 0.6, 0.8, 1.6); }
+  if (p.biome === "valley" || p.key === "soyang") { const a = p.face + 0.12; for (let i = 0; i < 26; i++) { const t = i / 26, r = p.r * (0.22 + 0.6 * t), x = Math.cos(a) * r, z = Math.sin(a) * r; k.glow.box(2.6 + t * 1.4, 0.5, p.r * 0.6 / 26 + 1.6, 0xe4f6ff, { p: [x, H(x, z) + 0.35, z], r: [0, -a + Math.PI / 2, 0] }); } if (p.key === "soyang") { set(k, 0, 0, 0, 0); town(4, 0.75, 0.92, 1.5); } }
+  if (p.biome === "hall") { const x = 0, z = 0, y = H(0, 0); set(k, x, y, z, -p.face + Math.PI / 2); for (const [cx, r] of [[0, 15], [-19, 9.5], [19, 9.5]] as const) { const g = new T.Mesh(new T.SphereGeometry(r, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2), ctx.glass); g.position.set(cx * Math.cos(p.face - Math.PI / 2), y - 0.2, cx * Math.sin(p.face - Math.PI / 2)); root.add(g); for (let i = 0; i < 8; i++) k.solid.ring(r, 0.13, 0xf4f6f4, { p: [cx, 0, 0], r: [0, i * Math.PI / 8, 0] }, 22, Math.PI); for (const e of [0.3, 0.62]) k.solid.ring(r * Math.cos(e), 0.11, 0xf4f6f4, { p: [cx, r * Math.sin(e), 0], r: [Math.PI / 2, 0, 0] }, 30); k.solid.cyl(r + 0.5, r + 0.5, 1.2, 30, 0xe6e0d2, { p: [cx, 0, 0] }); k.glow.ball(r * 0.12, 0xfff0b8, { p: [cx, r * 0.55, 0] }); } set(k, 0, 0, 0, 0); }
+  if (p.biome === "temple") { const a = p.face; for (const [da, rr, w, s] of [[0.1, 0.52, 11, 1.2], [-0.42, 0.62, 7, 1], [0.55, 0.6, 7, 1]] as const) { const r = rim(a + da) * rr, x = Math.cos(a + da) * r, z = Math.sin(a + da) * r; set(k, x, H(x, z) + 0.2, z, -(a + da) + Math.PI / 2, s); k.solid.box(w + 5, 7, 10, 0xb89c82, { p: [0, -3.4, 0] }); hanok(k, w, 5.4, 3); } const r = rim(a - 0.14) * 0.84, x = Math.cos(a - 0.14) * r, z = Math.sin(a - 0.14) * r; set(k, x, H(x, z), z, 0, 1.3); for (let i = 0; i < 5; i++) k.solid.box(2.4 - i * 0.36, 0.28, 2.4 - i * 0.36, 0xcfc6b6, { p: [0, 1.2 + i * 1.15, 0] }).box(1.5 - i * 0.26, 0.95, 1.5 - i * 0.26, 0xe2d9c8, { p: [0, 0.65 + i * 1.15, 0] }); k.solid.cone(0.2, 1.2, 8, 0xcfc6b6, { p: [0, 6.6, 0] }); for (let i = 0; i < 12; i++) { const b = a - 0.5 + i * 0.09, q = rim(b) * 0.95; k.glow.ball(0.3, [0xff8a70, 0xffd36b, 0x8fe0c0][i % 3], { p: [Math.cos(b) * q, H(Math.cos(b) * q, Math.sin(b) * q) + 2.6, Math.sin(b) * q] }, 8); } set(k, 0, 0, 0, 0); }
+  if (p.biome === "ice") { const a = p.face + 0.5; for (let i = 0; i < 7; i++) { const r = p.r * 0.66 + (i % 2) * 8, b = a + i * 0.07, x = Math.cos(b) * r, z = Math.sin(b) * r; set(k, x, H(x, z) + 0.8, z, -b + Math.PI / 2, 1.15); k.solid.slab(7, 3, 4, 0.3, 0xd8402f, { p: [0, 1.6, 0] }).box(7.2, 0.2, 4.2, 0xf4f4f0, { p: [0, 3.2, 0] }); for (const s of [-2, 0, 2]) k.solid.cyl(0.14, 0.14, 1.6, 6, 0x777d84, { p: [s, -0.4, 1.4] }); for (const s of [-2, 0, 2]) k.glow.box(0.9, 0.8, 0.1, 0xfff0b8, { p: [s, 1.9, 2.02] }); } set(k, 0, 0, 0, 0); }
+  if (p.biome === "abyss") for (let i = 0; i < 44; i++) { const a = rnd() * 6.28, r = p.r * (0.3 + rnd() * 0.85), x = Math.cos(a) * r, z = Math.sin(a) * r, y = H(x, z); if (y < -3) continue; const h = 1.4 + rnd() * 4.2; k.glow.cone(0.35 + rnd() * 0.35, h, 5, rnd() < 0.6 ? 0x4ff2ff : 0xa08bff, { p: [x, y + h * 0.38, z], r: [(rnd() - 0.5) * 0.8, rnd() * 3, (rnd() - 0.5) * 0.8] }); }
+  if (p.biome === "cliff" || p.biome === "reef" || p.biome === "basalt") { // 물에서 솟은 촛대바위 — 멀리서 알아보는 윤곽
+    for (let i = 0; i < 4; i++) { const a = p.face + (i < 2 ? -1 : 1) * (0.75 + i * 0.22), r = p.r + 22 + i * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, h = (p.biome === "cliff" ? 30 : 15) * (0.5 + rnd() * 0.6), w = 4 + rnd() * 4, sk = SKIN[p.biome]; const g = new T.CylinderGeometry(w * 0.42, w, h + 14, 18, 14), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const k2 = 0.72 + 0.6 * noise2(q.getX(j) * 0.35 + i * 9, q.getY(j) * 0.16 + q.getZ(j) * 0.35, 60 + i); q.setX(j, q.getX(j) * k2); q.setZ(j, q.getZ(j) * k2); } g.computeVertexNormals(); k.solid.as("rock").add(g, (v, n) => (n.y > 0.55 && v.y > h * 0.4 ? C(sk.low).multiply(new T.Color(0.7, 0.45, 0.6)) : C(sk.dark).lerp(C(sk.rock), Math.max(0, Math.min(1, noise2(v.x, v.y * 0.5, 4) + v.y / h * 0.3)))), { p: [x, h / 2 - 7, z] }).as(null); }
+  }
+  root.add(ground(p, ctx.groundMat, ctx.fine, under));
+  for (const [kit, mat] of [[k.solid, ctx.mat], [k.glow, ctx.glow], [k.leaf, ctx.leaves]] as const) if (!kit.empty()) { const m = kit.mesh(mat); m.receiveShadow = false; root.add(m); }
+  return { place: p, root, lamp, trees };
+}
+export function makeIslands(fine: boolean) {
+  const groundMat = makeGround(), mat = dress(solid(), "isle"), leaves = leafMat(fine), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), "isle-glow", lit(0)), glass = new T.MeshStandardMaterial({ color: 0xbfeaf0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide }), lib = new Map<string, Plant>();
+  const root = new T.Group(), isles = PLACES.map((p) => build(p, { groundMat, mat, glow, glass, leaves, lib, fine })); for (const i of isles) root.add(i.root);
+  return { root, isles, setNight(n: number) { glow.emissiveIntensity = 0.12 + n * 2.1; }, /** near = 나무 · 풀을 그리는 거리 몫(느린 기기는 줄인다) */ cull(x: number, z: number, near = 1) { for (const i of isles) { const d = Math.hypot(i.place.x - x, i.place.z - z); i.root.visible = d < 1750; for (const t of i.trees) t.visible = d < (t.name === "column" || t.name === "berg" ? 1100 : 760) * near; } } };
+}
