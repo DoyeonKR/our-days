@@ -27,7 +27,9 @@ export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => voi
 /** 옷장에서 어디를 보나 — [거리, 눈 높이, 보는 높이, 화각] */
 export type Focus = "all" | "head" | "feet" | "back";
 const DRESS: Record<Focus, readonly [number, number, number, number]> = { all: [8, 1.35, 0.98, 34], head: [2.5, 1.72, 1.62, 34], feet: [3.5, 0.75, 0.4, 34], back: [5.2, 1.45, 1.16, 34] };
-export type VoyageStart = { boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean };
+/** 그래픽 연결이 끊겨 장면을 새로 지을 때 이어 갈 것 — 배 자리 · 속도 · 간 거리 · 낚시 판 · 가던 곳. 구워 둔 그림(구름 · 물결 · 결 · 둘레 빛)은 연결이 돌아와도 비어 있어서 통째로 새로 짓는다 */
+export type VoyageSnap = { sail: Sail; mode: "sail" | "fish"; side: 1 | -1; aim: number; round: Round; dest: string | null };
+export type VoyageStart = { resume?: VoyageSnap | null; boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean };
 export type Catchable = { key: string; cm: number; family: string };
 export type VoyageHandle = ReturnType<typeof createVoyage>;
 const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -50,7 +52,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const life = new SeaLife(spray, low, { meet: (b) => { s.fuel = Math.min(boat.tank, s.fuel + boat.tank * 0.35); on.meet(b); }, whale: () => { s.fuel = boat.tank; on.whale(); } }); scene.add(life.root);
   const lib = new GlbLibrary(), rig = new T.Group(), heroSeat = new T.Group(); scene.add(rig); const heroMat = heroSkin(); let boat: Boat = boatOf(start.boat), model: BoatModel = makeBoat(boat.key), hero = new Hero(start.look, heroMat); rig.add(model.root, heroSeat); heroSeat.add(hero.root);
   // 찌 · 줄 · 물고기
-  const bob = new T.Group(); { const r = new T.Mesh(new T.SphereGeometry(0.15, 16, 12), new T.MeshStandardMaterial({ color: 0xff4a3d, roughness: 0.35 })), w = new T.Mesh(new T.SphereGeometry(0.153, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })), s = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 6), new T.MeshStandardMaterial({ color: 0xffe25a, emissive: 0xffc83a, emissiveIntensity: 0.5 })); s.position.y = 0.3; bob.add(r, w, s); } bob.visible = false; scene.add(bob);
+  const bob = new T.Group(), bobTop = new T.MeshStandardMaterial({ color: 0xe6242d, roughness: 0.35 }); { const r = new T.Mesh(new T.SphereGeometry(0.15, 16, 12), bobTop), w = new T.Mesh(new T.SphereGeometry(0.153, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })), s = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 6), new T.MeshStandardMaterial({ color: 0xffe25a, emissive: 0xffc83a, emissiveIntensity: 0.5 })); s.position.y = 0.3; bob.add(r, w, s); } bob.visible = false; scene.add(bob);
   const LN = 26, lineGeo = new T.BufferGeometry(); lineGeo.setAttribute("position", new T.BufferAttribute(new Float32Array(LN * 3), 3)); const line = new T.Line(lineGeo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); line.frustumCulled = false; line.visible = false; line.renderOrder = 15; scene.add(line);
   const circle = new T.RingGeometry(0.82, 1, 40); circle.rotateX(-Math.PI / 2); const ripples = Array.from({ length: 5 }, () => { const m = new T.Mesh(circle, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); m.renderOrder = 11; scene.add(m); return { m, t: 9, s: 1 }; }); let rippleI = 0; const ripple = (x: number, z: number, s = 1.6) => { const r = ripples[rippleI = (rippleI + 1) % ripples.length]; r.t = 0; r.s = s; r.m.position.set(x, 0, z); };
   const shade = new T.Mesh(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: 0x03101f, transparent: true, opacity: 0, depthWrite: false })); shade.geometry.rotateX(-Math.PI / 2); shade.renderOrder = 9; scene.add(shade);
@@ -83,6 +85,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   function setBoat(key: string) { const b = boatOf(key); if (b.key === boat.key) return; rig.remove(model.root); disposeTree(model.root); boat = b; model = makeBoat(key); rig.add(model.root); s = { ...s, fuel: boat.tank, vx: 0, vz: 0 }; spray.burst(s.x, 0.3, s.z, 40, 6, 0.9); spray.sparkle(s.x, 2, s.z, 26, 0xffe07a, 5); wake.clear(); first = true; if (dest) course(dest.key); }
   function anchor(): boolean { if (mode !== "sail" || speedOf(s) > 3.2) return false; const p = placeAt(s.x, s.z); if (!p) return false; mode = "fish"; round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; return true; }
   function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; }
+  if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); }
   const castYaw = () => s.heading + side * Math.PI / 2 + aim, castDist = () => 7 + 17 * round.score;
 
   function step(dt: number) {
@@ -104,7 +107,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       const was = round.phase; round = stepRound(round, dt, { hold, lean, catch: target ? pending : null, line: line0 }); if (round.phase !== was) changed(was);
     }
   }
-  let pending: Parameters<typeof stepRound>[2]["catch"] = null;
+  let pending: Parameters<typeof stepRound>[2]["catch"] = null, paused = false;
   function changed(was: Round["phase"]) {
     if (round.phase === "wait") { spray.burst(bobAt.x, 0.1, bobAt.z, 16, 3, 0.35); ripple(bobAt.x, bobAt.z, 2.6); }
     if (round.phase === "bite") { spray.burst(bobAt.x, 0.1, bobAt.z, 26, 4.4, 0.45); ripple(bobAt.x, bobAt.z, 3.4); shake = Math.max(shake, 0.12); }
@@ -196,7 +199,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const peg = new Peg(!low);
   function draw(dt: number) { photos.step(dt, level < 2); place3d(dt); worldLife(dt); spray.update(dt); shoot(dt); light(); const mir = !!mirror && level < 1; ocean.uniforms.uMirOn.value = mir ? 1 : 0; if (mir) { ocean.uniforms.uMirror.value = mirror.render(renderer, scene, camera, [isles.root, rig, life.root, bob]); renderer.shadowMap.autoUpdate = false; } const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true; peg.step(renderer, scene.environment, heroMat, view.w, view.h); renderer.shadowMap.autoUpdate = was; renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true; }
   function frame(at: number) {
-    if (gone) return; raf = requestAnimationFrame(frame); const raw = at - last; pacer.observe(raw); if (raw < MIN_FRAME_MS || contextLost) return; last = at; if (document.hidden) return; const dt = Math.min(0.05, raw / 1000); let left = Math.min(0.1, raw / 1000); while (left > 1e-4) { const d = Math.min(1 / 60, left); step(d); left -= d; }
+    if (gone) return; raf = requestAnimationFrame(frame); const raw = at - last; pacer.observe(raw); if (raw < MIN_FRAME_MS || contextLost) return; last = at; if (document.hidden || paused) return; const dt = Math.min(0.05, raw / 1000); let left = Math.min(0.1, raw / 1000); while (left > 1e-4) { const d = Math.min(1 / 60, left); step(d); left -= d; }
     draw(dt); frames++; if (at - fpsAt > 1000) { fps = Math.round(frames * 1000 / (at - fpsAt)); frames = 0; fpsAt = at; } const r = pacer.feed(raw); const want = forced < 0 ? pacer.level() : forced; if (want !== level) setLevel(want); else if (r !== null) resize(); if (at - hudAt > 66) { hudAt = at; on.hud(hud()); }
   }
   function resize() { const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight); view = { w, h }; renderer.setPixelRatio(pacer.ratio() * (level > 2 ? 0.75 : 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.uniforms.uPx.value = h * renderer.getPixelRatio() * 0.9; renderer.getDrawingBufferSize(ocean.uniforms.uRes.value); mirror?.size(ocean.uniforms.uRes.value); }
@@ -211,6 +214,14 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 옷장 칸에 걸 작은 그림 한 장 */
     snap: (o: Outfit, s: Shelf) => peg.ask(o, s), unsnap: () => peg.clear(),
     course, rings: () => rings.filter((_, i) => !passed.has(i)), setBoat, anchor, weigh, setLook: (o: Outfit) => { const was = hero; hero = new Hero(o, heroMat); heroSeat.add(hero.root); heroSeat.remove(was.root); was.dispose(); },
+    /** 새로 지을 때 이어 갈 것 */
+    snapshot: (): VoyageSnap => ({ sail: s, mode, side, aim, round, dest: dest?.key ?? null }),
+    /** 오늘 하트를 주는 상자를 다 건졌다 — 남은 상자를 치운다 */
+    clearCrates: () => crates.clear(),
+    /** 화면을 다 덮는 창(가게 · 레이드 · 못)이 열린 동안 그리기를 쉰다 */
+    pause: (v: boolean) => { paused = v; },
+    /** 찌 · 낚싯줄 빛깔 — 낚시 가게의 꾸미기 */
+    tackle: (bobber: string, cord: string) => { bobTop.color.set(bobber); (line.material as T.LineBasicMaterial).color.set(cord); },
     hold: (h: boolean) => { hold = h; }, lean: (v: number) => { lean = Math.max(-1, Math.min(1, v)); }, round: () => round, setRound, aim: () => aim,
     /** 던질 때 뽑은 물고기를 알려 준다 — 3D 모델을 미리 받는다 */
     target: (c: (Catchable & { raw: NonNullable<typeof pending> }) | null, lineStat = 0) => { pending = c?.raw ?? null; line0 = lineStat; setFish(c); },

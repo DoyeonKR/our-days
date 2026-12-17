@@ -41,7 +41,8 @@ function stars(n: number) {
   return "★".repeat(n) + "☆".repeat(STAR_MAX - n);
 }
 
-export default function FishLooks(p: FishTabProps) {
+/** kinds — 꾸밀 곳(안 넘기면 전부). 바다 여행의 낚싯대는 옷 가게에서 사서 낚싯대 색을 뺀다 */
+export default function FishLooks(p: FishTabProps & { kinds?: readonly LookKind[] }) {
   const [kind, setKind] = useState<LookKind>("bobber");
   const rec = looksOf(p.st);
   const worn = wornLooks(p.st, p.who);
@@ -58,7 +59,7 @@ export default function FishLooks(p: FishTabProps) {
         <header><strong>장비 꾸미기</strong><small>모습만 바뀌어요 · 산 건 둘이 같이, 끼는 건 각자</small></header>
         {kind === "bobber" && <p className="aqua-note">찌는 찌낚시에서 보여요 · 뜰채 낚시엔 낚싯대도 안 보여요</p>}
         <div className="fish-look-tabs" role="tablist" aria-label="꾸밀 곳">
-          {LOOK_KINDS.map((k) => (
+          {(p.kinds ?? LOOK_KINDS).map((k) => (
             <ActionButton key={k} role="tab" aria-selected={kind === k} on={kind === k} onClick={() => setKind(k)}>{LOOK_KIND_NAME[k]}</ActionButton>
           ))}
         </div>

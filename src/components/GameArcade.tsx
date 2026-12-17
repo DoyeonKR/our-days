@@ -332,7 +332,7 @@ export default function GameArcade({
       {open === "fishing" && (
         <FishingGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} />
       )}
-      {open === "voyage" && <VoyageGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} />}
+      {open === "voyage" && <VoyageGame coupleId={coupleId} myUserId={myUserId} myName={myName} onClose={() => setOpen(null)} onOpenIsland={() => setOpen("island")} onOldFishing={() => setOpen("fishing")} />}
       {seasonOpen && s && <SeasonSheet coupleId={coupleId} myUserId={myUserId} state={s} onClose={() => setSeasonOpen(false)} />}
       {open === "merge" && (
         <MergeGame coupleId={coupleId} myUserId={myUserId} myName={myName} partnerName={partnerName} onClose={() => setOpen(null)} />

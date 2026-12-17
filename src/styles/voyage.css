@@ -116,3 +116,12 @@
 /* 이 창은 어느 쪽으로도 밀리지 않는다 — hidden 은 단추에 포커스가 갈 때 창째 밀렸다(clip 은 안 밀린다) */
 .voy-shell.aqua-shell { overflow: hidden; overflow: clip; }
 .voy-shell.aqua-shell > div { padding-bottom: 0; } .voy-shell.aqua-shell > .voy-dest { padding-bottom: 6px; } .voy-shell.aqua-shell > .voy-card { padding-bottom: 14px; }
+/* 낚시 가게(2026-12-17) — 항구의 두 단추 · 옆 단추의 할 일 수 · 가게 창(옛 낚시 칸을 그대로 쓰는 전체 화면) */
+.voy-port { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 172px); transform: translateX(-50%); display: flex; gap: 8px; animation: voy-rise .35s ease-out; }
+.voy-port button { display: inline-flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 18px; border-radius: 999px; border: 0; background: #ffe07a; color: #3b2c00; font-size: 16px; font-weight: 900; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 20, 40, .4); }
+.voy-side button { position: relative; }
+.voy-side em { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #ff5a67; color: #fff; font-size: 12px; line-height: 22px; font-style: normal; font-weight: 900; text-align: center; }
+.voy-tackle { touch-action: pan-y; outline: none; }
+@media (max-height: 480px) and (orientation: landscape) { .voy-port { bottom: calc(var(--game-safe-bottom, 0px) + 106px); } }
+/* 3D 를 못 여는 기기 · 연결이 끊긴 동안 — 조작 칸까지 덮는다(닫기는 위에 남는다) */
+.voy-load.is-over { z-index: 6; } .voy-load p { max-width: 300px; line-height: 1.6; word-break: keep-all; }

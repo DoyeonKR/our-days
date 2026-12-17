@@ -26,6 +26,8 @@ export type FishTabProps = {
   act: (make: (s: IslandState) => FishResult | GearResult) => Promise<unknown>;
   /** 이 사람의 이름(어탁 카드의 '잡은 사람') — 없으면 낚시 순위 닉네임 */
   myName?: string;
+  /** 심해 낚시가 없는 화면(바다 여행) — 기록이 없으면 '심해 낚시로 깊이 내려 보세요' 칸을 안 그린다 */
+  noDeep?: boolean;
 };
 
 export default function FishCollect(p: FishTabProps) {
@@ -35,7 +37,7 @@ export default function FishCollect(p: FishTabProps) {
       <FishToday st={p.st} who={p.who} today={p.today} />
       <FishContest {...p} />
       <FishSizes fs={p.fs} who={p.who} couple={p.couple} />
-      <FishDeepest st={p.st} />
+      {(!p.noDeep || deepestOf(p.st)) && <FishDeepest st={p.st} />}
       <FishTrophies {...p} />
       <FishBottles {...p} />
       <FishRelics {...p} />

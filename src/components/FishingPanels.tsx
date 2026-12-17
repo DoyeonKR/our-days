@@ -67,16 +67,18 @@ function GearList<T extends { key: string; name: string; price: number }>({ titl
 }
 
 export function FishGear({ fs, coins, busy, today, sinker, onBuyRod, onBuyNet, onBuyBait, onBuySinker, reel, onBuyReel }: {
-  fs: FishingState; coins: number; busy: boolean; today: string; sinker: number; onBuyRod: () => void; onBuyNet: () => void; onBuyBait: (key: string) => void; onBuySinker: () => void; reel: number; onBuyReel: () => void;
+  fs: FishingState; coins: number; busy: boolean; today: string; onBuyRod: () => void; onBuyNet: () => void; onBuyBait: (key: string) => void;
+  /** 봉돌 · 심해 릴은 심해 낚시가 있는 화면에서만 — 안 넘기면 팔지 않는다(바다 여행은 찌낚시뿐이라 사도 효과가 없다) */
+  sinker?: number; onBuySinker?: () => void; reel?: number; onBuyReel?: () => void;
 }) {
   return (
     <>
       <GearList title="낚싯대" desc="힘과 줄 다루기가 올라요" list={RODS} cur={fs.rod} coins={coins} busy={busy} stat={(x) => `힘 +${x.power} · 줄 다루기 +${x.line} · 최대 ${Math.round(castMaxMeters(RODS.indexOf(x), fs.stats.power))}m`} onBuy={onBuyRod} />
-      <GearList title="봉돌" desc="무거울수록 미끼가 깊이 내려가요 · 심해 낚시는 3배" list={SINKERS} cur={sinker} coins={coins} busy={busy} stat={(x) => `${x.reach >= 1000 ? "어디든" : `${x.reach}m`}까지`} onBuy={onBuySinker} />
-      <GearList title="심해 릴" desc="심해 낚시에서 더 빨리 감기고 초록 칸이 넓어요" list={REELS} cur={reel} coins={coins} busy={busy} stat={(x) => { const i = REELS.findIndex((r) => r.key === x.key); return i ? `감기 +${i * 12}% · 초록 칸 +${i * 4}` : "기본"; }} onBuy={onBuyReel} />
-      <GearList title="뜰채" desc="포획 확률이 올라요 · 뜰채 낚시에서 그물이 넓어져요" list={NETS} cur={fs.net} coins={coins} busy={busy} stat={(x) => `포획 +${x.catch}`} onBuy={onBuyNet} />
+      {onBuySinker && <GearList title="봉돌" desc="무거울수록 미끼가 깊이 내려가요 · 심해 낚시는 3배" list={SINKERS} cur={sinker ?? 0} coins={coins} busy={busy} stat={(x) => `${x.reach >= 1000 ? "어디든" : `${x.reach}m`}까지`} onBuy={onBuySinker} />}
+      {onBuyReel && <GearList title="심해 릴" desc="심해 낚시에서 더 빨리 감기고 초록 칸이 넓어요" list={REELS} cur={reel ?? 0} coins={coins} busy={busy} stat={(x) => { const i = REELS.findIndex((r) => r.key === x.key); return i ? `감기 +${i * 12}% · 초록 칸 +${i * 4}` : "기본"; }} onBuy={onBuyReel} />}
+      <GearList title="뜰채" desc={onBuySinker ? "포획 확률이 올라요 · 뜰채 낚시에서 그물이 넓어져요" : "수조에 담길 확률이 올라요"} list={NETS} cur={fs.net} coins={coins} busy={busy} stat={(x) => `포획 +${x.catch}`} onBuy={onBuyNet} />
       <section className="aqua-card">
-        <header><strong>미끼</strong><small>한 번 던질 때마다 1회(심해는 2회) · 비싼 미끼는 귀한 물고기와 도감 · 랭킹을 위한 것이에요</small></header>
+        <header><strong>미끼</strong><small>한 번 던질 때마다 1회{onBuySinker ? "(심해는 2회)" : ""} · 비싼 미끼는 귀한 물고기와 도감 · 랭킹을 위한 것이에요</small></header>
         <ul className="aqua-shop is-flat">
           {BAITS.map((b) => (
             <li key={b.key}>
