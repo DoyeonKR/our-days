@@ -2,6 +2,7 @@
 import * as T from "three";
 import { boatOf } from "../voyage.ts";
 import { Kit, clad, deckPlanks, fade, hullDeck, hullGeo, hullHalf, solid, type HullSpec } from "./kit.ts";
+import { prop } from "./props.ts";
 import { dress, lit } from "./matter.ts";
 
 export type HelmPose = "pole" | "row" | "wheel";
@@ -45,7 +46,7 @@ const MAKE: Record<string, (mats: Mats) => Draft> = {
   rowboat: (m) => {
     const b = kits(), k = b.solid, o: HullSpec = { len: 5.6, beam: 1.9, deck: 0.55, keel: 0.25, sheer: 0.42, sharp: 2.2, stern: 0.72, inset: 0.42 }, h = hullGeo(o); k.add(h.shell, (p) => (p.y > hullDeck(o, p.x / o.len + 0.5) - 0.13 ? 0x3f8f86 : new T.Color(Math.floor(p.y * 7 + 20) % 2 ? WOOD : 0x9a6a41))).add(h.deck, 0x8a6a48).add(deckPlanks(o), planks(DECK, 0xb98a58));
     const tube = (s: number) => { let last: [number, number, number] | null = null; for (let i = 0; i <= 14; i++) { const t = i / 14, p: [number, number, number] = [(t - 0.5) * o.len + Math.max(0, (t - 0.8) / 0.2) * o.sheer * 0.9, hullDeck(o, t), s * hullHalf(o, t)]; if (last) k.rod(last, p, 0.05, 0xd9a868, undefined, 6); last = p; } }; tube(1); tube(-1);
-    for (const x of [-1.5, -0.1, 1.35]) k.slab(0.34, 0.07, 1.62 - Math.abs(x) * 0.1, 0.02, 0xc08d58, { p: [x, 0.42, 0] }); k.slab(0.55, 0.3, 0.4, 0.04, 0x4c86ad, { p: [1.75, 0.35, 0] }).ring(0.2, 0.05, 0xe6d3a4, { p: [2.1, 0.5, 0], r: [1.3, 0, 0] }, 14); b.glow.ball(0.1, 0xffc864, { p: [2.55, 1.35, 0] }, 10); k.rod([2.55, 0.8, 0], [2.55, 1.25, 0], 0.025, 0x55504a);
+    for (const x of [-1.5, -0.1, 1.35]) k.slab(0.34, 0.07, 1.62 - Math.abs(x) * 0.1, 0.02, 0xc08d58, { p: [x, 0.42, 0] }); k.slab(0.55, 0.3, 0.4, 0.04, 0x4c86ad, { p: [1.75, 0.35, 0] }).as("cloth").add(prop("jacket"), "own", { p: [-0.1, 0.55, 0.42], r: [-Math.PI / 2, 0, 0.5], s: 0.8 }).as(null).ring(0.2, 0.05, 0xe6d3a4, { p: [2.1, 0.5, 0], r: [1.3, 0, 0] }, 14); b.glow.ball(0.1, 0xffc864, { p: [2.55, 1.35, 0] }, 10); k.rod([2.55, 0.8, 0], [2.55, 1.25, 0], 0.025, 0x55504a);
     const oars = [-1, 1].map((s) => { const g = new T.Mesh(new Kit().rod([0, 0.05, -s * 0.62], [0, -0.1, s * 1.7], 0.032, WOOD2).slab(0.22, 0.05, 0.62, 0.02, 0xe0b070, { p: [0, -0.13, s * 1.95] }).build(), m.solid); g.position.set(-0.45, 0.72, s * 0.88); g.userData.side = s; return g; });
     return { b, beam: 1.9, helm: V(-0.95, 0.14, 0), pose: "row", spot: V(0.65, 0.21, 0.15), cam: { dist: 8.6, high: 3.5, look: 1.3 }, bow: 2.7, stern: -2.7, puff: null, lamp: V(2.55, 1.35, 0), spin: [], sails: [], oars, extra: oars, hull: o };
   },

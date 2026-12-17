@@ -1,4 +1,4 @@
-/* 바다 여행의 만들기 도구 — 색을 꼭짓점에 칠한 도형을 한 덩어리로 합친다(그리기 호출 하나). 이미지 파일을 안 쓴다. */
+/* 바다 여행의 만들기 도구 — 색을 꼭짓점에 칠한 도형을 한 덩어리로 합친다(그리기 호출 하나). 결은 matter.ts(그린 무늬)와 photo.ts(표면 사진)가 입힌다. */
 import * as T from "three";
 import { KIND, kindOf } from "./matter.ts";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -19,14 +19,15 @@ export class Kit {
   base = new T.Matrix4(); private kind = -1; private nth = 0;
   /** 다음에 붙이는 것들의 재질 — 안 정하면 색으로 짐작한다(matter.kindOf) */
   as(k: keyof typeof KIND | null): this { this.kind = k === null ? -1 : KIND[k]; return this; }
-  add(g: T.BufferGeometry, tint: Tint, o: Place | T.Matrix4 = {}): this {
+  /** tint 가 "own" 이면 도형이 들고 온 꼭짓점 색(소품 모델)을 쓴다 */
+  add(g: T.BufferGeometry, tint: Tint | "own", o: Place | T.Matrix4 = {}): this {
     let q = g.index ? g.toNonIndexed() : g.clone(); if (q === g) q = g.clone(); g.dispose();
-    for (const k of Object.keys(q.attributes)) if (k !== "position" && k !== "normal" && k !== "aM") q.deleteAttribute(k);
+    for (const k of Object.keys(q.attributes)) if (k !== "position" && k !== "normal" && k !== "aM" && !(k === "color" && tint === "own")) q.deleteAttribute(k);
     const m4 = o instanceof T.Matrix4 ? o : mat4(o), given = !!q.attributes.aM, aM = given ? (q.attributes.aM.array as Float32Array) : grain(q, m4, this.nth++, o instanceof T.Matrix4 ? undefined : o.along);
     q.applyMatrix4(m4).applyMatrix4(this.base);
     if (!q.attributes.normal) q.computeVertexNormals();
-    const p = q.attributes.position, nn = q.attributes.normal, c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { if (typeof tint === "number") C.setHex(tint); else { const v = tint(V.fromBufferAttribute(p, i), N.fromBufferAttribute(nn, i)); if (typeof v === "number") C.setHex(v); else C.copy(v); } C.toArray(c, i * 3); }
+    const p = q.attributes.position, nn = q.attributes.normal, c = tint === "own" ? (q.attributes.color.array as Float32Array) : new Float32Array(p.count * 3);
+    if (tint !== "own") for (let i = 0; i < p.count; i++) { if (typeof tint === "number") C.setHex(tint); else { const v = tint(V.fromBufferAttribute(p, i), N.fromBufferAttribute(nn, i)); if (typeof v === "number") C.setHex(v); else C.copy(v); } C.toArray(c, i * 3); }
     if (!given) { let kd = this.kind; if (kd < 0) { const mid = Math.floor(p.count / 2) * 3; kd = kindOf(C.setRGB(c[mid], c[mid + 1], c[mid + 2]), typeof tint === "number" ? tint : undefined); } for (let i = 3; i < aM.length; i += 4) aM[i] = kd; q.setAttribute("aM", new T.BufferAttribute(aM, 4)); }
     q.setAttribute("color", new T.BufferAttribute(c, 3)); this.parts.push(q); return this;
   }

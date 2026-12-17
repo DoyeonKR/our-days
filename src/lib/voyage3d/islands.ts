@@ -3,6 +3,7 @@ import * as T from "three";
 import { PLACES, fbm, noise2, placeHeight, type Biome, type Place } from "../voyage.ts";
 import { Cards, PLANTS, broad, leaf, rngOf, type Plant } from "./foliage.ts";
 import { Kit, fade, hullGeo, solid } from "./kit.ts";
+import { prop } from "./props.ts";
 import { dress, groundMat as makeGround, leafMat, lit } from "./matter.ts";
 
 const C = (h: number) => new T.Color(h);
@@ -50,7 +51,7 @@ const PLANT: Partial<Record<Biome, readonly Spread[]>> = {
   hall: [{ kind: "bush", n: 36, min: 1.2, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "palm", n: 46, min: 1, max: 12, lo: 0.9, hi: 1.5 }, { kind: "broad", n: 24, min: 2, max: 12, lo: 0.9, hi: 1.4 }],
   gorge: [{ kind: "bush", n: 44, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "fir", n: 90, min: 2, max: 60, lo: 0.9, hi: 1.7, slope: 1.2 }, { kind: "rock", n: 26, min: -1.2, max: 2, lo: 1, hi: 3, tint: 0xa8a29a, slope: 9 }],
   harbor: [{ kind: "bush", n: 46, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 40, min: 4, max: 40, lo: 0.9, hi: 1.5, in: 0.5 }, { kind: "broad", n: 28, min: 4, max: 40, lo: 0.9, hi: 1.4, in: 0.5 }],
-  reef: [{ kind: "bush", n: 60, min: 3, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "palm", n: 22, min: 1, max: 60, lo: 0.9, hi: 1.4, slope: 1 }, { kind: "broad", n: 44, min: 4, max: 60, lo: 0.8, hi: 1.3, slope: 1.1 }, { kind: "column", n: 110, min: -3, max: 5, lo: 0.8, hi: 1.5, tint: 0x67625e, slope: 0.9 }],
+  reef: [{ kind: "column", n: 60, min: 0.6, max: 6, lo: 0.8, hi: 1.5, tint: 0x67625e, slope: 0.9 }, { kind: "bush", n: 60, min: 3, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "palm", n: 22, min: 1, max: 60, lo: 0.9, hi: 1.4, slope: 1 }, { kind: "broad", n: 44, min: 4, max: 60, lo: 0.8, hi: 1.3, slope: 1.1 }, { kind: "rock", n: 70, min: -2.5, max: 4, lo: 0.9, hi: 3.6, tint: 0x8a827a, slope: 99 }],
   cliff: [{ kind: "bush", n: 70, min: 6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 90, min: 8, max: 99, lo: 0.9, hi: 1.6, slope: 1.4 }, { kind: "broad", n: 60, min: 6, max: 99, lo: 0.8, hi: 1.4, slope: 1.4 }, { kind: "rock", n: 60, min: -4, max: 2, lo: 1.2, hi: 4.5, tint: 0x8c7863, slope: 99 }],
   temple: [{ kind: "bush", n: 50, min: 3, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 70, min: 4, max: 60, lo: 0.9, hi: 1.6, slope: 1.5 }, { kind: "rock", n: 80, min: -3, max: 3, lo: 1.2, hi: 4, tint: 0xc0a488, slope: 99 }],
   ice: [{ kind: "floe", n: 70, min: -26, max: -1.5, lo: 1, hi: 4.5, slope: 99, out: 1.9 }, { kind: "berg", n: 16, min: -26, max: -3, lo: 2.4, hi: 7, slope: 99, out: 1.9 }],
@@ -59,7 +60,7 @@ const PLANT: Partial<Record<Biome, readonly Spread[]>> = {
   basalt: [{ kind: "bush", n: 60, min: 4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "column", n: 520, min: -4, max: 16, lo: 0.9, hi: 1.9, tint: 0x4a4b51, slope: 99 }, { kind: "broad", n: 70, min: 4, max: 60, lo: 0.8, hi: 1.4, slope: 1.2 }, { kind: "saguaro", n: 30, min: 3, max: 60, lo: 0.9, hi: 1.6, slope: 1.2 }],
 };
 function plants(p: Place, lib: Map<string, Plant>, mat: T.Material, leaves: T.Material, under: Shade[]): T.Object3D[] {
-  const out: T.Object3D[] = [], M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s = new T.Vector3(), col = new T.Color();
+  const out: T.Object3D[] = [], M = new T.Matrix4(), q = new T.Quaternion(), tip = new T.Quaternion(), lean = new T.Euler(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s = new T.Vector3(), col = new T.Color();
   for (const [j, d] of (PLANT[p.biome] ?? []).entries()) {
     const rnd = rngOf(p.seed * 977 + j * 131 + 5), list: T.Matrix4[] = [], tints: T.Color[] = [];
     for (let tries = 0; tries < d.n * 14 && list.length < d.n; tries++) {
@@ -72,7 +73,7 @@ function plants(p: Place, lib: Map<string, Plant>, mat: T.Material, leaves: T.Ma
       const k = d.lo + (d.hi - d.lo) * rnd();
       // 기둥은 둘레에서 가장 낮은 땅까지 내려 박는다 — 벼랑에 걸치면 밑동이 허공에 떴다
       let foot = h; if (d.kind === "column") for (let i = 0; i < 6; i++) foot = Math.min(foot, placeHeight(p, p.x + x + Math.cos(i * 1.047) * k * 1.3, p.z + z + Math.sin(i * 1.047) * k * 1.3)); if (h - foot > 7) continue;
-      const tall = d.kind === "column" ? 3 + rnd() * 5 + Math.max(0, h) * 0.12 + h - foot : k; v.set(x, d.kind === "floe" ? -0.05 : d.kind === "berg" ? -0.2 * k : d.kind === "column" ? foot - 2.4 : h - 0.12, z); q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, tall, k); list.push(M.clone().compose(v, q, s)); tints.push(col.setHex(d.tint ?? 0xffffff).clone().multiplyScalar(0.86 + rnd() * 0.28));
+      const tall = d.kind === "column" ? 3 + rnd() * 5 + Math.max(0, h) * 0.12 + h - foot : k; v.set(x, d.kind === "floe" ? -0.05 : d.kind === "berg" ? -0.2 * k : d.kind === "column" ? foot - 2.4 : h - 0.12, z); q.setFromAxisAngle(up, rnd() * 6.28); if (d.kind === "rock") q.multiply(tip.setFromEuler(lean.set((rnd() - 0.5) * 1.5, 0, (rnd() - 0.5) * 1.5))); /* 같은 바위도 기울여 놓으면 다른 바위로 보인다 */ s.set(k, tall, k); list.push(M.clone().compose(v, q, s)); tints.push(col.setHex(d.tint ?? 0xffffff).clone().multiplyScalar(0.86 + rnd() * 0.28));
     }
     if (!list.length) continue;
     let g = lib.get(d.kind); if (!g) lib.set(d.kind, g = PLANTS[d.kind]());
@@ -103,7 +104,7 @@ function moored(k: Lit, c: number, lamps = false) {
   if (lamps) { k.solid.rod([-2.6, 2.7, 0.8], [2.6, 2.9, 0.8], 0.035, 0xdddddd).rod([-2.6, 2.7, -0.8], [2.6, 2.9, -0.8], 0.035, 0xdddddd); for (let i = 0; i < 9; i++) for (const z of [0.8, -0.8]) k.glow.ball(0.17, 0xc8ffe2, { p: [-2.4 + i * 0.6, 2.5 + i * 0.02, z] }, 7); }
 }
 /** 부두 — 섬 안쪽에서 낚시 자리 쪽으로 뻗는다 */
-function pier(k: Lit, len: number) { for (let i = 0; i < len / 0.62; i++) k.solid.box(0.54, 0.14, 2.9, i % 3 ? 0xa97c50 : 0xb98a5b, { p: [i * 0.62, 1.15, (i * 7 % 3) * 0.02] }); for (let i = 0; i <= len; i += 3.4) for (const z of [-1.3, 1.3]) k.solid.cyl(0.16, 0.16, 7, 7, 0x6f4d34, { p: [i, -1.6, z] }).ball(0.2, 0xf2efe6, { p: [i, 1.95, z] }, 7); for (const z of [-1.5, 1.5]) for (let i = 2; i < len; i += 5) k.solid.ring(0.42, 0.14, i % 2 ? 0xff7a59 : 0xffffff, { p: [i, 0.7, z] }, 12); }
+function pier(k: Lit, len: number) { for (let i = 0; i < len / 0.62; i++) k.solid.box(0.54, 0.14, 2.9, i % 3 ? 0xa97c50 : 0xb98a5b, { p: [i * 0.62, 1.15, (i * 7 % 3) * 0.02] }); for (let i = 0; i <= len; i += 3.4) for (const z of [-1.3, 1.3]) k.solid.cyl(0.16, 0.16, 7, 7, 0x6f4d34, { p: [i, -1.6, z] }).ball(0.2, 0xf2efe6, { p: [i, 1.95, z] }, 7); for (const z of [-1.5, 1.5]) for (let i = 2; i < len; i += 5) k.solid.ring(0.42, 0.14, i % 2 ? 0xff7a59 : 0xffffff, { p: [i, 0.7, z] }, 12); k.solid.as("paint"); for (const [x, z, r] of [[2.6, -1, 0.4], [3.25, -1.05, 2.1], [2.95, -0.45, 4]] as const) k.solid.add(prop("drum"), "own", { p: [len - x, 1.23, z], r: [0, r, 0] }); k.solid.as("cloth").add(prop("jacket"), "own", { p: [len - 1.7, 1.31, -0.8], r: [-Math.PI / 2, 0, 0.6] }).as(null); }
 /** 기와집 — 날아오르는 처마 */
 function hanok(k: Lit, w: number, d: number, h: number, roof = 0x4a4f58) {
   k.solid.as("rock").box(w + 1.4, 0.8, d + 1.4, 0xb9ad9b, { p: [0, 0.1, 0] }).as("plaster").box(w, h, d, 0xe6dcc8, { p: [0, 0.5 + h / 2, 0] }).as("wood"); for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) k.solid.cyl(0.17, 0.17, h, 10, 0x8c3a2b, { p: [-w / 2 + i * w / 4, 0.5 + h / 2, s * (d / 2 + 0.1)] }); for (let i = 0; i < 4; i++) k.glow.box(w / 4 - 0.6, h * 0.55, 0.08, 0xffcf85, { p: [-w / 2 + (i + 0.5) * w / 4, 0.5 + h * 0.46, d / 2 + 0.06] });

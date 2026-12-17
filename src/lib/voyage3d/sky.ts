@@ -64,26 +64,33 @@ void main(){ float az=(vUv.x-.5)*6.2831853,y=vUv.y*vUv.y; float r=sqrt(max(0.,1.
  float a=1.-T; float air=W>0.?exp(-Z/W/26000.):1.;
  float tc=shell(d,9000.); vec2 w=(d*tc).xz+uTime*22.; float c1=textureLod(uN,vec3(w.x/52000.,w.y/17000.,.2),0.).r,c2=textureLod(uN,vec3(w.x/13000.,w.y/6100.,.6),0.).r,cs=textureLod(uN,vec3(w/90000.,.9),0.).b; float ci=smoothstep(.36,.95,c1*.62+c2*.38)*smoothstep(.38,.7,cs)*.42*exp(-tc/150000.);
  S+=T*ci*(.5+ph*.35); A+=T*ci*.8; float a2=a+T*ci; air=a2>0.?(air*a+exp(-tc/90000.)*T*ci)/a2:1.; gl_FragColor=vec4(sqrt(clamp(S/4.,0.,1.)),A,air,a2); }`;
-const COLS = 16, ROWS = 4;
+/** 고르기 — 광선마다 준 흔들림(띠가 안 지게)이 확대되면 구름 가장자리에 점으로 보인다. 다 구운 그림을 둘레 아홉 칸과 섞어 편다 */
+const SMOOTH = /* glsl */`uniform sampler2D uRaw; uniform vec2 uPx; void main(){ vec4 c=vec4(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); c+=texture2D(uRaw,vUv+o*uPx*1.15)*(i==0?2.:1.)*(j==0?2.:1.)/16.; } gl_FragColor=c; }`;
+const COLS = 16, ROWS = 4, BAKE = COLS * ROWS, DONE = BAKE + 8;
 export class CloudMap {
   readonly uniforms: { uCloudA: { value: T.Texture | null }; uCloudB: { value: T.Texture | null }; uMix: { value: number } } = { uCloudA: { value: null }, uCloudB: { value: null }, uMix: { value: 0 } };
-  private t: T.WebGLRenderTarget[]; private mat: T.ShaderMaterial; private i = 0; private noise: T.WebGL3DRenderTarget; private bake: Baker; private steps: number; private w: number; private h: number; private clock = 0; private ready = false;
+  private t: T.WebGLRenderTarget[]; private raw: T.WebGLRenderTarget; private even: T.ShaderMaterial; private mat: T.ShaderMaterial; private i = 0; private noise: T.WebGL3DRenderTarget; private bake: Baker; private steps: number; private w: number; private h: number; private clock = 0; private ready = false;
   constructor(bake: Baker, low: boolean) {
     this.bake = bake; this.w = low ? 1024 : 2048; this.h = low ? 384 : 768; this.steps = low ? 26 : 46; this.noise = cloudNoise(bake, low ? 48 : 64);
     this.t = [0, 1, 2].map(() => new T.WebGLRenderTarget(this.w, this.h, { depthBuffer: false, wrapS: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true }));
     for (const x of this.t) x.texture.mipmapsAutoUpdate = false;
+    this.raw = new T.WebGLRenderTarget(this.w, this.h, { depthBuffer: false, wrapS: T.RepeatWrapping, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); this.even = pass(SMOOTH, { uRaw: { value: this.raw.texture }, uPx: { value: new T.Vector2(1 / this.w, 1 / this.h) } });
     this.mat = pass(MARCH, { uN: { value: this.noise.texture }, uDir: { value: new T.Vector3(0, 1, 0) }, uCover: { value: 0.4 }, uTime: { value: 0 }, uSteps: { value: this.steps } });
   }
-  private tile(t: T.WebGLRenderTarget, i: number) { const tw = this.w / COLS, th = this.h / ROWS; t.texture.mipmapsAutoUpdate = i === COLS * ROWS - 1; t.scissorTest = true; t.scissor.set((i % COLS) * tw, Math.floor(i / COLS) * th, tw, th); this.bake.draw(t, this.mat); }
+  /** i 번째 일 — 앞 BAKE 번은 한 조각씩 굽고, 뒤 여덟 번은 세로 띠 하나씩 편다 */
+  private work(t: T.WebGLRenderTarget, i: number) {
+    if (i < BAKE) { const tw = this.w / COLS, th = this.h / ROWS; this.raw.scissorTest = true; this.raw.scissor.set((i % COLS) * tw, Math.floor(i / COLS) * th, tw, th); this.bake.draw(this.raw, this.mat); return; }
+    const w = this.w / (DONE - BAKE); t.texture.mipmapsAutoUpdate = i === DONE - 1; t.scissorTest = true; t.scissor.set((i - BAKE) * w, 0, w, this.h); this.bake.draw(t, this.even);
+  }
   private begin(p: Palette) { const u = this.mat.uniforms; (u.uDir.value as T.Vector3).copy(p.dir); u.uCover.value = p.cover; u.uTime.value = this.clock; }
   /** 처음 · 날씨가 갑자기 바뀌었을 때 — 한 번에 다 굽는다 */
-  fill(p: Palette) { this.begin(p); const [a, b] = this.t; for (let i = 0; i < COLS * ROWS; i++) this.tile(a, i); this.begin(p); this.mat.uniforms.uTime.value = this.clock + 4; for (let i = 0; i < COLS * ROWS; i++) this.tile(b, i); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.uniforms.uMix.value = 0; this.i = 0; this.ready = true; this.clock += 8; this.begin(p); }
+  fill(p: Palette) { this.begin(p); const [a, b] = this.t; for (let i = 0; i < DONE; i++) this.work(a, i); this.begin(p); this.mat.uniforms.uTime.value = this.clock + 4; for (let i = 0; i < DONE; i++) this.work(b, i); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.uniforms.uMix.value = 0; this.i = 0; this.ready = true; this.clock += 8; this.begin(p); }
   /** 매 그림 한 조각씩. every = 몇 장에 한 번 굽나(느린 기기는 드물게) */
   step(p: Palette, frame: number, every: number) {
-    if (!this.ready) return this.fill(p); if (frame % every) return; this.tile(this.t[2], this.i); this.i++; this.uniforms.uMix.value = this.i / (COLS * ROWS);
-    if (this.i >= COLS * ROWS) { const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.uniforms.uMix.value = 0; this.i = 0; this.clock += 4; this.begin(p); }
+    if (!this.ready) return this.fill(p); if (frame % every) return; this.work(this.t[2], this.i); this.i++; this.uniforms.uMix.value = this.i / DONE;
+    if (this.i >= DONE) { const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.uniforms.uMix.value = 0; this.i = 0; this.clock += 4; this.begin(p); }
   }
-  dispose() { for (const x of this.t) x.dispose(); this.noise.dispose(); this.mat.dispose(); }
+  dispose() { for (const x of this.t) x.dispose(); this.raw.dispose(); this.even.dispose(); this.noise.dispose(); this.mat.dispose(); }
 }
 export function makeSky(p: Palette, clouds: CloudMap, grain: T.Texture) {
   const uniforms = { ...skyUniforms(p), ...clouds.uniforms, uCloud: { value: p.cloud }, uShade: { value: p.shade }, uStar: { value: 0 }, uTime: { value: 0 }, uDeep: { value: p.deep }, uGrain: { value: grain } };

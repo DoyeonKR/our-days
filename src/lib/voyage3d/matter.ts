@@ -1,6 +1,7 @@
 /* 재질 — 나무 · 칠 · 쇠 · 바위 · 회벽 · 기와 · 천 · 살결 · 유리를 한 셰이더에서 가른다(그리기 호출이 늘지 않게). 무늬는 bake.matterTile 한 장, 어느 재질인지는 꼭짓점(aM.w)이 안다.
    멀수록 하늘빛으로 바래는 것도 여기서 한다 — 바다와 같은 식이라 물과 섬이 같은 공기 속에 있는 것으로 보인다. */
 import * as T from "three";
+import { LAYER, PHOTO_GLSL } from "./photo.ts";
 import { SKY_GLSL } from "./sky.ts";
 
 export const KIND = { paint: 0, wood: 1, metal: 2, rock: 3, plaster: 4, tile: 5, leaf: 6, cloth: 7, skin: 8, window: 9, hair: 10, rubber: 11 } as const;
@@ -26,7 +27,7 @@ vM=aM; { vec4 wp=vec4(transformed,1.);
  wp=instanceMatrix*wp;
 #endif
  vWp=(modelMatrix*wp).xyz; }`);
-  s.fragmentShader = swap(swap(s.fragmentShader, "#include <common>", `#include <common>\nvarying vec4 vM; varying vec3 vWp; uniform sampler2D uMatter; uniform float uHaze,uFar; ${SKY_GLSL} ${head}`), "#include <tonemapping_fragment>", AIR);
+  s.fragmentShader = swap(swap(s.fragmentShader, "#include <common>", `#include <common>\nvarying vec4 vM; varying vec3 vWp; uniform sampler2D uMatter; uniform float uHaze,uFar; ${SKY_GLSL} ${PHOTO_GLSL} ${head}`), "#include <tonemapping_fragment>", AIR);
 }
 const MATTER = /* glsl */`
 #include <color_fragment>
@@ -44,11 +45,17 @@ const MATTER = /* glsl */`
  else if(kd==10){ c*=.62+.7*m.r; mR=.48; mH=m.r*.004; }
  else if(kd==11){ c*=.85+.25*m.g; mR=.68; mH=m.g*.0008; }
  else { c=mix(vec3(lum),c,.9)*(.9+.13*m.g); c*=1.-.14*smoothstep(.55,.95,m.a)*smoothstep(.5,.8,m.g); mR=.3+.26*m.g; mH=m.g*.0007; }
+ if(kd<=5||kd==7){ float ws=kd==3||kd==4?1.:0.; vec3 q=mix(g,vWp,ws); vec3 qx=dFdx(q),qy=dFdy(q); if(uPho>0.){ vec3 v=abs(cross(qx,qy))+1e-9; v/=max(v.x,max(v.y,v.z)); v=pow(v,vec3(6.)); v/=v.x+v.y+v.z;
+  vec3 b0=diffuseColor.rgb; float bl=dot(b0,vec3(.3,.6,.1)),sat=(max(b0.r,max(b0.g,b0.b))-min(b0.r,min(b0.g,b0.b)))/(bl+.02); int L=kd==1?${LAYER.wood}:kd==3?${LAYER.cliff}:kd==4?${LAYER.plaster}:kd==5?(sat<.55?${LAYER.shingle}:${LAYER.tile}):kd==7?${LAYER.denim}:${LAYER.paint};
+  float jean=step(.3,(b0.b-b0.r)/(bl+.02)),worn=kd==0||kd==2?smoothstep(.5,.78,texture2D(uMatter,q.xy*.19+q.z*vec2(.13,.17)).g):1.; float z=kd==1?.8:kd==3?.3:kd==4?.42:kd==5?.25:kd==7?mix(5.2,2.4,jean):.42,k=kd==1?.8:kd==3?1.1:kd==4?.6:kd==5?.9:kd==7?mix(.22,.7,jean):.25+.6*worn; vec4 C=vec4(0.); vec2 D=vec2(0.);
+  phot(L,q.xy*z,qx.xy*z,qy.xy*z,z,v.z,k,C,D); phot(L,q.xz*z,qx.xz*z,qy.xz*z,z,v.y,k,C,D); phot(L,q.zy*z,qx.zy*z,qy.zy*z,z,v.x,k,C,D);
+  vec3 pc; float pr; if(kd==1){ pc=b0*1.1*tone(C.rgb,.36,1.05)*(.9+.2*m.g); pr=.62+.3*C.a; } else if(kd==3){ pc=b0*tone(C.rgb,.45,1.1)*(.78+.44*texture2D(uMatter,q.xz*.05+q.y*.03).g); pr=.9; } else if(kd==4){ pc=b0*tone(C.rgb,.45,1.05); pr=.9; } else if(kd==5){ pc=b0*1.12*tone(C.rgb,.6,.9); pr=.8; } else if(kd==7){ pc=b0*tone(C.rgb,.12,mix(1.,.55,smoothstep(.35,.7,bl))*mix(.45,1.,jean)); pr=.94; } else if(kd==2){ pc=b0*mix(vec3(1.),tone(C.rgb,.6,1.),.2+.7*worn); pr=.45; } else { pc=b0*1.03*mix(vec3(1.),tone(C.rgb,.65,1.),.18+.62*worn); pr=.24+.22*C.a+.1*m.g; }
+  c=mix(c,pc,uPho); mR=mix(mR,pr,uPho); mD=D*uPho; mH*=1.-uPho; } }
  float wet=1.-smoothstep(.02,.42,vWp.y); c*=1.-.34*wet; mR*=1.-.45*wet; diffuseColor.rgb=c; }`;
 /** 재질을 입힌다. extra 는 그 재질만의 덧손질(밤 불빛 등) — id 가 다르면 다른 프로그램이다 */
 export function dress(mat: T.MeshStandardMaterial, id: string, extra?: (s: Shader) => void): T.MeshStandardMaterial {
   mat.fog = false; mat.customProgramCacheKey = () => `voy-${id}`;
-  mat.onBeforeCompile = (s) => { frame(s, `float mH=0.,mR=.8,mM=0.; ${BUMP}`); let f = swap(s.fragmentShader, "#include <color_fragment>", MATTER); f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); f = swap(f, "#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=mM;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(25.,170.,length(vViewPosition)));"); extra?.(s); };
+  mat.onBeforeCompile = (s) => { frame(s, `float mH=0.,mR=.8,mM=0.; vec2 mD=vec2(0.); ${BUMP}`); let f = swap(s.fragmentShader, "#include <color_fragment>", MATTER); f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); f = swap(f, "#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=mM;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(25.,170.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.7*smoothstep(60.,400.,length(vViewPosition)));"); extra?.(s); };
   return mat;
 }
 /** 불빛 — 칠한 색으로 빛난다. warm 이면 밤에 노란 불빛 쪽으로 */
@@ -56,15 +63,22 @@ export const lit = (warm: number) => (s: Shader) => { s.fragmentShader = swap(s.
 /** 땅 — 풀 · 바위 · 모래를 기울기로 가르고 두 크기의 결을 겹친다. 절벽은 벽면을 따라 칠한다(바닥 좌표로 칠하면 세로로 늘어진다) */
 export function groundMat(): T.MeshStandardMaterial {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, fog: false }); m.customProgramCacheKey = () => "voy-ground";
-  m.onBeforeCompile = (s) => { frame(s, `varying vec3 vWn; float mH=0.,mR=.95; ${BUMP}`); s.vertexShader = swap(swap(s.vertexShader, "varying vec3 vWp;", "varying vec3 vWp; varying vec3 vWn;"), "#include <begin_vertex>", "#include <begin_vertex>\nvWn=normalize(mat3(modelMatrix)*normal);");
+  m.onBeforeCompile = (s) => { frame(s, `varying vec3 vWn; float mH=0.,mR=.95; vec2 mD=vec2(0.); ${BUMP}`); s.vertexShader = swap(swap(s.vertexShader, "varying vec3 vWp;", "varying vec3 vWp; varying vec3 vWn;"), "#include <begin_vertex>", "#include <begin_vertex>\nvWn=normalize(mat3(modelMatrix)*normal);");
     let f = swap(s.fragmentShader, "#include <color_fragment>", /* glsl */`
 #include <color_fragment>
 { vec3 n=abs(vWn); float st=1.-smoothstep(.6,.82,vWn.y); float wz=smoothstep(.3,.7,n.z/(n.x+n.z+.001)); vec3 c=diffuseColor.rgb; float dist=length(vViewPosition),nr=1.-smoothstep(40.,180.,dist);
  vec4 a=texture2D(uMatter,vWp.xz*.031),b=texture2D(uMatter,vWp.xz*.21+.3); float grass=clamp((c.g-max(c.r,c.b))*14.+.25,0.,1.);
  float flatc=mix(.72+.5*a.g,(.5+.5*a.g+.32*a.a)*mix(1.,.5+.95*b.g,nr),grass); vec3 fc=c*flatc; fc=mix(fc,fc*vec3(1.25,1.05,.72),smoothstep(.5,.8,a.a)*.5*grass); float fh=b.g*.1*grass+b.g*.02;
  vec3 cc=c; float ch=0.; if(st>.01){ vec2 q0=vWp.zy,q1=vWp.xy+31.; vec4 l=mix(texture2D(uMatter,q0*vec2(.018,.026)),texture2D(uMatter,q1*vec2(.018,.026)),wz),h=mix(texture2D(uMatter,q0*.085),texture2D(uMatter,q1*.085),wz),d=mix(texture2D(uMatter,q0*.36),texture2D(uMatter,q1*.36),wz); float str=.5+.5*sin(vWp.y*1.35+l.g*9.); float r=l.a*.42+h.a*.4+mix(.45,d.a,nr)*.26; cc=c*(.2+1.02*r+.12*str); cc=mix(cc,vec3(.07,.085,.035)*(.6+.8*h.g),smoothstep(.52,.74,l.g+vWn.y*.35)*.55*grass); ch=r*1.1; }
- c=mix(fc,cc,st); mH=mix(fh,ch,st); float wet=1.-smoothstep(.15,.95,vWp.y+(b.g-.5)*.5); c*=1.-.5*wet; mR=.95-.5*wet; diffuseColor.rgb=c; }`);
-    f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));"); };
+ c=mix(fc,cc,st); mH=mix(fh,ch,st);
+ vec3 gx=dFdx(vWp),gy=dFdy(vWp); if(uPho>0.){ vec3 b0=diffuseColor.rgb; float ice=smoothstep(-.02,.05,b0.b-b0.r)*smoothstep(.3,.6,b0.g),edge=clamp(st+(a.a-.5)*.9*st*(1.-st)*4.,0.,1.); vec4 F=vec4(0.),R=vec4(0.); vec2 fd=vec2(0.),rd=vec2(0.); vec3 pf=b0,pk=b0;
+  if(edge<.98){ float mo=smoothstep(.35,.62,a.g)*grass,rn=texture2D(uMatter,vWp.xz*.0083+.2).g; vec2 z=vec2(.115,.052); roam(${LAYER.sand},vWp.xz*z.x,gx.xz*z.x,gy.xz*z.x,z.x,1.-grass,.8,rn,F,fd); roam(${LAYER.moss},vWp.xz*z.x,gx.xz*z.x,gy.xz*z.x,z.x,grass*mo,1.,rn,F,fd); roam(${LAYER.grass},vWp.xz*z.y+.4,gx.xz*z.y,gy.xz*z.y,z.y,grass*(1.-mo),1.4,rn,F,fd);
+   pf=b0*tone(F.rgb,mix(.35,.5,grass),1.)*(.74+.5*a.g)*mix(1.,.72+.5*b.g,nr*.6); }
+  if(edge>.02){ vec2 q0=vWp.zy,q1=vWp.xy+vec2(31.,3.7); float rn=texture2D(uMatter,vec2(vWp.x-vWp.z,vWp.y*1.6)*.0127).g; vec2 x0=gx.zy,y0=gy.zy,x1=gx.xy,y1=gy.xy; float z=.085,Z=.0231; roam(${LAYER.cliff},q0*z,x0*z,y0*z,z,(1.-wz)*.68,1.7,rn,R,rd); roam(${LAYER.cliff},q1*z,x1*z,y1*z,z,wz*.68,1.7,rn,R,rd); phot(${LAYER.cliff},q0*Z+.37,x0*Z,y0*Z,Z,(1.-wz)*.32,2.6,R,rd); phot(${LAYER.cliff},q1*Z+.37,x1*Z,y1*Z,Z,wz*.32,2.6,R,rd);
+   if(nr>.03){ float N=.43; vec4 Q=vec4(0.); vec2 qd=vec2(0.); phot(${LAYER.cliff},q0*N,x0*N,y0*N,N,1.-wz,1.,Q,qd); phot(${LAYER.cliff},q1*N,x1*N,y1*N,N,wz,1.,Q,qd); R.rgb*=mix(vec3(1.),.45+.55*Q.rgb,nr*.8); rd+=qd*nr*.6; }
+   float big=texture2D(uMatter,vec2(vWp.x+vWp.z,vWp.y*1.7)*.011).g; pk=b0*1.08*tone(R.rgb,.34,1.7)*(.62+.8*big); pk=mix(pk,pk*vec3(.62,.8,.4),smoothstep(.5,.72,big+vWn.y*.4)*.6*(1.-ice)); }
+  vec3 pc=mix(pf,pk,edge); pc=mix(pc,b0*mix(1.,dot(pc/max(b0,vec3(.01)),vec3(.33)),.35),ice); c=mix(c,pc,uPho); mD=mix(fd,rd,edge)*uPho*(1.-.5*ice); mH*=1.-uPho; } float wet=1.-smoothstep(.15,.95,vWp.y+(b.g-.5)*.5); c*=1.-.5*wet; mR=.95-.5*wet; diffuseColor.rgb=c; }`);
+    f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.6*smoothstep(150.,700.,length(vViewPosition)));"); };
   return m;
 }
 /** 잎 — 잎 다발 그림을 붙인 카드. 잎 사이로 비치는 햇빛을 더한다 */

@@ -1,0 +1,20 @@
+Surface photos and three prop models in the "voyage" game come from Poly Haven (https://polyhaven.com).
+License: CC0 1.0 Universal (public domain) - https://polyhaven.com/license
+Attribution is not required; the sources are listed here so the files can be rebuilt.
+
+- Barrel_01 (Barrel_01) by Jorge Camacho - https://polyhaven.com/a/Barrel_01
+- aerial_grass_rock (Aerial Grass Rock) by Rob Tuytel - https://polyhaven.com/a/aerial_grass_rock
+- blue_plaster_weathered (Blue Plaster Weathered) by Amal Kumar - https://polyhaven.com/a/blue_plaster_weathered
+- boulder_01 (Boulder 01) by Rico Cilliers - https://polyhaven.com/a/boulder_01
+- brown_planks_03 (Brown Planks 03) by Rob Tuytel - https://polyhaven.com/a/brown_planks_03
+- clay_roof_tiles (Clay Roof Tiles) by Amal Kumar - https://polyhaven.com/a/clay_roof_tiles
+- cliff_side (Cliff Side) by James Ray Cock, Jenelle van Heerden, Dario Barresi - https://polyhaven.com/a/cliff_side
+- coast_sand_01 (Coast Sand 01) by Rob Tuytel - https://polyhaven.com/a/coast_sand_01
+- coast_sand_rocks_02 (Coast Sand Rocks 02) by Rob Tuytel - https://polyhaven.com/a/coast_sand_rocks_02
+- denim_fabric (Denim Fabric) by Rob Tuytel - https://polyhaven.com/a/denim_fabric
+- green_metal_rust (Green Metal Rust) by Rob Tuytel - https://polyhaven.com/a/green_metal_rust
+- grey_roof_01 (Grey Roof 01) by Rob Tuytel - https://polyhaven.com/a/grey_roof_01
+- life_jacket (Life Jacket) by PierreB3D - https://polyhaven.com/a/life_jacket
+
+Changes: photos resized to 512px and packed into public/assets/voyage/*.webp (scripts/voyage-photos.mjs);
+models simplified and stored as vertex data in src/lib/voyage3d/propdata.ts (scripts/voyage-props.mjs).
