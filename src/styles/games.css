@@ -1628,6 +1628,7 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
  * 비틀거릴 때 별 · 남은 시간 막대 · 콤보, 크게 외치는 한마디. 판정은 lib/bossraid 그대로 — 이건 보이는 것만 */
 .boss-raid > * { position: relative; z-index: 1; }
 .boss-raid > .boss-raid-bg, .boss-raid > .boss-raid-water, .boss-raid > .boss-raid-ragefx { position: absolute; z-index: 0; }
+.boss-raid > .boss-raid-end { left: 0; right: 0; } /* 위 줄이 relative 로 바꿔서 left 16px 만큼 오른쪽으로 밀려 화면 밖으로 나갔다 */
 .boss-raid-bg { inset: -6%; background-size: cover; background-position: center 60%; filter: blur(5px) brightness(.38) saturate(1.2); }
 .boss-raid-water { inset: 0; pointer-events: none; background:
   linear-gradient(180deg, rgba(4,20,40,.2), rgba(2,10,24,.75) 70%, rgba(1,4,12,.92)),

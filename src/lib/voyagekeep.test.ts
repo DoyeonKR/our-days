@@ -12,7 +12,7 @@ test("그래픽 연결이 끊기면 장면을 통째로 새로 짓고, 배 자�
   assert.match(scene, /snapshot: \(\): VoyageSnap => \(\{ sail: s, mode, side, aim, round, dest: dest\?\.key \?\? null \}\)/);
   assert.match(scene, /if \(start\.resume\) \{ const r = start\.resume; s = \{ \.\.\.r\.sail/);
   assert.match(game, /lost: \(\) => \{ lostAt = Date\.now\(\); setGlDown\("wait"\); rebuild\(\); \}, restored: rebuild/, "돌아와도 구워 둔 그림은 비어 있다 — 두 길 모두 새로 짓는다");
-  assert.match(game, /resume\.current = g\.snapshot\(\);/); assert.match(game, /\[ready, fresh, onHud, say, gen\]/);
+  assert.match(game, /resume\.current = g\.snapshot\(\);/); assert.match(game, /\[ready, fresh, onHud, say, gen, act, coupleId\]/);
   assert.match(game, /if \(document\.hidden\) void saveRef\.current\(true\); else rebuild\(\);/, "앱이 숨은 동안 끊겼으면 돌아왔을 때 짓는다");
   assert.match(game, /rebuilt\.current\.length >= REBUILD_MAX\) \{ setGlDown\("stuck"\)/, "끝없이 다시 짓지 않는다");
 });

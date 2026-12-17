@@ -125,3 +125,12 @@
 @media (max-height: 480px) and (orientation: landscape) { .voy-port { bottom: calc(var(--game-safe-bottom, 0px) + 106px); } }
 /* 3D 를 못 여는 기기 · 연결이 끊긴 동안 — 조작 칸까지 덮는다(닫기는 위에 남는다) */
 .voy-load.is-over { z-index: 6; } .voy-load p { max-width: 300px; line-height: 1.6; word-break: keep-all; }
+/* 앞바다의 주인 · 유리병 편지(2026-12-17) */
+.voy-side .is-boss { border-color: #ffe07a; color: #ffe98a; box-shadow: 0 0 0 2px rgba(255, 224, 122, .35); }
+.voy-dest small svg { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; }
+.voy-catch strong svg { width: 18px; height: 18px; display: inline-block; vertical-align: -2px; }
+.voy-pin em { position: absolute; left: 50%; top: 50%; translate: -50% -19px; font-style: normal; line-height: 1; filter: drop-shadow(0 1px 2px #06263d); } .voy-pin em svg { width: 15px; height: 15px; }
+.voy-letter { display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; background: #f6ecd2; color: #3d2b12; text-align: center; } .voy-letter p { font-size: 18px; font-weight: 800; word-break: keep-all; } .voy-letter small { font-size: 12px; opacity: .8; }
+.voy-sheet.is-letter { z-index: 21; } .voy-sheet.is-letter .voy-card { animation-delay: 0s; }
+.voy-over { touch-action: pan-y; }
+.voy-pin.is-up em { translate: -50% 5px; } .voy-junk > svg, .voy-shell .voy-junk svg { width: 56px; height: 56px; }

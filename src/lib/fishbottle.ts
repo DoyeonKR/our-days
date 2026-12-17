@@ -118,7 +118,7 @@ export function bottleChance(ageMs: number): number {
 }
 
 /** 내가 건질 수 있는 병 — 내가 띄운 병은 아니다. 혼자 하는 섬은 개발용 병만 */
-const catchable = (b: Bottle, ctx: Pick<SpecialCtx, "who" | "couple">) => b.from !== ctx.who && (ctx.couple || b.from === DEV_PARTNER);
+export const catchable = (b: Bottle, ctx: Pick<SpecialCtx, "who" | "couple">) => b.from !== ctx.who && (ctx.couple || b.from === DEV_PARTNER);
 
 /** 던질 때 — 가장 오래 떠다닌 병 하나를 그 나이의 확률로. 주사위는 seed 에 소금을 쳐서 따로(물고기 뽑기와 얽히지 않게) */
 export function rollBottle(st: IslandState, ctx: SpecialCtx): FishCatch | null {

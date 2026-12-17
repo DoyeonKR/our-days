@@ -333,7 +333,7 @@ export function schoolAt(p: Place, now: number): { x: number; z: number; r: numb
 
 /* ── 저장 ─────────────────────────────────────────── */
 
-export type Voyage = { boats: string[]; boat: string; at: string; found: string[]; day: string; crates: number[]; dist: number; combo: number; /** 산 옷(커플이 같이 갖는다) */ closet: string[]; /** 사람마다 입은 차림 */ wear: Record<string, unknown> };
+export type Voyage = { boats: string[]; boat: string; at: string; found: string[]; day: string; crates: number[]; dist: number; combo: number; /** 산 옷(커플이 같이 갖는다) */ closet: string[]; /** 사람마다 입은 차림 */ wear: Record<string, unknown>; /** 사람마다 타는 배 · 있던 곳 — 예전엔 커플에 하나라 상대가 갈아타면 내 배도 바뀌었다 */ rides: Record<string, { boat?: string; at?: string }> };
 const strs = (v: unknown, ok: (s: string) => boolean) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && ok(x)))] : []);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 /** 읽기 — 모양이 틀린 칸은 버린다. 뗏목은 늘 있다 */
@@ -341,8 +341,16 @@ export function voyageOf(st: Pick<IslandState, "fishPlus">): Voyage {
   const v = (fishPlusOf(st).voyage ?? {}) as Record<string, unknown>;
   const boats = [...new Set(["raft", ...strs(v.boats, (k) => BOATS.some((b) => b.key === k))])];
   const boat = typeof v.boat === "string" && boats.includes(v.boat) ? v.boat : "raft";
-  return { boats, boat, at: typeof v.at === "string" && placeOf(v.at) ? v.at : HOME_KEY, found: strs(v.found, (k) => !!placeOf(k)), day: typeof v.day === "string" ? v.day : "", crates: Array.isArray(v.crates) ? [...new Set(v.crates.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < CRATE_N))] : [], dist: num(v.dist), combo: num(v.combo), closet: strs(v.closet, (k) => WEAR_IDS.has(k)), wear: v.wear && typeof v.wear === "object" && !Array.isArray(v.wear) ? Object.fromEntries(Object.entries(v.wear as Record<string, unknown>).slice(-4)) : {} };
+  return { boats, boat, at: typeof v.at === "string" && placeOf(v.at) ? v.at : HOME_KEY, found: strs(v.found, (k) => !!placeOf(k)), day: typeof v.day === "string" ? v.day : "", crates: Array.isArray(v.crates) ? [...new Set(v.crates.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < CRATE_N))] : [], dist: num(v.dist), combo: num(v.combo), closet: strs(v.closet, (k) => WEAR_IDS.has(k)), wear: v.wear && typeof v.wear === "object" && !Array.isArray(v.wear) ? Object.fromEntries(Object.entries(v.wear as Record<string, unknown>).slice(-4)) : {}, rides: ridesOf(v.rides, boats) };
 }
+function ridesOf(v: unknown, boats: readonly string[]): Voyage["rides"] {
+  const out: Voyage["rides"] = {}; if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, r] of Object.entries(v as Record<string, { boat?: unknown; at?: unknown } | null>).slice(-4)) { const boat = typeof r?.boat === "string" && boats.includes(r.boat) ? r.boat : undefined, at = typeof r?.at === "string" && placeOf(r.at) ? r.at : undefined; if (boat || at) out[k] = { ...(boat ? { boat } : {}), ...(at ? { at } : {}) }; }
+  return out;
+}
+/** 이 사람이 보는 항해 기록 — 타는 배 · 있던 곳은 제 것(없으면 예전처럼 커플의 것) */
+export function voyageFor(st: Pick<IslandState, "fishPlus">, who: string): Voyage { const v = voyageOf(st), r = v.rides[who]; return { ...v, boat: r?.boat ?? v.boat, at: r?.at ?? v.at }; }
+const ride = (v: Voyage, who: string | undefined, r: { boat?: string; at?: string }): Voyage["rides"] => { if (!who) return v.rides; const { [who]: had, ...rest } = v.rides; return { ...rest, [who]: { ...had, ...r } }; };
 const put = (st: IslandState, v: Voyage): IslandState => withFishPlus(st, { voyage: v });
 /** 배를 못 사는 까닭 · 살 수 있으면 null */
 export function boatBlock(st: IslandState, key: string): string | null {
@@ -352,13 +360,13 @@ export function boatBlock(st: IslandState, key: string): string | null {
   if (st.coins < b.price) return `하트가 ${(b.price - st.coins).toLocaleString()} 모자라요`;
   return null;
 }
-export function buyBoat(st: IslandState, key: string): GearResult {
+export function buyBoat(st: IslandState, key: string, who?: string): GearResult {
   const why = boatBlock(st, key); if (why) return { ok: false, reason: why };
-  const v = voyageOf(st); return { ok: true, state: put({ ...st, coins: st.coins - boatOf(key).price }, { ...v, boats: [...v.boats, key], boat: key }) };
+  const v = voyageOf(st); return { ok: true, state: put({ ...st, coins: st.coins - boatOf(key).price }, { ...v, boats: [...v.boats, key], boat: key, rides: ride(v, who, { boat: key }) }) };
 }
-export function pickBoat(st: IslandState, key: string): GearResult {
+export function pickBoat(st: IslandState, key: string, who?: string): GearResult {
   const v = voyageOf(st); if (!v.boats.includes(key)) return { ok: false, reason: "아직 없는 배예요" };
-  return { ok: true, state: put(st, { ...v, boat: key }) };
+  return { ok: true, state: put(st, { ...v, boat: key, rides: ride(v, who, { boat: key }) }) };
 }
 /** 이 사람의 차림 — 산 옷만 입고 있다. 아직 안 정했으면 맨몸 */
 export const outfitOf = (st: Pick<IslandState, "fishPlus">, who: string): Outfit => { const v = voyageOf(st); return ownedOnly(outfitFrom(v.wear[who], BARE.m), v.closet); };
@@ -374,9 +382,9 @@ export function dressUp(st: IslandState, who: string, outfit: Outfit): GearResul
 export const cratesTaken = (v: Voyage, today: string) => (v.day === today ? v.crates : []);
 export type Trip = { at: string; found: readonly string[]; crates: readonly number[]; dist: number; combo: number };
 /** 항해를 적는다 — 닻을 내릴 때 · 닫을 때. 같은 상자는 두 번 안 친다 */
-export function noteTrip(st: IslandState, trip: Trip, today: string): { ok: true; state: IslandState; coins: number } {
+export function noteTrip(st: IslandState, trip: Trip, today: string, who?: string): { ok: true; state: IslandState; coins: number } {
   const v = voyageOf(st), day = laterDay(v.day || undefined, today), had = v.day === day ? v.crates : [];
   const fresh = day === today ? [...new Set(trip.crates)].filter((i) => Number.isInteger(i) && i >= 0 && i < CRATE_N && !had.includes(i)).slice(0, Math.max(0, CRATES_A_DAY - had.length)) : [];
   const coins = fresh.length * crateCoins(fishingOf(st).level);
-  return { ok: true, coins, state: put({ ...st, coins: st.coins + coins }, { ...v, at: placeOf(trip.at) ? trip.at : v.at, found: [...new Set([...v.found, ...trip.found.filter((k) => !!placeOf(k))])], day, crates: [...had, ...fresh], dist: Math.round(v.dist + Math.max(0, trip.dist)), combo: Math.max(v.combo, trip.combo) }) };
+  return { ok: true, coins, state: put({ ...st, coins: st.coins + coins }, { ...v, at: placeOf(trip.at) ? trip.at : v.at, rides: placeOf(trip.at) ? ride(v, who, { at: trip.at }) : v.rides, found: [...new Set([...v.found, ...trip.found.filter((k) => !!placeOf(k))])], day, crates: [...had, ...fresh], dist: Math.round(v.dist + Math.max(0, trip.dist)), combo: Math.max(v.combo, trip.combo) }) };
 }

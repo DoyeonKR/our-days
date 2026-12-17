@@ -6,19 +6,22 @@ export type RoundPhase = "idle" | "power" | "fly" | "wait" | "bite" | "fight" | 
 export type LostWhy = "early" | "late" | "snapped" | "slack" | "escaped";
 export const LOST_LINE: Readonly<Record<LostWhy, string>> = { early: "앗, 너무 일렀어요. 찌가 쑥 잠길 때 채요", late: "늦었어요. 미끼만 먹고 갔어요", snapped: "줄이 끊어졌어요. 빨간 칸에 닿기 전에 놓아요", slack: "줄이 느슨해서 바늘이 빠졌어요", escaped: "멀리 달아나 버렸어요" };
 /** aim — 던진 방향(몸 앞 기준 라디안) · side — 물고기가 달아나는 쪽(-1 ~ 1, 낚싯대를 반대로 눕히면 줄이 편하다) */
-export type Round = { phase: RoundPhase; t: number; power: number; score: number; meters: number; aim: number; wait: number; nibbles: number[]; dip: number; biteMs: number; perfect: boolean; fight: Fight | null; tune: FightTune | null; side: number; lean: number; quality: number; why: LostWhy | null; seed: number; hits: number };
-export const idleRound = (): Round => ({ phase: "idle", t: 0, power: 0, score: 0, meters: 0, aim: 0, wait: 0, nibbles: [], dip: 0, biteMs: 0, perfect: false, fight: null, tune: null, side: 0, lean: 0, quality: 0, why: null, seed: 0, hits: 0 });
+export type Round = { phase: RoundPhase; t: number; power: number; score: number; meters: number; aim: number; wait: number; nibbles: number[]; dip: number; biteMs: number; perfect: boolean; fight: Fight | null; tune: FightTune | null; side: number; lean: number; quality: number; why: LostWhy | null; seed: number; hits: number; /** 바나나킥 — 힘 꼭대기에서 놓았다(휘어 날아가고 더 멀리) */ kick: boolean };
+export const idleRound = (): Round => ({ phase: "idle", t: 0, power: 0, score: 0, meters: 0, aim: 0, wait: 0, nibbles: [], dip: 0, biteMs: 0, perfect: false, fight: null, tune: null, side: 0, lean: 0, quality: 0, why: null, seed: 0, hits: 0, kick: false });
 /** 힘 모으기 — 0 → 1 → 0 을 오간다(1.5초에 한 번 꼭대기). 꼭대기에서 놓을수록 멀리 */
 export const powerAt = (t: number) => 0.5 - 0.5 * Math.cos(Math.min(t, 60) * Math.PI / 1.1);
 /** 놓은 힘 → 던지기 점수(기존 castScore 와 같은 0 ~ 1 눈금, 바닥 0.4) */
 export const powerScore = (p: number) => 0.4 + 0.6 * Math.max(0, Math.min(1, p)) ** 1.4;
+/** 바나나킥(2026-12-17) — 바다 여행엔 돌려 던지기가 없어 시즌 미션의 '바나나킥'을 채울 길이 없었다. 힘이 꼭대기인 0.26초 안에 놓으면 바나나킥이다. 거리 기록만 옛 바나나킥처럼 25% 늘고, 뽑기에 쓰는 점수는 그대로다 */
+export const KICK_AT = 0.965, KICK_BOOST = 1.25;
+export const isKick = (power: number) => power >= KICK_AT;
 export const FLY_S = 1.15;
 export const charge = (r: Round): Round => (r.phase === "idle" ? { ...idleRound(), phase: "power" } : r);
 /** 놓았다 — 이때 물고기를 뽑는다(부르는 쪽이 score 로 rollCatch) */
 export function release(r: Round, o: { rod: number; power: number; aim: number; seed: number; waitScale: number }): Round {
   if (r.phase !== "power") return r;
-  const score = powerScore(r.power), plan = waitPlan(o.seed, o.waitScale);
-  return { ...r, phase: "fly", t: 0, score, meters: castMeters(score, castRange(o.rod, o.power)), aim: o.aim, wait: plan.waitMs / 1000, nibbles: plan.nibbles.map((n) => n / 1000), seed: o.seed };
+  const score = powerScore(r.power), kick = isKick(r.power), plan = waitPlan(o.seed, o.waitScale);
+  return { ...r, phase: "fly", t: 0, score, kick, meters: castMeters(score, castRange(o.rod, o.power), kick ? KICK_BOOST : 1), aim: o.aim, wait: plan.waitMs / 1000, nibbles: plan.nibbles.map((n) => n / 1000), seed: o.seed };
 }
 const lose = (r: Round, why: LostWhy): Round => ({ ...r, phase: "lost", t: 0, why });
 /** 눌렀다 — 기다리는 중이면 일렀고, 입질이면 걸린다 */

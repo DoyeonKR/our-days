@@ -2,6 +2,7 @@
 
 /* 바다 지도 — 작은 지도(배가 늘 위를 본다)와 큰 지도(누르면 그리로 물길이 놓인다) */
 import { useEffect, useRef } from "react";
+import { CrownIcon } from "@/components/FishingIcons";
 import { PLACES, lanesOf, placeHeight, type Place } from "@/lib/voyage";
 import type { Hud } from "@/lib/voyage3d/scene";
 
@@ -31,6 +32,7 @@ export function drawMini(c: HTMLCanvasElement, h: Hud, range: number) {
   g.strokeStyle = "rgba(150,255,250,.75)"; g.lineWidth = 4; g.lineCap = "round"; for (const l of lanesOf()) { if (Math.hypot(l.x - h.x, l.z - h.z) > range + l.r) continue; g.beginPath(); l.pts.forEach((p, i) => { const [x, y] = px(p.x, p.z); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); const a = px(l.pts[22].x, l.pts[22].z), b = px(l.pts[25].x, l.pts[25].z), r = Math.atan2(b[1] - a[1], b[0] - a[0]); g.beginPath(); for (const q of [2.5, -2.5]) { g.moveTo(b[0], b[1]); g.lineTo(b[0] + Math.cos(r + q) * 11, b[1] + Math.sin(r + q) * 11); } g.stroke(); }
   for (const s of h.shoals) { const [x, y] = px(s.x, s.z); g.fillStyle = "#b9fff0"; for (const a of [0, 2.1, 4.2]) { g.beginPath(); g.arc(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 3.4, 0, 7); g.fill(); } }
   for (const s of h.crates) { const [x, y] = px(s.x, s.z); g.fillStyle = "#ffcf5a"; g.strokeStyle = "#7a4a10"; g.lineWidth = 1.5; g.fillRect(x - 4.5, y - 4.5, 9, 9); g.strokeRect(x - 4.5, y - 4.5, 9, 9); }
+  if (h.bottle) { const [bx, by] = px(h.bottle.x, h.bottle.z), d = Math.hypot(bx - R, by - R) || 1, c = Math.min(1, (R - 15) / d); g.fillStyle = "#ff8fc0"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(R + (bx - R) * c, R + (by - R) * c, 6.5, 0, 7); g.stroke(); g.fill(); }
   if (h.dest) { const a = h.destAngle - Math.PI / 2, d = Math.min(R - 13, h.destDist * k), x = R + Math.cos(a) * d, y = R + Math.sin(a) * d; g.fillStyle = "#ff5a67"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); g.fill(); }
   ship(g, R, R, -Math.PI / 2, W / 110); g.restore();
 }
@@ -57,7 +59,7 @@ const LABELS: ReadonlyMap<string, Side> = (() => {
   return out;
 })();
 
-export default function SeaMap({ at, level, found, dest, spots, onPick }: { at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
+export default function SeaMap({ at, level, found, crowns, dest, spots, onPick }: { /** 오늘 겨룰 수 있는 주인이 나와 있는 곳 */ crowns?: ReadonlySet<string>; at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current, g = c?.getContext("2d"); if (!c || !g) return;
@@ -71,8 +73,8 @@ export default function SeaMap({ at, level, found, dest, spots, onPick }: { at: 
     <div className="voy-map">
       <canvas ref={ref} width={760} height={760} aria-hidden />
       {PLACES.map((p) => { const need = spots.get(p.key) ?? 1, locked = need > level, seen = found.has(p.key), [x, y] = spread(p.x, p.z); return (
-        <button key={p.key} type="button" onClick={() => onPick(p.key)} className={`voy-pin is-${LABELS.get(p.key)} ${dest === p.key ? "is-dest" : ""} ${locked ? "is-locked" : ""} ${seen ? "is-seen" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.name}${locked ? `, 낚시는 레벨 ${need}부터` : ""}${seen ? "" : ", 아직 안 가 봤어요"}`}>
-          <i aria-hidden /><span style={/down|up/.test(LABELS.get(p.key) ?? "") ? { marginLeft: nudge(x * 290, labelW(p)) } : undefined}>{shortName(p)}{locked && <small>Lv.{need}</small>}</span>
+        <button key={p.key} type="button" onClick={() => onPick(p.key)} className={`voy-pin is-${LABELS.get(p.key)} ${dest === p.key ? "is-dest" : ""} ${locked ? "is-locked" : ""} ${seen ? "is-seen" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.name}${locked ? `, 낚시는 레벨 ${need}부터` : ""}{crowns?.has(p.key) ? ", 주인이 나와 있어요" : ""}${seen ? "" : ", 아직 안 가 봤어요"}`}>
+          <i aria-hidden /><span style={/down|up/.test(LABELS.get(p.key) ?? "") ? { marginLeft: nudge(x * 290, labelW(p)) } : undefined}>{shortName(p)}{locked && <small>Lv.{need}</small>}</span>{crowns?.has(p.key) && <em><CrownIcon /></em>}
         </button>); })}
     </div>
   );
