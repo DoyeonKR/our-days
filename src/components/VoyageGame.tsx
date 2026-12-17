@@ -266,7 +266,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const sheetRef = useDialogFocus(!!sheet && !asking, shut);
   const buy = async (key: string, own: boolean) => { setBusy(true); const r = await act((x) => (own ? pickBoat(x, key, who) : buyBoat(x, key, who))); setBusy(false); if (r?.ok) { boatNow.current = key; game.current?.setBoat(key); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(boatOf(key).name, "으로/로")} 갈아탔어요` : `${boatOf(key).name} 진수!`, true); setSheet(null); } };
   const newcomer = !!st && isNewcomer(st, who), pickBody = async (b: Body) => { const r = await act((x) => dressUp(x, who, BARE[b])); if (r?.ok) { game.current?.setLook(BARE[b]); haptic(20); } return !!r?.ok; };
-  const wear = async (o: Outfit, bought: boolean) => { const r = await act((x) => dressUp(x, who, o)); if (r?.ok) { haptic([30, 40, 90]); say(bought ? "내 옷장에 걸었어요!" : "새 차림이에요!", true); if (!bought) setSheet(null); } return !!r?.ok; };
+  const wear = async (o: Outfit, bought: boolean, body: boolean) => { const r = await act((x) => dressUp(x, who, o)); if (r?.ok) { haptic([30, 40, 90]); say(bought ? "내 옷장에 걸었어요!" : body ? "내 캐릭터로 정했어요!" : "새 차림이에요!", true); if (!bought && !body) setSheet(null); /* 캐릭터를 정했으면 이어서 옷을 입힌다 */ } return !!r?.ok; };
   const showBoat = (key: string) => { setTryBoat(key); game.current?.setBoat(key); haptic(12); };
 
   const phase = seen.phase, sailing = seen.mode === "sail", dest = seen.dest ? placeOf(seen.dest) : null, here = seen.place ? placeOf(seen.place) : null, B = boatOf(tryBoat ?? voyage?.boat), own = !!voyage?.boats.includes(B.key), why = st ? boatBlock(st, B.key) : null, taken = voyage ? cratesTaken(voyage, today).length : 0;

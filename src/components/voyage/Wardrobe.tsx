@@ -35,7 +35,7 @@ function Shot({ game, outfit, tab }: { game: VoyageHandle | null; outfit: Outfit
   return url ? <img src={url} alt="" draggable={false} /> : <i aria-hidden />;
 }
 
-export default function Wardrobe({ game, st, who, couple, onWear, onClose }: { game: VoyageHandle | null; st: IslandState; who: string; couple: boolean; onWear: (o: Outfit, bought: boolean) => Promise<boolean>; onClose: () => void }) {
+export default function Wardrobe({ game, st, who, couple, onWear, onClose }: { game: VoyageHandle | null; st: IslandState; who: string; couple: boolean; onWear: (o: Outfit, bought: boolean, body: boolean) => Promise<boolean>; onClose: () => void }) {
   const saved = useMemo(() => outfitOf(st, who), [st, who]), [draft, setDraft] = useState(saved), [room, setRoom] = useState<Room>(() => (closetOf(st, who).length ? "closet" : "me")), [tab, setTab] = useState<Tab>(() => (closetOf(st, who).length ? "top" : "body")), [busy, setBusy] = useState(false);
   const own = useMemo(() => closetOf(st, who), [st, who]), deeds = useMemo(() => deedsOf(st), [st]), worn = useRef(saved), grid = useRef<HTMLDivElement>(null); useEffect(() => { worn.current = saved; }, [saved]);
   const focus = focusOf(tab);
@@ -46,8 +46,9 @@ export default function Wardrobe({ game, st, who, couple, onWear, onClose }: { g
 
   const put = (o: Outfit) => { setDraft(o); haptic(12); }, slot = tab === "look" || tab === "skin" || tab === "body" ? null : tab, now = slot ? wearOf(slot, draft[slot][0]) : null;
   const fit = fitting(draft, own, deeds, st.coins), same = sameOutfit(draft, saved), dye = now && now.dye !== undefined && slot ? dyesOf(slot) : null;
-  const wear = async () => { setBusy(true); worn.current = draft; const ok = await onWear(draft, fit.buy.length > 0); if (!ok) worn.current = saved; setBusy(false); };
-  const shop = room === "shop", go = (r: Room, t?: Tab) => { if (r === room) return; game?.unsnap(); setDraft(saved); setRoom(r); setTab(t ?? (TABS[r].includes(tab) ? tab : FIRST[r])); };
+  const wear = async () => { setBusy(true); worn.current = draft; const ok = await onWear(draft, fit.buy.length > 0, room === "me"); if (!ok) worn.current = saved; setBusy(false); if (ok && room === "me") { setRoom(own.length ? "closet" : "shop"); setTab(own.length ? "top" : "look"); } };
+  const shop = room === "shop", go = (r: Room, t?: Tab) => { if (r === room) return; game?.unsnap(); setDraft((d) => ({ ...saved, body: d.body, skin: d.skin, hair: d.hair })); setRoom(r); // 고른 몸 · 머리는 값이 없으니 칸을 옮겨도 남긴다(입어 본 옷만 벗는다)
+    setTab(t ?? (TABS[r].includes(tab) ? tab : FIRST[r])); };
   const rack = slot ? wearsOf(slot).filter((w) => (shop ? w.price > 0 : hasWear(w, own))) : [], empty = room === "closet" && !!slot && rack.every((w) => w.price === 0);
   return <>
     <div className="voy-panel-head"><div className="voy-rooms" role="tablist" aria-label="내 캐릭터 · 옷장 · 가게">{([["me", "캐릭터"], ["closet", "옷장"], ["shop", "옷 가게"]] as const).map(([r, n]) => <button key={r} type="button" role="tab" aria-selected={room === r} className={room === r ? "is-on" : ""} onClick={() => go(r)}>{n}</button>)}</div><span>{room === "closet" && own.length > 1 && <ActionButton onClick={() => put(shuffle(draft, own, Math.random))}>섞기</ActionButton>}<CloseButton onClose={onClose} /></span></div>
