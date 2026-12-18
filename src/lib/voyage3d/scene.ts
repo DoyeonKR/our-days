@@ -20,7 +20,7 @@ import { disposeTree } from "./kit.ts";
 import { SeaLife } from "./life.ts";
 import { Beacon } from "./beacon.ts";
 import { Surge } from "./surge.ts";
-import { Others, type OtherSrc } from "./others.ts";
+import { Others, type OtherAct, type OtherSrc } from "./others.ts";
 import { makeOcean } from "./ocean.ts";
 import { Baker, foamTile, leafTile, matterTile, waveTile } from "./bake.ts";
 import { stage } from "./matter.ts";
@@ -62,7 +62,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const life = new SeaLife(spray, low, { meet: (b) => { s.fuel = Math.min(boat.tank, s.fuel + boat.tank * 0.35); on.meet(b); }, whale: () => { s.fuel = boat.tank; on.whale(); } }); scene.add(life.root);
   const lib = new GlbLibrary(), rig = new T.Group(), heroSeat = new T.Group(); scene.add(rig); const heroMat = heroSkin(); let boat: Boat = boatOf(start.boat), model: BoatModel = makeBoat(boat.key), hero = new Hero(start.look, heroMat); rig.add(model.root, heroSeat); heroSeat.add(hero.root); const crew = new Crew(heroMat), crewAt = new T.Vector3(); let duo = 0; rig.add(crew.root);
   /* 같은 바다의 다른 사람들(2026-12-18) — 배는 오가는 배의 원본을 빌리고 사람은 같은 재질. 이름표는 물에 비치지 않게 따로 */
-  const others = new Others(life, heroMat, (o) => life.warm?.(o)); let otherSrc: () => readonly OtherSrc[] = () => []; scene.add(others.root, others.labels); const beacon = new Beacon(); scene.add(beacon.root);
+  const others = new Others(life, heroMat, (o) => life.warm?.(o)); let otherSrc: () => readonly OtherSrc[] = () => [];
+  /** 낚시 대결 — 화면을 좌우로 나눠 오른쪽에 상대를 그린다(lib/seaduel) */
+  let duelSpec: { tag: string; act: (tag: string) => OtherAct | null } | null = null, split = false; const cam2 = new T.PerspectiveCamera(66, 1, 0.12, 4200), cam2Pos = new T.Vector3(), cam2Look = new T.Vector3(); let cam2First = true, halfAspect = false; scene.add(others.root, others.labels); const beacon = new Beacon(); scene.add(beacon.root);
   // 찌 · 줄 · 물고기
   const bob = new T.Group(), bobTop = new T.MeshStandardMaterial({ color: 0xe6242d, roughness: 0.35 }); { const r = new T.Mesh(new T.SphereGeometry(0.15, 16, 12), bobTop), w = new T.Mesh(new T.SphereGeometry(0.153, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })), s = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 6), new T.MeshStandardMaterial({ color: 0xffe25a, emissive: 0xffc83a, emissiveIntensity: 0.5 })); s.position.y = 0.3; bob.add(r, w, s); } bob.visible = false; scene.add(bob);
   const LN = 26, lineGeo = new T.BufferGeometry(); lineGeo.setAttribute("position", new T.BufferAttribute(new Float32Array(LN * 3), 3)); const line = new T.Line(lineGeo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); line.frustumCulled = false; line.visible = false; line.renderOrder = 15; scene.add(line);
@@ -108,7 +110,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
      그 자리에서 셰이더를 짜느라 화면이 멈췄다(2026-12-18 측정: 끌어올림 첫 프레임에 4개). 닻을 내리고 배가 멈춘 뒤(1.5초 — 닻 내리는 탭이 무거워지지 않게) 한 번, 잠깐 켜고 짜 둔다. 고르는 일은 부르는 동안 끝나므로 바로 되돌린다 */
   let warmed = false; const warmHidden = () => { if (warmed || gone) return; warmed = true; const off: T.Object3D[] = []; scene.traverse((o) => { if (!o.visible) { o.visible = true; off.push(o); } });
     try { void renderer.compileAsync(scene, camera).catch(() => {}); if (mirror) for (const o of [isles.root, rig, life.root, others.root, bob]) void mirror.warmAsync(renderer, scene, o).catch(() => {}); } finally { for (const o of off) o.visible = false; } };
-  const seat = (p: T.Vector3, yaw: number) => { heroSeat.position.copy(p); heroSeat.rotation.y = yaw; };
+  const seat = (p: T.Vector3, yaw: number) => { heroSeat.position.copy(p); heroSeat.rotation.set(0, yaw, 0); };
   const course = (key: string | null) => { dest = key ? placeOf(key) ?? null : null; passed = new Set(); rings = dest ? ringsTo(s, zoneOf(dest), Math.floor(now / 600_000) + (dest.seed * 13), groundAt, boat).slice(0, RING_N) : []; life.course = courseLanes(rings, groundAt); };
   function setBoat(key: string) { const b = boatOf(key); if (b.key === boat.key) return; rig.remove(model.root); disposeTree(model.root); boat = b; model = makeBoat(key); rig.add(model.root); s = { ...s, fuel: boat.tank, vx: 0, vz: 0 }; spray.burst(s.x, 0.3, s.z, 40, 6, 0.9); spray.sparkle(s.x, 2, s.z, 26, 0xffe07a, 5); wake.clear(); first = true; if (dest) course(dest.key); }
   function anchor(): boolean { if (mode !== "sail" || speedOf(s) > 3.2) return false; const p = placeAt(s.x, s.z); if (!p) return false; mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; return true; }
@@ -175,6 +177,21 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   const setRound = (r: Round) => { const was = round.phase; round = r; if (r.phase !== was) changed(was); };
 
+  /* 가라앉을 때 사람은 배에 붙어 있지 않는다 — 배가 기우는 반대쪽으로 뛰어내려 물에 떠서 허우적거린다(배만 가라앉는다) */
+  const sinkQ = new T.Quaternion(), sinkE = new T.Euler(), sinkP = new T.Vector3();
+  function overboard() {
+    const j = Math.max(0, Math.min(1, (sinkT - 0.45) / 1.1)); if (j <= 0) return;
+    const e = j * j * (3 - 2 * j), hx = Math.cos(s.heading), hz = Math.sin(s.heading), off = model.beam * 0.5 + 0.7, back = boat.len * 0.3;
+    // 뛰어내리기 전 자리(배 위) → 배 옆 물(기우는 쪽의 반대)
+    heroSeat.getWorldPosition(sinkP); const tx = s.x - hz * off * sinkRoll - hx * back, tz = s.z + hx * off * sinkRoll - hz * back, ty = yAt(tx, tz) - 0.95 + Math.sin(t * 2.6) * 0.08;
+    tmp2.set(sinkP.x + (tx - sinkP.x) * e, sinkP.y + (ty - sinkP.y) * e + Math.sin(j * Math.PI) * 1.4, sinkP.z + (tz - sinkP.z) * e);
+    heroSeat.position.copy(rig.worldToLocal(tmp2));
+    // 몸은 세상 기준으로 바로 — 배를 바라보며, 떨어지는 동안 앞으로 조금 숙인다
+    const yaw = Math.atan2(hx * sinkRoll, hz * sinkRoll) + Math.sin(t * 1.3) * 0.25;
+    sinkE.set(Math.sin(j * Math.PI) * 0.5, yaw, Math.sin(t * 3.1) * 0.1 * e, "YXZ"); sinkQ.setFromEuler(sinkE);
+    rig.getWorldQuaternion(heroSeat.quaternion).invert().multiply(sinkQ);
+    heroSeat.updateMatrixWorld(true);
+  }
   function place3d(dt: number) {
     const y = s.y + (s.air > 0 ? 0 : surge.troughAt(s.x, s.z)), len = boat.len, hx = Math.cos(s.heading), hz = Math.sin(s.heading), fl = s.air > 0, e0 = len * 0.36, bw = model.beam * 0.42, a0 = yAt(s.x + hx * e0, s.z + hz * e0), a1 = yAt(s.x - hx * e0, s.z - hz * e0), b0 = yAt(s.x - hz * bw, s.z + hx * bw), b1 = yAt(s.x + hz * bw, s.z - hx * bw), v = speedOf(s), k = Math.min(1, v / boat.speed);
     const trim = (boat.key === "speed" ? 0.13 : boat.key === "raft" ? 0.02 : 0.045) * k * (s.boosting ? 1.5 : 1), wantP = fl ? Math.max(-0.28, Math.min(0.3, s.vy * 0.05)) : Math.atan2(a0 - a1, e0 * 2) + trim, wantR = Math.atan2(b0 - b1, bw * 2) * 0.8 + s.yaw * k * (boat.len > 15 ? -0.07 : 0.2) ; tilt.pitch += (wantP - tilt.pitch) * ease(dt, fl ? 3 : len > 15 ? 2.2 : 6); tilt.roll += (wantR - tilt.roll) * ease(dt, len > 15 ? 2 : 5);
@@ -184,6 +201,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     for (const r of model.spin) r.rotation.y = t * 2.4; model.sails.forEach((m, i) => { const base = boat.key === "raft" ? Math.PI / 2 : 0, rel = wrap(wind.angle - s.heading); m.rotation.y = base + (boat.key === "yacht" ? Math.max(-0.5, Math.min(0.5, Math.sin(rel) * 0.6)) : Math.sin(t * 2.3 + i) * 0.07); m.scale.z = (boat.key === "yacht" ? (Math.sin(rel) >= 0 ? 1 : -1) : 1) * (0.75 + wind.power * 0.4 + Math.sin(t * 3 + i) * 0.05);  if (boat.key === "yacht") { if (!i) furl += ((mode === "fish" ? 1 : 0) - furl) * ease(dt, 2); if (i) m.scale.x = 1 - furl * 0.9; else m.scale.y = 1 - furl * 0.93; } if (boat.key === "raft") { furl += ((mode === "fish" ? 1 : 0) - furl) * ease(dt, 2.5); const k = 1 - furl * 0.86; m.scale.y = k; m.position.y = 1.2 + 1.5 * (1 - k); } });
     const w = t * (1.5 + Math.min(2.2, v * 0.2)) * 1.6, on2 = mode === "sail" ? Math.min(1, 0.25 + v * 0.12) : 0; model.oars.forEach((m) => { if (model.pose === "row") { const sd = (m.userData.side as number) ?? 1; m.rotation.set(sd * (0.2 + Math.cos(w) * 0.14 * on2) - (mode === "fish" ? sd * 0.5 : 0), Math.sin(w) * 0.5 * on2 * sd, 0); } else m.rotation.set(0.06, 0, Math.sin(w) * 0.26 * on2 + (mode === "fish" ? -0.9 : 0)); });
     const spot = model.spot, fishing = mode === "fish" || !!dressing; seat(fishing ? tmp.set(spot.x, spot.y, (dressing ? Math.max(0, spot.z - 0.42) : spot.z) * side) : model.helm, fishing ? -(side * Math.PI / 2 + aim) : 0); if (dressing) { turned += dt; if (turned > 3) turn *= Math.exp(-dt * 1.2); heroSeat.rotation.y = -(side * Math.PI / 2) + turn + (dressing === "back" ? Math.PI * 0.8 : -0.32) + Math.sin(t * 0.35) * 0.14; } heroSeat.visible = true; crew.landed = round.phase === "landed"; crew.update(dt, t, mode === "fish" && !dressing && !showing ? crewSpot(boat.key, side, crewAt) : null, -(side * Math.PI / 2 + aim * 0.5), !!start.reduced); for (const o of model.oars) o.visible = !crew.root.visible; /* 세워 둔 상앗대 · 노가 상대가 설 자리를 지난다 */ rig.updateMatrixWorld();
+    if (sinkT >= 0) overboard();
     // 찌
     const dir = castYaw(), cx = Math.cos(dir), cz = Math.sin(dir), origin = heroSeat.getWorldPosition(tmp2), D = castDist(), P = round.phase; let pullK = 0.5;
     if (mode === "fish" && P !== "idle" && P !== "power" && P !== "lost") {
@@ -218,7 +236,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     chief.update(dt, t, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, t, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.update(dt, t, now, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, t, s, yAt, pal.night, { boats: level > 2 ? 3 : 8, heroes: level > 1 ? 0 : 6, hide: !!dressing });
+    others.update(otherSrc(), Date.now(), dt, t, s, yAt, pal.night, { boats: level > 2 ? 3 : 8, heroes: level > 1 ? 0 : 6, hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null });
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     const spots: { x: number; y: number; z: number; r: number }[] = [{ x: s.x + Math.cos(s.heading) * 14, y: 9 + boat.len * 0.2, z: s.z + Math.sin(s.heading) * 14, r: 16 + boat.len * 0.3 }]; for (const p of PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 420) { const sc = schoolAt(p, now); if (sc) { spots.push({ x: sc.x, y: 5, z: sc.z, r: 9 }, { x: sc.x, y: 6, z: sc.z, r: 7 }); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sc.r * 0.8; spray.burst(sc.x + Math.cos(a) * r, 0, sc.z + Math.sin(a) * r, 5, 2.6, 0.4); } } else spots.push({ x: p.x, y: 18 + p.tall * 0.5, z: p.z, r: p.r * 0.7 }); } gulls.update(t, spots); gulls.mesh.visible = pal.night < 0.8 && wx !== "rain";
     // 돌고래 — 고리를 넷 이상 이으면 옆에서 같이 뛴다
@@ -235,7 +253,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     else if (showing) { look0 += dt * 0.28; const a = s.heading + 2.5 + look0, d = boat.len * 2.1 + 5.5; tmp.set(s.x + Math.cos(a) * d, boat.len * 0.42 + 2.4, s.z + Math.sin(a) * d); tmp2.set(s.x, boat.len * 0.13 + 0.6, s.z); wantFov = 46; rate = 7; }
     else if (mode === "sail") { const a = s.heading + orbit.yaw, d = c.dist * (portrait ? 1.16 : 1) * (1 + Math.min(0.16, v * 0.005)), h = c.high * (1 + orbit.pitch), drift = -s.yaw * 0.12; tmp.set(s.x - Math.cos(a + drift) * d, Math.max(0.9, s.y * 0.5 + h), s.z - Math.sin(a + drift) * d); tmp2.set(s.x + Math.cos(a) * c.dist * 0.55, c.look + s.y * 0.6, s.z + Math.sin(a) * c.dist * 0.55); wantFov += Math.min(13, v * 0.34) + rush * 9; rate = 5.5; }
     else {
-      const o = heroSeat.getWorldPosition(new T.Vector3()), a = castYaw() + orbit.yaw, P = round.phase; const sideways = portrait ? 0.62 : 1.15; let back = portrait ? 4.5 : 4.1, up = 2.5, look = portrait ? 7 : 8, ly = 0.75;
+      const o = heroSeat.getWorldPosition(new T.Vector3()), a = castYaw() + orbit.yaw, P = round.phase; const sideways = split ? 0 : portrait ? 0.62 : 1.15; let back = portrait ? 4.5 : 4.1, up = 2.5, look = portrait ? 7 : 8, ly = 0.75;
       if (P === "fight") { back += 0.5 - (round.fight?.tension ?? 0) * 0.7; up = 2.65; look = 6; ly = 0.4; rate = 3.5; } if (P === "bite") { back -= 0.5; rate = 7; } if (P === "wait") { ly = 0.5; }
       tmp.set(o.x - Math.cos(a) * back - Math.sin(a) * sideways, o.y + up + orbit.pitch * 2, o.z - Math.sin(a) * back + Math.cos(a) * sideways); tmp2.set(o.x + Math.cos(a) * look, o.y * 0.4 + ly, o.z + Math.sin(a) * look);
       duo += ((crew.root.visible ? 1 : 0) - duo) * ease(dt, 3); const gap = Math.abs(crewAt.x - model.spot.x); if (P === "landed") { const k = Math.min(1, Math.max(0, round.t - 0.35) / 0.9), big = Math.max(0, (fishObj?.len ?? 0.6) - 1), f = a + 0.35 * (1 - duo * 0.8) + Math.sin(t * 0.3) * 0.12, d = (portrait ? 2.9 : 2.5) + big * 1.1 + duo * (portrait ? 0.95 + (gap - 0.82) * 1.5 : 0.3); if (duo > 0.01) { o.x -= Math.sin(castYaw()) * gap * 0.5 * duo; o.z += Math.cos(castYaw()) * gap * 0.5 * duo; } if (k > 0) { tmp.set(o.x + Math.cos(f) * d, o.y + 1.45, o.z + Math.sin(f) * d); tmp2.set(o.x, o.y + (portrait ? 0.95 : 1.12), o.z); rate = 3.2; wantFov = portrait ? 56 : 44; } }
@@ -260,7 +278,24 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   function hud(): Hud { const z = dest ? zoneOf(dest) : null, v = speedOf(s), sc = place ? schoolAt(place, now) : null, near = (x: number, z2: number) => Math.hypot(x - s.x, z2 - s.z) < boat.radar; return { mode, x: s.x, z: s.z, heading: s.heading, speed: v, top: boat.speed, fuel: s.fuel / boat.tank, combo: s.combo, comboLeft: s.comboLeft, air: s.air, rush, drift: s.drift, place: place?.key ?? null, school: !!sc && Math.hypot(sc.x - s.x, sc.z - s.z) < sc.r + 10, canAnchor: mode === "sail" && !!place && v <= 3.2, dest: dest?.key ?? null, destDist: z ? Math.hypot(z.x - s.x, z.z - s.z) : 0, destAngle: z ? wrap(Math.atan2(z.z - s.z, z.x - s.x) - s.heading) : 0, round, aim, wind, hour, crates: [...crates.values()].filter((c) => near(c.x, c.z)), bottle: floatB ? { x: floatB.x, z: floatB.z } : null, shoals: PLACES.map((p) => schoolAt(p, now)).filter((p): p is NonNullable<typeof p> => !!p && near(p.x, p.z)), fps, ratio: pacer.ratio(), ready: true }; }
   const peg = new Peg(!low);
-  function draw(dt: number) { surge.shape(t, surgeSea); ocean.uniforms.uSurgeA.value = surge.troughTo(ocean.uniforms.uSurge.value); surge.uniforms.uSun.value = Math.min(1, pal.li / 2.5); choreStep(); photos.step(dt, level < 2); place3d(dt); worldLife(dt); spray.update(dt); shoot(dt); light(); const mir = !!mirror && level < 1; ocean.uniforms.uMirOn.value = mir ? 1 : 0; if (mir) { const off = isles.thin(camera.position.x, camera.position.z); ocean.uniforms.uMirror.value = mirror.render(renderer, scene, camera, [isles.root, rig, life.root, others.root, bob]); for (const o of off) o.visible = true; renderer.shadowMap.autoUpdate = false; } const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true; peg.step(renderer, scene.environment, heroMat, view.w, view.h); renderer.shadowMap.autoUpdate = was; renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true; }
+  function draw(dt: number) { surge.shape(t, surgeSea); ocean.uniforms.uSurgeA.value = surge.troughTo(ocean.uniforms.uSurge.value); surge.uniforms.uSun.value = Math.min(1, pal.li / 2.5); choreStep(); photos.step(dt, level < 2); place3d(dt); worldLife(dt); spray.update(dt); shoot(dt); light(); split = !!duelSpec && !!others.focus(); if (!split && halfAspect) fullAspect(); const mir = !!mirror && level < 1 && !split; ocean.uniforms.uMirOn.value = mir ? 1 : 0; if (mir) { const off = isles.thin(camera.position.x, camera.position.z); ocean.uniforms.uMirror.value = mirror.render(renderer, scene, camera, [isles.root, rig, life.root, others.root, bob]); for (const o of off) o.visible = true; renderer.shadowMap.autoUpdate = false; } const was = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true; peg.step(renderer, scene.environment, heroMat, view.w, view.h); renderer.shadowMap.autoUpdate = was; if (split) halves(dt); else renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true; }
+  /** 나눴던 화면을 다시 한 장으로 — 상대가 사라지거나 대결이 끝나면 */
+  function fullAspect() { halfAspect = false; camera.aspect = view.w / view.h; camera.updateProjectionMatrix(); }
+  /** 대결 화면 — 왼쪽은 나, 오른쪽은 상대(같은 장면을 두 카메라로). 비친 그림은 끈다(두 번 그리는 값) */
+  function halves(dt: number) {
+    const f = others.focus(); if (!f) { fullAspect(); renderer.render(scene, camera); return; }
+    halfAspect = true;
+    const hw = Math.floor(view.w / 2), a1 = hw / view.h, a2 = (view.w - hw) / view.h, fv = view.h > view.w ? 74 : 54;
+    if (camera.view?.enabled) camera.clearViewOffset(); camera.aspect = a1; camera.fov = Math.max(camera.fov, fv); camera.updateProjectionMatrix();
+    const portrait = view.h > view.w, back = portrait ? 4.9 : 4.3;
+    tmp.set(f.x - f.dx * back, f.y + 2.5, f.z - f.dz * back); tmp2.set(f.x + f.dx * 7, f.y * 0.4 + 0.6, f.z + f.dz * 7); tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7);
+    if (cam2First) { cam2Pos.copy(tmp); cam2Look.copy(tmp2); cam2First = false; } else { cam2Pos.lerp(tmp, ease(dt, 4)); cam2Look.lerp(tmp2, ease(dt, 6)); }
+    cam2.position.copy(cam2Pos); cam2.lookAt(cam2Look); cam2.aspect = a2; cam2.fov = camera.fov; cam2.updateProjectionMatrix();
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, 0, hw, view.h); renderer.setScissor(0, 0, hw, view.h); renderer.render(scene, camera);
+    renderer.shadowMap.autoUpdate = false; renderer.setViewport(hw, 0, view.w - hw, view.h); renderer.setScissor(hw, 0, view.w - hw, view.h); renderer.render(scene, cam2);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, view.w, view.h);
+  }
   function frame(at: number) {
     if (gone) return; raf = requestAnimationFrame(frame); const raw = at - last; pacer.observe(raw); if (raw < MIN_FRAME_MS || contextLost) return; last = at; if (document.hidden || paused) return; const dt = Math.min(0.05, raw / 1000); let left = Math.min(0.1, raw / 1000); while (left > 1e-4) { const d = Math.min(1 / 60, left); step(d); left -= d; }
     draw(dt); frames++; if (at - fpsAt > 1000) { fps = Math.round(frames * 1000 / (at - fpsAt)); frames = 0; fpsAt = at; } const r = pacer.feed(raw); const want = forced < 0 ? pacer.level() : forced; if (want !== level) setLevel(want); else if (r !== null) resize(); if (at - hudAt > 66) { hudAt = at; on.hud(hud()); }
@@ -293,7 +328,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     pause: (v: boolean) => { paused = v; },
     /** 찌 · 낚싯줄 빛깔 — 낚시 가게의 꾸미기 */
     tackle: (bobber: string, cord: string) => { bobTop.color.set(bobber); (line.material as T.LineBasicMaterial).color.set(cord); },
-    hold: (h: boolean) => { hold = h; }, lean: (v: number) => { lean = Math.max(-1, Math.min(1, v)); }, round: () => round, setRound, aim: () => aim,
+    hold: (h: boolean) => { hold = h; }, holding: () => hold, lean: (v: number) => { lean = Math.max(-1, Math.min(1, v)); }, round: () => round, setRound, aim: () => aim,
     /** 던질 때 뽑은 물고기를 알려 준다 — 3D 모델을 미리 받는다 */
     target: (c: (Catchable & { raw: NonNullable<typeof pending> }) | null, lineStat = 0) => { pending = c?.raw ?? null; line0 = lineStat; setFish(c); },
     /** 확인용 — 지금 큰 파도를 부른다(rel: 뱃머리에서 파도가 오는 쪽까지, 오른쪽 +) */
@@ -305,6 +340,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     parts: () => ({ scene, camera, renderer, sky: sky.mesh, ocean: ocean.mesh, isles: isles.root, rig, sun }),
     /** 같은 바다의 다른 사람들 — 프레임마다 부른다 */
     setOthers: (f: () => readonly OtherSrc[]) => { otherSrc = f; },
+    /** 낚시 대결 — 상대 이름표와 그 사람의 몸짓. null 이면 한 화면으로 돌아간다 */
+    setDuel: (d: { tag: string; act: (tag: string) => OtherAct | null } | null) => { duelSpec = d; cam2First = true; if (!d) { split = false; fullAspect(); } },
     /** 같은 바다 사람의 말풍선 — 보이는 배가 아니면 false */
     bubble: (tag: string, text: string, ms: number, big = false) => others.bubble(tag, text, ms, big),
     /** 확인용 */

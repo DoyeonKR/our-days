@@ -40,3 +40,11 @@ export function bragText(v: unknown): { short: string; line: string } | null {
   const name = fishName({ family: fam.key, stage: sp ? 2 : 1, species: sp?.key });
   return { short: `${grade} ${name}!`, line: `${grade} ${name} 낚았어요` };
 }
+/** 대결에서 받은 물고기 — 우리 표에 있는 계열 · 그 계열의 종일 때만(lib/seaduel.readDuel 이 쓴다) */
+export function duelFishKnown(family: string, species?: string): boolean {
+  const fam = familyOf(family); if (!fam) return false;
+  if (species === undefined) return true;
+  const sp = speciesOf(species); return !!sp && fam.finals.some((x) => x.key === sp.key);
+}
+/** 대결 물고기의 이름(우리 표에서 찾는다) */
+export const duelFishName = (family: string, species?: string) => fishName({ family, stage: species ? 2 : 1, species });

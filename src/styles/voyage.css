@@ -176,3 +176,29 @@
 .voy-sink.is-up { animation: voy-sink-up 1.1s ease-out forwards; }
 @keyframes voy-sink-down { 0%, 38% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes voy-sink-up { from { opacity: 1; } to { opacity: 0; } }
+
+/* 낚시 대결(2026-12-18 · README §10.65) — 왼쪽은 나, 오른쪽은 상대. 내 낚시 단추 · 막대는 왼쪽 반에만 */
+.voy-people li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; } .voy-people li > div { display: grid; gap: 1px; min-width: 0; } .voy-people li .aqua-btn { min-height: 40px; padding: 0 14px; }
+.voy-duel-split { position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); box-shadow: 0 0 12px rgba(0, 0, 0, .35); pointer-events: none; }
+.voy-duel-board { position: absolute; z-index: 6; left: 50%; top: calc(var(--game-safe-top, 0px) + 58px + var(--voy-drop, 0px)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: min(460px, calc(100% - 20px)); padding: 8px 10px; border-radius: 18px; background: rgba(8, 38, 60, .88); border: 1px solid var(--edge); color: #fff; pointer-events: none; }
+.voy-duel-board > div { display: grid; min-width: 0; } .voy-duel-board .is-me { text-align: left; } .voy-duel-board .is-you { text-align: right; }
+.voy-duel-board small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: .8; } .voy-duel-board strong { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; } .voy-duel-board span { font-size: 12px; opacity: .75; }
+.voy-duel-board .is-me strong { color: #ff9ec2; } .voy-duel-board .is-you strong { color: #8fd0ff; }
+.voy-duel-board > b { min-width: 58px; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .12); font-size: 18px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; } .voy-duel-board > b.is-hot { background: #d93636; }
+.voy-duel-count { position: absolute; z-index: 7; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 88px; font-weight: 900; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .5); pointer-events: none; animation: voy-duel-pop .9s ease-out both; }
+.voy-duel-count.is-small { font-size: 15px; font-weight: 800; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); text-shadow: none; animation: none; }
+@keyframes voy-duel-pop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: .9; } }
+.voy-duel-quit { position: absolute; z-index: 6; right: 12px; top: calc(var(--game-safe-top, 0px) + 136px + var(--voy-drop, 0px)); padding: 6px 12px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-size: 12px; font-weight: 700; }
+.voy-duel-ask, .voy-duel-invite, .voy-duel-result { position: absolute; z-index: 8; left: 12px; right: 12px; max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .95); border: 1px solid var(--edge); color: #fff; display: grid; gap: 10px; }
+.voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .voy-duel-ask small { grid-column: 1; font-size: 12px; opacity: .75; } .voy-duel-ask .aqua-btn { grid-row: 1 / span 2; grid-column: 2; }
+.voy-duel-invite { top: 30%; } .voy-duel-invite strong { font-size: 18px; } .voy-duel-invite p { margin: 0; font-size: 14px; line-height: 1.5; opacity: .86; }
+.voy-duel-result { top: 50%; transform: translateY(-50%); text-align: center; } .voy-duel-result > strong { font-size: 26px; font-weight: 900; } .voy-duel-result.is-win > strong { color: #ffe07a; } .voy-duel-result p { margin: 0; opacity: .86; }
+.voy-duel-result table { width: 100%; border-collapse: collapse; font-size: 14px; } .voy-duel-result th, .voy-duel-result td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, .12); } .voy-duel-result thead th { border-top: 0; font-size: 12px; opacity: .75; } .voy-duel-result tbody th { text-align: left; font-weight: 600; opacity: .8; } .voy-duel-result td { font-weight: 800; font-variant-numeric: tabular-nums; }
+.voy-shell.is-duel .voy-dest, .voy-shell.is-duel .voy-side.is-fish, .voy-shell.is-duel .voy-dock .voy-round { display: none; }
+.voy-shell.is-duel .voy-dock { left: 8px; right: calc(50% + 8px); justify-content: center; }
+.voy-shell.is-duel .voy-fight { left: 10px; right: calc(50% + 10px); }
+.voy-shell.is-duel .voy-power { right: calc(50% + 14px); }
+.voy-shell.is-duel .voy-hint { left: 25%; max-width: calc(50% - 16px); font-size: 13px; white-space: normal; } .voy-shell.is-duel .voy-hint.is-bite { font-size: 20px; padding: 10px 18px; }
+.voy-shell.is-duel .voy-card { left: 8px; right: calc(50% + 8px); max-width: none; margin: 0; padding: 10px; } .voy-shell.is-duel .voy-card .voy-row { grid-template-columns: minmax(0, 1fr); }
+.voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 150px + var(--voy-drop, 0px)); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .voy-duel-count { animation: none; } }

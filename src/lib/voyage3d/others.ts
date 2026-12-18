@@ -8,13 +8,18 @@ import type { Pos } from "../searoom.ts";
 import { Hero, type HeroState } from "./hero.ts";
 import type { BoatModel } from "./boats.ts";
 import type { SeaLife } from "./life.ts";
+import type { RoundPhase } from "../voyageround.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos } };
 type Y = (x: number, z: number) => number;
 type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
-const DOWN = new T.Vector3(0, -1, 0);
+const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3();
+/** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
+export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
+/** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
+export type OtherCap = { boats: number; heroes: number; hide: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -52,7 +57,16 @@ export class Others {
   labels = new T.Group();
   private slots = new Map<string, Slot>();
   private life: SeaLife; private mat: T.Material; private warm: (o: T.Object3D) => void; private warmed = false;
-  constructor(life: SeaLife, mat: T.Material, warm: (o: T.Object3D) => void) { this.life = life; this.mat = mat; this.warm = warm; }
+  /** 대결 상대의 낚싯줄 · 찌 */
+  private line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.75 }));
+  private bob = new T.Mesh(new T.SphereGeometry(0.13, 12, 8), new T.MeshStandardMaterial({ color: 0xff5a3c, roughness: 0.5 }));
+  private cast = 12; private focusAt: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
+  constructor(life: SeaLife, mat: T.Material, warm: (o: T.Object3D) => void) {
+    this.life = life; this.mat = mat; this.warm = warm;
+    this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
+  }
+  /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
+  focus() { return this.focusAt; }
 
   /** 그 사람 배 위에 말풍선(보이는 사람만 — 멀리 있으면 버린다). big = 자랑(노란 판 · 사람이 기뻐한다) */
   bubble(tag: string, text: string, ms: number, big = false): boolean {
@@ -63,10 +77,13 @@ export class Others {
   /** 확인용 — 지금 그리는 배 · 사람 수 */
   shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes }; }
 
-  update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: { boats: number; heroes: number; hide: boolean }) {
+  update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: OtherCap) {
     this.root.visible = this.labels.visible = !cap.hide;
     // 자리는 모두 이어 그린다(보이지 않는 사람도 — 다시 보일 때 튀지 않게)
-    const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), near = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })).filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
+    const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
+    // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
+    const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
+    this.focusAt = null; this.line.visible = this.bob.visible = false;
     const keep = new Set(near.map((e) => e.o.t));
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
     if (cap.hide) return;
@@ -84,24 +101,39 @@ export class Others {
       const m = s.boat, L = m.len * 0.34, hx = Math.cos(p.h), hz = Math.sin(p.h), a = y(p.x + hx * L, p.z + hz * L), b = y(p.x - hx * L, p.z - hz * L);
       m.root.position.set(p.x, (a + b) / 2, p.z); m.root.rotation.set(Math.sin(t * 0.9 + p.x) * 0.03, -p.h, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2;
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
-      const want = d < HERO_RANGE && heroes < cap.heroes, key = want ? JSON.stringify(o.l) : "";
+      const isFocus = o.t === cap.focus, want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? JSON.stringify(o.l) : "";
       if (s.hero && (!want || s.look !== key)) { m.root.remove(s.hero.root); s.hero.dispose(); s.hero = null; s.look = ""; }
-      if (want && !s.hero && !built) { built = true; s.hero = new Hero(o.l, this.mat); s.look = key; m.root.add(s.hero.root); }
+      if (want && !s.hero && (!built || isFocus)) { built = true; s.hero = new Hero(o.l, this.mat); s.look = key; m.root.add(s.hero.root); }
       if (s.hero) {
         heroes++; s.t += dt; const fish = o.s === "fish", at3 = fish ? m.spot : m.helm;
         s.hero.root.position.copy(at3); if (fish) s.hero.root.position.z = Math.abs(at3.z); s.hero.root.rotation.y = fish ? -Math.PI / 2 : 0;
-        s.glad = Math.max(0, s.glad - dt); const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: fish ? "wait" : "idle", t: s.t, power: 0, tension: 0, hold: false, lean: 0, surge: false, steer: 0, speed: p.v, boost: false, show: 0, time: t + p.x * 0.01, glad: s.glad > 0 };
+        s.glad = Math.max(0, s.glad - dt); const act = isFocus && fish ? cap.act?.(o.t) ?? null : null;
+        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed" };
         s.hero.update(hs, dt, DOWN);
+        if (isFocus) this.place(s.hero, act, t, y);
       }
       // 이름표 — 멀어도 읽히게 거리만큼 키운다
       const k = Math.max(1.4, Math.min(16, d * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);
       if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(2.4, k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(p.x, s.label.position.y + (k + bk) * 0.55, p.z); } }
     }
   }
+  /** 대결 상대의 자리 · 던지는 쪽, 그리고 낚싯줄 · 찌 */
+  private place(h: Hero, act: OtherAct | null, t: number, yAt: Y) {
+    h.root.updateWorldMatrix(true, false); h.root.getWorldPosition(V); W.set(1, 0, 0).transformDirection(h.root.matrixWorld); W.y = 0; W.normalize();
+    this.focusAt = { x: V.x, y: V.y, z: V.z, dx: W.x, dz: W.z };
+    const P = act?.phase; if (!P || P === "idle" || P === "landed" || P === "lost") return;
+    if (P === "power") { this.cast = 6 + Math.max(0, Math.min(1, act.power)) * 16; return; }
+    const tip = h.root.localToWorld(V.copy(h.tip)), fly = P === "fly" ? Math.min(1, act.t / 0.9) : 1;
+    let r = this.cast * fly; if (P === "fight") r *= 0.55 + 0.45 * (1 - Math.min(1, act.tension));
+    const bx = this.focusAt.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = this.focusAt.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
+    const sea = yAt(bx, bz), by = P === "fly" ? tip.y + Math.sin(fly * Math.PI) * 3 + fly * (sea - tip.y) : sea + 0.06 - dip;
+    this.bob.position.set(bx, by, bz); const g = this.line.geometry.getAttribute("position") as T.BufferAttribute; g.setXYZ(0, tip.x, tip.y, tip.z); g.setXYZ(1, bx, by, bz); g.needsUpdate = true;
+    this.line.visible = this.bob.visible = true;
+  }
   private drop(tag: string, s: Slot) {
     if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
     if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
     this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
   }
-  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); }
+  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
 }

@@ -17,6 +17,9 @@ import SeaMap, { drawMini } from "@/components/voyage/SeaMap";
 import Wardrobe, { BodyPick } from "@/components/voyage/Wardrobe";
 import { useIslandAct } from "@/components/voyage/useIslandAct";
 import { useCoop } from "@/components/voyage/useCoop";
+import SeaDuel from "@/components/voyage/SeaDuel";
+import { DUEL_RANGE, type DuelPhase } from "@/lib/seaduel";
+import { duelRecord, useSeaDuel } from "@/lib/useSeaDuel";
 import { useRaid } from "@/components/voyage/useRaid";
 import FishCoopHelp from "@/components/FishCoopHelp";
 import { CraftBaitIcon } from "@/components/FishCraft";
@@ -138,9 +141,22 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const [meet, setMeet] = useState(seaWanted);
   const seaSelf = useCallback(() => { const g = game.current, h = hud.current, isl = fresh()?.state; if (!g || !h || !isl) return null; const s = g.sail(); return { pos: { x: s.x, z: s.z, h: s.heading, v: Math.hypot(s.vx, s.vz) }, s: h.mode, boat: boatNow.current, look: outfitOf(isl, whoRef.current) }; }, [fresh]);
   const hear = useCallback((h: SeaHeard) => { const shown = game.current?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false; if (h.kind === "brag") say(`${h.n}님 · ${h.line}`); else if (!shown) say(`${h.n}: ${h.line}`); }, [say]);
-  const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear });
+  const duelIn = useRef<(m: unknown) => void>(() => {});
+  const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m) });
   const seaApi = sea.api; useEffect(() => { bragRef.current = (b) => { seaApi.current.brag(b); }; }, [seaApi]);
   const talk = meet && sea.state === "on" && sea.list.length > 0;
+  /* 낚시 대결 — 같은 낚시터에서 둘 다 닻을 내리고 DUEL_RANGE 안에 있으면 신청할 수 있다. 하트는 걸지 않는다(README §10.65) */
+  const duelNear = useCallback((t: string) => { const p = seaMap.current.get(t), h = hud.current; if (!p || !h || h.mode !== "fish" || p.s !== "fish") return false; const q = p.track.shown; return Math.hypot(q.x - h.x, q.z - h.z) <= DUEL_RANGE; }, []);
+  const duelMotion = useCallback(() => { const g = game.current, h = hud.current; if (!g || !h || h.mode !== "fish") return null; const r = g.round(); return { phase: r.phase as DuelPhase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean }; }, []);
+  const D = useSeaDuel({ on: meet && sea.duelOn && ready, tag: seaTag(), send: (m) => seaApi.current.duel(m), near: duelNear, motion: duelMotion });
+  useEffect(() => { duelIn.current = D.onRoom; }, [D.onRoom]);
+  const fishingNow = seen.mode === "fish", duelK = D.duel.state.k, duelPeer = "peer" in D.duel.state ? D.duel.state.peer : "", dueling = duelK === "count" || duelK === "play" || duelK === "end" || duelK === "done";
+  useEffect(() => {
+    const g = game.current; if (!g) return;
+    g.setDuel(dueling && duelPeer && fishingNow ? { tag: duelPeer, act: () => { const m = D.duel.theirMotion; return { ...m, t: (Date.now() - D.duel.theirMotionAt) / 1000 }; } } : null);
+  }, [dueling, duelPeer, D.duel, fishingNow]);
+  const duelRef = useRef(D); useEffect(() => { duelRef.current = D; });
+  const nameOf = useCallback((t: string) => sea.list.find((p) => p.t === t)?.n ?? "상대", [sea.list]);
   useEffect(() => {
     const node = host.current; if (!ready || !node || game.current) return;
     alive.current = true; let lostAt = 0, waiting = 0; const now = gameNow(), island = fresh()?.state; if (!island) return; const v = voyageFor(island, whoRef.current), day = kstDate(now), had = cratesTaken(v, day); boatNow.current = v.boat;
@@ -166,7 +182,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         },
         phase: (r) => {
           if (r.phase === "bite") haptic([50, 30, 90]);
-          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const b = bragOf(fishRef.current); if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ }
+          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const c = fishRef.current, b = bragOf(c); if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ if (c && !c.junk && !c.special && !c.boss) duelRef.current.caught(c); }
           if (r.phase === "lost") { coopRef.current?.lost(); haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
         },
         lost: () => { lostAt = Date.now(); setGlDown("wait"); rebuild(); }, restored: rebuild,
@@ -274,7 +290,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   function drop() { const g = game.current; if (!g) return; if (g.anchor()) { haptic([30, 40, 60]); void saveTrip(); } }
   const news = catchNews(result, level);
   // 새 낚시터가 열렸으면 닻을 올릴 때 그리로 물길을 놓는다
-  const sailOn = () => { const to = nextStop.current; again(); game.current?.weigh(); if (to && placeOf(to)) { nextStop.current = null; game.current?.course(to); } };
+  const sailOn = () => { const dk = D.duel.state.k; if (dk !== "idle" && dk !== "done") D.quit(); const to = nextStop.current; again(); game.current?.weigh(); if (to && placeOf(to)) { nextStop.current = null; game.current?.course(to); } };
   const open = (s: Exclude<Sheet, null>) => { const h = hud.current; if (h) setMapAt({ x: h.x, z: h.z, heading: h.heading }); game.current?.helm({ steer: 0, gas: 0, boost: false }); setTryBoat(voyage?.boat ?? "raft"); if (s === "boats") game.current?.showcase(true); setSheet(s); };
   const shut = () => { game.current?.showcase(false); if (sheet === "boats" && voyage) game.current?.setBoat(voyage.boat); setSheet(null); };
   /** 닫기 — 건진 물고기를 말없이 버리지 않는다. 판이 도는 중이면 먼저 묻는다(그동안 바다는 멈춘다). 바로 닫히면 true */
@@ -299,7 +315,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const hint = phase === "idle" ? blocked ?? "누르고 있다가 꼭대기에서 놓아요" : phase === "power" ? "꼭대기에서 놓으면 바나나킥!" : phase === "fly" ? "" : phase === "wait" ? "찌가 쑥 잠길 때까지 기다려요" : phase === "bite" ? "지금 눌러요!" : phase === "fight" ? (seen.warn === "surge" ? "차고 나가요! 손을 떼요" : seen.warn === "jump" ? "뛰어올라요! 감으면 빨라요" : seen.warn === "surge?" ? "곧 차고 나가요" : seen.warn === "jump?" ? "곧 뛰어올라요" : "누르면 감겨요 · 물고기 반대로 끌면 빨리 감겨요") : "";
 
   return (
-    <div ref={shell} className={`aqua-shell voy-shell fixed inset-0 z-[90] ${C.helping ? "is-helping" : ""}`}>
+    <div ref={shell} className={`aqua-shell voy-shell fixed inset-0 z-[90] ${C.helping ? "is-helping" : ""} ${dueling && !sailing ? "is-duel" : ""}`}>
       <div ref={host} className="voy-stage" {...sceneOn} aria-label={sailing ? "바다 — 끌면 둘러봐요" : "낚시 — 누르면 낚싯대를 써요"} role="application" />
       <div className="voy-rush" ref={bind("rush")} aria-hidden />
       {!ready && <div className="voy-load"><p role="status">{loaded ? "섬을 먼저 만들어 주세요. 배와 물고기는 섬의 하트를 같이 써요" : "바다로 나가는 중…"}</p>{loaded && <ActionButton main onClick={onOpenIsland}>우리 섬으로 가기</ActionButton>}</div>}
@@ -344,6 +360,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         </div>}
       </>}
 
+      {ready && <SeaDuel api={D} nameOf={nameOf} say={say} />}
       {sink && <div className={`voy-sink is-${sink}`} aria-hidden="true" />}
       {toast && <p key={toast.id} className={`voy-toast ${toast.big ? "is-big" : ""}`} role="status">{toast.text}</p>}
 
@@ -357,7 +374,8 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
           {sheet === "sea" && <div className="voy-sea">
             <div className="voy-sea-on"><div><strong>다른 사람과 만나기</strong><small>켜면 같은 바다 사람들의 배 · 캐릭터 · 닉네임이 보이고, 내 것도 그 사람들에게 보여요</small></div><ActionButton on={meet} aria-pressed={meet} onClick={() => { const v = !meet; setMeet(v); setSeaWanted(v); haptic(12); }}>{meet ? "켜짐" : "꺼짐"}</ActionButton></div>
             {meet && sea.state === "off" && <p className="voy-note">지금은 만나기를 쉬고 있어요. 잠시 뒤 다시 열어 주세요</p>}
-            {meet && sea.state === "on" && (sea.list.length ? <ul className="voy-people">{sea.list.map((p) => ({ p, d: Math.hypot(p.track.shown.x - mapAt.x, p.track.shown.z - mapAt.z) })).sort((a, b) => a.d - b.d).map(({ p, d }) => <li key={p.t}><strong>{p.n}</strong><small>{boatOf(p.b).name} · {p.s === "fish" ? "낚는 중" : "항해 중"} · {d > 950 ? `${(d / 1000).toFixed(1)}km` : `${Math.round(d / 10) * 10}m`}</small></li>)}</ul> : <p className="voy-note">지금 이 바다엔 다른 사람이 없어요. 누가 오면 배와 이름표가 보여요</p>)}
+            {meet && sea.state === "on" && (sea.list.length ? <ul className="voy-people">{sea.list.map((p) => ({ p, d: Math.hypot(p.track.shown.x - mapAt.x, p.track.shown.z - mapAt.z) })).sort((a, b) => a.d - b.d).map(({ p, d }) => <li key={p.t}><div><strong>{p.n}</strong><small>{boatOf(p.b).name} · {p.s === "fish" ? "낚는 중" : "항해 중"} · {d > 950 ? `${(d / 1000).toFixed(1)}km` : `${Math.round(d / 10) * 10}m`}</small></div>{sea.duelOn && duelNear(p.t) && <ActionButton disabled={duelK !== "idle"} onClick={() => { if (D.ask(p.t)) { haptic(14); setSheet(null); } else say("조금 뒤에 다시 신청할 수 있어요"); }}>대결</ActionButton>}</li>)}</ul> : <p className="voy-note">지금 이 바다엔 다른 사람이 없어요. 누가 오면 배와 이름표가 보여요</p>)}
+            {meet && sea.duelOn && <div className="voy-sea-on"><div><strong>낚시 대결 신청 받기</strong><small>같은 낚시터에서 둘 다 닻을 내리고 {DUEL_RANGE}m 안에 있으면 서로 신청할 수 있어요. {(() => { const r = duelRecord(); return r.w + r.l + r.d ? `지금까지 ${r.w}승 ${r.l}패${r.d ? ` ${r.d}무` : ""}` : "하트는 걸지 않아요"; })()}</small></div><ActionButton on={D.accept} aria-pressed={D.accept} onClick={() => { D.setAccept(!D.accept); haptic(12); }}>{D.accept ? "받기" : "안 받기"}</ActionButton></div>}
             <p className="voy-note">내 이름표: {seaNick(myNick, seaTag())}{myNick ? "" : " · 순위판에서 닉네임을 정하면 그 이름으로 보여요"}</p>
           </div>}
           {sheet === "boats" && <>

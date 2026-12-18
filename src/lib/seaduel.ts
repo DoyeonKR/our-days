@@ -1,0 +1,219 @@
+/* 바다 낚시 대결(2026-12-18) — 같은 낚시터에서 가까이 있는 두 사람이 90초 동안 낚은 물고기 크기 합을 겨룬다.
+ * 이 파일은 규칙과 주고받는 말(순수)만 — 소켓은 lib/useSeaDuel, 화면은 VoyageGame · voyage3d/scene(좌우 나누기).
+ *  · 신청 · 답은 같은 바다 칸 채널(useSea 의 방송)에, 겨루는 동안의 말은 두 사람만의 채널 `duel:<id>` 에 싣는다(칸 사람 모두에게 퍼지지 않게).
+ *  · 공개 채널이라 남이 흉내 낼 수 있다 — 글은 싣지 않고 번호 · 계열 key · 숫자만, 이름은 받는 쪽이 presence 에서 찾는다.
+ *    하트 · 점수 보상이 없고(재미로만), 승패는 이 기기에만 남긴다.
+ *  · 상대가 끊기거나(숨김 · 칸 이동 · 연결) 그만두면 무효 — 진 것으로 세지 않는다.
+ *  · 시간은 각자 'go' 를 받은 때부터 센다(기기 시계를 맞추지 않는다). */
+
+/** 같은 낚시터 안에서 이만큼(m) 가까우면 신청할 수 있다 */
+export const DUEL_RANGE = 80;
+/** 겨루는 시간 · 시작 전 셈(초) */
+export const DUEL_S = 90, COUNT_S = 3;
+/** 답을 기다리는 시간 · 같은 사람에게 다시 신청하기까지 · 상대 신호가 끊겨도 기다리는 시간 · 끝난 뒤 상대 점수를 기다리는 시간(ms) */
+export const ASK_MS = 15000, ASK_GAP_MS = 20000, DROP_MS = 8000, END_WAIT_MS = 5000, LINK_MS = 12000;
+/** 싸우는 동안 몸짓을 보내는 간격(ms) */
+export const MOTION_MS = 450;
+/** 받은 쪽이 '좋아요'를 다시 보내는 간격(ms) */
+const YES_AGAIN_MS = 2000;
+/** 낚시 판의 단계 — 번호로 싣는다(voyageround 의 RoundPhase 와 같은 이름) */
+export const PHASES = ["idle", "power", "fly", "wait", "bite", "fight", "landed", "lost"] as const;
+export type DuelPhase = (typeof PHASES)[number];
+
+export type Motion = { phase: DuelPhase; power: number; tension: number; hold: boolean; lean: number };
+export type Catch = { i: number; family: string; species?: string; cm: number };
+export type Tally = { sum: number; n: number; best: Catch | null };
+export type DuelWhy = "time" | "left" | "quit" | "link";
+export type DuelState =
+  | { k: "idle" }
+  | { k: "asking"; id: string; peer: string; at: number }
+  | { k: "asked"; id: string; peer: string; at: number }
+  | { k: "linking"; id: string; peer: string; host: boolean; at: number }
+  | { k: "count"; id: string; peer: string; host: boolean; from: number }
+  | { k: "play"; id: string; peer: string; host: boolean; from: number }
+  | { k: "end"; id: string; peer: string; at: number }
+  | { k: "done"; id: string; peer: string; result: "win" | "lose" | "draw" | "void"; why: DuelWhy; mine: Tally; theirs: Tally };
+
+/** 밖으로 보낼 것 — room: 같은 칸 채널, duel: 두 사람 채널, open/close: 두 사람 채널 열기 · 닫기 */
+export type DuelOut = { to: "room"; msg: RoomMsg } | { to: "duel"; msg: DuelMsg } | { open: string } | { close: true };
+export type RoomMsg = { k: "d"; a: "ask" | "yes" | "no"; t: string; to: string; id: string };
+export type DuelMsg =
+  | { k: "g" }
+  | { k: "m"; p: number; w: number; n: number; h: 0 | 1; l: number }
+  | { k: "c"; i: number; f: string; s?: string; cm: number }
+  | { k: "e"; sum: number; n: number }
+  | { k: "x" };
+
+const ID = /^[a-z0-9]{10}$/, TAG = /^[a-z0-9]{8}$/, KEY = /^[a-z0-9_]{1,40}$/;
+export const isDuelId = (v: unknown): v is string => typeof v === "string" && ID.test(v);
+export const newDuelId = (rnd: () => number = Math.random) => Array.from({ length: 10 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(rnd() * 36)]).join("");
+export const duelTopic = (id: string) => `duel:${id}`;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const num = (v: unknown, a: number, b: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= a && v <= b ? v : null);
+
+/** 같은 칸 채널의 신청 · 답 — 모양이 맞고 나에게 온 것만 */
+export function readRoom(m: unknown, me: string): RoomMsg | null {
+  if (!m || typeof m !== "object") return null; const o = m as Record<string, unknown>;
+  if (o.k !== "d" || (o.a !== "ask" && o.a !== "yes" && o.a !== "no") || o.to !== me || typeof o.t !== "string" || !TAG.test(o.t) || o.t === me || !isDuelId(o.id)) return null;
+  return { k: "d", a: o.a, t: o.t, to: me, id: o.id };
+}
+/** 두 사람 채널의 말 — 모양이 맞는 것만. 계열 · 종은 known 이 아는 key 만 */
+export function readDuel(m: unknown, known: (family: string, species?: string) => boolean): DuelMsg | null {
+  if (!m || typeof m !== "object") return null; const o = m as Record<string, unknown>;
+  if (o.k === "g" || o.k === "x") return { k: o.k };
+  if (o.k === "m") { const p = num(o.p, 0, PHASES.length - 1), w = num(o.w, 0, 100), n = num(o.n, 0, 100), l = num(o.l, -100, 100); if (p === null || w === null || n === null || l === null || !Number.isInteger(p)) return null; return { k: "m", p, w, n, h: o.h === 1 ? 1 : 0, l }; }
+  if (o.k === "c") {
+    const i = num(o.i, 0, 999), cm = num(o.cm, 0.1, 3000); if (i === null || !Number.isInteger(i) || cm === null || typeof o.f !== "string" || !KEY.test(o.f)) return null;
+    const s = typeof o.s === "string" && KEY.test(o.s) ? o.s : undefined; if (!known(o.f, s)) return null;
+    return s ? { k: "c", i, f: o.f, s, cm } : { k: "c", i, f: o.f, cm };
+  }
+  if (o.k === "e") { const sum = num(o.sum, 0, 999999), n = num(o.n, 0, 999); if (sum === null || n === null) return null; return { k: "e", sum, n }; }
+  return null;
+}
+export const toMotion = (m: Extract<DuelMsg, { k: "m" }>): Motion => ({ phase: PHASES[m.p], power: m.w / 100, tension: m.n / 100, hold: m.h === 1, lean: m.l / 100 });
+
+export function tally(list: Iterable<Catch>): Tally {
+  let sum = 0, n = 0, best: Catch | null = null;
+  for (const c of list) { sum += c.cm; n++; if (!best || c.cm > best.cm) best = c; }
+  return { sum: Math.round(sum * 10) / 10, n, best };
+}
+export function verdict(mine: Tally, theirs: Tally): "win" | "lose" | "draw" {
+  if (Math.abs(mine.sum - theirs.sum) < 0.05) return "draw";
+  return mine.sum > theirs.sum ? "win" : "lose";
+}
+
+/** 한 기기의 대결 — 받은 말 · 내 몸짓 · 시계를 넣으면 상태가 바뀌고, 보낼 것은 out 에 쌓인다(부르는 쪽이 비운다) */
+export class Duel {
+  state: DuelState = { k: "idle" };
+  out: DuelOut[] = [];
+  /** 상대의 지금 몸짓(그리기용) · 그 몸짓이 시작된 때 */
+  theirMotion: Motion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; theirMotionAt = 0;
+  private mine: Catch[] = []; private theirs = new Map<number, Catch>(); private theirEnd: { sum: number; n: number } | null = null;
+  private seen = 0; private peerOn = false; private lastAsk = new Map<string, number>(); private heardAsk = new Map<string, number>();
+  private sentMotion: Motion | null = null; private sentAt = 0; private yesAt = 0; private goAt = 0;
+  readonly me: string; private rnd: () => number;
+  constructor(me: string, rnd: () => number = Math.random) { this.me = me; this.rnd = rnd; }
+
+  /** 지금 이 사람에게 신청할 수 있나 — 쉬는 중이고, 방금 신청했던 사람이 아니면 */
+  canAsk(peer: string, now: number) { return this.state.k === "idle" && peer !== this.me && now - (this.lastAsk.get(peer) ?? -Infinity) >= ASK_GAP_MS; }
+  ask(peer: string, now: number): boolean {
+    if (!TAG.test(peer) || !this.canAsk(peer, now)) return false;
+    const id = newDuelId(this.rnd); this.lastAsk.set(peer, now); this.state = { k: "asking", id, peer, at: now };
+    this.out.push({ to: "room", msg: { k: "d", a: "ask", t: this.me, to: peer, id } }); return true;
+  }
+  /** 받은 신청에 답하기 */
+  answer(yes: boolean, now: number) {
+    const s = this.state; if (s.k !== "asked") return;
+    this.out.push({ to: "room", msg: { k: "d", a: yes ? "yes" : "no", t: this.me, to: s.peer, id: s.id } });
+    if (!yes) { this.state = { k: "idle" }; return; }
+    this.link(s.id, s.peer, false, now); this.yesAt = now;
+  }
+  /** 신청을 거두거나 겨루다 그만두기 — 무효 */
+  quit(now: number) {
+    const s = this.state;
+    if (s.k === "asking") { this.state = { k: "idle" }; return; }
+    if (s.k === "asked") { this.answer(false, now); return; }
+    if (s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end") { this.out.push({ to: "duel", msg: { k: "x" } }); this.finish("void", "quit"); }
+  }
+  /** 결과를 본 뒤 닫기 */
+  reset() { if (this.state.k === "done") this.state = { k: "idle" }; }
+
+  /** 같은 칸 채널에서 받은 것 — accept: 신청을 받나('신청 받지 않기'면 false) · near: 그 사람이 대결할 수 있는 자리인가 */
+  room(raw: unknown, now: number, accept: boolean, near: (tag: string) => boolean) {
+    const m = readRoom(raw, this.me); if (!m) return; const s = this.state;
+    if (m.a === "ask") {
+      if (now - (this.heardAsk.get(m.t) ?? -Infinity) < ASK_GAP_MS / 2) return; this.heardAsk.set(m.t, now);
+      // 서로 동시에 신청했으면 둘 다 받아들인 것으로 — 이름표가 작은 쪽이 시작 신호를 낸다(id 도 그쪽 것)
+      if (s.k === "asking" && s.peer === m.t) { const host = this.me < m.t; this.link(host ? s.id : m.id, m.t, host, now); return; }
+      if (s.k !== "idle" || !accept || !near(m.t)) { this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: m.t, id: m.id } }); return; }
+      this.state = { k: "asked", id: m.id, peer: m.t, at: now }; return;
+    }
+    if (s.k !== "asking" || s.peer !== m.t || s.id !== m.id) return;
+    if (m.a === "no") { this.state = { k: "idle" }; this.declined = true; return; }
+    this.link(s.id, s.peer, true, now);
+  }
+  /** 거절당했나(한 번 읽으면 지운다) */
+  declined = false;
+
+  /** 두 사람 채널에 상대가 있나(presence) */
+  presence(here: boolean, now: number) { this.peerOn = here; if (here) this.seen = now; }
+  /** 두 사람 채널에서 받은 것 */
+  duel(raw: unknown, now: number, known: (family: string, species?: string) => boolean) {
+    const m = readDuel(raw, known), s = this.state; if (!m) return;
+    if (s.k !== "linking" && s.k !== "count" && s.k !== "play" && s.k !== "end") return;
+    this.seen = now;
+    if (m.k === "g") { if (s.k === "linking" && !s.host) this.state = { k: "count", id: s.id, peer: s.peer, host: false, from: now }; return; }
+    if (m.k === "x") { this.finish("void", "quit"); return; }
+    if (m.k === "m") { const mo = toMotion(m); if (mo.phase !== this.theirMotion.phase) this.theirMotionAt = now; this.theirMotion = mo; return; }
+    if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) this.theirs.set(m.i, { i: m.i, family: m.f, species: m.s, cm: m.cm }); return; }
+    if (m.k === "e") { this.theirEnd = { sum: m.sum, n: m.n }; if (s.k === "end") this.close(); }
+  }
+
+  /** 내 몸짓 — 단계가 바뀌면 바로, 싸우는 동안은 MOTION_MS 마다 */
+  motion(mo: Motion, now: number) {
+    const s = this.state; if (s.k !== "count" && s.k !== "play" && s.k !== "end") return;
+    const was = this.sentMotion, changed = !was || was.phase !== mo.phase;
+    if (!changed && !(mo.phase === "fight" || mo.phase === "power") ) return;
+    if (!changed && now - this.sentAt < MOTION_MS) return;
+    this.sentMotion = mo; this.sentAt = now;
+    this.out.push({ to: "duel", msg: { k: "m", p: PHASES.indexOf(mo.phase), w: Math.round(clamp(mo.power, 0, 1) * 100), n: Math.round(clamp(mo.tension, 0, 1) * 100), h: mo.hold ? 1 : 0, l: Math.round(clamp(mo.lean, -1, 1) * 100) } });
+  }
+  /** 내가 끌어올렸다 — 겨루는 시간 안에 끌어올린 것만 센다. 세었으면 true */
+  caught(c: { family: string; species?: string; cm: number }, now: number): boolean {
+    const s = this.state; if (s.k !== "play" || now - s.from > DUEL_S * 1000 || !(c.cm > 0)) return false;
+    const one: Catch = { i: this.mine.length, family: c.family, species: c.species, cm: Math.round(c.cm * 10) / 10 }; this.mine.push(one);
+    this.out.push({ to: "duel", msg: one.species ? { k: "c", i: one.i, f: one.family, s: one.species, cm: one.cm } : { k: "c", i: one.i, f: one.family, cm: one.cm } });
+    return true;
+  }
+
+  /** 시계 — 기다림 · 셈 · 끝 · 끊김을 본다 */
+  tick(now: number) {
+    const s = this.state;
+    if (s.k === "asking" && now - s.at > ASK_MS) { this.state = { k: "idle" }; this.declined = true; return; }
+    if (s.k === "asked" && now - s.at > ASK_MS) { this.answer(false, now); return; }
+    if (s.k === "linking") {
+      if (s.host && this.peerOn) { this.out.push({ to: "duel", msg: { k: "g" } }); this.goAt = now; this.state = { k: "count", id: s.id, peer: s.peer, host: true, from: now }; return; }
+      // 받은 쪽은 상대가 두 사람 채널에 올 때까지 '좋아요'를 다시 보낸다(같은 칸 채널의 말은 버려질 수 있다)
+      if (!s.host && !this.peerOn && now - this.yesAt >= YES_AGAIN_MS) { this.yesAt = now; this.out.push({ to: "room", msg: { k: "d", a: "yes", t: this.me, to: s.peer, id: s.id } }); }
+      if (now - s.at > LINK_MS) this.finish("void", "link");
+      return;
+    }
+    if ((s.k === "count" || s.k === "play") && !this.peerOn && now - this.seen > DROP_MS) { this.finish("void", "left"); return; }
+    // 시작 신호가 버려졌을 수 있다 — 셈 동안 1초마다 다시(받은 쪽은 이미 셈이면 무시한다)
+    if (s.k === "count" && s.host && now - this.goAt >= 1000) { this.goAt = now; this.out.push({ to: "duel", msg: { k: "g" } }); }
+    if (s.k === "count" && now - s.from >= COUNT_S * 1000) { this.state = { k: "play", id: s.id, peer: s.peer, host: s.host, from: now }; return; }
+    if (s.k === "play" && now - s.from >= DUEL_S * 1000) {
+      const t = tally(this.mine); this.out.push({ to: "duel", msg: { k: "e", sum: t.sum, n: t.n } });
+      this.state = { k: "end", id: s.id, peer: s.peer, at: now }; if (this.theirEnd) this.close(); return;
+    }
+    if (s.k === "end" && now - s.at > END_WAIT_MS) this.close();
+  }
+
+  /** 거절당했다는 표시를 한 번 꺼낸다 */
+  takeDeclined() { const v = this.declined; this.declined = false; return v; }
+  /** 마지막으로 잡은 것(상대가 낚으면 한 줄 알린다) */
+  latest() { let t: Catch | null = null; for (const c of this.theirs.values()) if (!t || c.i > t.i) t = c; return { mine: this.mine.at(-1) ?? null, theirs: t }; }
+  /** 지금 점수(겨루는 동안 화면 위) */
+  score() { return { mine: tally(this.mine), theirs: tally(this.theirs.values()) }; }
+  /** 남은 시간(초) — 셈이면 음수(-3 ~ 0) */
+  left(now: number): number | null { const s = this.state; if (s.k === "count") return -Math.max(0, COUNT_S - (now - s.from) / 1000); if (s.k === "play") return Math.max(0, DUEL_S - (now - s.from) / 1000); return null; }
+  /** 두 사람 채널 이름 — 열려 있어야 할 때만 */
+  topic(): string | null { const s = this.state; return s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end" ? duelTopic(s.id) : null; }
+
+  private link(id: string, peer: string, host: boolean, now: number) {
+    this.mine = []; this.theirs.clear(); this.theirEnd = null; this.peerOn = false; this.seen = now; this.sentMotion = null;
+    this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = now;
+    this.state = { k: "linking", id, peer, host, at: now }; this.out.push({ open: id });
+  }
+  /** 끝 — 상대가 보낸 끝 점수보다 받은 물고기가 적으면(놓친 말) 끝 점수를 믿는다 */
+  private close() {
+    const got = tally(this.theirs.values()), end = this.theirEnd;
+    const theirs: Tally = end && end.sum > got.sum ? { sum: end.sum, n: Math.max(end.n, got.n), best: got.best } : got;
+    const mine = tally(this.mine); this.done(verdict(mine, theirs), "time", mine, theirs);
+  }
+  private finish(result: "void", why: DuelWhy) { this.done(result, why, tally(this.mine), tally(this.theirs.values())); }
+  private done(result: "win" | "lose" | "draw" | "void", why: DuelWhy, mine: Tally, theirs: Tally) {
+    const s = this.state; if (s.k === "idle" || s.k === "done") return;
+    this.state = { k: "done", id: s.id, peer: s.peer, result, why, mine, theirs }; this.out.push({ close: true });
+  }
+}

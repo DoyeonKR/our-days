@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ASK_MS, COUNT_S, DROP_MS, DUEL_S, Duel, END_WAIT_MS, LINK_MS, readDuel, readRoom, tally, verdict, type DuelOut, type DuelState } from "./seaduel.ts";
+
+/** 지금 상태(메서드를 부른 뒤에도 좁혀진 타입이 남지 않게) */
+const st = (d: Duel): DuelState => d.state;
+const done = (d: Duel) => { const s = st(d); return s.k === "done" ? s : null; };
+
+const known = (f: string) => f !== "nope";
+/** 두 기기 사이 가짜 연결 — loss 확률로 버리고 dup 확률로 두 번, 순서를 섞는다 */
+function net(a: Duel, b: Duel, opt: { loss?: number; dup?: number; shuffle?: boolean; seed?: number } = {}) {
+  let s = opt.seed ?? 7; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const linkOf = new Map<Duel, string | null>([[a, null], [b, null]]);
+  // 보낼 것은 쌓인 순서대로 — 닫기 전에 보낸 말은 닫기 앞에 나간다
+  const deliver = (from: Duel, to: Duel, now: number) => {
+    const sent: { o: DuelOut; link: string | null }[] = [];
+    for (const o of from.out.splice(0)) {
+      if ("open" in o) { linkOf.set(from, o.open); continue; } if ("close" in o) { linkOf.set(from, null); continue; }
+      if (rnd() < (opt.loss ?? 0)) continue; const one = { o, link: linkOf.get(from) ?? null }; sent.push(one); if (rnd() < (opt.dup ?? 0)) sent.push(one);
+    }
+    if (opt.shuffle) sent.sort(() => rnd() - 0.5);
+    for (const { o, link } of sent) {
+      if (!("to" in o)) continue;
+      if (o.to === "room") to.room(o.msg, now, true, () => true);
+      else if (link && linkOf.get(to) === link) to.duel(o.msg, now, known);
+    }
+  };
+  return {
+    step(now: number) {
+      a.tick(now); b.tick(now); deliver(a, b, now); deliver(b, a, now);
+      const both = !!linkOf.get(a) && linkOf.get(a) === linkOf.get(b); a.presence(both, now); b.presence(both, now);
+    },
+  };
+}
+const A = "aaaaaaa2", B = "bbbbbbb3";
+
+test("신청 → 수락 → 셈 → 겨루기 → 끝 — 크기 합이 큰 쪽이 이긴다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); let now = 1000;
+  assert.ok(a.ask(B, now)); n.step(now);
+  assert.equal(st(b).k, "asked"); b.answer(true, now);
+  for (let i = 0; i < 10; i++) { now += 200; n.step(now); }
+  assert.equal(st(a).k, "count"); assert.equal(st(b).k, "count");
+  now += COUNT_S * 1000 + 50; n.step(now);
+  assert.equal(st(a).k, "play"); assert.equal(st(b).k, "play");
+  assert.ok(a.caught({ family: "carp", cm: 40 }, now)); assert.ok(b.caught({ family: "carp", cm: 30 }, now)); assert.ok(b.caught({ family: "trout", cm: 5 }, now));
+  n.step(now); assert.equal(a.score().theirs.sum, 35); assert.equal(b.score().theirs.sum, 40);
+  now += DUEL_S * 1000 + 100; n.step(now); now += 200; n.step(now);
+  assert.equal(st(a).k, "done"); assert.equal(st(b).k, "done");
+  if (done(a) && done(b)) { assert.equal(done(a)!.result, "win"); assert.equal(done(b)!.result, "lose"); assert.equal(done(a)!.theirs.n, 2); }
+  // 시간이 끝난 뒤 잡은 것은 세지 않는다
+  assert.equal(a.caught({ family: "carp", cm: 99 }, now), false);
+});
+
+test("말이 버려지고 · 겹치고 · 섞여도 두 기기의 결과가 맞는다", () => {
+  let played = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const a = new Duel(A), b = new Duel(B), n = net(a, b, { loss: 0.25, dup: 0.3, shuffle: true, seed }); let now = 0;
+    a.ask(B, now); for (let i = 0; i < 6 && st(b).k !== "asked"; i++) { now += 300; n.step(now); if (st(b).k === "idle" && st(a).k === "asking") { /* 신청이 버려졌다 — 기다리면 거두어진다 */ } }
+    if (st(b).k !== "asked") continue;
+    b.answer(true, now);
+    for (let i = 0; i < 80; i++) { now += 250; n.step(now); if (i === 30 && st(a).k === "play") { a.caught({ family: "carp", cm: 22 }, now); b.caught({ family: "carp", cm: 18 }, now); } }
+    while (st(a).k !== "done" || st(b).k !== "done") { now += 500; n.step(now); if (now > 400000) break; }
+    assert.equal(st(a).k, "done", `seed ${seed}`); assert.equal(st(b).k, "done", `seed ${seed}`);
+    if (done(a) && done(b)) {
+      if (done(a)!.result === "void" || done(b)!.result === "void") continue;
+      played++;
+      // 끝 점수(e)를 받았으면 둘의 판정이 반대다
+      const flip = { win: "lose", lose: "win", draw: "draw" } as const;
+      if (done(a)!.theirs.sum === done(b)!.mine.sum && done(b)!.theirs.sum === done(a)!.mine.sum) assert.equal(flip[done(a)!.result as "win"], done(b)!.result, `seed ${seed}`);
+    }
+  }
+  assert.ok(played >= 15, `끝까지 겨룬 판 ${played}`);
+});
+
+test("같은 물고기 말이 두 번 와도 한 번만 센다 · 모르는 계열은 버린다", () => {
+  const b = new Duel(B); b.state = { k: "play", id: "abcdefghij", peer: A, host: false, from: 0 };
+  b.duel({ k: "c", i: 0, f: "carp", cm: 10 }, 1, known); b.duel({ k: "c", i: 0, f: "carp", cm: 10 }, 2, known); b.duel({ k: "c", i: 1, f: "nope", cm: 50 }, 3, known);
+  assert.equal(b.score().theirs.sum, 10); assert.equal(b.score().theirs.n, 1);
+});
+
+test("거절 · 답 없음 · 다시 신청 간격 · 바쁠 때 자동 거절", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); const now = 0;
+  a.ask(B, now); n.step(now); b.answer(false, now); n.step(now);
+  assert.equal(st(a).k, "idle"); assert.equal(a.declined, true);
+  assert.equal(a.ask(B, now + 1000), false, "같은 사람에게 바로 다시는 못 한다");
+  const c = new Duel("ccccccc4"); c.ask(B, now); assert.equal(st(c).k, "asking"); c.tick(now + ASK_MS + 1); assert.equal(st(c).k, "idle");
+  // 이미 다른 대결을 묻는 중이면 새 신청은 거절로 답한다
+  b.state = { k: "asked", id: "zzzzzzzzzz", peer: "ddddddd5", at: now };
+  b.room({ k: "d", a: "ask", t: "eeeeeee6", to: B, id: "yyyyyyyyyy" }, now, true, () => true);
+  assert.equal((st(b) as { peer?: string }).peer, "ddddddd5"); assert.deepEqual(b.out.at(-1), { to: "room", msg: { k: "d", a: "no", t: B, to: "eeeeeee6", id: "yyyyyyyyyy" } });
+  // '신청 받지 않기' · 거리 밖
+  const d = new Duel("ddddddd5");
+  d.room({ k: "d", a: "ask", t: A, to: "ddddddd5", id: "xxxxxxxxxx" }, now, false, () => true); assert.equal(st(d).k, "idle");
+  d.room({ k: "d", a: "ask", t: "fffffff7", to: "ddddddd5", id: "wwwwwwwwww" }, now, true, () => false); assert.equal(st(d).k, "idle");
+});
+
+test("서로 동시에 신청하면 한 대결로 묶인다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); const now = 0;
+  a.ask(B, now); b.ask(A, now); n.step(now);
+  for (let i = 1; i < 6; i++) n.step(now + i * 200);
+  assert.equal(st(a).k, "count"); assert.equal(st(b).k, "count");
+  assert.equal(a.topic(), b.topic());
+});
+
+test("상대가 사라지면 무효 — 진 것으로 세지 않는다", () => {
+  const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 }; a.presence(true, 0);
+  a.presence(false, 1000); a.tick(1000 + DROP_MS + 1);
+  assert.equal(st(a).k, "done"); if (done(a)) { assert.equal(done(a)!.result, "void"); assert.equal(done(a)!.why, "left"); }
+  const b = new Duel(B); b.state = { k: "linking", id: "abcdefghij", peer: A, host: false, at: 0 }; b.tick(LINK_MS + 1);
+  assert.equal(st(b).k, "done"); if (done(b)) assert.equal(done(b)!.why, "link");
+  const c = new Duel(A); c.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 }; c.presence(true, 0); c.duel({ k: "x" }, 10, known);
+  if (done(c)) assert.equal(done(c)!.result, "void"); else assert.fail("x 를 받으면 끝");
+  // 끝 점수를 못 받아도 기다렸다 받은 물고기로 판정
+  const e = new Duel(A); e.state = { k: "end", id: "abcdefghij", peer: B, at: 0 }; e.tick(END_WAIT_MS + 1); assert.equal(st(e).k, "done");
+});
+
+test("몸짓은 단계가 바뀔 때 · 싸우는 동안만 간격마다 보낸다", () => {
+  const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 };
+  const mo = (phase: "wait" | "fight", tension = 0) => ({ phase, power: 0, tension, hold: false, lean: 0 });
+  a.motion(mo("wait"), 0); a.motion(mo("wait"), 100); a.motion(mo("wait"), 5000);
+  assert.equal(a.out.length, 1);
+  a.motion(mo("fight", 0.5), 5100); a.motion(mo("fight", 0.6), 5200); a.motion(mo("fight", 0.7), 5600);
+  assert.equal(a.out.length, 3);
+});
+
+test("받는 말은 모양을 본다 — 남이 만든 글은 싣지 않는다", () => {
+  assert.equal(readRoom({ k: "d", a: "ask", t: A, to: B, id: "abcdefghij" }, B)?.a, "ask");
+  assert.equal(readRoom({ k: "d", a: "ask", t: A, to: "ccccccc4", id: "abcdefghij" }, B), null, "남에게 온 것");
+  assert.equal(readRoom({ k: "d", a: "hack", t: A, to: B, id: "abcdefghij" }, B), null);
+  assert.equal(readRoom({ k: "d", a: "ask", t: B, to: B, id: "abcdefghij" }, B), null, "나 자신");
+  assert.equal(readDuel({ k: "c", i: 0, f: "<b>x</b>", cm: 3 }, known), null);
+  assert.equal(readDuel({ k: "c", i: 0, f: "carp", cm: 99999 }, known), null);
+  assert.equal(readDuel({ k: "m", p: 99, w: 0, n: 0, h: 0, l: 0 }, known), null);
+  assert.deepEqual(readDuel({ k: "m", p: 5, w: 50, n: 80, h: 1, l: -20 }, known), { k: "m", p: 5, w: 50, n: 80, h: 1, l: -20 });
+});
+
+test("점수 · 판정", () => {
+  assert.equal(tally([{ i: 0, family: "a", cm: 10.04 }, { i: 1, family: "a", cm: 3 }]).sum, 13);
+  assert.equal(verdict(tally([]), tally([])), "draw");
+  assert.equal(verdict({ sum: 5, n: 1, best: null }, { sum: 4.9, n: 1, best: null }), "win");
+});
