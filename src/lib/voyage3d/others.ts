@@ -13,7 +13,7 @@ import type { EmoteKey } from "../seaemotes.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos } };
 type Y = (x: number, z: number) => number;
-type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number } | null };
+type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
 const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3();
@@ -76,7 +76,7 @@ export class Others {
     s.bub = bubbleTag(text, big); s.until = Date.now() + ms; if (big) s.glad = 2.4; this.labels.add(s.bub); return true;
   }
   /** 그 사람이 몸짓을 한다(사람을 그리는 거리 안일 때만 보인다) */
-  emote(tag: string, k: EmoteKey): boolean { const s = this.slots.get(tag); if (!s) return false; s.em = { k, at: Date.now() }; s.glad = Math.max(s.glad, 1.2); return !!s.hero; }
+  emote(tag: string, k: EmoteKey, a?: string): boolean { const s = this.slots.get(tag); if (!s) return false; s.em = { k, at: Date.now(), a }; s.glad = Math.max(s.glad, 1.2); return !!s.hero; }
   /** 그 사람 배의 자리(세상 좌표) — 축포를 띄울 곳. 그리지 않는 사람이면 null */
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
   /** 확인용 — 지금 그리는 배 · 사람 수 */
@@ -113,7 +113,7 @@ export class Others {
         heroes++; s.t += dt; const fish = o.s === "fish", at3 = fish ? m.spot : m.helm;
         s.hero.root.position.copy(at3); if (fish) s.hero.root.position.z = Math.abs(at3.z); s.hero.root.rotation.y = fish ? -Math.PI / 2 : 0;
         s.glad = Math.max(0, s.glad - dt); const act = isFocus && fish ? cap.act?.(o.t) ?? null : null;
-        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed", emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still } : null };
+        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed", emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };
         s.hero.update(hs, dt, DOWN);
         if (isFocus) this.place(s.hero, act, t, y);
       }

@@ -204,7 +204,7 @@
 @media (prefers-reduced-motion: reduce) { .voy-duel-count { animation: none; } }
 
 /* 바다에서 만나기 몸짓 · 축하하기(2026-12-18) */
-.voy-emotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
+.voy-emotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
 .voy-emotes > button { min-height: 52px; padding: 6px 2px; border-radius: 14px; background: rgba(255, 214, 107, .14); border: 1px solid rgba(255, 214, 107, .42); color: #ffe7a3; font-size: 13px; font-weight: 800; line-height: 1.2; word-break: keep-all; }
 .voy-emotes > button:active { transform: scale(.95); }
 .voy-cheer { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); top: calc(var(--game-safe-top, 0px) + 268px + var(--voy-drop, 0px)); display: inline-flex; align-items: center; max-width: calc(100% - 150px); min-height: 44px; padding: 8px 20px; border-radius: 99px; background: linear-gradient(135deg, #ff7aa8, #ffb35c); border: 0; color: #2a1020; font-size: 15px; font-weight: 900; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); animation: voy-rise .25s ease-out; white-space: nowrap; }

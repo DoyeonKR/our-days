@@ -148,22 +148,23 @@ test("말 · 자랑 채널엔 글을 싣지 않는다", () => {
   assert.match(sea, /phraseOf\(o\.i\)/); assert.match(sea, /bragText\(o\)/);
 });
 
-// 몸짓 · 축하하기(2026-12-18) — 번호만 싣는다
+// 몸짓 · 축하하기(2026-12-18) — 번호만 싣는다(물고기 들기만 계열 · 단계 · 종 key 를 더 — 받는 쪽이 표로 확인)
 import { CHEER, CHEER_MS, CLAP, EMOTES, EMOTE_S, emoteOf } from "./seaphrases.ts";
 
 test("몸짓 — 번호 범위 밖 · 모양이 틀린 값은 버리고, 축하는 '축하해요!' + 박수", () => {
-  assert.deepEqual(EMOTES.map((e) => e.key), ["wave", "clap", "thumb", "heart", "dance"]);
+  assert.deepEqual(EMOTES.map((e) => e.key), ["wave", "clap", "thumb", "heart", "dance", "fish"]);
   for (const [i, e] of EMOTES.entries()) assert.equal(emoteOf(i), e.key);
   for (const v of [-1, EMOTES.length, 0.5, "1", null, undefined, {}]) assert.equal(emoteOf(v), null, String(v));
   assert.equal(EMOTES[CLAP].key, "clap"); assert.equal(PHRASES[CHEER], "축하해요!");
   assert.ok(EMOTE_S > 1 && EMOTE_S < 4); assert.ok(CHEER_MS >= 5000);
 });
 
-test("몸짓 — 사람 그리기는 물고기 표 없는 작은 파일만 읽고, 채널엔 번호(k:e · i)만 싣는다", () => {
+test("몸짓 — 사람 그리기는 물고기 표 없는 작은 파일만 읽고, 채널엔 번호(k:e · i)만, 물고기 들기만 계열 · 단계 · 종을 더 싣는다", () => {
   const em = src("./seaemotes.ts"), hero = src("./voyage3d/hero.ts"), sea = src("./useSea.ts");
   assert.doesNotMatch(em, /^import /m);
   assert.match(hero, /from "\.\.\/seaemotes\.ts"/); assert.doesNotMatch(hero, /seaphrases/);
-  assert.match(sea, /link\.send\(\{ k: "e", t: tag, i \}\)/);
+  // 보통 몸짓은 번호만, 물고기 들기만 계열 · 단계 · 종을 더 싣는다
+  assert.match(sea, /link\.send\(e === "fish" && fish \? \{ k: "e", t: tag, i, f: fish\.f, st: fish\.st, \.\.\.\(fish\.s \? \{ s: fish\.s \} : \{\}\) \} : \{ k: "e", t: tag, i \}\)/);
   // 받는 쪽은 아는 사람(presence)만 · 한 사람 1.2초에 하나 · 말과 따로 센다
   assert.match(sea, /o\.k === "e"[\s\S]{0,200}map\.get\(o\.t\)[\s\S]{0,120}heardE/);
 });
@@ -181,4 +182,19 @@ test("축하하기 — 말이 나갔을 때만 단추를 걷고 박수, 동작 �
   assert.match(scene, /cheer: \(tag: string\) => \{[^\n]*start\.reduced\) return false/);
   assert.match(scene, /still: !!start\.reduced/); assert.match(others, /still: !!cap\.still/); assert.match(hero, /this\.emStill \? /);
   assert.match(scene, /line\.visible = mode === "fish" && hero\.rod\.visible/); assert.match(others, /this\.line\.visible = h\.rod\.visible/);
+});
+
+test("물고기 들기 — 계열 · 단계 · 종 key 만 싣고, 받는 쪽은 우리 표에 있는 물고기만 그림 열쇠로 바꾼다", async () => {
+  const { EMOTES, FISH_EMOTE, emoteArtOf, emoteFish } = await import("./seaphrases.ts");
+  assert.equal(EMOTES[FISH_EMOTE].key, "fish"); assert.equal(FISH_EMOTE, EMOTES.length - 1); // 끝에 붙였다 — 옛 번호는 그대로
+  assert.deepEqual(emoteFish({ family: "goldfish", stage: 1 }), { f: "goldfish", st: 1 });
+  assert.deepEqual(emoteFish({ family: "goldfish", stage: 2, species: "comet_gold" }), { f: "goldfish", st: 2, s: "comet_gold" });
+  for (const c of [null, { family: "goldfish", stage: 1, junk: "boot" }, { family: "goldfish", stage: 1, special: { kind: "bottle" } }, { family: "goldfish", stage: 1, boss: "x" }, { family: "nope", stage: 1 }]) assert.equal(emoteFish(c), null);
+  assert.equal(emoteArtOf({ f: "goldfish", st: 1 }), "juv_goldfish"); assert.equal(emoteArtOf({ f: "goldfish", st: 0 }), "fry_goldfish");
+  assert.equal(emoteArtOf({ f: "goldfish", st: 2, s: "comet_gold" }), "comet_gold");
+  // 남의 계열 종 · 모르는 계열 · 경로 글자 · 이상한 단계는 버린다
+  for (const v of [{ f: "goldfish", st: 2, s: "cobra_guppy" }, { f: "goldfish", st: 2 }, { f: "../x", st: 1 }, { f: "goldfish", st: 3 }, { f: "goldfish", st: 0.5 }, { f: "goldfish" }, "goldfish", null]) assert.equal(emoteArtOf(v), null, JSON.stringify(v));
+  const sea = src("./useSea.ts"), game = src("../components/VoyageGame.tsx");
+  assert.match(sea, /e === "fish" \? emoteArtOf\(o\) : undefined; if \(a === null\) return;/);
+  assert.match(game, /ef = emoteFish\(c\); if \(ef\) lastFish\.current = ef;/);
 });

@@ -1,13 +1,14 @@
 /* 바다에서 만나기 2 · 3단계(2026-12-18) — 정해진 말 · 자랑. 채널엔 글을 싣지 않고 번호 · 물고기 key 만 싣는다(남이 만든 글이 남의 화면에 뜨지 않게).
  *  · 받는 쪽이 번호로 글을 찾고, 물고기 key 는 우리 표에 있는 것만 이름으로 바꾼다. 모르는 값은 버린다.
  *  · 효과는 화면뿐이다 — 하트 · 점수를 주지 않는다(남이 보낸 값을 믿을 수 없다). */
-import { GRADES, familyOf, fishName, speciesOf } from "./aquarium.ts";
+import { GRADES, familyOf, fishArtKey, fishName, speciesOf } from "./aquarium.ts";
+import type { EmoteFish } from "./seaemotes.ts";
 import { BOSSES } from "./fishingworld.ts";
 
 /** 정해진 말 — 순서를 바꾸지 말고 끝에만 붙인다(번호로 주고받는다) */
 export const PHRASES = ["안녕하세요!", "많이 잡으세요", "대박!", "같이 가요", "고마워요", "잘 가요", "여기 잘 물려요", "주인 나왔어요!", "축하해요!", "조심히 가요", "멋진 배네요", "또 만나요"] as const;
 export const CHEER = PHRASES.indexOf("축하해요!");
-export { CLAP, EMOTES, EMOTE_S, emoteOf, type EmoteKey, type EmoteSend } from "./seaemotes.ts";
+export { CLAP, EMOTES, EMOTE_S, FISH_EMOTE, emoteOf, type EmoteFish, type EmoteKey, type EmoteSend } from "./seaemotes.ts";
 /** 자랑을 받고 '축하해요' 를 보낼 수 있는 시간 */
 export const CHEER_MS = 7000;
 /** 보내는 간격 · 같은 사람 말을 다시 받기까지 */
@@ -26,6 +27,20 @@ export function bragOf(c: { family: string; stage: number; species?: string; gra
   const g = GRADES.indexOf(c.grade as (typeof GRADES)[number]);
   if (g < BRAG_FROM || !familyOf(c.family)) return null;
   return c.stage === 2 && c.species ? { k: "b", f: c.family, g, s: c.species } : { k: "b", f: c.family, g };
+}
+/** 끌어올린 것 → 물고기 들기에 실을 값(쓰레기 · 보물 · 주인은 null — 들 그림이 물고기 그림 표에 없다) */
+export function emoteFish(c: { family: string; stage: number; species?: string; boss?: string; junk?: string; special?: unknown } | null | undefined): EmoteFish | null {
+  if (!c || c.junk || c.special || c.boss || !familyOf(c.family) || ![0, 1, 2].includes(c.stage)) return null;
+  return c.stage === 2 && c.species ? { f: c.family, st: 2, s: c.species } : { f: c.family, st: c.stage === 2 ? 1 : c.stage };
+}
+/** 받은 물고기 들기 → 그림 열쇠(/aqua/fish/<열쇠>.webp). 우리 표에 없는 계열 · 그 계열에 없는 종 · 이상한 단계는 null */
+export function emoteArtOf(v: unknown): string | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { f?: unknown; st?: unknown; s?: unknown };
+  if (typeof o.f !== "string" || !Number.isInteger(o.st) || (o.st as number) < 0 || (o.st as number) > 2) return null;
+  const fam = familyOf(o.f); if (!fam) return null;
+  if (o.st === 2) { if (typeof o.s !== "string" || !fam.finals.some((x) => x.key === o.s)) return null; return fishArtKey({ family: fam.key, stage: 2, species: o.s }); }
+  return fishArtKey({ family: fam.key, stage: o.st as 0 | 1, species: undefined });
 }
 /** 받은 자랑 → 보여 줄 글(우리 표에 없는 값이면 null) */
 export function bragText(v: unknown): { short: string; line: string } | null {

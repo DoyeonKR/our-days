@@ -6,9 +6,18 @@ import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
 import { ARM, HIP, LEG, NECK, RODS, SHOULDER, armKits, headKit, legKits, torsoKit } from "./figure.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
+import { asset } from "../base.ts";
 import { Kit, clad, solid } from "./kit.ts";
 import { dress } from "./matter.ts";
 
+/* 물고기 들기 그림 — 모든 사람이 같은 열쇠면 한 장을 나눠 쓴다. 너무 쌓이면 오래된 것부터 버린다(쓰는 중이면 다음 그리기에 다시 올라간다) */
+const CARDS = new Map<string, T.Texture>();
+function cardTex(key: string): T.Texture {
+  let x = CARDS.get(key); if (x) { CARDS.delete(key); CARDS.set(key, x); return x; }
+  x = new T.TextureLoader().load(asset(`/aqua/fish/${key}.webp`)); x.colorSpace = T.SRGBColorSpace; CARDS.set(key, x);
+  if (CARDS.size > 16) { const [k0, t0] = CARDS.entries().next().value as [string, T.Texture]; CARDS.delete(k0); t0.dispose(); }
+  return x;
+}
 const DOWN = new T.Vector3(0, -1, 0), A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), K = new T.Vector3(), Q = new T.Quaternion();
 type Limb = { up: T.Object3D; low: T.Object3D; end: T.Object3D; l1: number; l2: number };
 /** 어깨(a) · 손(b) · 팔꿈치가 굽는 쪽(pole) → 두 마디를 놓는다 */
@@ -18,7 +27,7 @@ function bend(l: Limb, a: T.Vector3, b: T.Vector3, pole: T.Vector3) {
   l.up.position.copy(a); l.up.quaternion.setFromUnitVectors(DOWN, B.copy(e).sub(a).normalize()); const end = K.copy(a).addScaledVector(D, d); l.low.position.copy(e); l.low.quaternion.setFromUnitVectors(DOWN, B.copy(end).sub(e).normalize()); l.end.position.copy(end);
 }
 export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean;
-  /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean } | null };
+  /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean; /** 물고기 들기 — 든 물고기 그림 열쇠(/aqua/fish/<열쇠>.webp) */ card?: string } | null };
 /** 사람에게 쓰는 재질 하나 — 옷을 갈아입어도 다시 만들지 않는다(셰이더를 새로 굽느라 멈칫하지 않게) */
 export const heroSkin = () => dress(solid(), "hero", (s) => {
   const f = s.fragmentShader, put = (t: string, a: string, b: string) => { if (!t.includes(a)) throw new Error(`voyage hero: ${a}`); return t.replace(a, () => b); };
@@ -36,7 +45,9 @@ export class Hero {
   private body = new T.Group(); private head = new T.Group(); private arms: Limb[]; private legs: Limb[]; private rodGeo: T.BufferGeometry; private crank: T.Mesh;
   private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0, calm: 1, look: 0, wrist: 0, emote: 0 };
   /** 지금(또는 막 끝난) 몸짓과 그 시각 — 끝난 뒤에도 잠깐 이어 그려 팔이 제자리로 천천히 돌아온다 */
-  private emK: EmoteKey = "wave"; private emT = 0; private emStill = false;
+  private emK: EmoteKey = "wave"; private emT = 0; private emStill = false; private emCard = "";
+  /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
+  private card = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, depthWrite: false }));
   private mouth: T.Mesh; private smile: T.Mesh; private eyes: T.Mesh; private lids: T.Mesh;
   /** 어깨 관절이 벌어진 정도 */
   private wide: number;
@@ -45,7 +56,7 @@ export class Hero {
     const mesh = (k: Kit) => { const x = k.mesh(m); x.castShadow = true; x.receiveShadow = true; return x; }, h = headKit(look);
     this.body.add(mesh(torsoKit(look)), this.head); this.head.position.set(0.0, NECK, 0); this.head.add(mesh(h.head), (this.eyes = mesh(h.eyes)), (this.lids = mesh(h.lids)), (this.mouth = mesh(h.mouth)), (this.smile = mesh(h.smile)));
     const limb = (a: Kit, b: Kit, e: Kit, l1: number, l2: number): Limb => { const l = { up: mesh(a), low: mesh(b), end: mesh(e), l1, l2 }; this.root.add(l.up, l.low, l.end); return l; };
-    this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.root.add(this.body);
+    this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.root.add(this.body); this.card.visible = false; this.card.renderOrder = 2; this.root.add(this.card);
     // 낚싯대 — 손잡이 · 릴은 그대로, 대는 매 프레임 휜다
     const [ringC, shaft, tipC, gripC, reelC] = RODS[look.rod[0]] ?? RODS.classic, grip = new Kit().as("wood").rod([-0.28, 0, 0], [0.02, 0, 0], 0.0145, gripC, 0.0135, 12).rod([0.18, 0, 0], [0.34, 0, 0], 0.0135, gripC, 0.011, 12).as("metal").rod([0.02, 0, 0], [0.18, 0, 0], 0.0105, reelC, 0.0105, 12).rod([-0.295, 0, 0], [-0.275, 0, 0], 0.017, 0x1d1d20, 0.017, 12).cyl(0.034, 0.034, 0.05, 22, reelC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.027, 0.027, 0.054, 22, ringC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.036, 0.036, 0.006, 22, reelC, { p: [0.143, -0.075, 0], r: [0, 0, Math.PI / 2] }).rod([0.1, 0, 0], [0.105, -0.05, 0], 0.006, reelC).ring(0.04, 0.003, 0xb9b4a6, { p: [0.15, -0.075, 0], r: [0, Math.PI / 2, 0] }, 22, Math.PI).as(null); this.rod.add(mesh(grip));
     this.crank = mesh(new Kit().as("metal").rod([0, 0, 0.02], [0, 0, 0.06], 0.005, 0xb9b4a6).rod([0, 0, 0.06], [0, 0.052, 0.062], 0.0045, 0xb9b4a6).as("wood").ball(0.011, gripC, { p: [0, 0.052, 0.076], s: [1, 1, 1.4] }, 10)); this.crank.position.set(0.115, -0.075, 0); this.rod.add(this.crank);
@@ -71,7 +82,7 @@ export class Hero {
     go("wrist", fish && o.phase === "fight" ? -0.25 - 0.3 * o.tension : fish && o.phase === "power" ? 0.35 * o.power : fish && o.phase === "bite" ? -0.3 : 0.08, rate);
     go("pitch", pitch, rate); go("yaw", yaw, 8); go("torso", torso, rate * 0.8); go("twist", twist, rate * 0.7); go("crouch", crouch, 8); go("hipX", hipX, 8); go("headP", headP, 7); go("headY", fish ? s.yaw * 0.5 : o.steer * 0.35, 6); go("roll", fish ? 0 : o.steer * 0.12, 5); go("bend", bow, fish && o.phase === "fly" ? 18 : 12); go("fish", Math.max(show, o.show), 6);
     const free = !fish || o.phase === "idle" || o.phase === "wait" || o.phase === "lost", em = free && o.emote && o.emote.t >= 0 && o.emote.t < EMOTE_S ? o.emote : null;
-    if (em) { this.emK = em.k; this.emT = em.t; this.emStill = !!em.still; } else this.emT += dt;
+    if (em) { this.emK = em.k; this.emT = em.t; this.emStill = !!em.still; const c = em.k === "fish" ? em.card ?? "" : ""; if (c !== this.emCard) { this.emCard = c; this.card.material.map = c ? cardTex(c) : null; this.card.material.needsUpdate = true; } } else this.emT += dt;
     const fade = em ? Math.min(1, (EMOTE_S - em.t) / 0.35) : 0; go("emote", em ? fade : 0, em && em.t < 0.3 ? 10 : 7); const E = s.emote, ek = this.emK, et = this.emStill ? 0.55 : this.emT, beat = et * Math.PI * 2 * 1.6, dance = ek === "dance" ? E : 0;
     const row = !fish && o.pose === "row", pole = !fish && o.pose === "pole", w = t * (1.5 + Math.min(2.2, o.speed * 0.2)) * 1.6, stroke = Math.sin(w) * Math.min(1, 0.25 + o.speed * 0.12), sit = row ? 0.54 : 0, hipY = HIP - s.crouch - sit - dance * 0.06 * Math.abs(Math.sin(beat)), lean = s.torso + (row ? -0.12 + stroke * 0.34 : pole ? 0.12 + stroke * 0.16 : 0);
     const sway = Math.sin(t * 0.55) * 0.022 * s.calm, lift = Math.sin(t * 1.7) * 0.004 * s.calm;
@@ -101,12 +112,16 @@ export class Hero {
       if (ek === "wave") tr = new T.Vector3(0.12, 1.78, 0.44 + 0.13 * Math.sin(et * 10));
       else if (ek === "clap") { const c = 0.5 + 0.5 * Math.sin(et * 14); tr = new T.Vector3(0.36, 1.24, 0.025 + 0.1 * c); tl = new T.Vector3(0.36, 1.24, -0.025 - 0.1 * c); }
       else if (ek === "thumb") tr = new T.Vector3(0.5, 1.36 + 0.03 * Math.sin(et * 6), 0.16);
+      else if (ek === "fish") { const up = 0.03 * Math.sin(et * 5); tr = new T.Vector3(0.3, 1.6 + up, 0.15); tl = new T.Vector3(0.3, 1.6 + up, -0.15); poleR.lerp(new T.Vector3(-0.2, -0.3, 1), E); poleL.lerp(new T.Vector3(-0.2, -0.3, -1), E); }
       else if (ek === "heart") { tr = new T.Vector3(0.06, 1.86, 0.05); tl = new T.Vector3(0.06, 1.86, -0.05); poleR.lerp(new T.Vector3(0, -0.1, 1.2), E); poleL.lerp(new T.Vector3(0, -0.1, -1.2), E); }
       else { tr = new T.Vector3(0.18, 1.2 + 0.45 * Math.max(0, Math.sin(beat)), 0.36); tl = new T.Vector3(0.18, 1.2 + 0.45 * Math.max(0, -Math.sin(beat)), -0.36); }
       if (ek === "wave" || ek === "dance") poleR.lerp(new T.Vector3(0, -0.4, 1), E);
       if (ek === "dance") poleL.lerp(new T.Vector3(0, -0.4, -1), E);
       tr.y -= drop; tl.y -= drop; hr.lerp(tr, E); hl.lerp(tl, E);
     }
+    // 물고기 그림 — 두 손 사이 조금 위. 몸짓이 반쯤 올라왔을 때부터 보인다
+    const showCard = ek === "fish" && !!this.card.material.map && E > 0.3; this.card.visible = showCard;
+    if (showCard) { const k = Math.min(1, (E - 0.3) / 0.4); this.card.position.copy(hr).add(hl).multiplyScalar(0.5).add(B.set(0.04, 0.26, 0)); this.card.scale.setScalar(0.62 * k); }
     this.hands.set(0.42, 1.08, 0);
     bend(this.arms[0], R, hr, poleR); bend(this.arms[1], L, hl, poleL); for (const [i, a] of this.arms.entries()) a.end.quaternion.copy(a.low.quaternion).multiply(Q.setFromAxisAngle(B.set(0, 0, 1), s.wrist * (i ? 0.7 : 1)));
     const happy = holdFish > 0.5 || !!o.glad || E > 0.3; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
@@ -115,5 +130,5 @@ export class Hero {
     let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0135 * (1 - u) + 0.0032; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }
     P.needsUpdate = true; this.rodGeo.computeVertexNormals(); this.rod.updateMatrix(); this.tip.applyMatrix4(this.rod.matrix);
   }
-  dispose() { this.root.traverse((o) => { (o as T.Mesh).geometry?.dispose?.(); }); }
+  dispose() { this.card.material.dispose(); this.root.traverse((o) => { (o as T.Mesh).geometry?.dispose?.(); }); }
 }

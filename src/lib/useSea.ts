@@ -11,10 +11,10 @@ import { getSupabase } from "./supabase";
 import { openBroadcast, type BroadcastLink } from "./couplebroadcast";
 import { BUDGET, SHARD_MAX, Track, isTag, newTag, nextRoom, overflow, packPos, readMeta, sendEvery, topicOf, unpackPos, writeMeta, type Pos, type SeaMeta } from "./searoom";
 import type { Outfit } from "./voyagewear";
-import { EMOTES, HEAR_EVERY_MS, PHRASES, SAY_EVERY_MS, bragText, emoteOf, phraseOf, type BragSend, type EmoteKey } from "./seaphrases";
+import { EMOTES, HEAR_EVERY_MS, PHRASES, SAY_EVERY_MS, bragText, emoteArtOf, emoteOf, phraseOf, type BragSend, type EmoteFish, type EmoteKey } from "./seaphrases";
 
 /** 같은 칸 사람의 말 · 자랑(2 · 3단계) — 글은 받는 쪽 표에서 찾은 것이다 */
-export type SeaHeard = { t: string; n: string; kind: "say" | "brag" | "emote"; short: string; line: string; /** 몸짓이면 그 key */ e?: EmoteKey };
+export type SeaHeard = { t: string; n: string; kind: "say" | "brag" | "emote"; short: string; line: string; /** 몸짓이면 그 key */ e?: EmoteKey; /** 물고기 들기면 그 물고기 그림 열쇠(우리 표로 확인한 것) */ a?: string };
 export type SeaPeer = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: Track; meta: SeaMeta };
 /** 지금 내 모습 — 아직 장면이 없거나 옷장 안이면 null */
 export type SeaSelf = () => { pos: Pos; s: "sail" | "fish"; boat: string; look: Outfit } | null;
@@ -47,7 +47,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
   const selfRef = useRef(self), nickRef = useRef(nick), hearRef = useRef(onHear), duelRef = useRef(onDuel);
   useEffect(() => { selfRef.current = self; nickRef.current = nick; hearRef.current = onHear; duelRef.current = onDuel; });
   /** 말하기 · 자랑하기 — 같은 칸에만. 말은 3초에 한 번(못 보내면 false) */
-  const api = useRef<{ say: (i: number) => "sent" | "wait" | "off"; /** 몸짓 번호(seaphrases.EMOTES) — 말과 따로 3초에 한 번 */ emote: (i: number) => "sent" | "wait" | "off"; brag: (b: BragSend) => boolean; /** 대결 신청 · 답을 같은 칸에 */ duel: (m: object) => boolean; /** 지금 칸에서 대결할 수 있는 사람(presence 에 있는 이름표) */ here: (t: string) => boolean }>({ say: () => "off", emote: () => "off", brag: () => false, duel: () => false, here: () => false });
+  const api = useRef<{ say: (i: number) => "sent" | "wait" | "off"; /** 몸짓 번호(seaphrases.EMOTES) — 말과 따로 3초에 한 번 */ emote: (i: number, fish?: EmoteFish | null) => "sent" | "wait" | "off"; brag: (b: BragSend) => boolean; /** 대결 신청 · 답을 같은 칸에 */ duel: (m: object) => boolean; /** 지금 칸에서 대결할 수 있는 사람(presence 에 있는 이름표) */ here: (t: string) => boolean }>({ say: () => "off", emote: () => "off", brag: () => false, duel: () => false, here: () => false });
   useEffect(() => {
     if (!on) { peers.current.clear(); setList([]); setState("off"); setDuelOn(false); return; }
     let dead = false, link: BroadcastLink<unknown> | null = null, room: string | null = null, shard = 0, budget = BUDGET, timer = 0, flagOn = false;
@@ -55,7 +55,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
     const tag = seaTag(), joined = Date.now(), map = peers.current, heard = new Map<string, number>(), heardE = new Map<string, number>(); let saidAt = 0, movedAt = 0;
     api.current = {
       say: (i) => { const now = Date.now(); if (!link || !map.size || !phraseOf(i)) return "off"; if (now - saidAt < SAY_EVERY_MS) return "wait"; if (!link.send({ k: "s", t: tag, i })) return "off"; saidAt = now; seaStats.sent++; return "sent"; },
-      emote: (i) => { const now = Date.now(); if (!link || !map.size || !emoteOf(i)) return "off"; if (now - movedAt < SAY_EVERY_MS) return "wait"; if (!link.send({ k: "e", t: tag, i })) return "off"; movedAt = now; seaStats.sent++; return "sent"; },
+      emote: (i, fish) => { const now = Date.now(), e = emoteOf(i); if (!link || !map.size || !e || (e === "fish" && !fish)) return "off"; if (now - movedAt < SAY_EVERY_MS) return "wait"; if (!link.send(e === "fish" && fish ? { k: "e", t: tag, i, f: fish.f, st: fish.st, ...(fish.s ? { s: fish.s } : {}) } : { k: "e", t: tag, i })) return "off"; movedAt = now; seaStats.sent++; return "sent"; },
       brag: (b) => { if (!link || !map.size) return false; const ok = link.send({ ...b, t: tag }); if (ok) seaStats.sent++; return ok; },
       duel: (m) => { if (!link) return false; const ok = link.send(m); if (ok) seaStats.sent++; return ok; },
       here: (t) => map.has(t),
@@ -70,8 +70,10 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
         if (o.k === "e" && isTag(o.t) && o.t !== tag) {
           // 몸짓 — 말과 따로 센다(축하할 때 말 + 박수를 같이 보낸다)
           const peer = map.get(o.t), now = Date.now(), e = emoteOf(o.i); if (!peer || !e || now - (heardE.get(o.t) ?? 0) < HEAR_EVERY_MS) return;
+          // 물고기 들기는 우리 표에 있는 물고기일 때만(그림 열쇠를 받는 쪽이 만든다 — 보낸 글자를 그대로 주소에 넣지 않는다)
+          const a = e === "fish" ? emoteArtOf(o) : undefined; if (a === null) return;
           heardE.set(o.t, now); seaStats.got++; const name = EMOTES[o.i as number].name;
-          hearRef.current?.({ t: peer.t, n: peer.n, kind: "emote", short: name, line: name, e });
+          hearRef.current?.({ t: peer.t, n: peer.n, kind: "emote", short: name, line: name, e, a });
           return;
         }
         if ((o.k === "s" || o.k === "b") && isTag(o.t) && o.t !== tag) {
@@ -144,7 +146,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
         map.set(t, { t, n: m.n, l: m.l, b: m.b, s: m.s, track: new Track(p, t0), meta: m });
       }
       publish(); setState("on"); setDuelOn(true);
-      fakeT = window.setInterval(() => { const s = (Date.now() - t0) / 1000; const one = map.get(`zz${String(Math.floor(Math.random() * n)).padStart(6, "0")}`); if (one && Math.random() < 0.4) { const em = EMOTES[Math.floor(Math.random() * EMOTES.length)]; hearRef.current?.({ t: one.t, n: one.n, kind: "emote", short: em.name, line: em.name, e: em.key }); } else if (one) { const i = Math.floor(Math.random() * PHRASES.length), big = Math.random() < 0.25; hearRef.current?.({ t: one.t, n: one.n, kind: big ? "brag" : "say", short: big ? "전설 산갈치!" : PHRASES[i], line: big ? "전설 산갈치 낚았어요" : PHRASES[i] }); } for (let i = 0; i < n; i++) { const pe = map.get(`zz${String(i).padStart(6, "0")}`); if (pe && pe.s === "sail") { const p = at(i, s); pe.track.push(p, Date.now()); pe.meta.p = p; } } }, 3000);
+      fakeT = window.setInterval(() => { const s = (Date.now() - t0) / 1000; const one = map.get(`zz${String(Math.floor(Math.random() * n)).padStart(6, "0")}`); if (one && Math.random() < 0.4) { const em = EMOTES[Math.floor(Math.random() * EMOTES.length)]; hearRef.current?.({ t: one.t, n: one.n, kind: "emote", short: em.name, line: em.name, e: em.key, a: em.key === "fish" ? "juv_goldfish" : undefined }); } else if (one) { const i = Math.floor(Math.random() * PHRASES.length), big = Math.random() < 0.25; hearRef.current?.({ t: one.t, n: one.n, kind: big ? "brag" : "say", short: big ? "전설 산갈치!" : PHRASES[i], line: big ? "전설 산갈치 낚았어요" : PHRASES[i] }); } for (let i = 0; i < n; i++) { const pe = map.get(`zz${String(i).padStart(6, "0")}`); if (pe && pe.s === "sail") { const p = at(i, s); pe.track.push(p, Date.now()); pe.meta.p = p; } } }, 3000);
     }
     return () => { dead = true; window.clearInterval(timer); window.clearInterval(fakeT); document.removeEventListener("visibilitychange", onVis); leave(); api.current = { say: () => "off", emote: () => "off", brag: () => false, duel: () => false, here: () => false }; setState("off"); setDuelOn(false); };
   }, [on, peers]);

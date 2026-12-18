@@ -67,7 +67,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /** 낚시 대결 — 화면을 좌우로 나눠 오른쪽에 상대를 그린다(lib/seaduel) */
   let duelSpec: { tag: string; act: (tag: string) => OtherAct | null } | null = null, split = false; const cam2 = new T.PerspectiveCamera(66, 1, 0.12, 4200), cam2Pos = new T.Vector3(), cam2Look = new T.Vector3(); let cam2First = true, halfAspect = false;
   /** 내 몸짓 — 시작한 장면 시각(t) */
-  let myEmote: { k: EmoteKey; at: number } | null = null; const cheerAt = new T.Vector3(); scene.add(others.root, others.labels); const beacon = new Beacon(); scene.add(beacon.root);
+  let myEmote: { k: EmoteKey; at: number; a?: string } | null = null; const cheerAt = new T.Vector3(); scene.add(others.root, others.labels); const beacon = new Beacon(); scene.add(beacon.root);
   // 찌 · 줄 · 물고기
   const bob = new T.Group(), bobTop = new T.MeshStandardMaterial({ color: 0xe6242d, roughness: 0.35 }); { const r = new T.Mesh(new T.SphereGeometry(0.15, 16, 12), bobTop), w = new T.Mesh(new T.SphereGeometry(0.153, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })), s = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.46, 6), new T.MeshStandardMaterial({ color: 0xffe25a, emissive: 0xffc83a, emissiveIntensity: 0.5 })); s.position.y = 0.3; bob.add(r, w, s); } bob.visible = false; scene.add(bob);
   const LN = 26, lineGeo = new T.BufferGeometry(); lineGeo.setAttribute("position", new T.BufferAttribute(new Float32Array(LN * 3), 3)); const line = new T.Line(lineGeo, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })); line.frustumCulled = false; line.visible = false; line.renderOrder = 15; scene.add(line);
@@ -214,7 +214,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     } else bob.visible = false;
     // 사람
     const inv = hero.root.worldToLocal(tmp.copy(bob.visible || P === "landed" ? bobAt : tmp.set(origin.x + cx * 6, origin.y - 1, origin.z + cz * 6))).sub(hero.tip).normalize(); if (P === "power" || P === "idle") inv.set(0.1, -1, 0); show = P === "landed" ? Math.min(1, Math.max(0, (round.t - 0.55) / 0.5)) : 0;
-    const hs: HeroState = { mode: fishing ? "fish" : "helm", pose: model.pose, phase: P, t: round.t, power: round.power, tension: round.fight?.tension ?? 0, hold, lean: round.phase === "fight" ? lean : 0, surge: !!round.fight && round.fight.surgeLeft > 0 && round.fight.event === "surge", steer: helm.steer, speed: v, boost: s.boosting, show, time: t, model: !!dressing, emote: myEmote ? { k: myEmote.k, t: t - myEmote.at, still: !!start.reduced } : null }; hero.update(hs, dt, inv); hero.root.updateMatrixWorld(true);
+    const hs: HeroState = { mode: fishing ? "fish" : "helm", pose: model.pose, phase: P, t: round.t, power: round.power, tension: round.fight?.tension ?? 0, hold, lean: round.phase === "fight" ? lean : 0, surge: !!round.fight && round.fight.surgeLeft > 0 && round.fight.event === "surge", steer: helm.steer, speed: v, boost: s.boosting, show, time: t, model: !!dressing, emote: myEmote ? { k: myEmote.k, t: t - myEmote.at, still: !!start.reduced, card: myEmote.a } : null }; hero.update(hs, dt, inv); hero.root.updateMatrixWorld(true);
     // 줄
     const tip = hero.root.localToWorld(tmp.copy(hero.tip)); line.visible = mode === "fish" && hero.rod.visible && (bob.visible || P === "idle" || P === "power"); if (line.visible) { const A = lineGeo.attributes.position as T.BufferAttribute, ex = bob.visible ? bob.position.x : tip.x, ey = bob.visible ? bob.position.y + 0.1 : tip.y - 0.75, ez = bob.visible ? bob.position.z : tip.z, sag = bob.visible ? pullK * Math.min(3, Math.hypot(ex - tip.x, ez - tip.z) * 0.16, Math.max(0, tip.y - ey) * 0.28) : 0; for (let i = 0; i < LN; i++) { const u = i / (LN - 1), x = tip.x + (ex - tip.x) * u, z = tip.z + (ez - tip.z) * u, yy = tip.y + (ey - tip.y) * u - Math.sin(u * Math.PI) * sag; A.setXYZ(i, x, bob.visible ? Math.max(yy, bob.position.y + 0.03) : yy, z); } A.needsUpdate = true; if (!bob.visible) { bob.position.set(ex, ey - 0.1, ez); bob.rotation.set(0, 0, Math.sin(t * 2) * 0.2); bob.visible = true; } }
     aimMark.visible = fishing && (P === "idle" || P === "power"); if (aimMark.visible) { const d = 7 + 17 * (P === "power" ? 0.4 + 0.6 * round.power ** 1.4 : 0.55), x = origin.x + cx * d, z = origin.z + cz * d; aimMark.position.set(x, yAt(x, z) + 0.12, z); const z1 = 1 + Math.sin(t * 4) * 0.06 + (P === "power" ? round.power * 0.5 : 0); aimMark.scale.set(z1, 1, z1); }
@@ -348,9 +348,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 같은 바다 사람의 말풍선 — 보이는 배가 아니면 false */
     bubble: (tag: string, text: string, ms: number, big = false) => others.bubble(tag, text, ms, big),
     /** 내 사람이 몸짓을 한다(dry 면 할 수 있는지만 본다) — 낚싯줄을 당기는 중(던지기 · 입질 · 싸움 · 끌어올림) · 가라앉는 중이면 false */
-    emote: (k: EmoteKey, dry = false) => { const P = round.phase; if ((mode === "fish" && P !== "idle" && P !== "wait" && P !== "lost") || sinkT >= 0) return false; if (!dry) myEmote = { k, at: t }; return true; },
+    /** a — 물고기 들기의 그림 열쇠 */ emote: (k: EmoteKey, dry = false, a?: string) => { const P = round.phase; if ((mode === "fish" && P !== "idle" && P !== "wait" && P !== "lost") || sinkT >= 0) return false; if (!dry) myEmote = { k, at: t, a }; return true; },
     /** 남의 사람이 몸짓을 한다 — 사람을 그리지 않는 거리 · 기기면 false */
-    emoteOf: (tag: string, k: EmoteKey) => others.emote(tag, k),
+    emoteOf: (tag: string, k: EmoteKey, a?: string) => others.emote(tag, k, a),
     /** 그 사람 배 위에 작은 축포(자랑을 받았을 때) — 움직임 줄이기면 안 띄운다(말풍선만) */
     cheer: (tag: string) => { const p = others.spot(tag, cheerAt); if (!p || start.reduced) return false; for (const [i, c] of [0xffd86b, 0xff7aa8, 0x7ad8ff, 0xa8ff8a].entries()) spray.sparkle(p.x, p.y + 3.2 + i * 0.3, p.z, 14, c, 2.2); return true; },
     /** 확인용 */

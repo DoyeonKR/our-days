@@ -55,7 +55,7 @@ import { catchNews, openedSpots } from "@/lib/voyagenews";
 import { createVoyage, type Hud, type VoyageHandle, type VoyageSnap } from "@/lib/voyage3d/scene";
 import { BARE, type Body, type Outfit } from "@/lib/voyagewear";
 import { seaNick } from "@/lib/searoom";
-import { BUBBLE_MS, CHEER, CHEER_MS, CLAP, EMOTES, PHRASES, bragOf, type BragSend } from "@/lib/seaphrases";
+import { BUBBLE_MS, CHEER, CHEER_MS, CLAP, EMOTES, PHRASES, bragOf, emoteArtOf, emoteFish, type BragSend, type EmoteFish } from "@/lib/seaphrases";
 import { seaTag, seaWanted, setSeaWanted, useSea, type SeaHeard, type SeaPeer } from "@/lib/useSea";
 import { LOST_LINE, charge, idleRound, release, strike, type RoundPhase } from "@/lib/voyageround";
 
@@ -109,7 +109,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const bind = (k: string) => (n: HTMLElement | null) => { el.current[k] = n; };
   const resume = useRef<VoyageSnap | null>(null), rebuilt = useRef<number[]>([]), got = useRef({ day: "", ids: new Set<number>() });
   const topAir = useRef(0), nextStop = useRef<string | null>(null);
-  const trip = useRef({ crates: [] as number[], found: [] as string[], dist: 0, combo: 0, saved: 0 }), streak = useRef({ family: "", n: 0 }), fishRef = useRef<FishCatch | null>(null), bragRef = useRef<(b: BragSend) => void>(() => {}), alive = useRef(true);
+  const trip = useRef({ crates: [] as number[], found: [] as string[], dist: 0, combo: 0, saved: 0 }), streak = useRef({ family: "", n: 0 }), fishRef = useRef<FishCatch | null>(null), lastFish = useRef<EmoteFish | null>(null), bragRef = useRef<(b: BragSend) => void>(() => {}), alive = useRef(true);
 
   /** 화면이 매번 다시 그려지지 않게 — 움직이는 값은 DOM 에 바로, 갈래가 바뀔 때만 state */
   const onHud = useCallback((h: Hud) => {
@@ -146,7 +146,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const hear = useCallback((h: SeaHeard) => {
     const g = game.current;
     // 몸짓 — 사람을 그리는 거리 · 기기면 몸으로, 아니면 말풍선으로
-    if (h.kind === "emote") { const drawn = h.e ? g?.emoteOf(h.t, h.e) ?? false : false; if (!drawn) g?.bubble(h.t, h.short, BUBBLE_MS); return; }
+    if (h.kind === "emote") { const drawn = h.e ? g?.emoteOf(h.t, h.e, h.a) ?? false : false; if (!drawn) g?.bubble(h.t, h.short, BUBBLE_MS); return; }
     const shown = g?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false;
     if (h.kind === "brag") { say(`${h.n}님 · ${h.line}`); g?.cheer(h.t); setCheer({ t: h.t, n: h.n, id: Date.now() }); } else if (!shown) say(`${h.n}: ${h.line}`);
   }, [say]);
@@ -158,12 +158,15 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     else if (r === "off") setCheer(null);
     say(r === "sent" ? `${c.n}님에게 축하를 보냈어요` : r === "wait" ? "조금 뒤에 다시 말할 수 있어요" : "지금은 말을 전할 수 없어요. 연결을 확인해 주세요");
   };
-  /** 인사 판의 몸짓 — 내 사람이 하고, 같은 바다 사람들에게 번호를 보낸다 */
+  /** 인사 판의 몸짓 — 내 사람이 하고, 같은 바다 사람들에게 번호를 보낸다(물고기 들기는 그 물고기 계열 · 단계 · 종도) */
   const doEmote = (i: number) => {
     const e = EMOTES[i], g = game.current; haptic(12); setSheet(null);
+    // 물고기 들기는 이번 항해에서 낚은 마지막 물고기(쓰레기 · 보물 · 주인 말고)를 든다
+    const fish = e.key === "fish" ? lastFish.current : null, art = fish ? emoteArtOf(fish) ?? undefined : undefined;
+    if (e.key === "fish" && !art) { say("이번 항해에서 물고기를 한 마리 낚으면 들어 보일 수 있어요"); return; }
     if (!g?.emote(e.key, true)) { say("낚싯줄을 당기는 동안엔 몸짓을 할 수 없어요"); return; }
-    const r = seaApi.current.emote(i); if (r === "wait") { say("조금 뒤에 다시 보여 줄 수 있어요"); return; }
-    g.emote(e.key); if (r === "off") say("지금은 몸짓을 전할 수 없어요. 연결을 확인해 주세요");
+    const r = seaApi.current.emote(i, fish); if (r === "wait") { say("조금 뒤에 다시 보여 줄 수 있어요"); return; }
+    g.emote(e.key, false, art); if (r === "off") say("지금은 몸짓을 전할 수 없어요. 연결을 확인해 주세요");
   };
   const duelIn = useRef<(m: unknown) => void>(() => {});
   const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m) });
@@ -206,7 +209,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         },
         phase: (r) => {
           if (r.phase === "bite") haptic([50, 30, 90]);
-          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const c = fishRef.current, b = bragOf(c); if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ if (c && !c.junk && !c.special && !c.boss) duelRef.current.caught(c); }
+          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const c = fishRef.current, b = bragOf(c), ef = emoteFish(c); if (ef) lastFish.current = ef; /* 물고기 들기에 쓸 마지막 물고기 */ if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ if (c && !c.junk && !c.special && !c.boss) duelRef.current.caught(c); }
           if (r.phase === "lost") { coopRef.current?.lost(); haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
         },
         lost: () => { lostAt = Date.now(); setGlDown("wait"); rebuild(); }, restored: rebuild,
