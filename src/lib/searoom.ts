@@ -84,14 +84,20 @@ export function unpackPos(v: unknown): Pos | null {
  *  두 폰 시계는 몇 초씩 다를 수 있어 보낸 때를 그대로 믿지 않는다 — 사람마다 (받은 때 - 보낸 때)의 가장 작은 값을 '보통 지연'으로 삼고,
  *  그보다 늦게 온 만큼만(1.5초까지) 더 늦은 소식으로 친다(`LagMeter`). 시계 차이는 상쇄되고 지연이 흔들린 만큼만 남는다. */
 export const LAG_GUESS_MS = 100, LAG_EXTRA_MAX_MS = 1500;
+export const LAG_JUMP_MS = 300, LAG_JUMP_N = 3;
 export class LagMeter {
-  base = Infinity;
+  base = Infinity; high = 0;
   /** 이 소식이 실제로 보내진 때(받는 폰의 시계로) */
   at(now: number, stamp: unknown): number {
     if (typeof stamp !== "number" || !Number.isFinite(stamp)) return now - LAG_GUESS_MS;
     const d = now - stamp;
     this.base = Math.min(this.base + 2, d); // 2ms 씩 천천히 올려 시계가 흘러도 따라간다
-    return now - LAG_GUESS_MS - Math.min(LAG_EXTRA_MAX_MS, Math.max(0, d - this.base));
+    // 폰 시계가 갑자기 바뀌면(보내는 폰이 뒤로 · 받는 폰이 앞으로) 모든 소식이 늦게 온 것처럼 보여 몇 분씩 앞에 그렸다 —
+    // 1.5초를 넘거나 0.3초 넘게 늦은 소식이 세 번 이어지면 그때의 지연을 새 기준으로 삼는다(진짜로 늦은 거면 다음 소식에서 다시 내려온다)
+    const extra = d - this.base, at = now - LAG_GUESS_MS - Math.min(LAG_EXTRA_MAX_MS, Math.max(0, extra));
+    this.high = extra > LAG_JUMP_MS ? this.high + 1 : 0;
+    if (extra > LAG_EXTRA_MAX_MS || this.high >= LAG_JUMP_N) { this.base = d; this.high = 0; } // 이 소식은 늦은 소식으로 그리고, 다음부터 새 기준
+    return at;
   }
 }
 /** 도는 빠르기 상한(rad/s) · 그 빠르기로 호를 그리는 시간(그 뒤는 곧게) */
@@ -139,7 +145,7 @@ export class Track {
   constructor(p: Pos, now: number) { this.shown = { ...p }; this.last = { ...p }; this.at = now; }
   /** 받은 소식 — stamp 는 보낸 폰의 시계(없으면 옛 앱), rate 는 보낸 쪽이 잰 도는 빠르기(없으면 두 소식 사이로 잰다) */
   hear(p: Pos, now: number, stamp?: unknown, rate?: unknown) {
-    const at = this.lag.at(now, stamp); if (at < this.heard) return; // 늦게 도착한 옛 소식은 버린다(위치 메시지끼리만 — presence 로 받은 자리는 순서를 안 정한다)
+    const at = this.lag.at(now, stamp); if (at < this.heard && at > this.heard - 3000) return; // 3초 넘게 거꾸로면 내 폰 시계가 뒤로 간 것 — 버리지 않는다 // 늦게 도착한 옛 소식은 버린다(위치 메시지끼리만 — presence 로 받은 자리는 순서를 안 정한다)
     this.heard = at; this.push(p, at, rate);
   }
   push(p: Pos, at: number, rate?: unknown) {

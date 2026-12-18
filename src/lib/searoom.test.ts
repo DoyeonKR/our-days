@@ -240,6 +240,10 @@ test("화면 맞추기 — 지연 · 시계 차이 · 꺾기 · 회전 끝에도
   const tc = new Track({ x: 0, z: 0, h: 0, v: 10 }, 0); tc.hear({ x: 5, z: 0, h: 0, v: 10 }, 5000, 5000); tc.hear({ x: 999, z: 999, h: 0, v: 0 }, 5100, 4000); assert.equal(tc.last.x, 5);
   tc.push({ x: 6, z: 0, h: 0, v: 0 }, 5200); tc.hear({ x: 7, z: 0, h: 0, v: 10 }, 5250, 5240); assert.equal(tc.last.x, 7); // presence 자리 뒤에 곧 온 위치도 받는다
   const m = new LagMeter(); assert.equal(m.at(10_000, "x"), 9_900); assert.equal(m.at(10_000, 4_000), 9_900); assert.equal(m.at(10_500, 4_000), 9_902); assert.equal(m.at(20_000, 13_000), 18_904); assert.equal(m.at(30_000, 20_000), 30_000 - 100 - 1500);
+  // 폰 시계가 갑자기 바뀜 — 보내는 폰이 2초 뒤로 가면 예전엔 몇 분 동안 30m 앞에 그렸다. 0.3초 넘게 늦은 소식 세 번이면 새 기준
+  const j = new LagMeter(); for (let t = 0; t < 10_000; t += 500) j.at(t + 100, t); j.at(10_100, 8_000); j.at(10_600, 8_500); j.at(11_100, 9_000);
+  assert.equal(j.at(11_600, 9_500), 11_500); assert.equal(j.at(12_100, 10_000), 12_000);
+  const k = new Track({ x: 0, z: 0, h: 0, v: 0 }, 1_000); k.hear({ x: 1, z: 0, h: 0, v: 0 }, 1_000, 900); k.hear({ x: 2, z: 0, h: 0, v: 0 }, -5_000, -5_100); assert.equal(k.last.x, 2); // 내 폰 시계가 뒤로 가도 소식을 버리지 않는다
   assert.equal(quickEvery(2), QUICK_MIN_MS); assert.equal(quickEvery(8), sendEvery(8));
   const sea = src("./useSea.ts"); assert.match(sea, /gate\.due\(/); assert.match(sea, /track\.hear\(pos, Date\.now\(\), ox\.w, ox\.r\)/);
 });
