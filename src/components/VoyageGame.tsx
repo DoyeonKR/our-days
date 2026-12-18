@@ -178,7 +178,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const seaApi = sea.api; useEffect(() => { bragRef.current = (b) => { seaApi.current.brag(b); }; }, [seaApi]);
   const talk = meet && sea.state === "on" && sea.list.length > 0;
   /* 낚시 대결 — 같은 낚시터 안에서 DUEL_RANGE 안에 있으면 신청할 수 있다(항해 중이어도 — 신청하거나 받으면 그 자리에 닻을 내린다). 하트는 걸지 않는다(README §10.65) */
-  const duelNear = useCallback((t: string) => { const p = seaMap.current.get(t), h = hud.current; if (!p || !h || !placeAt(h.x, h.z)) return false; const q = p.track.shown; return Math.hypot(q.x - h.x, q.z - h.z) <= DUEL_RANGE; }, []);
+  const duelNear = useCallback((t: string) => { const p = seaMap.current.get(t), h = hud.current; if (!p || !h || !fishSpotAt(h.x, h.z)) return false; const q = p.track.shown; return Math.hypot(q.x - h.x, q.z - h.z) <= DUEL_RANGE; }, []);
   const duelMotion = useCallback(() => { const g = game.current, h = hud.current; if (!g || !h || h.mode !== "fish") return null; const r = g.round(); return { phase: r.phase as DuelPhase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean }; }, []);
   const D = useSeaDuel({ on: meet && sea.duelOn && ready, tag: seaTag(), send: (m) => seaApi.current.duel(m), near: duelNear, motion: duelMotion });
   useEffect(() => { duelIn.current = D.onRoom; }, [D.onRoom]);
@@ -192,7 +192,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     if (!duelWatch) return;
     const tick = () => {
       const h = hud.current; if (!h) return;
-      const me = { x: h.x, z: h.z, spot: !!placeAt(h.x, h.z) }, spots = [...seaMap.current.values()].map((p) => ({ t: p.t, n: p.n, x: p.track.shown.x, z: p.track.shown.z, spot: !!placeAt(p.track.shown.x, p.track.shown.z) }));
+      const me = { x: h.x, z: h.z, spot: fishSpotAt(h.x, h.z) }, spots = [...seaMap.current.values()].map((p) => ({ t: p.t, n: p.n, x: p.track.shown.x, z: p.track.shown.z, spot: fishSpotAt(p.track.shown.x, p.track.shown.z) }));
       const pick = duelNearby(me, spots), ok = spots.filter((p) => me.spot && p.spot && Math.hypot(p.x - me.x, p.z - me.z) <= DUEL_RANGE).map((p) => p.t).sort().join(",");
       const key = `${pick ? `${pick.t}|${pick.why}|${pick.n}` : ""}#${ok}`;
       setNearDuel((v) => (v.key === key ? v : { key, pick }));
@@ -351,7 +351,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   }, []);
   function drop() { const g = game.current; if (!g) return; if (g.anchor()) { haptic([30, 40, 60]); void saveTrip(); } }
   /** 대결 — 항해 중이면 그 자리에 바로 닻을 내리고(낚시터 안) 신청 · 받기 */
-  function duelAnchor(): boolean { const g = game.current, h = hud.current; if (!g || !h) return false; if (h.mode === "fish") return true; if (!g.anchor(true)) return false; haptic([30, 40, 60]); void saveTrip(); return true; }
+  function duelAnchor(): boolean { const g = game.current, h = hud.current; if (!g || !h) return false; if (h.mode === "fish") return true; if (!fishSpotAt(h.x, h.z) || !g.anchor(true)) return false; haptic([30, 40, 60]); void saveTrip(); return true; }
   function askDuel(t: string) { if (!duelNear(t)) { say("같은 낚시터 안에서 대결할 수 있어요"); return; } if (!D.duel.canAsk(t, Date.now())) { say("조금 뒤에 다시 신청할 수 있어요"); return; } if (!duelAnchor()) { say("같은 낚시터 안에서 대결할 수 있어요"); return; } if (D.ask(t)) haptic(14); else say("조금 뒤에 다시 신청할 수 있어요"); }
   const news = catchNews(result, level);
   // 새 낚시터가 열렸으면 닻을 올릴 때 그리로 물길을 놓는다
@@ -475,6 +475,8 @@ const prey = (c: FishCatch) => { const b = bossOf(c.boss); return { key: c.speci
 /** 시즌 미션 — 바나나킥이면 미끼를 쓰는 같은 저장에 한 번 */
 const kicked = <X extends { ok: boolean }>(r: X, kick: boolean, t: number): X => (r.ok && kick ? { ...r, state: seasonAdd((r as unknown as { state: IslandState }).state, t, { kick: 1 }) } : r);
 const Letter = ({ card }: { card: SpecialCard }) => <div className="voy-letter"><p>{card.body}</p>{card.from && <small>{card.from}</small>}{card.note && <small>{card.note}</small>}</div>;
+/** 대결할 수 있는 자리 — 낚시터 안(우리 항구는 배를 고르는 곳이라 낚시가 안 된다 — 항구에서 닻을 내리면 '낚시터에 닿으면 낚시할 수 있어요'만 떴다) */
+function fishSpotAt(x: number, z: number): boolean { const p = placeAt(x, z); return !!p && SPOTS.some((s) => s.key === p.key); }
 /** 개발 빌드에서만 — 콘솔에서 window.__voyHour = 12 로 게임 시각을 본다(게임 하루 = 두 시간) */
 function devNow(): number { const t = gameNow(); if (process.env.NODE_ENV === "production") return t; const h = (window as { __voyHour?: number }).__voyHour; return h === undefined ? t : t + (h - gameHourOf(t)) * 300_000; }
 /** 개발 빌드에서만 — 콘솔에서 window.__voyWx = "rain" 으로 날씨를 본다 */
