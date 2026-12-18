@@ -372,7 +372,13 @@ function ridesOf(v: unknown, boats: readonly string[]): Voyage["rides"] {
 }
 /** 이 사람이 보는 항해 기록 — 타는 배 · 있던 곳은 제 것(없으면 예전처럼 커플의 것) */
 export function voyageFor(st: Pick<IslandState, "fishPlus">, who: string): Voyage { const v = voyageOf(st), r = v.rides[who]; return { ...v, boat: r?.boat ?? v.boat, at: r?.at ?? v.at }; }
-const ride = (v: Voyage, who: string | undefined, r: { boat?: string; at?: string }): Voyage["rides"] => { if (!who) return v.rides; const { [who]: had, ...rest } = v.rides; return { ...rest, [who]: { ...had, ...r } }; };
+/** 한 사람의 자리 · 배를 적는다. 배가 비어 있던 사람은 지금 타던 배(같이 쓰는 기본 배)를 박아 둔다 —
+ *  안 그러면 상대가 배를 사거나 바꿀 때(기본 배가 바뀐다) 나까지 그 배로 바뀌었다(2026-12-18 리뷰) */
+const ride = (v: Voyage, who: string | undefined, r: { boat?: string; at?: string }): Voyage["rides"] => {
+  if (!who) return v.rides;
+  const pinned: Voyage["rides"] = {}; for (const [k, x] of Object.entries(v.rides)) pinned[k] = x.boat ? x : { ...x, boat: v.boat };
+  const { [who]: had, ...rest } = pinned; return { ...rest, [who]: { boat: v.boat, ...had, ...r } };
+};
 const put = (st: IslandState, v: Voyage): IslandState => withFishPlus(st, { voyage: v });
 /** 배를 못 사는 까닭 · 살 수 있으면 null */
 export function boatBlock(st: IslandState, key: string): string | null {

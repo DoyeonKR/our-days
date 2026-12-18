@@ -8,7 +8,7 @@ const done = (d: Duel) => { const s = st(d); return s.k === "done" ? s : null; }
 
 const known = (f: string) => f !== "nope";
 /** 두 기기 사이 가짜 연결 — loss 확률로 버리고 dup 확률로 두 번, 순서를 섞는다 */
-function net(a: Duel, b: Duel, opt: { loss?: number; dup?: number; shuffle?: boolean; seed?: number } = {}) {
+function net(a: Duel, b: Duel, opt: { loss?: number; dup?: number; shuffle?: boolean; seed?: number; drop?: (o: DuelOut, from: Duel) => boolean } = {}) {
   let s = opt.seed ?? 7; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
   const linkOf = new Map<Duel, string | null>([[a, null], [b, null]]);
   // 보낼 것은 쌓인 순서대로 — 닫기 전에 보낸 말은 닫기 앞에 나간다
@@ -16,7 +16,7 @@ function net(a: Duel, b: Duel, opt: { loss?: number; dup?: number; shuffle?: boo
     const sent: { o: DuelOut; link: string | null }[] = [];
     for (const o of from.out.splice(0)) {
       if ("open" in o) { linkOf.set(from, o.open); continue; } if ("close" in o) { linkOf.set(from, null); continue; }
-      if (rnd() < (opt.loss ?? 0)) continue; const one = { o, link: linkOf.get(from) ?? null }; sent.push(one); if (rnd() < (opt.dup ?? 0)) sent.push(one);
+      if (opt.drop?.(o, from) || rnd() < (opt.loss ?? 0)) continue; const one = { o, link: linkOf.get(from) ?? null }; sent.push(one); if (rnd() < (opt.dup ?? 0)) sent.push(one);
     }
     if (opt.shuffle) sent.sort(() => rnd() - 0.5);
     for (const { o, link } of sent) {
@@ -138,4 +138,81 @@ test("점수 · 판정", () => {
   assert.equal(tally([{ i: 0, family: "a", cm: 10.04 }, { i: 1, family: "a", cm: 3 }]).sum, 13);
   assert.equal(verdict(tally([]), tally([])), "draw");
   assert.equal(verdict({ sum: 5, n: 1, best: null }, { sum: 4.9, n: 1, best: null }), "win");
+});
+
+// 2026-12-18 리뷰 — 거둔 신청 · 동시 신청 · 버려진 끝 점수 · 먼저 나간 상대
+const run = (n: { step(now: number): void }, from: number, to: number, every = 100) => { for (let t = from; t <= to; t += every) n.step(t); return to; };
+const play = (a: Duel, b: Duel, n: { step(now: number): void }, now: number) => {
+  now = run(n, now, now + 1500); assert.equal(st(a).k, "count"); assert.equal(st(b).k, "count");
+  now = run(n, now, now + COUNT_S * 1000 + 300); assert.equal(st(a).k, "play"); assert.equal(st(b).k, "play");
+  return now;
+};
+
+test("신청을 거두면 받은 쪽의 신청 창도 바로 닫힌다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); const now = 1000;
+  a.ask(B, now); n.step(now); assert.equal(st(b).k, "asked");
+  a.quit(now + 500); n.step(now + 500);
+  assert.equal(st(a).k, "idle"); assert.equal(st(b).k, "idle", "15초 기다리지 않는다");
+});
+
+test("받아들이는 순간 신청자가 거두면 받은 쪽은 연결을 기다리지 않고 닫는다('상대가 나갔어요')", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b, { drop: (o, from) => from === b && "to" in o && o.to === "room" && o.msg.k === "d" && o.msg.a === "yes" }); const now = 1000;
+  a.ask(B, now); n.step(now); b.answer(true, now + 100); a.quit(now + 100); n.step(now + 100);
+  assert.equal(st(a).k, "idle"); assert.equal(st(b).k, "done"); assert.equal(done(b)?.result, "void"); assert.equal(done(b)?.why, "left");
+});
+
+for (const [name, lostFrom] of [["둘 다 닿음", null], ["작은 쪽(A) 신청만 버려짐", "a"], ["큰 쪽(B) 신청만 버려짐", "b"]] as const) {
+  test(`동시에 신청해도 대결이 열린다 — ${name}`, () => {
+    let first = true; const a = new Duel(A), b = new Duel(B);
+    const n = net(a, b, { drop: (o, from) => { if (!lostFrom || !first || !("to" in o) || o.to !== "room" || o.msg.k !== "d" || o.msg.a !== "ask") return false; return (lostFrom === "a" ? from === a : from === b); } });
+    const now = 1000; assert.ok(a.ask(B, now)); assert.ok(b.ask(A, now)); n.step(now); first = false;
+    const end = play(a, b, n, now + 100);
+    assert.equal(a.topic(), b.topic(), "같은 두 사람 채널");
+    a.caught({ family: "carp", cm: 30 }, end); run(n, end, end + DUEL_S * 1000 + END_WAIT_MS + 500);
+    assert.equal(done(a)?.result, "win"); assert.equal(done(b)?.result, "lose");
+  });
+}
+
+test("끝 점수가 몇 번 버려져도 둘이 같은 결과를 본다(둘 다 이겼다고 보지 않는다)", () => {
+  let lose = 3; const a = new Duel(A), b = new Duel(B);
+  // A 의 물고기 소식은 다 버려지고 끝 점수도 세 번 버려진다 — 끝 점수만이 A 의 점수를 알린다(예전엔 한 번 보내고 닫아 B 가 '이겼어요')
+  const n = net(a, b, { drop: (o, from) => from === a && "to" in o && o.to === "duel" && (o.msg.k === "c" || (o.msg.k === "e" && lose-- > 0)) });
+  a.ask(B, 1000); n.step(1000); b.answer(true, 1100); let now = play(a, b, n, 1100);
+  a.caught({ family: "carp", cm: 40 }, now);
+  b.caught({ family: "carp", cm: 30 }, now); now = run(n, now, now + DUEL_S * 1000 + END_WAIT_MS + 500);
+  assert.equal(done(a)?.result, "win"); assert.equal(done(b)?.result, "lose");
+});
+
+test("상대가 그만두면 '상대가 나갔어요'로 보인다(내가 그만둔 것과 다르다)", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); a.ask(B, 1000); n.step(1000); b.answer(true, 1100);
+  const now = play(a, b, n, 1100); b.quit(now); n.step(now);
+  assert.equal(done(b)?.why, "quit"); assert.equal(done(a)?.why, "left"); assert.equal(done(a)?.result, "void");
+});
+
+test("시간이 끝나기 직전에 상대가 나가면 이긴 것으로 세지 않는다", () => {
+  const a = new Duel(A), b = new Duel(B); let gone = false;
+  const n = net(a, b, { drop: (_o, from) => gone && from === b });
+  a.ask(B, 1000); n.step(1000); b.answer(true, 1100); let now = play(a, b, n, 1100);
+  a.caught({ family: "carp", cm: 40 }, now);
+  now = run(n, now, now + DUEL_S * 1000 - 3000);
+  gone = true; a.presence(false, now); // 앱을 닫았다 — 끝 점수도 안 온다
+  const s0 = st(a); assert.equal(s0.k, "play");
+  for (let t = now; t <= now + 3000 + END_WAIT_MS + 500; t += 100) { a.tick(t); a.out.splice(0); }
+  assert.equal(done(a)?.result, "void"); assert.equal(done(a)?.why, "left");
+});
+
+test("끝 점수와 '받았다'가 둘 다 몇 번씩 버려져도 둘이 같은 결과를 보고, 옛 앱(받았다를 안 보냄)과도 기다림 끝에 닫힌다", () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    let lostA = 2, lostB = 2; const a = new Duel(A), b = new Duel(B);
+    const n = net(a, b, { seed, drop: (o, from) => "to" in o && o.to === "duel" && (o.msg.k === "c" || (o.msg.k === "e" && (from === a ? lostA-- > 0 : lostB-- > 0))) });
+    a.ask(B, 1000); n.step(1000); b.answer(true, 1100); let now = play(a, b, n, 1100);
+    a.caught({ family: "carp", cm: 40 }, now); b.caught({ family: "carp", cm: 30 }, now);
+    now = run(n, now, now + DUEL_S * 1000 + END_WAIT_MS + 3000);
+    assert.equal(done(a)?.result, "win", `seed ${seed}`); assert.equal(done(b)?.result, "lose", `seed ${seed}`);
+  }
+  // 옛 앱 — 받았다(a) 칸을 지워 보낸다
+  const a = new Duel(A), b = new Duel(B), n = net(a, b, { drop: (o, from) => { if (from === b && "to" in o && o.to === "duel" && o.msg.k === "e") delete (o.msg as { a?: 1 }).a; return false; } });
+  a.ask(B, 1000); n.step(1000); b.answer(true, 1100); let now = play(a, b, n, 1100);
+  a.caught({ family: "carp", cm: 40 }, now); now = run(n, now, now + DUEL_S * 1000 + END_WAIT_MS + 3000);
+  assert.equal(done(a)?.result, "win"); assert.equal(done(b)?.result, "lose");
 });

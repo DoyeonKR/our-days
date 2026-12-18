@@ -28,6 +28,8 @@ export class Spray {
   dispose() { this.geo.dispose(); (this.points.material as T.Material).dispose(); }
 }
 const C = new T.Color();
+/** 물결 자국 한 줄의 네 점(가로 자리) — 프레임마다 배열을 새로 만들지 않게(2026-12-18 리뷰) */
+const WAKE_U = [-1, -0.42, 0.42, 1] as const;
 /** 항적 — 꽁무니 자리를 이어 붙인 띠. 오래될수록 넓고 옅다 */
 export class Wake {
   mesh: T.Mesh; private n: number; private pts: { x: number; z: number; nx: number; nz: number; w: number; age: number; a: number }[] = []; private geo = new T.BufferGeometry(); private pos: Float32Array; private att: Float32Array; uniforms: { uTint: { value: T.Color }; uRipple: { value: T.Texture }; uTime: { value: number }; uGlow: { value: number } }; private last = { x: 1e9, z: 1e9 };
@@ -44,7 +46,7 @@ export class Wake {
   clear() { this.pts = []; this.last = { x: 1e9, z: 1e9 }; }
   update(x: number, z: number, heading: number, beam: number, strength: number, dt: number, y: (x: number, z: number) => number) {
     for (const p of this.pts) p.age += dt; const step = Math.max(0.5, beam * 0.3); if (Math.hypot(x - this.last.x, z - this.last.z) > step) { this.last = { x, z }; this.pts.unshift({ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }); if (this.pts.length > this.n - 1) this.pts.pop(); }
-    const list = [{ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }, ...this.pts]; for (let i = 0; i < this.n; i++) { const p = list[Math.min(i, list.length - 1)], k = Math.min(1, p.age / 6), w = p.w + p.age * (0.55 + beam * 0.12) * (0.4 + p.a), a = i >= list.length ? 0 : p.a * (1 - k) ** 1.3; for (let j = 0; j < 4; j++) { const u = [-1, -0.42, 0.42, 1][j], q = (i * 4 + j) * 3, px = p.x + p.nx * u * w, pz = p.z + p.nz * u * w; this.pos[q] = px; this.pos[q + 1] = y(px, pz) + 0.05; this.pos[q + 2] = pz; this.att[q] = u; this.att[q + 1] = a; this.att[q + 2] = k; } }
+    const list = [{ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }, ...this.pts]; for (let i = 0; i < this.n; i++) { const p = list[Math.min(i, list.length - 1)], k = Math.min(1, p.age / 6), w = p.w + p.age * (0.55 + beam * 0.12) * (0.4 + p.a), a = i >= list.length ? 0 : p.a * (1 - k) ** 1.3; for (let j = 0; j < 4; j++) { const u = WAKE_U[j], q = (i * 4 + j) * 3, px = p.x + p.nx * u * w, pz = p.z + p.nz * u * w; this.pos[q] = px; this.pos[q + 1] = y(px, pz) + 0.05; this.pos[q + 2] = pz; this.att[q] = u; this.att[q + 1] = a; this.att[q + 2] = k; } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.aA.needsUpdate = true;
   }
   dispose() { this.geo.dispose(); (this.mesh.material as T.Material).dispose(); }

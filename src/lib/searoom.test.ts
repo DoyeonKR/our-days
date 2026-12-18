@@ -35,12 +35,20 @@ test("경계에서 오락가락해도 방이 바뀌지 않는다(머뭇거림 �
 });
 
 test("칸 넘침 — 들어온 차례로 cap 번째부터 다음 칸, 모두 같은 답", () => {
-  const peers = Array.from({ length: 11 }, (_, i) => ({ t: `tag${String(i).padStart(5, "0")}`, a: i < 3 ? 100 : 100 + i }));
-  const moved = peers.filter((p) => overflow(peers, p.t)).map((p) => p.t);
-  assert.equal(moved.length, peers.length - SHARD_CAP);
+  // 들어온 차례가 이름표 차례와 반대 — 이름표가 아니라 차례로 옮긴다(차례가 같은 셋만 이름표로)
+  const NOW = 1_800_000_000_000, peers = Array.from({ length: 11 }, (_, i) => ({ t: `tag${String(i).padStart(5, "0")}`, a: i < 3 ? NOW - 60_000 : NOW - (11 - i) * 1000 }));
+  const moved = peers.filter((p) => overflow(peers, p.t, SHARD_CAP, NOW)).map((p) => p.t);
+  assert.equal(moved.length, peers.length - SHARD_CAP); assert.deepEqual(moved, ["tag00008", "tag00009", "tag00010"]);
   // 순서를 섞어도 같은 사람이 옮긴다
   const shuffled = [...peers].reverse();
-  assert.deepEqual(shuffled.filter((p) => overflow(shuffled, p.t)).map((p) => p.t).sort(), [...moved].sort());
+  assert.deepEqual(shuffled.filter((p) => overflow(shuffled, p.t, SHARD_CAP, NOW)).map((p) => p.t).sort(), [...moved].sort());
+  // 같은 이름표가 둘(탭 둘 · 끊긴 연결의 그림자)이어도 한 사람 — 예전엔 둘로 세어 마지막 사람이 괜히 밀려났다(2026-12-18 리뷰)
+  const ghost = [...peers.slice(0, 8), { ...peers[0], a: NOW - 30_000 }];
+  assert.equal(ghost.some((p) => overflow(ghost, p.t, SHARD_CAP, NOW)), false);
+  // 남이 보낸 엉뚱한 차례(미래 · 아주 옛날)는 [하루 전, 지금] 안으로
+  const odd = [...peers.slice(0, 8), { t: "zzzzzzz1", a: -1e15 }];
+  assert.ok(overflow(odd, "tag00007", SHARD_CAP, NOW), "아주 옛날 값은 하루 전으로 — 맨 앞에 서지만 무한히 앞서지는 않는다");
+  assert.equal(overflow([...peers.slice(0, 8), { t: "zzzzzzz2", a: 1e15 }], "zzzzzzz2", SHARD_CAP, NOW), true, "미래 값은 지금으로 — 맨 뒤");
   assert.equal(topicOf("home", 0), "sea:home"); assert.equal(topicOf("home", 2), "sea:home:2");
 });
 
@@ -195,6 +203,6 @@ test("물고기 들기 — 계열 · 단계 · 종 key 만 싣고, 받는 쪽은
   // 남의 계열 종 · 모르는 계열 · 경로 글자 · 이상한 단계는 버린다
   for (const v of [{ f: "goldfish", st: 2, s: "cobra_guppy" }, { f: "goldfish", st: 2 }, { f: "../x", st: 1 }, { f: "goldfish", st: 3 }, { f: "goldfish", st: 0.5 }, { f: "goldfish" }, "goldfish", null]) assert.equal(emoteArtOf(v), null, JSON.stringify(v));
   const sea = src("./useSea.ts"), game = src("../components/VoyageGame.tsx");
-  assert.match(sea, /e === "fish" \? emoteArtOf\(o\) : undefined; if \(a === null\) return;/);
+  assert.match(sea, /e === "fish" \? emoteArtOf\(o\) : undefined; if \(a === null \|\| !roomRoom\(now\)\) return;/);
   assert.match(game, /ef = emoteFish\(c\); if \(ef\) lastFish\.current = ef;/);
 });

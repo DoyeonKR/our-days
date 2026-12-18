@@ -24,7 +24,8 @@ export const SHARD_CAP = 8, SHARD_MAX = 6;
 /** 한 칸이 1초에 쓸 메시지 수의 기본값 — public/sea.json 의 budget 으로 바꾼다(프로젝트 전체 상한 100/s 의 일부) */
 export const BUDGET = 16;
 /** 가장 짧은 보내는 간격 · 가장 긴 앞 예측 */
-export const SEND_MIN_MS = 3000, AHEAD_MAX_S = 4;
+// 앞 예측은 가장 긴 보내는 간격(한 칸 8명 · 기본 budget 에서 4초)보다 넉넉히 — 같으면 다음 위치가 오기 직전 배가 멈칫했다(2026-12-18 리뷰)
+export const SEND_MIN_MS = 3000, AHEAD_MAX_S = 6;
 
 /** 낚시터 방의 반지름 — 섬 + 닻 자리 둘레 */
 const roomR = (p: Place) => p.r + 290;
@@ -51,8 +52,10 @@ export const nextRoom = (cur: string | null, x: number, z: number): string => (c
 export const topicOf = (room: string, shard: number) => (shard > 0 ? `${SEA_TOPIC}:${room}:${shard}` : `${SEA_TOPIC}:${room}`);
 
 /** 칸이 넘쳤나 — 들어온 차례(a, 같으면 번호)로 줄 세워 cap 번째부터는 다음 칸으로. 모두가 같은 규칙으로 고르니 한꺼번에 들어와도 한쪽만 옮긴다 */
-export function overflow(peers: readonly { t: string; a: number }[], me: string, cap = SHARD_CAP): boolean {
-  const order = [...peers].sort((p, q) => p.a - q.a || (p.t < q.t ? -1 : p.t > q.t ? 1 : 0));
+export function overflow(peers: readonly { t: string; a: number }[], me: string, cap = SHARD_CAP, now = Date.now()): boolean {
+  // 같은 이름표가 둘(탭 둘 · 끊긴 연결의 그림자)이면 한 사람으로, 보낸 차례(a)는 [하루 전, 지금] 안으로 — 남이 정한 값에 줄이 휘둘리지 않게(2026-12-18 리뷰)
+  const one = new Map<string, number>(); for (const p of peers) { const a = Math.min(now, Math.max(now - 86_400_000, Number.isFinite(p.a) ? p.a : now)); const had = one.get(p.t); if (had === undefined || a < had) one.set(p.t, a); }
+  const order = [...one].map(([t, a]) => ({ t, a })).sort((p, q) => p.a - q.a || (p.t < q.t ? -1 : p.t > q.t ? 1 : 0));
   const i = order.findIndex((p) => p.t === me);
   return i >= cap;
 }

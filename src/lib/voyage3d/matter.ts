@@ -38,7 +38,7 @@ const MATTER = /* glsl */`
  else if(kd==2){ c*=.78+.4*m.g; mR=.36+.34*m.g; mH=m.g*.0008; mM=.45; }
  else if(kd==3){ c*=.42+.92*m.a; mR=.93; mH=m.a*.16; }
  else if(kd==4){ float st=smoothstep(.45,.9,m.a*.6+texture2D(uMatter,vWp.xy*vec2(.21,.05)+vWp.zz*.17).g*.6); c=mix(vec3(lum),c,.8)*(.84+.2*m.g)*(1.-.2*st); mR=.92; mH=m.g*.006; }
- else if(kd==5){ float row=vWp.y*1.8/.34,ri=floor(row),rf=row-ri; float co=g.x/.27+mod(ri,2.)*.5,ci=floor(co),cf=co-ci; float cy=sqrt(max(0.,1.-pow(cf*2.-1.,2.))); float far=smoothstep(60.,220.,length(vViewPosition)); float v=fract(sin(ri*12.9+ci*78.2)*43758.5); c*=mix((.5+.55*cy)*(.74+.34*smoothstep(0.,.35,rf))*(.82+.34*v),.86,far)*(.88+.22*m.g); mR=.74; mH=(cy*.045+rf*.02)*(1.-far); }
+ else if(kd==5){ float row=vWp.y*1.8/.34,ri=floor(row),rf=row-ri; float co=g.x/.27+mod(ri,2.)*.5,ci=floor(co),cf=co-ci; float cq=cf*2.-1.; float cy=sqrt(max(0.,1.-cq*cq)); float far=smoothstep(60.,220.,length(vViewPosition)); float v=fract(sin(ri*12.9+ci*78.2)*43758.5); c*=mix((.5+.55*cy)*(.74+.34*smoothstep(0.,.35,rf))*(.82+.34*v),.86,far)*(.88+.22*m.g); mR=.74; mH=(cy*.045+rf*.02)*(1.-far); }
  else if(kd==7){ c*=(.8+.24*m.b)*(.93+.12*m.g); mR=.95; mH=m.b*.0007; }
  else if(kd==8){ c*=.965+.06*m.g; mR=.5+.12*m.g; mH=m.g*.0003; }
  else if(kd==9){ c=mix(vec3(.34,.4,.44)*(.9+.2*m.g),c*.8,uNight*.9); mM=.72*(1.-uNight*.9); mR=.06+.05*m.g; }

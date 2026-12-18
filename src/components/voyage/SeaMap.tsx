@@ -75,7 +75,7 @@ export default function SeaMap({ at, level, found, crowns, dest, spots, onPick }
     <div className="voy-map">
       <canvas ref={ref} width={760} height={760} aria-hidden />
       {PLACES.map((p) => { const need = spots.get(p.key) ?? 1, locked = need > level, seen = found.has(p.key), [x, y] = spread(p.x, p.z); return (
-        <button key={p.key} type="button" onClick={() => onPick(p.key)} className={`voy-pin is-${LABELS.get(p.key)} ${dest === p.key ? "is-dest" : ""} ${locked ? "is-locked" : ""} ${seen ? "is-seen" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.name}${locked ? `, 낚시는 레벨 ${need}부터` : ""}{crowns?.has(p.key) ? ", 주인이 나와 있어요" : ""}${seen ? "" : ", 아직 안 가 봤어요"}`}>
+        <button key={p.key} type="button" onClick={() => onPick(p.key)} className={`voy-pin is-${LABELS.get(p.key)} ${dest === p.key ? "is-dest" : ""} ${locked ? "is-locked" : ""} ${seen ? "is-seen" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.name}${locked ? `, 낚시는 레벨 ${need}부터` : ""}${crowns?.has(p.key) ? ", 주인이 나와 있어요" : ""}${seen ? "" : ", 아직 안 가 봤어요"}`}>
           <i aria-hidden /><span style={/down|up/.test(LABELS.get(p.key) ?? "") ? { marginLeft: nudge(x * 290, labelW(p)) } : undefined}>{shortName(p)}{locked && <small>Lv.{need}</small>}</span>{crowns?.has(p.key) && <em><CrownIcon /></em>}
         </button>); })}
     </div>

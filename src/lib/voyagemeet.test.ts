@@ -68,6 +68,12 @@ test("타는 배 · 있던 곳은 사람마다 — 상대가 갈아타도 내 �
   assert.deepEqual([voyageFor(s, "a").boat, voyageFor(s, "a").at, voyageFor(s, "b").boat, voyageFor(s, "b").at], ["fisher", "reef", "raft", "reef"], "a 는 자리를 적은 적이 없어 커플의 것을 본다");
   assert.equal(voyageFor(s, "처음").boat, "raft", "기록이 없는 사람은 예전 칸"); assert.deepEqual(voyageOf({ fishPlus: { voyage: { rides: { x: { boat: "없는배", at: 3 }, y: null } } } } as never).rides, {});
 });
+test("자리만 적어 둔 사람도 상대가 배를 사면 타던 배 그대로다(2026-12-18 리뷰)", () => {
+  let s = noteTrip(at(50), { at: "reef", found: [], crates: [], dist: 40, combo: 0 }, DAY, "a").state; // a 는 자리만 적었다(배 칸 없음)
+  assert.equal(voyageFor(s, "a").boat, "raft");
+  const r = buyBoat(s, "yacht", "b"); assert.ok(r.ok); s = r.state;
+  assert.equal(voyageFor(s, "b").boat, "yacht"); assert.equal(voyageFor(s, "a").boat, "raft", "예전엔 a 도 요트로 바뀌었다"); assert.equal(voyageFor(s, "a").at, "reef");
+});
 test("찌가 나가 있는 동안 주인은 숨고, 장면을 새로 지어도 찌 색 · 멈춤이 이어진다", () => {
   const scene = code("./voyage3d/scene.ts"), boss = code("./voyage3d/bossfish.ts");
   assert.match(scene, /\(round\.phase !== "idle" && round\.phase !== "power" && round\.phase !== "lost"\) \|\| !!dressing/); assert.match(boss, /if \(!up && !quiet && Math\.random\(\)/, "찌 옆에 물결을 내면 입질로 보인다");
