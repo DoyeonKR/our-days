@@ -217,16 +217,15 @@ test("끝 점수와 '받았다'가 둘 다 몇 번씩 버려져도 둘이 같은
   assert.equal(done(a)?.result, "win"); assert.equal(done(b)?.result, "lose");
 });
 
-test("화면 대결 단추 — 80m 안의 가장 가까운 사람, 둘 다 낚는 사람이 먼저 · 아니면 누가 닻을 내려야 하는지", () => {
-  const P = (t: string, x: number, fish: boolean) => ({ t, n: t, x, z: 0, fish });
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, []), null);
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("far", DUEL_RANGE + 1, true)]), null);
-  assert.deepEqual(duelNearby({ x: 0, z: 0, fish: true }, [P("a", DUEL_RANGE, true)]), { t: "a", n: "a", why: "ok" });
-  // 더 가까워도 항해 중인 사람보다 낚는 사람이 먼저
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("sail", 5, false), P("fish", 60, true)])?.t, "fish");
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("b", 50, true), P("a", 20, true)])?.t, "a");
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("s", 10, false)])?.why, "them");
-  assert.equal(duelNearby({ x: 0, z: 0, fish: false }, [P("f", 10, true)])?.why, "me");
-  assert.equal(duelNearby({ x: 0, z: 0, fish: false }, [P("s", 10, false)])?.why, "both");
-  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [{ t: "nan", n: "nan", x: NaN, z: 0, fish: true }]), null);
+test("화면 대결 단추 — 80m 안의 가장 가까운 사람, 항해 중이어도 둘 다 낚시터 안이면 단추 · 낚시터 밖이면 안내", () => {
+  const P = (t: string, x: number, spot: boolean) => ({ t, n: t, x, z: 0, spot });
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, []), null);
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [P("far", DUEL_RANGE + 1, true)]), null);
+  assert.deepEqual(duelNearby({ x: 0, z: 0, spot: true }, [P("a", DUEL_RANGE, true)]), { t: "a", n: "a", why: "ok" });
+  // 더 가까워도 낚시터 밖 사람보다 낚시터 안 사람이 먼저
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [P("out", 5, false), P("in", 60, true)])?.t, "in");
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [P("b", 50, true), P("a", 20, true)])?.t, "a");
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [P("s", 10, false)])?.why, "spot");
+  assert.equal(duelNearby({ x: 0, z: 0, spot: false }, [P("f", 10, true)])?.why, "spot");
+  assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [{ t: "nan", n: "nan", x: NaN, z: 0, spot: true }]), null);
 });
