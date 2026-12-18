@@ -24,7 +24,8 @@ function islands(g: CanvasRenderingContext2D, px: (x: number, z: number) => [num
 }
 const ship = (g: CanvasRenderingContext2D, x: number, y: number, a: number, k: number) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(9 * k, 0); g.lineTo(-6 * k, 5.5 * k); g.lineTo(-3 * k, 0); g.lineTo(-6 * k, -5.5 * k); g.closePath(); g.fillStyle = "#fff"; g.strokeStyle = "#0b2a44"; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); };
 
-export function drawMini(c: HTMLCanvasElement, h: Hud, range: number) {
+/** others — 같은 바다의 다른 사람들(2026-12-18) · 이어 그린 자리에 분홍 점 */
+export function drawMini(c: HTMLCanvasElement, h: Hud, range: number, others?: ReadonlyMap<string, { track: { shown: { x: number; z: number } } }>) {
   const g = c.getContext("2d"); if (!g) return; const W = c.width, R = W / 2, k = R / range, rot = -h.heading - Math.PI / 2, cs = Math.cos(rot), sn = Math.sin(rot);
   const px = (x: number, z: number): [number, number] => { const dx = (x - h.x) * k, dz = (z - h.z) * k; return [R + dx * cs - dz * sn, R + dx * sn + dz * cs]; };
   g.clearRect(0, 0, W, W); g.save(); g.beginPath(); g.arc(R, R, R - 1, 0, 7); g.clip(); g.fillStyle = "#12689c"; g.fillRect(0, 0, W, W); g.strokeStyle = "rgba(255,255,255,.13)"; g.lineWidth = 1.5; for (const q of [0.36, 0.7]) { g.beginPath(); g.arc(R, R, R * q, 0, 7); g.stroke(); }
@@ -34,6 +35,7 @@ export function drawMini(c: HTMLCanvasElement, h: Hud, range: number) {
   for (const s of h.crates) { const [x, y] = px(s.x, s.z); g.fillStyle = "#ffcf5a"; g.strokeStyle = "#7a4a10"; g.lineWidth = 1.5; g.fillRect(x - 4.5, y - 4.5, 9, 9); g.strokeRect(x - 4.5, y - 4.5, 9, 9); }
   if (h.bottle) { const [bx, by] = px(h.bottle.x, h.bottle.z), d = Math.hypot(bx - R, by - R) || 1, c = Math.min(1, (R - 15) / d); g.fillStyle = "#ff8fc0"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(R + (bx - R) * c, R + (by - R) * c, 6.5, 0, 7); g.stroke(); g.fill(); }
   if (h.dest) { const a = h.destAngle - Math.PI / 2, d = Math.min(R - 13, h.destDist * k), x = R + Math.cos(a) * d, y = R + Math.sin(a) * d; g.fillStyle = "#ff5a67"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); g.fill(); }
+  if (others) for (const o of others.values()) { const p = o.track.shown, [x, y] = px(p.x, p.z), d = Math.hypot(x - R, y - R), c2 = Math.min(1, (R - 9) / (d || 1)); g.fillStyle = "#ff9ec7"; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(R + (x - R) * c2, R + (y - R) * c2, 5, 0, 7); g.fill(); g.stroke(); }
   ship(g, R, R, -Math.PI / 2, W / 110); g.restore();
 }
 

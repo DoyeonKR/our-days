@@ -58,6 +58,10 @@ export class SeaLife {
   call() { this.dive.next = 0; }
   /** 앱을 열 때(여는 화면 뒤에서) 오가는 배 여섯 종류를 모두 미리 짓는다 — 낚시하는 동안 짓는 일이 없게(개발 PC 에서 합 약 0.17초) */
   prime(now: number) { for (const f of ferriesAt(now)) this.protoOf(f.boat); }
+  /** 다른 사람의 배(2026-12-18 바다에서 만나기 — others.ts) — 오가는 배와 같은 원본 · 남는 배를 빌린다. 원본이 없고 build 가 거짓이면 null(한 프레임에 하나만 짓게) */
+  lend(key: string, build: boolean): BoatModel | null { if (!this.proto.has(key) && !build) return null; return this.spareOf(key).pop() ?? copyBoat(this.protoOf(key)); }
+  has(key: string) { return this.proto.has(key); }
+  give(m: BoatModel) { this.spareOf(m.key).push(m); }
   private protoOf(key: string): BoatModel { let p = this.proto.get(key); if (!p) { p = makeBoat(key, true); p.root.traverse((o) => { o.castShadow = false; }); this.proto.set(key, p); this.warm?.(p.root); } return p; }
   private spareOf(key: string): BoatModel[] { let a = this.spare.get(key); if (!a) this.spare.set(key, a = []); return a; }
   /* 복사본은 모양 · 재질을 원본과 같이 쓰므로 원본만 치운다 */

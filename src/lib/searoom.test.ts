@@ -1,0 +1,149 @@
+// 바다에서 만나기 1단계(2026-12-18) [사용자: "문서에 반영하는게 아니고 너가 작업을 진행해" — design/VOYAGE-METAVERSE-PLAN.md]
+// 폰 두 대 없이 잠글 수 있는 것: 방 나누기 · 경계 머뭇거림 · 칸 넘침 · 보내는 간격 상한 · 위치 묶기 · 이어 그리기,
+// 그리고 이 채널에 사용자 id · 커플 id · 이메일이 실리지 않는지 · 숨으면 떠나는지 · DB 변경 구독이 없는지(소스 스캔).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { BARE } from "./voyagewear.ts";
+import { PLACES } from "./voyage.ts";
+import { GRID, SHARD_CAP, Track, isTag, newTag, nextRoom, overflow, packPos, readMeta, roomOf, seaNick, sendEvery, stayIn, topicOf, unpackPos, writeMeta, type SeaMeta } from "./searoom.ts";
+
+const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+const src = (p: string) => strip(readFileSync(new URL(p, import.meta.url), "utf8"));
+
+test("낚시터 안은 그 낚시터 방, 바다는 600m 칸", () => {
+  for (const p of PLACES) assert.equal(roomOf(p.x, p.z), p.key, p.key);
+  // 어느 낚시터에서도 먼 곳
+  let far: [number, number] | null = null;
+  for (let x = -2000; x <= 2000 && !far; x += 50) for (let z = -2000; z <= 2000 && !far; z += 50) if (PLACES.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 400)) far = [x, z];
+  assert.ok(far);
+  const [x, z] = far!;
+  assert.equal(roomOf(x, z), `g${Math.floor(x / GRID)}_${Math.floor(z / GRID)}`);
+});
+
+test("경계에서 오락가락해도 방이 바뀌지 않는다(머뭇거림 띠)", () => {
+  // 바다 칸 경계 위를 좌우로 30m 흔든다
+  let found: [number, number] | null = null;
+  for (let z = -1800; z <= 1800 && !found; z += 25) { const x = GRID; if (PLACES.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 400)) found = [x, z]; }
+  assert.ok(found);
+  const [x0, z] = found!;
+  let room = nextRoom(null, x0 - 10, z), changes = 0;
+  for (let i = 0; i < 40; i++) { const r = nextRoom(room, x0 + (i % 2 ? 25 : -25), z); if (r !== room) changes++; room = r; }
+  assert.ok(changes <= 1, `방이 ${changes}번 바뀌었다`);
+  // 확실히 넘어가면 바뀐다
+  assert.equal(stayIn(room, x0 + (room.startsWith(`g${Math.floor((x0 - 10) / GRID)}`) ? 120 : -120), z), false);
+});
+
+test("칸 넘침 — 들어온 차례로 cap 번째부터 다음 칸, 모두 같은 답", () => {
+  const peers = Array.from({ length: 11 }, (_, i) => ({ t: `tag${String(i).padStart(5, "0")}`, a: i < 3 ? 100 : 100 + i }));
+  const moved = peers.filter((p) => overflow(peers, p.t)).map((p) => p.t);
+  assert.equal(moved.length, peers.length - SHARD_CAP);
+  // 순서를 섞어도 같은 사람이 옮긴다
+  const shuffled = [...peers].reverse();
+  assert.deepEqual(shuffled.filter((p) => overflow(shuffled, p.t)).map((p) => p.t).sort(), [...moved].sort());
+  assert.equal(topicOf("home", 0), "sea:home"); assert.equal(topicOf("home", 2), "sea:home:2");
+});
+
+test("보내는 간격 — 한 칸 메시지가 초당 budget 을 넘지 않는다", () => {
+  for (let n = 1; n <= SHARD_CAP; n++) {
+    const every = sendEvery(n, 16), perSec = (n * (n - 1)) / (every / 1000); // n명이 보내고 n-1명이 받는다
+    assert.ok(every >= 3000, `n=${n}`);
+    assert.ok(perSec <= 16, `n=${n}: 초당 ${perSec.toFixed(1)}`);
+  }
+});
+
+test("위치 묶기 — 되풀어도 같고, 틀린 값은 버린다", () => {
+  const p = { x: 1234.56, z: -987.65, h: 2.5, v: 13.37 };
+  const q = unpackPos(JSON.parse(JSON.stringify(packPos(p))))!;
+  assert.ok(Math.abs(q.x - p.x) < 0.06 && Math.abs(q.z - p.z) < 0.06 && Math.abs(q.h - p.h) < 0.001 && Math.abs(q.v - p.v) < 0.06);
+  assert.equal(unpackPos([1, 2, 3]), null);
+  assert.equal(unpackPos([1.5, 2, 3, 4]), null);
+  assert.equal(unpackPos([99999999, 0, 0, 0]), null);
+  assert.equal(unpackPos([0, 0, 0, 9999]), null);
+  assert.equal(unpackPos("x"), null);
+});
+
+test("이어 그리기 — 3초마다 오는 소식 사이에도 한 프레임에 튀지 않는다", () => {
+  const v = 20, h = 0.4; let t = 0, x = 0, z = 0;
+  const tr = new Track({ x, z, h, v }, t);
+  let maxStep = 0, prev = { ...tr.shown };
+  for (let f = 0; f < 60 * 30; f++) {
+    const dt = 1 / 60; t += dt * 1000; x += Math.cos(h) * v * dt; z += Math.sin(h) * v * dt;
+    if (f % 180 === 179) tr.push({ x, z, h, v }, t);
+    const s = tr.step(t, dt); maxStep = Math.max(maxStep, Math.hypot(s.x - prev.x, s.z - prev.z)); prev = { ...s };
+  }
+  assert.ok(maxStep < (v * 1.6 + 4) / 60 + 1e-6, `한 프레임 ${maxStep.toFixed(2)}m`);
+  assert.ok(Math.hypot(prev.x - x, prev.z - z) < 12, "실제 자리에서 멀어지지 않는다");
+});
+
+test("받은 모습 — 이름표 · 옷 · 배를 걸러 낸다", () => {
+  const tag = newTag(() => 0.3); assert.ok(isTag(tag)); assert.equal(isTag("ABC"), false);
+  const m: SeaMeta = { t: tag, n: "도연", l: BARE.f, b: "yacht", s: "fish", a: 1, p: { x: 1, z: 2, h: 0, v: 0 } };
+  const back = readMeta(JSON.parse(JSON.stringify(writeMeta(m))))!;
+  assert.equal(back.t, tag); assert.equal(back.b, "yacht"); assert.equal(back.s, "fish"); assert.equal(back.l.body, "f");
+  assert.equal(readMeta({ ...writeMeta(m), t: "nope" }), null);
+  assert.equal(readMeta({ ...writeMeta(m), b: "ufo", s: "dance" })!.b, "raft");
+  assert.equal(seaNick("", tag), `낚시꾼 ${tag.slice(0, 4)}`);
+  assert.equal(seaNick("https://x.y", tag), `낚시꾼 ${tag.slice(0, 4)}`);
+});
+
+test("바다 채널엔 사용자 id · 커플 id · 이메일이 없다 · 숨으면 떠난다 · DB 변경 구독 없음", () => {
+  const sea = src("./useSea.ts"), room = src("./searoom.ts"), others = src("./voyage3d/others.ts");
+  for (const [name, s] of [["useSea", sea], ["searoom", room], ["others", others]] as const) {
+    assert.doesNotMatch(s, /user_?id|userId|couple_?id|coupleId|email|myUserId|\bwho\b/i, name);
+    assert.doesNotMatch(s, /postgres_changes/, name);
+  }
+  // presence 키는 무작위 익명 번호
+  assert.match(sea, /openBroadcast<unknown>\(topicOf\(room, shard\), tag, listener\)/);
+  assert.match(sea, /document\.hidden\)\s*\{?\s*if \(link\) leave\(\)/);
+  assert.match(sea, /visibilitychange/);
+  // 서버 스위치를 못 읽으면 끈다
+  assert.match(sea, /on: j\.on === true/);
+  const flag = JSON.parse(readFileSync(new URL("../../public/sea.json", import.meta.url), "utf8")) as { on: unknown; budget: unknown };
+  assert.equal(typeof flag.on, "boolean"); assert.equal(typeof flag.budget, "number");
+  // 게임 화면이 useSea 에 넘기는 값에도 id 가 없다
+  const game = src("../components/VoyageGame.tsx"), call = /useSea\(\{([^}]*)\}\)/.exec(game);
+  assert.ok(call); assert.doesNotMatch(call![1], /myUserId|coupleId|who/);
+});
+
+// 2 · 3단계 — 정해진 말 · 자랑(번호 · 물고기 key 만 싣는다)
+import { BRAG_FROM, PHRASES, bragOf, bragText, phraseOf } from "./seaphrases.ts";
+import { FAMILIES, GRADES } from "./aquarium.ts";
+import { BOSSES } from "./fishingworld.ts";
+
+test("정해진 말 — 번호 범위 밖 · 모양이 틀린 값은 버린다", () => {
+  assert.equal(PHRASES.length, 12);
+  assert.equal(phraseOf(0), PHRASES[0]); assert.equal(phraseOf(11), PHRASES[11]);
+  for (const v of [-1, 12, 1.5, "0", null, undefined, {}]) assert.equal(phraseOf(v), null, String(v));
+});
+
+test("자랑 — 영웅부터 · 받는 쪽은 우리 표에 있는 계열 · 종 · 등급만", () => {
+  const top = (f: (typeof FAMILIES)[number]) => Math.max(...f.finals.map((x) => GRADES.indexOf(x.grade)));
+  const rich = FAMILIES.find((f) => top(f) >= BRAG_FROM)!, poor = FAMILIES.find((f) => top(f) < BRAG_FROM)!;
+  const sp = rich.finals.find((x) => GRADES.indexOf(x.grade) >= BRAG_FROM)!;
+  const b = bragOf({ family: rich.key, stage: 2, species: sp.key, grade: sp.grade })!;
+  assert.ok(b && b.g === GRADES.indexOf(sp.grade));
+  const t = bragText(JSON.parse(JSON.stringify(b)))!;
+  assert.ok(t.line.includes(sp.name) && t.line.includes(sp.grade));
+  assert.equal(bragOf({ family: poor.key, stage: 2, species: poor.finals[0].key, grade: poor.finals[0].grade }), null);
+  assert.equal(bragOf({ family: rich.key, stage: 2, species: sp.key, grade: sp.grade, junk: "can" }), null);
+  // 받는 쪽 걸러 내기
+  assert.equal(bragText({ f: "no_such_family", g: 5 }), null);
+  assert.equal(bragText({ f: rich.key, g: top(rich) + 1 }), null, "그 계열에 없는 높은 등급");
+  assert.equal(bragText({ f: poor.key, g: BRAG_FROM }), null);
+  assert.equal(bragText({ f: rich.key, s: poor.finals[0].key, g: BRAG_FROM }), null, "다른 계열의 종");
+  assert.equal(bragText({ f: rich.key, g: "5" }), null);
+  assert.equal(bragText("x"), null);
+  // 주인
+  const boss = BOSSES[0];
+  assert.ok(bragText(bragOf({ family: boss.family, stage: 2, species: boss.species, grade: "전설", boss: boss.key }))!.line.includes(boss.name));
+  assert.equal(bragText({ b: "nobody" }), null);
+});
+
+test("말 · 자랑 채널엔 글을 싣지 않는다", () => {
+  const sea = src("./useSea.ts");
+  assert.match(sea, /link\.send\(\{ k: "s", t: tag, i \}\)/);
+  assert.match(sea, /link\.send\(\{ \.\.\.b, t: tag \}\)/);
+  // 받은 글은 번호 · 우리 표에서 찾은 것만 화면에 간다
+  assert.match(sea, /phraseOf\(o\.i\)/); assert.match(sea, /bragText\(o\)/);
+});

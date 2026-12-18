@@ -138,9 +138,14 @@ function build(sb: SupabaseClient, e: Entry): void {
 
 /** 커플 공유 이름의 브로드캐스트 · presence 채널에 붙는다. me 는 presence 키(사람 id). 반환값의 close 로 뗀다. */
 export function coupleBroadcast<M>(coupleId: string, topic: string, me: string, listener: BroadcastListener): BroadcastLink<M> {
+  return openBroadcast<M>(broadcastTopic(topic, coupleId), me, listener);
+}
+
+/** 이름을 그대로 받는 같은 채널(2026-12-18 바다에서 만나기 — lib/useSea). me 는 presence 키다 —
+ *  ⚠ 커플 밖의 사람과 만나는 채널엔 사용자 id 를 넣지 말고 무작위 익명 번호를 넣는다(seaothers.test). */
+export function openBroadcast<M>(name: string, me: string, listener: BroadcastListener): BroadcastLink<M> {
   const sb = getSupabase();
   if (!sb) return { send: () => false, track: () => {}, close: () => {} };
-  const name = broadcastTopic(topic, coupleId);
   const key = `${name}|${me}`;
   let e = _entries.get(key);
   if (e?.releaseTimer) {

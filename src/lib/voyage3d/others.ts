@@ -1,0 +1,107 @@
+/* 같은 바다의 다른 사람들(2026-12-18 바다에서 만나기 1단계) — 배 · 사람 · 이름표만 그린다. 위치 이어 그리기는 lib/searoom 의 Track, 소켓은 lib/useSea.
+ *  · 배는 오가는 배(SeaLife)의 원본 · 남는 배를 빌려 쓴다 — 셰이더를 따로 짜지 않는다(§10.55).
+ *  · 사람은 내 캐릭터와 같은 재질(heroSkin)이라 새 셰이더가 없다. 몸은 한 프레임에 하나만 짓는다(멈칫 방지).
+ *  · 가까운 boats 척만, 그중 300m 안의 heroes 명만 사람을 태운다. 남의 배와는 부딪히지 않는다(그림일 뿐). */
+import * as T from "three";
+import type { Outfit } from "../voyagewear.ts";
+import type { Pos } from "../searoom.ts";
+import { Hero, type HeroState } from "./hero.ts";
+import type { BoatModel } from "./boats.ts";
+import type { SeaLife } from "./life.ts";
+
+export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos } };
+type Y = (x: number, z: number) => number;
+type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number };
+/** 사람을 태우는 거리 · 배를 그리는 거리 */
+export const HERO_RANGE = 300, BOAT_RANGE = 800;
+const DOWN = new T.Vector3(0, -1, 0);
+
+/** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
+function bubbleTag(text: string, big: boolean): T.Sprite {
+  const c = document.createElement("canvas"); c.width = 384; c.height = 112;
+  const g = c.getContext("2d");
+  if (g) {
+    g.font = "700 34px system-ui, -apple-system, sans-serif"; const w = Math.min(368, g.measureText(text).width + 44), x = (384 - w) / 2;
+    g.fillStyle = big ? "#ffe9a8" : "#ffffff"; g.beginPath(); g.roundRect(x, 6, w, 74, 30); g.fill();
+    g.beginPath(); g.moveTo(178, 78); g.lineTo(192, 104); g.lineTo(206, 78); g.fill();
+    g.fillStyle = "#16283a"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 192, 44, 330);
+  }
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  s.renderOrder = 21; return s;
+}
+/** 이름표 그림 — 둥근 판에 닉네임 */
+function nameTag(text: string): T.Sprite {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64;
+  const g = c.getContext("2d");
+  if (g) {
+    g.font = "600 30px system-ui, -apple-system, sans-serif"; const w = Math.min(244, g.measureText(text).width + 34), x = (256 - w) / 2;
+    g.fillStyle = "rgba(10,28,44,.62)"; g.beginPath(); g.roundRect(x, 8, w, 48, 24); g.fill();
+    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 33, 220);
+  }
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+  const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  s.renderOrder = 20; return s;
+}
+function dropTag(s: T.Sprite) { s.material.map?.dispose(); s.material.dispose(); }
+
+export class Others {
+  /** 배 · 사람(물에 비치는 판에도 넣는다) */
+  root = new T.Group();
+  /** 이름표(물에 비치지 않게 따로) */
+  labels = new T.Group();
+  private slots = new Map<string, Slot>();
+  private life: SeaLife; private mat: T.Material; private warm: (o: T.Object3D) => void; private warmed = false;
+  constructor(life: SeaLife, mat: T.Material, warm: (o: T.Object3D) => void) { this.life = life; this.mat = mat; this.warm = warm; }
+
+  /** 그 사람 배 위에 말풍선(보이는 사람만 — 멀리 있으면 버린다). big = 자랑(노란 판 · 사람이 기뻐한다) */
+  bubble(tag: string, text: string, ms: number, big = false): boolean {
+    const s = this.slots.get(tag); if (!s) return false;
+    if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
+    s.bub = bubbleTag(text, big); s.until = Date.now() + ms; if (big) s.glad = 2.4; this.labels.add(s.bub); return true;
+  }
+  /** 확인용 — 지금 그리는 배 · 사람 수 */
+  shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes }; }
+
+  update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: { boats: number; heroes: number; hide: boolean }) {
+    this.root.visible = this.labels.visible = !cap.hide;
+    // 자리는 모두 이어 그린다(보이지 않는 사람도 — 다시 보일 때 튀지 않게)
+    const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), near = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })).filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
+    const keep = new Set(near.map((e) => e.o.t));
+    for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
+    if (cap.hide) return;
+    let built = false, heroes = 0;
+    for (const { o, p, d } of near) {
+      let s = this.slots.get(o.t);
+      if (s && s.boat.key !== o.b) { this.drop(o.t, s); s = undefined; }
+      if (!s) {
+        const had = this.life.has(o.b), boat = this.life.lend(o.b, !built); if (!boat) continue; if (!had) built = true;
+        const label = nameTag(o.n); s = { boat, hero: null, look: "", label, name: o.n, t: 0, bub: null, until: 0, glad: 0 }; this.slots.set(o.t, s); this.root.add(boat.root); this.labels.add(label);
+        if (!this.warmed) { this.warmed = true; this.warm(label); }
+      }
+      if (s.name !== o.n) { this.labels.remove(s.label); dropTag(s.label); s.label = nameTag(o.n); s.name = o.n; this.labels.add(s.label); }
+      // 배 — 오가는 배와 같은 방법으로 물결에 얹는다
+      const m = s.boat, L = m.len * 0.34, hx = Math.cos(p.h), hz = Math.sin(p.h), a = y(p.x + hx * L, p.z + hz * L), b = y(p.x - hx * L, p.z - hz * L);
+      m.root.position.set(p.x, (a + b) / 2, p.z); m.root.rotation.set(Math.sin(t * 0.9 + p.x) * 0.03, -p.h, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2;
+      // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
+      const want = d < HERO_RANGE && heroes < cap.heroes, key = want ? JSON.stringify(o.l) : "";
+      if (s.hero && (!want || s.look !== key)) { m.root.remove(s.hero.root); s.hero.dispose(); s.hero = null; s.look = ""; }
+      if (want && !s.hero && !built) { built = true; s.hero = new Hero(o.l, this.mat); s.look = key; m.root.add(s.hero.root); }
+      if (s.hero) {
+        heroes++; s.t += dt; const fish = o.s === "fish", at3 = fish ? m.spot : m.helm;
+        s.hero.root.position.copy(at3); if (fish) s.hero.root.position.z = Math.abs(at3.z); s.hero.root.rotation.y = fish ? -Math.PI / 2 : 0;
+        s.glad = Math.max(0, s.glad - dt); const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: fish ? "wait" : "idle", t: s.t, power: 0, tension: 0, hold: false, lean: 0, surge: false, steer: 0, speed: p.v, boost: false, show: 0, time: t + p.x * 0.01, glad: s.glad > 0 };
+        s.hero.update(hs, dt, DOWN);
+      }
+      // 이름표 — 멀어도 읽히게 거리만큼 키운다
+      const k = Math.max(1.4, Math.min(16, d * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);
+      if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(2.4, k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(p.x, s.label.position.y + (k + bk) * 0.55, p.z); } }
+    }
+  }
+  private drop(tag: string, s: Slot) {
+    if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
+    if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
+    this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
+  }
+  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); }
+}

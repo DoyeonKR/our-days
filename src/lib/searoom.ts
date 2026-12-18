@@ -1,0 +1,141 @@
+/* 바다에서 만나기 1단계(2026-12-18, 계획 design/VOYAGE-METAVERSE-PLAN.md) — 방 나누기 · 칸 넘침 · 위치 압축 · 이어 그리기 · 보내는 간격 · 받은 값 검사. 순수 모듈.
+ *
+ * 왜 공개 채널 + 기기에서 만든 번호인가
+ *  · 계획의 비공개 채널 정책은 '로그인한 누구나'였는데, 가입 전 사용자도 익명 로그인이라 누구나 들어온다 — 비공개로 해도 막는 사람이 없다.
+ *    그래서 1~3단계(보기 · 정해진 말 · 자랑)는 DB 를 바꾸지 않고 공개 채널로 연다. 서버가 주는 번호 · 비공개 채널은 친구(4단계) · 채팅(5단계)에서.
+ *  · 남에게 가는 값은 무작위 익명 번호 · 닉네임 · 차림 · 배 · 위치뿐이다 — 사용자 id · 커플 id · 이메일은 싣지 않는다(seaothers.test 가 소스를 본다).
+ *  · 번호는 보내는 쪽이 적는 값이라 남의 번호를 흉내 낼 수 있다. 효과가 화면뿐인 1~3단계는 그대로 두고, 믿어야 하는 일(친구 · 차단 · 채팅)은 서버를 거친다.
+ *
+ * 사용량(Supabase 무료: 초당 100개 · 한 달 200만 · 받는 사람마다 하나로 센다 — supabase.com/docs/guides/realtime/limits · pricing)
+ *  · 한 칸 n명이 간격 I 초로 보내면 초당 n²/I 개. 간격을 사람 수로 늘려(sendEvery) 한 칸이 budget 을 넘지 않게 한다.
+ *  · 멈춰 있거나 낚는 중엔 안 보낸다 — 자리는 presence 에 실어 두고, 멈추는 순간 한 번만 다시 싣는다. */
+import { PLACES, WORLD_R, BOATS, type Place } from "./voyage.ts";
+import { BARE, outfitFrom, type Outfit } from "./voyagewear.ts";
+import { normalizeNick } from "./merge.ts";
+
+/** 채널 이름 앞머리 — 커플 채널(fish-coop:<uuid>)과 겹치지 않는다 */
+export const SEA_TOPIC = "sea";
+/** 먼바다 격자 한 칸(m) */
+export const GRID = 600;
+/** 경계를 이만큼 넘어야 방을 옮긴다 — 경계에서 들락날락하지 않게 */
+export const SLACK = 40;
+/** 한 칸의 사람 상한 · 칸 수 상한 */
+export const SHARD_CAP = 8, SHARD_MAX = 6;
+/** 한 칸이 1초에 쓸 메시지 수의 기본값 — public/sea.json 의 budget 으로 바꾼다(프로젝트 전체 상한 100/s 의 일부) */
+export const BUDGET = 16;
+/** 가장 짧은 보내는 간격 · 가장 긴 앞 예측 */
+export const SEND_MIN_MS = 3000, AHEAD_MAX_S = 4;
+
+/** 낚시터 방의 반지름 — 섬 + 닻 자리 둘레 */
+const roomR = (p: Place) => p.r + 290;
+
+/** 이 자리의 방 — 낚시터(항구 포함) 안이면 그 낚시터, 아니면 600m 격자 칸 */
+export function roomOf(x: number, z: number): string {
+  let best: Place | null = null, depth = 0;
+  for (const p of PLACES) { const d = Math.hypot(p.x - x, p.z - z) - roomR(p); if (d < depth) { depth = d; best = p; } }
+  return best ? best.key : `g${Math.floor(x / GRID)}_${Math.floor(z / GRID)}`;
+}
+/** 지금 방에 머물러도 되나 — 경계를 slack 만큼 넘기 전까지는 머문다 */
+export function stayIn(room: string, x: number, z: number, slack = SLACK): boolean {
+  const g = /^g(-?\d+)_(-?\d+)$/.exec(room);
+  if (g) {
+    const i = Number(g[1]), j = Number(g[2]);
+    if (x < i * GRID - slack || x > (i + 1) * GRID + slack || z < j * GRID - slack || z > (j + 1) * GRID + slack) return false;
+    return !PLACES.some((p) => Math.hypot(p.x - x, p.z - z) < roomR(p) - slack);
+  }
+  const p = PLACES.find((q) => q.key === room);
+  return !!p && Math.hypot(p.x - x, p.z - z) < roomR(p) + slack;
+}
+/** 다음 방 — 머물 수 있으면 그대로 */
+export const nextRoom = (cur: string | null, x: number, z: number): string => (cur && stayIn(cur, x, z) ? cur : roomOf(x, z));
+export const topicOf = (room: string, shard: number) => (shard > 0 ? `${SEA_TOPIC}:${room}:${shard}` : `${SEA_TOPIC}:${room}`);
+
+/** 칸이 넘쳤나 — 들어온 차례(a, 같으면 번호)로 줄 세워 cap 번째부터는 다음 칸으로. 모두가 같은 규칙으로 고르니 한꺼번에 들어와도 한쪽만 옮긴다 */
+export function overflow(peers: readonly { t: string; a: number }[], me: string, cap = SHARD_CAP): boolean {
+  const order = [...peers].sort((p, q) => p.a - q.a || (p.t < q.t ? -1 : p.t > q.t ? 1 : 0));
+  const i = order.findIndex((p) => p.t === me);
+  return i >= cap;
+}
+
+/** 보내는 간격(ms) — 한 칸 n명이 n²/간격 개를 쓰므로 budget 을 넘지 않게 사람이 늘면 늦춘다 */
+export function sendEvery(n: number, budget = BUDGET): number {
+  const k = Math.max(1, n);
+  return Math.max(SEND_MIN_MS, Math.ceil((k * k) / Math.max(1, budget) * 1000));
+}
+
+export type Pos = { x: number; z: number; h: number; v: number };
+const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const LIM = Math.round((WORLD_R + 400) * 10);
+/** 위치 한 개 = 정수 넷(10cm · 1/1000 라디안 · 0.1m/s) */
+export const packPos = (p: Pos): [number, number, number, number] => [Math.round(p.x * 10), Math.round(p.z * 10), Math.round(wrap(p.h) * 1000), Math.round(Math.max(0, Math.min(60, p.v)) * 10)];
+/** 받은 값 — 모양 · 범위가 틀리면 버린다(남이 보낸 값으로 화면이 깨지지 않게) */
+export function unpackPos(v: unknown): Pos | null {
+  if (!Array.isArray(v) || v.length !== 4 || !v.every((n) => Number.isInteger(n))) return null;
+  const [x, z, h, s] = v as number[];
+  if (Math.abs(x) > LIM || Math.abs(z) > LIM || Math.abs(h) > 3142 || s < 0 || s > 600) return null;
+  return { x: x / 10, z: z / 10, h: h / 1000, v: s / 10 };
+}
+
+/** 남의 배 이어 그리기 — 마지막 위치에서 속도 · 방향으로 앞을 예측하고(배는 관성이 커서 몇 초는 자연스럽다), 새 소식이 오면 순간 이동 대신 부드럽게 끌어당긴다 */
+export class Track {
+  shown: Pos; last: Pos; at: number;
+  constructor(p: Pos, now: number) { this.shown = { ...p }; this.last = { ...p }; this.at = now; }
+  push(p: Pos, now: number) {
+    this.last = { ...p }; this.at = now;
+    // 너무 멀리 어긋났으면(방을 옮겨 오래 못 봤거나 순간 이동) 끌어당기지 않고 바로 놓는다
+    if (Math.hypot(p.x - this.shown.x, p.z - this.shown.z) > 80) this.shown = { ...p };
+  }
+  /** 이번 프레임에 그릴 자리 — 한 프레임 이동은 상한이 있어 튀지 않는다 */
+  step(now: number, dt: number): Pos {
+    const L = this.last, age = Math.max(0, Math.min(AHEAD_MAX_S, (now - this.at) / 1000)), s = this.shown;
+    const tx = L.x + Math.cos(L.h) * L.v * age, tz = L.z + Math.sin(L.h) * L.v * age, k = 1 - Math.exp(-dt * 2.6);
+    let dx = (tx - s.x) * k, dz = (tz - s.z) * k; const d = Math.hypot(dx, dz), cap = stepCap(L.v, dt);
+    if (d > cap) { dx *= cap / d; dz *= cap / d; }
+    s.x += dx; s.z += dz; s.h = wrap(s.h + wrap(L.h - s.h) * (1 - Math.exp(-dt * 3))); s.v = L.v;
+    return s;
+  }
+}
+/** 한 프레임에 갈 수 있는 거리 — 배 속도의 1.6배 + 여유 */
+export const stepCap = (v: number, dt: number) => (Math.max(2, v) * 1.6 + 4) * dt;
+
+/** 남에게 보이는 내 모습(presence 값) — 300바이트 안팎 */
+export type SeaMeta = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; a: number; p: Pos };
+const TAG_RE = /^[a-z0-9]{8}$/;
+const BOAT_KEYS = new Set(BOATS.map((b) => b.key));
+/** 이름표 — 정한 닉네임이 없거나 못 쓰는 글자면 '낚시꾼 + 번호 앞 네 자리' */
+export function seaNick(raw: unknown, tag: string): string {
+  const r = typeof raw === "string" ? normalizeNick(raw) : null;
+  return r?.ok ? r.nick : `낚시꾼 ${tag.slice(0, 4)}`;
+}
+/** presence 로 받은 값 하나 — 틀린 곳이 있으면 버리거나 기본값으로 */
+export function readMeta(v: unknown): SeaMeta | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.t !== "string" || !TAG_RE.test(o.t)) return null;
+  const p = unpackPos(o.p); if (!p) return null;
+  const look = o.l && typeof o.l === "object" ? (o.l as Record<string, unknown>) : {}, body = look.body === "f" ? "f" : "m";
+  return {
+    t: o.t,
+    n: seaNick(o.n, o.t),
+    l: outfitFrom(look, BARE[body]),
+    b: typeof o.b === "string" && BOAT_KEYS.has(o.b) ? o.b : "raft",
+    s: o.s === "fish" ? "fish" : "sail",
+    a: typeof o.a === "number" && Number.isFinite(o.a) ? o.a : 0,
+    p,
+  };
+}
+/** 보낼 presence 값 — 위치는 압축해서 싣는다 */
+export const writeMeta = (m: SeaMeta) => ({ t: m.t, n: m.n, l: m.l, b: m.b, s: m.s, a: m.a, p: packPos(m.p) });
+
+/** 이 기기의 익명 번호 — 소문자 · 숫자 8자. 사용자 id 와 이어지지 않는 무작위 값 */
+export function newTag(rnd: () => number = Math.random): string {
+  const A = "abcdefghijkmnpqrstuvwxyz23456789"; let s = "";
+  for (let i = 0; i < 8; i++) s += A[Math.floor(rnd() * A.length) % A.length];
+  return s;
+}
+export const isTag = (s: unknown): s is string => typeof s === "string" && TAG_RE.test(s);
+
+/** 그릴 사람 고르기 — 가까운 순으로 max 명, range 밖은 뺀다 */
+export function nearest<T extends { p: Pos }>(list: readonly T[], x: number, z: number, max: number, range: number): T[] {
+  return list.map((o) => ({ o, d: Math.hypot(o.p.x - x, o.p.z - z) })).filter((e) => e.d < range).sort((a, b) => a.d - b.d).slice(0, max).map((e) => e.o);
+}
