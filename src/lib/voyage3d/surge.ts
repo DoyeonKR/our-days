@@ -11,12 +11,17 @@ const PROFILE: readonly (readonly [number, number])[] = [
   [2.5, 0.46], [2.15, 0.34], [2.35, 0.18], [3, 0.04], [4, -0.2],
 ];
 /** 단면 칸마다 거품(0~1) · 얇기(햇빛이 비치는 정도) */
-const FOAM = [0.2, 0.05, 0, 0, 0, 0, 0.06, 0.28, 0.68, 0.9, 0.85, 0.6, 0.3, 0.16, 0.22, 0.5, 0.7];
+const FOAM = [0.2, 0.05, 0, 0, 0, 0, 0.06, 0.28, 0.68, 0.9, 0.85, 0.6, 0.3, 0.14, 0.1, 0.18, 0.3];
+/** 단면 칸마다 바다와 녹아드는 정도 — 앞 얼굴 밑동은 바다 쪽으로 투명해져 경계가 직선으로 잘리지 않는다 */
+const MELT = [0, 0.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.92, 0.6, 0.22, 0];
 const THIN = [0, 0, 0.1, 0.2, 0.35, 0.55, 0.7, 0.7, 0.65, 0.7, 0.75, 0.7, 0.6, 0.4, 0.2, 0.05, 0];
 const DEEP = new T.Color(0x0b3445), GLASS = new T.Color(0x22808a);
 const sm = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 부서지는 데 · 거품 자국이 흩어지는 데 걸리는 시간(초) */
 const BREAK_S = 1.6, WASH_S = 6;
+/** 물 벽 앞의 골 — 벽이 물을 끌어올려 앞쪽 바다가 움푹 꺼진다. 앞(+) 거리 u 와 옆 거리 v 로 0~1 깊이. ocean.ts 의 TROUGH_GLSL 과 같은 식 */
+export const TROUGH = { from: 2, deep: 6.5, to: 26, share: 0.3 } as const;
+export const troughShape = (u: number, v: number) => sm(TROUGH.from, TROUGH.deep, u) * (1 - sm(TROUGH.deep + 1.5, TROUGH.to, u)) * (1 - sm(SURGE.width * 0.33, SURGE.width * 0.5, Math.abs(v)));
 
 export type SurgeHit = { lateral: number; from: number };
 
@@ -26,7 +31,7 @@ export class Surge {
   /** 파도가 오는 쪽(라디안) · 나아가는 방향 · 가운데 · 몸이 얼마나 솟았나(0~1) · 부서진 지(0 이면 아직) · 거품 자국이 된 지 */
   from = 0; private dir = new T.Vector2(); private at = new T.Vector2(); private rise = 0; private gone = 0; private wash = 0; private hit = false; private speed: number = SURGE.speed; active = false;
   constructor(low: boolean, waves: T.Texture, foam: T.Texture) {
-    const nu = this.nu, nv = low ? 48 : 90, N = nu * (nv + 1), pos = new Float32Array(N * 3), colr = new Float32Array(N * 3), uv = new Float32Array(N * 2), surf = new Float32Array(N * 3), idx: number[] = [], c = new T.Color();
+    const nu = this.nu, nv = low ? 48 : 90, N = nu * (nv + 1), pos = new Float32Array(N * 3), colr = new Float32Array(N * 3), uv = new Float32Array(N * 2), surf = new Float32Array(N * 4), idx: number[] = [], c = new T.Color();
     const arc = [0]; for (let i = 1; i < nu; i++) arc.push(arc[i - 1] + Math.hypot(PROFILE[i][0] - PROFILE[i - 1][0], (PROFILE[i][1] - PROFILE[i - 1][1]) * SURGE.height));
     for (let j = 0; j <= nv; j++) {
       const v = j / nv - 0.5, end = 1 - sm(0.3, 0.5, Math.abs(v)), wob = 1 + 0.08 * Math.sin(v * 23.1) + 0.05 * Math.sin(v * 51.7 + 1.3);
@@ -35,23 +40,23 @@ export class Surge {
         pos[k] = x * (0.75 + 0.25 * end); pos[k + 1] = y * SURGE.height * end * wob - (1 - end) * 0.6; pos[k + 2] = v * SURGE.width;
         c.copy(DEEP).lerp(GLASS, sm(0.1, 0.95, y) * (0.85 + 0.15 * Math.sin(v * 31 + i))); colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b;
         uv[n * 2] = v * SURGE.width / 22; uv[n * 2 + 1] = arc[i] / 22;
-        surf[k] = FOAM[i] * (0.7 + 0.3 * end) * (0.75 + 0.25 * Math.sin(v * 13.7 + i * 0.7)); surf[k + 1] = THIN[i] * end; surf[k + 2] = end;
+        const q = n * 4; surf[q] = FOAM[i] * (0.7 + 0.3 * end) * (0.75 + 0.25 * Math.sin(v * 13.7 + i * 0.7)); surf[q + 1] = THIN[i] * end; surf[q + 2] = end; surf[q + 3] = MELT[i] * (0.82 + 0.18 * Math.sin(v * 37.3 + 0.6) * Math.sin(v * 9.1));
         if (i < nu - 1 && j < nv) { const a = n, b = a + nu; idx.push(a, b, a + 1, a + 1, b, b + 1); }
       }
     }
-    this.geo = new T.BufferGeometry(); this.geo.setAttribute("position", new T.BufferAttribute(pos, 3)); this.geo.setAttribute("color", new T.BufferAttribute(colr, 3)); this.geo.setAttribute("aSuv", new T.BufferAttribute(uv, 2)); this.geo.setAttribute("aSurf", new T.BufferAttribute(surf, 3)); this.geo.setIndex(idx); this.geo.computeVertexNormals(); this.base = pos.slice();
+    this.geo = new T.BufferGeometry(); this.geo.setAttribute("position", new T.BufferAttribute(pos, 3)); this.geo.setAttribute("color", new T.BufferAttribute(colr, 3)); this.geo.setAttribute("aSuv", new T.BufferAttribute(uv, 2)); this.geo.setAttribute("aSurf", new T.BufferAttribute(surf, 4)); this.geo.setIndex(idx); this.geo.computeVertexNormals(); this.base = pos.slice();
     this.uniforms.uWaves.value = waves; this.uniforms.uFoamT.value = foam;
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, side: T.DoubleSide, envMapIntensity: 1.15, transparent: true });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec3 aSurf; varying vec2 vSuv; varying vec3 vSurf;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uSun, uWash, uFade; varying vec2 vSuv; varying vec3 vSurf; float sFo = 0.;")
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec4 aSurf; varying vec2 vSuv; varying vec4 vSurf;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uSun, uWash, uFade; varying vec2 vSuv; varying vec4 vSurf; float sFo = 0.;")
         .replace("#include <color_fragment>", `#include <color_fragment>
   { vec4 f1 = texture2D(uFoamT, vSuv * 1.3 + uScroll * vec2(.2, .6)); vec4 f2 = texture2D(uFoamT, vec2(vSuv.x * 5.5, vSuv.y * 1.1) - uScroll * vec2(.1, 1.2));
     float want = clamp(vSurf.x * (1. - uWash * .5) + uWash * .4, 0., 1.) * mix(1., .6 + .4 * uFade, uWash); float net = f1.r * .65 + f2.r * .45 + f1.a * .25;
     sFo = smoothstep(1.12 - want, 1.24 - want * .55, net) * want;
     diffuseColor.rgb = mix(diffuseColor.rgb * (.92 + .16 * f2.b), vec3(.9, .95, .96) * (.9 + .1 * f1.g), sFo);
-    diffuseColor.a *= mix(1., min(sFo * 1.15, .85) * vSurf.z, uWash) * uFade; }`)
+    float melt = clamp(vSurf.w, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .075, .15) * (.5 + .5 * uSun), (1. - melt) * .85 * (1. - uWash)); diffuseColor.a *= mix(smoothstep(0., .45, melt), min(sFo * 1.15, .85) * vSurf.z, uWash) * uFade; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .8, sFo);")
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   { vec2 g = texture2D(uWaves, vSuv + uScroll).gb * .42 + texture2D(uWaves, vSuv * 2.6 - uScroll * 1.4).gb * .22;
@@ -96,6 +101,12 @@ export class Surge {
     if (!this.hit && this.rise > 0.9 && this.gone < 0.9 && before > 0 && after <= 0 && Math.abs(lateral) < SURGE.width * 0.42) { this.hit = true; return { lateral, from: this.from }; }
     return null;
   }
+  /** 골의 깊이(m) — 솟은 만큼, 부서지면 같이 잦아든다 */
+  get troughDepth() { return this.active ? SURGE.height * TROUGH.share * this.height() : 0; }
+  /** 바다에 넘길 골 — (가운데 x, z, 나아가는 방향 x, z) · 깊이 */
+  troughTo(v: T.Vector4) { v.set(this.at.x, this.at.y, this.dir.x, this.dir.y); return this.troughDepth; }
+  /** 그 자리의 골 높이(음수) — 배 · 사진기가 골을 따라 내려앉게 */
+  troughAt(x: number, z: number) { const k = this.troughDepth; if (k < 0.01) return 0; const ox = x - this.at.x, oz = z - this.at.y; return -k * troughShape(ox * this.dir.x + oz * this.dir.y, -ox * this.dir.y + oz * this.dir.x); }
   private height() { return sm(0, 1, this.rise) * (1 - sm(0, BREAK_S, this.gone)); }
   /** 그릴 때 한 번 — 모양을 다시 짓는다. hAt 은 그 자리의 바다 높이(부서진 뒤 거품 자국이 물결을 따라 눕는다) */
   shape(t: number, hAt: (x: number, z: number) => number) {

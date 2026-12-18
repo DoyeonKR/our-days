@@ -53,3 +53,23 @@ test("큰 파도 · 장면은 깊은 물 · 항해 중에만 부르고, 가라�
   const glsl = fx.match(/`[^`]*`/g) ?? [];
   for (const g of glsl) assert.ok(/^[\x00-\x7f]*$/.test(g), "셰이더에 ASCII 밖 글자");
 });
+
+test("큰 파도 앞의 골 · 배가 물에 닿는 띠 — 바다 · 배 · 셰이더가 같은 식을 쓴다", async () => {
+  const { troughShape, TROUGH } = await import("./voyage3d/surge.ts");
+  // 얼굴 바로 앞은 아직 안 꺼지고, 몇 m 앞에서 가장 깊고, 멀리 가면 잦아든다 · 옆 끝도 잦아든다
+  assert.equal(troughShape(0, 0), 0);
+  assert.ok(troughShape(TROUGH.deep + 0.5, 0) > 0.95);
+  assert.equal(troughShape(TROUGH.to + 1, 0), 0);
+  assert.equal(troughShape(TROUGH.deep + 0.5, SURGE.width * 0.5 + 1), 0);
+  assert.equal(troughShape(-10, 0), 0, "파도 뒤는 꺼지지 않는다");
+  const src = readFileSync(new URL("./voyage3d/scene.ts", import.meta.url), "utf8");
+  // 배 · 사진기 높이(yAt)와 배 놓기가 골을 따라 내려앉는다 — 바다만 꺼지면 배가 허공에 뜬다
+  assert.match(src, /yAt = \(x: number, z: number\) => waveAt\(x, z, t, ampAt\(x, z\)\)\.y \+ surge\.troughAt\(x, z\)/);
+  assert.match(src, /const y = s\.y \+ \(s\.air > 0 \? 0 : surge\.troughAt\(s\.x, s\.z\)\)/);
+  assert.match(src, /uSurgeA\.value = surge\.troughTo\(ocean\.uniforms\.uSurge\.value\)/);
+  // 물에 닿는 띠는 가라앉은 뒤 · 뜬 동안 · 배 고르기 창에선 끈다
+  assert.match(src, /const gone = sinkT > 2\.4 \|\| s\.air > 0\.25 \|\| showing; ocean\.uniforms\.uHull\.value\.set/);
+  const oc = readFileSync(new URL("./voyage3d/ocean.ts", import.meta.url), "utf8");
+  assert.match(oc, /smoothstep\(\$\{f\(TROUGH\.from\)\},\$\{f\(TROUGH\.deep\)\},u\)\*\(1\.-smoothstep\(\$\{f\(TROUGH\.deep \+ 1\.5\)\},\$\{f\(TROUGH\.to\)\},u\)\)/);
+  for (const g of oc.match(/`[^`]*`/g) ?? []) assert.ok(/^[\x00-\x7f]*$/.test(g.replace(/\$\{[^}]*\}/g, "")), "바다 셰이더에 ASCII 밖 글자");
+});
