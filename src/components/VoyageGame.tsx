@@ -84,6 +84,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const { row, loaded, act, fresh } = useIslandAct(coupleId, say);
   const st = row?.state ?? null, who = myUserId ?? "me", whoRef = useRef(who), by = useMemo(() => ({ who, couple: !!coupleId }), [who, coupleId]);
 
+  /* 위 칩이 두 줄로 꺾이면(시계 글자 · '만나기' 칩 폭에 따라) 그 아래 자리 이름 · 지도 · 옆 단추가 칩에 덮였다(2026-12-18 낚시 화면) — 칩 높이만큼 아래 것을 내린다 */
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = chipsRef.current, sh = shell.current; if (!el || !sh || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => { sh.style.setProperty("--voy-drop", `${Math.max(0, Math.round(el.getBoundingClientRect().height) - 34)}px`); }); ro.observe(el); return () => ro.disconnect(); }, []);
   const shell = useRef<HTMLDivElement>(null), coopRef = useRef<{ ask: (dist: number) => void; lost: () => void } | null>(null);
   /** 같은 바다의 다른 사람들(2026-12-18 바다에서 만나기) — 장면 · 작은 지도가 프레임마다 읽는다 */
   const seaMap = useRef(new Map<string, SeaPeer>());
@@ -292,7 +295,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       {noGl ? <div className="voy-load is-over"><p role="status">이 기기에서는 3D 바다를 열 수 없어요. 그림으로 하는 낚시는 할 수 있어요. 레벨 · 장비 · 물고기는 똑같이 이어져요</p><ActionButton main onClick={onOldFishing}>그림 낚시로 열기</ActionButton></div>
         : glDown ? <div className="voy-load is-over"><p role="status">{glDown === "stuck" ? "그래픽 연결이 자꾸 끊겨요. 지금 자리는 그대로 있어요" : "화면을 다시 그리는 중이에요…"}</p>{glDown === "stuck" && <ActionButton main onClick={() => { rebuilt.current = []; setGen((n) => n + 1); }}>다시 열기</ActionButton>}</div> : null}
       <header className="voy-top">
-        <div className="voy-chips"><span className="voy-chip"><Coin /> {(st?.coins ?? 0).toLocaleString()}</span>{clock && <span className={`voy-chip is-soft ${C.partner.present ? "is-duo" : ""}`}>{clock}{C.partner.present && <i role="img" aria-label="상대도 바다에 있어요"><DuoIcon /></i>}</span>}{ready && sheet !== "wear" && <button type="button" className={`voy-chip is-soft is-sea ${meet && sea.list.length ? "is-on" : ""}`} onClick={() => open("sea")}><DuoIcon /><span className="voy-sea-long">{!meet ? "혼자 항해" : sea.state === "on" ? `이 바다 ${sea.list.length + 1}명` : sea.state === "wait" ? "연결 중" : "만나기 쉬는 중"}</span><span className="voy-sea-short" aria-hidden>{!meet ? "끔" : sea.state === "on" ? `${sea.list.length + 1}명` : sea.state === "wait" ? "…" : "쉼"}</span></button>}</div>
+        <div className="voy-chips" ref={chipsRef}><span className="voy-chip"><Coin /> {(st?.coins ?? 0).toLocaleString()}</span>{clock && <span className={`voy-chip is-soft ${C.partner.present ? "is-duo" : ""}`}>{clock}{C.partner.present && <i role="img" aria-label="상대도 바다에 있어요"><DuoIcon /></i>}</span>}{ready && sheet !== "wear" && <button type="button" className={`voy-chip is-soft is-sea ${meet && sea.list.length ? "is-on" : ""}`} onClick={() => open("sea")}><DuoIcon /><span className="voy-sea-long">{!meet ? "혼자 항해" : sea.state === "on" ? `이 바다 ${sea.list.length + 1}명` : sea.state === "wait" ? "연결 중" : "만나기 쉬는 중"}</span><span className="voy-sea-short" aria-hidden>{!meet ? "끔" : sea.state === "on" ? `${sea.list.length + 1}명` : sea.state === "wait" ? "…" : "쉼"}</span></button>}</div>
         {sheet !== "wear" && <CloseButton onClose={requestClose} />}
       </header>
 

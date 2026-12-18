@@ -13,17 +13,17 @@
 .voy-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .voy-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; font-variant-numeric: tabular-nums; }
 .voy-chip.is-soft { font-weight: 600; font-size: 13px; }
-.voy-dest { position: absolute; z-index: 4; left: 12px; top: calc(var(--game-safe-top, 0px) + 62px); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 150px); min-height: 40px; padding: 6px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-weight: 800; text-align: left; }
+.voy-dest { position: absolute; z-index: 4; left: 12px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 150px); min-height: 40px; padding: 6px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-weight: 800; text-align: left; }
 .voy-dest.is-here { flex-direction: column; align-items: flex-start; gap: 0; }
 .voy-dest small { font-size: 12px; font-weight: 500; opacity: .86; }
 .voy-dest.is-goal svg { flex: none; width: 18px; height: 18px; opacity: .85; }
 .voy-dest > b { color: #ffe07a; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.voy-mini { position: absolute; z-index: 4; right: 12px; top: calc(var(--game-safe-top, 0px) + 62px); width: 108px; height: 108px; padding: 0; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 4px 14px rgba(0, 20, 40, .35); }
+.voy-mini { position: absolute; z-index: 4; right: 12px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); width: 108px; height: 108px; padding: 0; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 4px 14px rgba(0, 20, 40, .35); }
 .voy-mini canvas { width: 100%; height: 100%; display: block; }
-.voy-side { position: absolute; z-index: 4; right: 12px; top: calc(var(--game-safe-top, 0px) + 182px); display: grid; gap: 8px; }
+.voy-side { position: absolute; z-index: 4; right: 12px; top: calc(var(--game-safe-top, 0px) + 182px + var(--voy-drop, 0px)); display: grid; gap: 8px; }
 .voy-side button { display: grid; justify-items: center; gap: 1px; width: 52px; min-height: 52px; padding: 6px 0; border-radius: 16px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-size: 12px; font-weight: 700; }
 .voy-shell svg { width: 22px; height: 22px; }
-.voy-combo { position: absolute; z-index: 4; left: 14px; top: calc(var(--game-safe-top, 0px) + 122px); display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 4px; color: #fff; text-shadow: 0 2px 8px rgba(0, 30, 60, .7); animation: voy-pop .3s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
+.voy-combo { position: absolute; z-index: 4; left: 14px; top: calc(var(--game-safe-top, 0px) + 122px + var(--voy-drop, 0px)); display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 4px; color: #fff; text-shadow: 0 2px 8px rgba(0, 30, 60, .7); animation: voy-pop .3s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
 .voy-combo strong { font-size: 40px; line-height: 1; font-weight: 900; color: #ffe07a; }
 .voy-combo span { font-weight: 800; }
 .voy-combo i { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: rgba(7, 32, 51, .5); overflow: hidden; margin-top: 4px; min-width: 76px; }
@@ -45,7 +45,7 @@
 .voy-anchor em { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #0f6f80; color: #fff; }
 @keyframes voy-rise { from { opacity: 0; translate: 0 16px; } }
 .voy-slow { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 178px); transform: translateX(-50%); padding: 8px 16px; border-radius: 99px; background: var(--glass); font-weight: 700; white-space: nowrap; }
-.voy-toast { position: absolute; z-index: 7; left: 14px; right: 76px; top: calc(var(--game-safe-top, 0px) + 188px); width: fit-content; margin: 0 auto; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; text-align: center; pointer-events: none; animation: voy-rise .25s ease-out; }
+.voy-toast { position: absolute; z-index: 7; left: 14px; right: 76px; top: calc(var(--game-safe-top, 0px) + 188px + var(--voy-drop, 0px)); width: fit-content; margin: 0 auto; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; text-align: center; pointer-events: none; animation: voy-rise .25s ease-out; }
 .voy-toast.is-big { font-size: 21px; font-weight: 900; padding: 12px 24px; color: #ffe98a; }
 .voy-hint { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 168px); transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-size: 15px; font-weight: 800; text-align: center; pointer-events: none; }
 .voy-hint.is-bite { background: #ff4f4f; font-size: 26px; padding: 12px 30px; bottom: 44%; animation: voy-bite .22s infinite alternate; }
@@ -101,12 +101,12 @@
 @media (max-height: 640px) and (orientation: portrait) { .voy-sheet.is-wear .voy-panel { max-height: 64%; } }
 @media (min-width: 700px) { .voy-racks { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .voy-baits { display: grid; gap: 6px; } .voy-baits > div { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); } .voy-baits > .is-on { background: rgba(255, 224, 122, .16); } .voy-baits img, .voy-baits > div > svg { width: 36px; height: 36px; } .voy-baits strong { display: block; } .voy-baits small { opacity: .84; }
-@media (max-height: 640px) { .voy-side { grid-auto-flow: column; } .voy-stick { width: 112px; height: 112px; } .voy-toast { top: calc(var(--game-safe-top, 0px) + 244px); right: 14px; } }
+@media (max-height: 640px) { .voy-side { grid-auto-flow: column; } .voy-stick { width: 112px; height: 112px; } .voy-toast { top: calc(var(--game-safe-top, 0px) + 244px + var(--voy-drop, 0px)); right: 14px; } }
 /* 눕힌 화면 — 위아래가 짧아 단추를 옆으로 늘어놓는다 */
 @media (max-height: 480px) and (orientation: landscape) {
-  .voy-mini { width: 92px; height: 92px; } .voy-side { right: 116px; top: calc(var(--game-safe-top, 0px) + 62px); }
-  .voy-toast { top: calc(var(--game-safe-top, 0px) + 8px); left: 206px; right: 96px; } .voy-toast.is-big { font-size: 17px; padding: 9px 18px; } .voy-anchor { bottom: calc(var(--game-safe-bottom, 0px) + 106px); } .voy-meter { left: 172px; transform: none; } .voy-slow { bottom: calc(var(--game-safe-bottom, 0px) + 104px); }
-  .voy-hint { bottom: auto; top: calc(var(--game-safe-top, 0px) + 62px); left: calc(50% + 16px); font-size: 13px; padding: 7px 13px; } .voy-hint.is-bite { top: auto; } .voy-cast { width: 104px; height: 104px; } .voy-power { top: calc(var(--game-safe-top, 0px) + 62px); height: 130px; }
+  .voy-mini { width: 92px; height: 92px; } .voy-side { right: 116px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); }
+  .voy-toast { top: calc(var(--game-safe-top, 0px) + 8px + var(--voy-drop, 0px)); left: 206px; right: 96px; } .voy-toast.is-big { font-size: 17px; padding: 9px 18px; } .voy-anchor { bottom: calc(var(--game-safe-bottom, 0px) + 106px); } .voy-meter { left: 172px; transform: none; } .voy-slow { bottom: calc(var(--game-safe-bottom, 0px) + 104px); }
+  .voy-hint { bottom: auto; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); left: calc(50% + 16px); font-size: 13px; padding: 7px 13px; } .voy-hint.is-bite { top: auto; } .voy-cast { width: 104px; height: 104px; } .voy-power { top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); height: 130px; }
   .voy-card { margin-right: 0; max-width: 400px; max-height: calc(100% - var(--game-safe-top, 0px) - 76px); overflow-y: auto; touch-action: pan-y; } .voy-fight { left: 20%; right: 20%; bottom: calc(var(--game-safe-bottom, 0px) + 14px); gap: 8px; }
   .voy-panel { max-height: 96%; } .voy-map { width: min(100%, 420px); justify-self: center; } .voy-sheet:is(.is-boats, .is-wear) .voy-panel { margin-right: 0; max-width: 58%; max-height: 96%; }
   .voy-pick :is(img, i) { max-height: 34vh; } .voy-pick button { padding-bottom: 6px; gap: 2px; } .voy-sheet.is-wear .voy-panel { gap: 5px; padding-bottom: 8px; padding-top: 8px; grid-template-rows: auto auto minmax(76px, 1fr); } .voy-sheet.is-wear .voy-racks strong { margin-top: 0; font-size: 12px; letter-spacing: -.04em; white-space: nowrap; } .voy-sheet.is-wear .voy-racks :is(img, i) { aspect-ratio: 1.25; } .voy-sheet.is-wear .voy-wear .aqua-btn { min-height: 44px; }
@@ -160,12 +160,12 @@
 .voy-say > button:active { transform: scale(.97); }
 .voy-say > .voy-note { grid-column: 1 / -1; }
 /* 길 안내(2026-12-18) — 시야 위쪽 가운데 큰 화살표 + 남은 거리. 위 = 배가 보는 앞, 똑바로면 초록 테 */
-.voy-nav { position: absolute; z-index: 4; left: 50%; top: calc(var(--game-safe-top, 0px) + 176px); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.voy-nav { position: absolute; z-index: 4; left: 50%; top: calc(var(--game-safe-top, 0px) + 176px + var(--voy-drop, 0px)); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .voy-nav > i { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle, rgba(8, 24, 42, .62) 0 62%, rgba(8, 24, 42, .3) 63%); border: 2px solid rgba(255, 255, 255, .6); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); transition: border-color .25s, box-shadow .25s; }
 .voy-nav svg { width: 56px; height: 56px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
 .voy-nav > i.is-on { border-color: #8ff0b5; box-shadow: 0 0 0 5px rgba(143, 240, 181, .28), 0 6px 18px rgba(0, 0, 0, .35); }
 .voy-nav > b { padding: 3px 14px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); color: #ffe07a; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
-.voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 300px); }
-@media (max-height: 640px) and (orientation: portrait) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 252px); grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 60px; height: 60px; } .voy-nav svg { width: 42px; height: 42px; } .voy-nav > b { font-size: 17px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 320px); } }
-@media (max-height: 480px) and (orientation: landscape) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 4px); left: max(calc(50% - 66px), 300px); transform: none; grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 54px; height: 54px; } .voy-nav svg { width: 38px; height: 38px; } .voy-nav > b { font-size: 16px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px); } }
+.voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 300px + var(--voy-drop, 0px)); }
+@media (max-height: 640px) and (orientation: portrait) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 252px + var(--voy-drop, 0px)); grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 60px; height: 60px; } .voy-nav svg { width: 42px; height: 42px; } .voy-nav > b { font-size: 17px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 320px + var(--voy-drop, 0px)); } }
+@media (max-height: 480px) and (orientation: landscape) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 4px + var(--voy-drop, 0px)); left: max(calc(50% - 66px), 300px); transform: none; grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 54px; height: 54px; } .voy-nav svg { width: 38px; height: 38px; } .voy-nav > b { font-size: 16px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px + var(--voy-drop, 0px)); } }
 .voy-shell.is-helping > .voy-nav { visibility: hidden; }

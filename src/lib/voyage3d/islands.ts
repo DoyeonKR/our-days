@@ -190,8 +190,15 @@ function build(p: Place, ctx: { groundMat: T.Material; mat: T.Material; glow: T.
   for (const [kit, mat] of [[k.solid, ctx.mat], [k.glow, ctx.glow], [k.leaf, ctx.leaves]] as const) if (!kit.empty()) { const m = kit.mesh(mat); m.receiveShadow = false; root.add(m); }
   return { place: p, root, lamp, trees };
 }
+/** 덤불 · 갈대 · 바위를 그리는 거리(물가에서, m) — 작아서 이 밖에선 몇 점도 안 되는데 삼각형은 섬 소품의 3할이었다(2026-12-18 측정).
+ *  섬 가운데가 아니라 물가에서 잰다 — 갈대밭 늪 · 바위섬은 물가 가까이 와도 가운데가 멀어 통째로 사라질 수 있다. 큰 나무는 예전처럼 가운데에서 760m */
+const REACH: Record<string, number> = { bush: 300, reed: 400, rock: 450 };
+/** 물에 비친 그림 — 작은 것은 물가 150m, 나무는 450m 안의 섬만 비친다(비친 그림은 화면의 0.45배라 그 밖에선 몇 점이다) */
+const MIRROR_REACH = { small: 150, tree: 450 };
 export function makeIslands(fine: boolean) {
   const groundMat = makeGround(), mat = dress(solid(), "isle"), leaves = leafMat(fine), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), "isle-glow", lit(0)), glass = new T.MeshStandardMaterial({ color: 0xbfeaf0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide }), lib = new Map<string, Plant[]>();
   const root = new T.Group(), isles = PLACES.map((p) => build(p, { groundMat, mat, glow, glass, leaves, lib, fine })); for (const i of isles) root.add(i.root);
-  return { root, isles, setNight(n: number) { glow.emissiveIntensity = 0.12 + n * 2.1; }, /** near = 나무 · 풀을 그리는 거리 몫(느린 기기는 줄인다) */ cull(x: number, z: number, near = 1) { for (const i of isles) { const d = Math.hypot(i.place.x - x, i.place.z - z); i.root.visible = d < 1750; for (const t of i.trees) t.visible = d < (t.name === "column" || t.name === "berg" ? 1100 : 760) * near; } } };
+  return { root, isles, setNight(n: number) { glow.emissiveIntensity = 0.12 + n * 2.1; }, /** near = 나무 · 풀을 그리는 거리 몫(느린 기기는 줄인다) */ cull(x: number, z: number, near = 1) { for (const i of isles) { const d = Math.hypot(i.place.x - x, i.place.z - z); i.root.visible = d < 1750; const shore = d - i.place.r; for (const t of i.trees) { const r = REACH[t.name]; t.visible = r ? shore < r * near : d < (t.name === "column" || t.name === "berg" ? 1100 : 760) * near; } } },
+    /** 물에 비친 그림을 그리는 동안 먼 섬의 나무 · 풀을 잠깐 끈다(MIRROR_REACH). 끈 것을 돌려준다 — 그린 뒤 다시 켠다 */
+    thin(x: number, z: number) { const off: T.Object3D[] = []; for (const i of isles) { if (!i.root.visible) continue; const shore = Math.hypot(i.place.x - x, i.place.z - z) - i.place.r; if (shore < MIRROR_REACH.small) continue; for (const t of i.trees) if (t.visible && (REACH[t.name] || shore > MIRROR_REACH.tree)) { t.visible = false; off.push(t); } } return off; } };
 }
