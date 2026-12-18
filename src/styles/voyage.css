@@ -147,6 +147,13 @@
 @media (max-width: 374px) { .voy-sheet.is-wear .voy-rooms button { padding: 0 9px; font-size: 14px; } .voy-sheet.is-wear .voy-panel-head span { gap: 4px; } }
 
 /* 바다에서 만나기(2026-12-18) — 이 바다 N명 칩 · 사람 목록 */
+/* 화면 대결 단추(2026-12-18) — 둘 다 닻을 내린 80m 안 사람에게 바로 신청 · 아니면 누가 닻을 내려야 하는지 한 줄. 긴 이름만 줄인다 */
+.voy-chip.is-duel { border: 0; background: linear-gradient(135deg, #ff7aa8, #ffb35c); color: #2a1020; font-weight: 900; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); animation: voy-rise .25s ease-out; }
+.voy-chip.is-duel:active { transform: scale(.96); }
+.voy-chip.is-duel, .voy-chip.is-duel-hint { display: inline-block; line-height: 32px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 줄 상자 — flex 면 이름 앞뒤 띄어쓰기가 깎인다 */
+.voy-chip.is-duel-hint { border-color: rgba(255, 170, 205, .55); }
+.voy-duel-n { display: inline-block; max-width: 7em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+@media (prefers-reduced-motion: reduce) { .voy-chip.is-duel { animation: none; } }
 .voy-chip.is-sea { gap: 6px; } .voy-chip.is-sea svg { width: 17px; height: 17px; } .voy-chip.is-sea.is-on { border-color: rgba(255, 170, 205, .75); }
 .voy-sea { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .voy-sea-on { display: flex; align-items: center; gap: 12px; } .voy-sea-on > div { display: grid; gap: 2px; min-width: 0; flex: 1; } .voy-sea-on small { opacity: .78; font-size: 13px; line-height: 1.4; }
@@ -218,3 +225,14 @@
 /* 가로: 낚시 중엔 알림(8px) · 낚시 안내(62px) 아래, 항해 중엔 길 안내(4px)와 알림(132px) 사이 — 가게 · 배 단추(212px~)를 피한다 */
 @media (max-height: 480px) and (orientation: landscape) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 104px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 72px + var(--voy-drop, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .voy-cheer { animation: none; } }
+
+/* 수조가 찼을 때 보낼 물고기 고르기(2026-12-18) — 잡은 카드 위에 뜬다 */
+.voy-swap { position: absolute; z-index: 9; left: 12px; right: 12px; bottom: calc(var(--game-safe-bottom, 0px) + 14px); max-width: 420px; max-height: min(70%, 520px); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .97); border: 1px solid var(--edge); box-shadow: 0 10px 30px rgba(0, 0, 0, .4); animation: voy-rise .2s ease-out; }
+.voy-card.is-under { visibility: hidden; } /* 고르는 동안 잡은 카드를 숨긴다(카드가 위에 겹쳐 그려졌다) */
+.voy-swap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.voy-swap ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
+.voy-swap li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid var(--edge); color: inherit; text-align: left; }
+.voy-swap li button:disabled { opacity: .5; }
+.voy-swap-pic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
+.voy-swap-txt { display: grid; min-width: 0; } .voy-swap-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .voy-swap-txt small { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .voy-swap { animation: none; } }

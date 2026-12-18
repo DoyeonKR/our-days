@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { asset } from "./base";
 import { getSupabase } from "./supabase";
 import { openBroadcast, type BroadcastLink } from "./couplebroadcast";
-import { BUDGET, SHARD_MAX, Track, isTag, newTag, nextRoom, overflow, packPos, readMeta, sendEvery, topicOf, unpackPos, writeMeta, type Pos, type SeaMeta } from "./searoom";
+import { BUDGET, SHARD_MAX, SPEED_SEND, TURN_SEND, Track, isTag, newTag, nextRoom, overflow, packPos, quickEvery, readMeta, sendEvery, sentAt, topicOf, unpackPos, writeMeta, type Pos, type SeaMeta } from "./searoom";
+import { gameNow } from "./islandsync";
 import type { Outfit } from "./voyagewear";
 import { EMOTES, HEAR_EVERY_MS, PHRASES, SAY_EVERY_MS, bragText, emoteArtOf, emoteOf, phraseOf, type BragSend, type EmoteFish, type EmoteKey } from "./seaphrases";
 
@@ -43,7 +44,7 @@ async function seaFlag(): Promise<Flag & { failed?: boolean }> {
 
 /** 확인용 — 보낸 · 받은 메시지 수(개발 빌드의 window.__seaStats) */
 export const seaStats = { sent: 0, got: 0, tracked: 0, since: Date.now(), room: "" };
-const TICK_MS = 400, MOVING = 0.8;
+const TICK_MS = 250, MOVING = 0.8; /* 키를 돌린 걸 빨리 알아채려고 400 → 250ms(2026-12-18) */
 
 export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean; nick: string; self: SeaSelf; /** 받은 사람 — 장면이 프레임마다 읽는다 */ peers: RefObject<Map<string, SeaPeer>>; onHear?: (h: SeaHeard) => void; /** 같은 칸에서 받은 대결 신청 · 답(lib/seaduel 이 모양을 본다) */ onDuel?: (m: unknown) => void }) {
   const [list, setList] = useState<readonly SeaPeer[]>([]), [state, setState] = useState<"off" | "wait" | "on">("off"), [duelOn, setDuelOn] = useState(false);
@@ -55,7 +56,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
     if (!on) { peers.current.clear(); setList([]); setState("off"); setDuelOn(false); return; }
     let dead = false, link: BroadcastLink<unknown> | null = null, room: string | null = null, shard = 0, budget = BUDGET, timer = 0, flagOn = false;
     /** 이 칸에 들어온 때 — 칸 차례(overflow)는 앱을 켠 때가 아니라 칸에 온 때로 센다(오래 켜 둔 사람이 들어오며 먼저 있던 사람을 밀어내지 않게) */
-    let joined = Date.now(), lastSend = 0, moving = false, trackKey = "", trackAt = 0, trackPos: Pos | null = null, all: SeaMeta[] = [];
+    let sentH = 0, sentV = 0, joined = Date.now(), lastSend = 0, moving = false, trackKey = "", trackAt = 0, trackPos: Pos | null = null, all: SeaMeta[] = [];
     const tag = seaTag(), map = peers.current, heard = new Map<string, number>(), heardB = new Map<string, number>(), heardE = new Map<string, number>(); let saidAt = 0, movedAt = 0;
     /** 칸 전체에서 받아 보여 주는 말 · 자랑 · 몸짓 — 1초에 ROOM_HEAR_PER_S 개까지(이름표를 여럿 써서 한 사람 간격을 피해도 화면이 덮이지 않게) */
     const ROOM_HEAR_PER_S = 4; let roomHeard: number[] = [];
@@ -92,7 +93,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
           return;
         }
         if (o.k !== "p" || !isTag(o.t) || o.t === tag) return; const pos = unpackPos(o.p), peer = map.get(o.t); if (!pos || !peer) return;
-        seaStats.got++; peer.track.push(pos, Date.now());
+        seaStats.got++; peer.track.push(pos, sentAt(Date.now(), (o as { w?: unknown }).w, gameNow()));
       },
       presence: (raw: unknown[]) => {
         const now = Date.now(), seen = new Set<string>(); all = [];
@@ -126,8 +127,10 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
       // presence 는 모습이 바뀌었을 때 · 멈춘 자리가 달라졌을 때만(움직이는 동안은 위치 메시지로)
       if (key !== trackKey || (strayed && now - trackAt > 4000)) { trackKey = key; trackAt = now; trackPos = { ...me.pos }; link.track(writeMeta(meta)); seaStats.tracked++; }
       if (!map.size) { moving = go; return; }
-      if (go && now - lastSend >= sendEvery(map.size + 1, budget)) { if (link.send({ k: "p", t: tag, p: packPos(me.pos) })) { seaStats.sent++; lastSend = now; } }
-      else if (!go && moving) { if (link.send({ k: "p", t: tag, p: packPos({ ...me.pos, v: 0 }) })) seaStats.sent++; }
+      // 정해진 간격이 됐거나, 키 · 빠르기를 바꿨으면 예산 안에서 바로(받는 쪽이 늦게 알아 엉뚱한 쪽으로 예측하지 않게). 보낸 때(gameNow)를 같이 싣는다
+      const turned = Math.abs(Math.atan2(Math.sin(me.pos.h - sentH), Math.cos(me.pos.h - sentH))) > TURN_SEND || Math.abs(me.pos.v - sentV) > SPEED_SEND;
+      if (go && (now - lastSend >= sendEvery(map.size + 1, budget) || (turned && now - lastSend >= quickEvery(map.size + 1, budget)))) { if (link.send({ k: "p", t: tag, p: packPos(me.pos), w: Math.round(gameNow()) })) { seaStats.sent++; lastSend = now; sentH = me.pos.h; sentV = me.pos.v; } }
+      else if (!go && moving) { if (link.send({ k: "p", t: tag, p: packPos({ ...me.pos, v: 0 }), w: Math.round(gameNow()) })) { seaStats.sent++; sentV = 0; } }
       moving = go;
     }
     const onVis = () => { if (document.hidden) leave(); else tick(); };

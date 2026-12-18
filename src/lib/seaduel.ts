@@ -8,6 +8,22 @@
 
 /** 같은 낚시터 안에서 이만큼(m) 가까우면 신청할 수 있다 */
 export const DUEL_RANGE = 80;
+
+/** 화면에 띄울 대결 상대 — DUEL_RANGE 안의 가장 가까운 사람. 둘 다 닻을 내렸으면 why "ok"(신청 단추),
+ *  아니면 누가 닻을 내려야 하는지(me · them · both — 안내 한 줄). 둘 다 낚는 사람이 있으면 그쪽이 먼저(2026-12-18 사용자: "대결 버튼이 왜 안뜨는거야") */
+export type DuelSpot = { t: string; n: string; x: number; z: number; fish: boolean };
+export type DuelNearby = { t: string; n: string; why: "ok" | "me" | "them" | "both" };
+export function duelNearby(me: { x: number; z: number; fish: boolean }, peers: Iterable<DuelSpot>, range = DUEL_RANGE): DuelNearby | null {
+  let best: { p: DuelSpot; d: number; ok: boolean } | null = null;
+  for (const p of peers) {
+    const d = Math.hypot(p.x - me.x, p.z - me.z); if (!(d <= range)) continue;
+    const ok = me.fish && p.fish;
+    if (!best || (ok && !best.ok) || (ok === best.ok && d < best.d)) best = { p, d, ok };
+  }
+  if (!best) return null;
+  const { p } = best;
+  return { t: p.t, n: p.n, why: best.ok ? "ok" : !me.fish && !p.fish ? "both" : !me.fish ? "me" : "them" };
+}
 /** 겨루는 시간 · 시작 전 셈(초) */
 export const DUEL_S = 90, COUNT_S = 3;
 /** 답을 기다리는 시간 · 같은 사람에게 다시 신청하기까지 · 상대 신호가 끊겨도 기다리는 시간 · 끝난 뒤 상대 점수를 기다리는 시간(ms) */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ASK_MS, COUNT_S, DROP_MS, DUEL_S, Duel, END_WAIT_MS, LINK_MS, readDuel, readRoom, tally, verdict, type DuelOut, type DuelState } from "./seaduel.ts";
+import { ASK_MS, COUNT_S, DROP_MS, DUEL_S, Duel, DUEL_RANGE, END_WAIT_MS, duelNearby, LINK_MS, readDuel, readRoom, tally, verdict, type DuelOut, type DuelState } from "./seaduel.ts";
 
 /** 지금 상태(메서드를 부른 뒤에도 좁혀진 타입이 남지 않게) */
 const st = (d: Duel): DuelState => d.state;
@@ -215,4 +215,18 @@ test("끝 점수와 '받았다'가 둘 다 몇 번씩 버려져도 둘이 같은
   a.ask(B, 1000); n.step(1000); b.answer(true, 1100); let now = play(a, b, n, 1100);
   a.caught({ family: "carp", cm: 40 }, now); now = run(n, now, now + DUEL_S * 1000 + END_WAIT_MS + 3000);
   assert.equal(done(a)?.result, "win"); assert.equal(done(b)?.result, "lose");
+});
+
+test("화면 대결 단추 — 80m 안의 가장 가까운 사람, 둘 다 낚는 사람이 먼저 · 아니면 누가 닻을 내려야 하는지", () => {
+  const P = (t: string, x: number, fish: boolean) => ({ t, n: t, x, z: 0, fish });
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, []), null);
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("far", DUEL_RANGE + 1, true)]), null);
+  assert.deepEqual(duelNearby({ x: 0, z: 0, fish: true }, [P("a", DUEL_RANGE, true)]), { t: "a", n: "a", why: "ok" });
+  // 더 가까워도 항해 중인 사람보다 낚는 사람이 먼저
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("sail", 5, false), P("fish", 60, true)])?.t, "fish");
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("b", 50, true), P("a", 20, true)])?.t, "a");
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [P("s", 10, false)])?.why, "them");
+  assert.equal(duelNearby({ x: 0, z: 0, fish: false }, [P("f", 10, true)])?.why, "me");
+  assert.equal(duelNearby({ x: 0, z: 0, fish: false }, [P("s", 10, false)])?.why, "both");
+  assert.equal(duelNearby({ x: 0, z: 0, fish: true }, [{ t: "nan", n: "nan", x: NaN, z: 0, fish: true }]), null);
 });

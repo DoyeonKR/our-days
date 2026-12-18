@@ -79,22 +79,52 @@ export function unpackPos(v: unknown): Pos | null {
   return { x: x / 10, z: z / 10, h: h / 1000, v: s / 10 };
 }
 
-/** 남의 배 이어 그리기 — 마지막 위치에서 속도 · 방향으로 앞을 예측하고(배는 관성이 커서 몇 초는 자연스럽다), 새 소식이 오면 순간 이동 대신 부드럽게 끌어당긴다 */
+/** 화면 맞추기(2026-12-18 사용자: "상대방이 보는 화면과 내가 보는 화면을 동시에 놓고보면 조금씩의 레이턴시가 있어 이걸 절대적으로 동일하게") —
+ *  위치마다 보낸 때(서버에 맞춘 시계 gameNow, ms)를 싣고, 받는 쪽은 '받은 때'가 아니라 '보낸 때'부터 앞을 예측한다. 그래서 전송 지연만큼 뒤처지지 않는다.
+ *  두 시계가 맞지 않아 보이면(-0.3 ~ 3초 밖) 보통 지연(LAG_GUESS_MS)으로 친다. */
+export const LAG_GUESS_MS = 100;
+export function sentAt(now: number, stamp: unknown, gnow: number): number {
+  if (typeof stamp !== "number" || !Number.isFinite(stamp)) return now - LAG_GUESS_MS;
+  const lag = gnow - stamp;
+  return lag < -300 || lag > 3000 ? now - LAG_GUESS_MS : now - Math.max(0, lag);
+}
+/** 키를 돌리거나 빠르기를 바꾸면 기다리지 않고 보낸다 — 방 예산(초당 budget)을 넘지 않는 가장 짧은 간격, 0.5초보다 짧게는 안 보낸다 */
+export const QUICK_MIN_MS = 500, TURN_SEND = 0.1, SPEED_SEND = 1.5;
+export function quickEvery(n: number, budget = BUDGET): number {
+  const k = Math.max(1, n);
+  return Math.max(QUICK_MIN_MS, Math.ceil((k * k) / Math.max(1, budget) * 1000));
+}
+/** 돌고 있으면 그 빠르기로 호를 그리며 예측한다(곧게만 예측하면 도는 동안 바깥으로 빠진다) — 1.2초까지만, 그 뒤는 곧게 */
+export const TURN_MAX = 1.2, TURN_AHEAD_S = 1.2;
+
+/** 남의 배 이어 그리기 — 보낸 때부터 속도 · 방향 · 도는 빠르기로 지금 자리를 예측하고(배는 관성이 커서 몇 초는 자연스럽다),
+ *  예측한 움직임은 그대로 따라가며 남은 어긋남만 부드럽게 끌어당긴다. 예전엔 목표를 지수로 따라가 달리는 동안 늘 속도 ÷ 2.6 만큼(20m/s 면 약 8m) 뒤처졌다. */
 export class Track {
-  shown: Pos; last: Pos; at: number;
+  shown: Pos; last: Pos; at: number; turn = 0;
   constructor(p: Pos, now: number) { this.shown = { ...p }; this.last = { ...p }; this.at = now; }
-  push(p: Pos, now: number) {
-    this.last = { ...p }; this.at = now;
+  push(p: Pos, at: number) {
+    if (at < this.at) return; // 늦게 도착한 옛 소식은 버린다
+    const dt = (at - this.at) / 1000, prev = this.last;
+    this.turn = dt > 0.05 && dt < 2.5 && prev.v > 0.5 && p.v > 0.5 ? Math.max(-TURN_MAX, Math.min(TURN_MAX, wrap(p.h - prev.h) / dt)) : 0;
+    this.last = { ...p }; this.at = at;
     // 너무 멀리 어긋났으면(방을 옮겨 오래 못 봤거나 순간 이동) 끌어당기지 않고 바로 놓는다
     if (Math.hypot(p.x - this.shown.x, p.z - this.shown.z) > 80) this.shown = { ...p };
   }
+  /** 마지막 소식에서 age 초 뒤 자리 */
+  ahead(age: number): Pos {
+    const L = this.last, w = this.turn, a = Math.max(0, Math.min(AHEAD_MAX_S, age)), ta = Math.min(a, TURN_AHEAD_S);
+    let x = L.x, z = L.z, h = L.h;
+    if (Math.abs(w) > 1e-3) { const h1 = L.h + w * ta; x += (L.v / w) * (Math.sin(h1) - Math.sin(L.h)); z -= (L.v / w) * (Math.cos(h1) - Math.cos(L.h)); h = h1; }
+    else { x += Math.cos(h) * L.v * ta; z += Math.sin(h) * L.v * ta; }
+    const rest = a - ta; x += Math.cos(h) * L.v * rest; z += Math.sin(h) * L.v * rest;
+    return { x, z, h: wrap(h), v: L.v };
+  }
   /** 이번 프레임에 그릴 자리 — 한 프레임 이동은 상한이 있어 튀지 않는다 */
   step(now: number, dt: number): Pos {
-    const L = this.last, age = Math.max(0, Math.min(AHEAD_MAX_S, (now - this.at) / 1000)), s = this.shown;
-    const tx = L.x + Math.cos(L.h) * L.v * age, tz = L.z + Math.sin(L.h) * L.v * age, k = 1 - Math.exp(-dt * 2.6);
-    let dx = (tx - s.x) * k, dz = (tz - s.z) * k; const d = Math.hypot(dx, dz), cap = stepCap(L.v, dt);
+    const age = (now - this.at) / 1000, T = this.ahead(age), P = this.ahead(age - dt), s = this.shown, k = 1 - Math.exp(-dt * 4);
+    let dx = T.x - P.x + (P.x - s.x) * k, dz = T.z - P.z + (P.z - s.z) * k; const d = Math.hypot(dx, dz), cap = stepCap(this.last.v, dt);
     if (d > cap) { dx *= cap / d; dz *= cap / d; }
-    s.x += dx; s.z += dz; s.h = wrap(s.h + wrap(L.h - s.h) * (1 - Math.exp(-dt * 3))); s.v = L.v;
+    s.x += dx; s.z += dz; s.h = wrap(s.h + wrap(T.h - s.h) * (1 - Math.exp(-dt * 8))); s.v = this.last.v;
     return s;
   }
 }
