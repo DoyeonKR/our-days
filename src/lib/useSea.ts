@@ -9,8 +9,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { asset } from "./base";
 import { getSupabase } from "./supabase";
 import { openBroadcast, type BroadcastLink } from "./couplebroadcast";
-import { BUDGET, SHARD_MAX, SPEED_SEND, TURN_SEND, Track, isTag, newTag, nextRoom, overflow, packPos, quickEvery, readMeta, sendEvery, sentAt, topicOf, unpackPos, writeMeta, type Pos, type SeaMeta } from "./searoom";
-import { gameNow } from "./islandsync";
+import { BUDGET, SHARD_MAX, SendGate, Track, isTag, newTag, nextRoom, overflow, packPos, readMeta, topicOf, unpackPos, writeMeta, type Pos, type SeaMeta } from "./searoom";
 import type { Outfit } from "./voyagewear";
 import { EMOTES, HEAR_EVERY_MS, PHRASES, SAY_EVERY_MS, bragText, emoteArtOf, emoteOf, phraseOf, type BragSend, type EmoteFish, type EmoteKey } from "./seaphrases";
 
@@ -56,7 +55,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
     if (!on) { peers.current.clear(); setList([]); setState("off"); setDuelOn(false); return; }
     let dead = false, link: BroadcastLink<unknown> | null = null, room: string | null = null, shard = 0, budget = BUDGET, timer = 0, flagOn = false;
     /** 이 칸에 들어온 때 — 칸 차례(overflow)는 앱을 켠 때가 아니라 칸에 온 때로 센다(오래 켜 둔 사람이 들어오며 먼저 있던 사람을 밀어내지 않게) */
-    let sentH = 0, sentV = 0, joined = Date.now(), lastSend = 0, moving = false, trackKey = "", trackAt = 0, trackPos: Pos | null = null, all: SeaMeta[] = [];
+    const gate = new SendGate(); let joined = Date.now(), moving = false, trackKey = "", trackAt = 0, trackPos: Pos | null = null, all: SeaMeta[] = [];
     const tag = seaTag(), map = peers.current, heard = new Map<string, number>(), heardB = new Map<string, number>(), heardE = new Map<string, number>(); let saidAt = 0, movedAt = 0;
     /** 칸 전체에서 받아 보여 주는 말 · 자랑 · 몸짓 — 1초에 ROOM_HEAR_PER_S 개까지(이름표를 여럿 써서 한 사람 간격을 피해도 화면이 덮이지 않게) */
     const ROOM_HEAR_PER_S = 4; let roomHeard: number[] = [];
@@ -93,7 +92,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
           return;
         }
         if (o.k !== "p" || !isTag(o.t) || o.t === tag) return; const pos = unpackPos(o.p), peer = map.get(o.t); if (!pos || !peer) return;
-        seaStats.got++; peer.track.push(pos, sentAt(Date.now(), (o as { w?: unknown }).w, gameNow()));
+        seaStats.got++; const ox = o as { w?: unknown; r?: unknown }; peer.track.hear(pos, Date.now(), ox.w, ox.r);
       },
       presence: (raw: unknown[]) => {
         const now = Date.now(), seen = new Set<string>(); all = [];
@@ -127,10 +126,11 @@ export function useSea({ on, nick, self, peers, onHear, onDuel }: { on: boolean;
       // presence 는 모습이 바뀌었을 때 · 멈춘 자리가 달라졌을 때만(움직이는 동안은 위치 메시지로)
       if (key !== trackKey || (strayed && now - trackAt > 4000)) { trackKey = key; trackAt = now; trackPos = { ...me.pos }; link.track(writeMeta(meta)); seaStats.tracked++; }
       if (!map.size) { moving = go; return; }
-      // 정해진 간격이 됐거나, 키 · 빠르기를 바꿨으면 예산 안에서 바로(받는 쪽이 늦게 알아 엉뚱한 쪽으로 예측하지 않게). 보낸 때(gameNow)를 같이 싣는다
-      const turned = Math.abs(Math.atan2(Math.sin(me.pos.h - sentH), Math.cos(me.pos.h - sentH))) > TURN_SEND || Math.abs(me.pos.v - sentV) > SPEED_SEND;
-      if (go && (now - lastSend >= sendEvery(map.size + 1, budget) || (turned && now - lastSend >= quickEvery(map.size + 1, budget)))) { if (link.send({ k: "p", t: tag, p: packPos(me.pos), w: Math.round(gameNow()) })) { seaStats.sent++; lastSend = now; sentH = me.pos.h; sentV = me.pos.v; } }
-      else if (!go && moving) { if (link.send({ k: "p", t: tag, p: packPos({ ...me.pos, v: 0 }), w: Math.round(gameNow()) })) { seaStats.sent++; sentV = 0; } }
+      // 정해진 간격이 됐거나, 받는 쪽이 예측할 자리와 실제가 어긋나면(키 · 빠르기를 바꿈 · 회전이 끝남) 예산 안에서 바로(SendGate).
+      // 보낸 때(이 폰 시계)와 도는 빠르기를 같이 싣는다 — 받는 쪽이 지연만큼 앞을 예측하고 호를 그린다
+      const w = gate.turn(me.pos, now);
+      if (go && gate.due(me.pos, now, map.size + 1, budget)) { if (link.send({ k: "p", t: tag, p: packPos(me.pos), w: now, r: Math.round(w * 1000) / 1000 })) { seaStats.sent++; gate.sent(me.pos, w, now); } }
+      else if (!go && moving) { const p0 = { ...me.pos, v: 0 }; if (link.send({ k: "p", t: tag, p: packPos(p0), w: now, r: 0 })) { seaStats.sent++; gate.sent(p0, 0, now); } }
       moving = go;
     }
     const onVis = () => { if (document.hidden) leave(); else tick(); };

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BARE } from "./voyagewear.ts";
 import { PLACES } from "./voyage.ts";
-import { GRID, LAG_GUESS_MS, QUICK_MIN_MS, SHARD_CAP, Track, quickEvery, sentAt, isTag, newTag, nextRoom, overflow, packPos, readMeta, roomOf, seaNick, sendEvery, stayIn, topicOf, unpackPos, writeMeta, type SeaMeta } from "./searoom.ts";
+import { GRID, LagMeter, QUICK_MIN_MS, SHARD_CAP, SendGate, Track, quickEvery, isTag, newTag, nextRoom, overflow, packPos, readMeta, roomOf, seaNick, sendEvery, stayIn, topicOf, unpackPos, writeMeta, type SeaMeta } from "./searoom.ts";
 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 const src = (p: string) => strip(readFileSync(new URL(p, import.meta.url), "utf8"));
@@ -207,32 +207,39 @@ test("물고기 들기 — 계열 · 단계 · 종 key 만 싣고, 받는 쪽은
   assert.match(game, /ef = emoteFish\(c\); if \(ef\) lastFish\.current = ef;/);
 });
 
-test("화면 맞추기 — 보낸 때부터 예측해 전송 지연만큼 뒤처지지 않고, 도는 배도 호를 따라간다", () => {
-  // 곧게: 0.3초 지연 · 3초마다 소식. 받는 쪽 자리가 실제 자리와 1m 안
-  const v = 20, h = 0.4, lag = 300; let t = 0, x = 0, z = 0;
-  const tr = new Track({ x, z, h, v }, t); let worst = 0;
-  for (let f = 0; f < 60 * 20; f++) {
-    const dt = 1 / 60; t += dt * 1000; x += Math.cos(h) * v * dt; z += Math.sin(h) * v * dt;
-    if (f % 180 === 179) { const sx = x - Math.cos(h) * v * lag / 1000, sz = z - Math.sin(h) * v * lag / 1000; tr.push({ x: sx, z: sz, h, v }, sentAt(t, t - lag, t)); }
-    const s = tr.step(t, dt); if (f > 400) worst = Math.max(worst, Math.hypot(s.x - x, s.z - z));
+/** 화면 맞추기 모의 — 보내는 폰(250ms 틱 · SendGate)과 받는 폰(60fps · Track)을 지연 · 시계 차이와 함께 돌린다 */
+function seaSim(skewMs: number, path: (t: number) => number) {
+  const v = 20, dt = 1 / 60, lags = [80, 150, 240, 120, 200, 90];
+  let x = 0, z = 0, h = 0, t = 0, sends = 0, worst = 0, sum = 0, cnt = 0;
+  const gate = new SendGate(), tr = new Track({ x, z, h, v }, 0), box: { at: number; p: { x: number; z: number; h: number; v: number }; w: number; r: number }[] = [];
+  for (let f = 0; f < 60 * 14; f++) {
+    t += dt * 1000; h += path(t / 1000) * dt; x += Math.cos(h) * v * dt; z += Math.sin(h) * v * dt;
+    if (f % 15 === 14) {
+      const me = { x, z, h, v }, w = gate.turn(me, t);
+      if (gate.due(me, t, 2, 16)) { box.push({ at: t + lags[sends % lags.length], p: me, w: t + skewMs, r: Math.round(w * 1000) / 1000 }); gate.sent(me, w, t); sends++; }
+    }
+    while (box.length && box[0].at <= t) { const m = box.shift()!; tr.hear(m.p, t, m.w, m.r); }
+    const s = tr.step(t, dt); if (t > 1500) { const e = Math.hypot(s.x - x, s.z - z); worst = Math.max(worst, e); sum += e; cnt++; }
   }
-  assert.ok(worst < 1, `곧게 ${worst.toFixed(2)}m`);
-  // 돌기: 초당 0.5 라디안으로 원을 돈다 · 0.5초마다 소식(지연 0.2초). 받는 쪽 자리가 2m 안 — 곧게만 예측하면 바깥으로 빠진다
-  const w = 0.5; let a = 0; t = 0; x = 0; z = 0; const R = v / w;
-  const pos = (ang: number) => ({ x: R * Math.sin(ang), z: R - R * Math.cos(ang), h: ang, v });
-  const tc = new Track(pos(0), 0); let worstC = 0;
-  for (let f = 0; f < 60 * 20; f++) {
-    const dt = 1 / 60; t += dt * 1000; a += w * dt;
-    if (f % 30 === 29) tc.push(pos(a - w * 0.2), sentAt(t, t - 200, t));
-    const s = tc.step(t, dt), p = pos(a); if (f > 300) worstC = Math.max(worstC, Math.hypot(s.x - p.x, s.z - p.z));
-  }
-  assert.ok(worstC < 2, `돌기 ${worstC.toFixed(2)}m`);
-  // 늦게 도착한 옛 소식은 버린다 · 시계가 어긋나 보이면 보통 지연으로
-  tc.push({ x: 999, z: 999, h: 0, v: 0 }, 1); assert.ok(tc.last.x !== 999);
-  assert.equal(sentAt(10_000, 9_700, 10_000), 9_700);
-  assert.equal(sentAt(10_000, 2_000, 10_000), 10_000 - LAG_GUESS_MS);
-  assert.equal(sentAt(10_000, "x", 10_000), 10_000 - LAG_GUESS_MS);
-  // 바로 보내기도 방 예산 안 — 2명은 0.5초, 8명은 예전 간격과 같다
+  return { worst, mean: sum / cnt, sends };
+}
+
+test("화면 맞추기 — 지연 · 시계 차이 · 꺾기 · 회전 끝에도 받는 화면이 실제 자리에 붙어 있다", () => {
+  const turnS = (t: number) => (t > 3 && t < 5 ? 0.8 : 0); // 곧게 3초 → 2초 회전 → 곧게(회전이 끝난 뒤를 보려고)
+  const zig = (t: number) => (Math.floor(t / 1.5) % 2 ? 0.9 : -0.9); // 1.5초마다 반대로 꺾는 지그재그
+  const a = seaSim(0, turnS), b = seaSim(2500, turnS), c = seaSim(-2500, turnS), d = seaSim(0, zig);
+  assert.ok(a.worst < 4 && a.mean < 1, `회전 최악 ${a.worst.toFixed(2)}m 평균 ${a.mean.toFixed(2)}m`);
+  // 보내는 폰 시계가 ±2.5초 달라도 같다(절대 시계를 안 믿는다)
+  assert.ok(Math.abs(b.worst - a.worst) < 0.05 && Math.abs(c.worst - a.worst) < 0.05, `시계 차이 ${a.worst.toFixed(2)} ${b.worst.toFixed(2)} ${c.worst.toFixed(2)}`);
+  assert.ok(d.worst < 6 && d.mean < 2, `지그재그 최악 ${d.worst.toFixed(2)}m 평균 ${d.mean.toFixed(2)}m`);
+  // 메시지는 방 예산 안 — 2명이면 0.5초에 하나보다 많지 않다
+  assert.ok(d.sends <= 14 * 2 + 1 && a.sends <= 14 * 2 + 1, `보낸 수 ${a.sends} ${d.sends}`);
+  // 곧게 가면 예전처럼 3초 간격(데드 레커닝이 맞으니 일찍 보내지 않는다)
+  assert.ok(seaSim(0, () => 0).sends <= 6);
+  // 늦게 도착한 옛 소식은 버린다 · 표 없는 옛 앱 소식은 보통 지연으로
+  const tc = new Track({ x: 0, z: 0, h: 0, v: 10 }, 0); tc.hear({ x: 5, z: 0, h: 0, v: 10 }, 5000, 5000); tc.hear({ x: 999, z: 999, h: 0, v: 0 }, 5100, 4000); assert.equal(tc.last.x, 5);
+  tc.push({ x: 6, z: 0, h: 0, v: 0 }, 5200); tc.hear({ x: 7, z: 0, h: 0, v: 10 }, 5250, 5240); assert.equal(tc.last.x, 7); // presence 자리 뒤에 곧 온 위치도 받는다
+  const m = new LagMeter(); assert.equal(m.at(10_000, "x"), 9_900); assert.equal(m.at(10_000, 4_000), 9_900); assert.equal(m.at(10_500, 4_000), 9_902); assert.equal(m.at(20_000, 13_000), 18_904); assert.equal(m.at(30_000, 20_000), 30_000 - 100 - 1500);
   assert.equal(quickEvery(2), QUICK_MIN_MS); assert.equal(quickEvery(8), sendEvery(8));
-  const sea = src("./useSea.ts"); assert.match(sea, /w: Math\.round\(gameNow\(\)\)/); assert.match(sea, /sentAt\(Date\.now\(\), /);
+  const sea = src("./useSea.ts"); assert.match(sea, /gate\.due\(/); assert.match(sea, /track\.hear\(pos, Date\.now\(\), ox\.w, ox\.r\)/);
 });

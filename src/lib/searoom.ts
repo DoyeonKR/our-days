@@ -80,45 +80,77 @@ export function unpackPos(v: unknown): Pos | null {
 }
 
 /** 화면 맞추기(2026-12-18 사용자: "상대방이 보는 화면과 내가 보는 화면을 동시에 놓고보면 조금씩의 레이턴시가 있어 이걸 절대적으로 동일하게") —
- *  위치마다 보낸 때(서버에 맞춘 시계 gameNow, ms)를 싣고, 받는 쪽은 '받은 때'가 아니라 '보낸 때'부터 앞을 예측한다. 그래서 전송 지연만큼 뒤처지지 않는다.
- *  두 시계가 맞지 않아 보이면(-0.3 ~ 3초 밖) 보통 지연(LAG_GUESS_MS)으로 친다. */
-export const LAG_GUESS_MS = 100;
-export function sentAt(now: number, stamp: unknown, gnow: number): number {
-  if (typeof stamp !== "number" || !Number.isFinite(stamp)) return now - LAG_GUESS_MS;
-  const lag = gnow - stamp;
-  return lag < -300 || lag > 3000 ? now - LAG_GUESS_MS : now - Math.max(0, lag);
+ *  위치마다 보낸 때(보내는 폰의 시계, ms · 칸 w)와 도는 빠르기(rad/s · 칸 r)를 싣는다.
+ *  두 폰 시계는 몇 초씩 다를 수 있어 보낸 때를 그대로 믿지 않는다 — 사람마다 (받은 때 - 보낸 때)의 가장 작은 값을 '보통 지연'으로 삼고,
+ *  그보다 늦게 온 만큼만(1.5초까지) 더 늦은 소식으로 친다(`LagMeter`). 시계 차이는 상쇄되고 지연이 흔들린 만큼만 남는다. */
+export const LAG_GUESS_MS = 100, LAG_EXTRA_MAX_MS = 1500;
+export class LagMeter {
+  base = Infinity;
+  /** 이 소식이 실제로 보내진 때(받는 폰의 시계로) */
+  at(now: number, stamp: unknown): number {
+    if (typeof stamp !== "number" || !Number.isFinite(stamp)) return now - LAG_GUESS_MS;
+    const d = now - stamp;
+    this.base = Math.min(this.base + 2, d); // 2ms 씩 천천히 올려 시계가 흘러도 따라간다
+    return now - LAG_GUESS_MS - Math.min(LAG_EXTRA_MAX_MS, Math.max(0, d - this.base));
+  }
 }
-/** 키를 돌리거나 빠르기를 바꾸면 기다리지 않고 보낸다 — 방 예산(초당 budget)을 넘지 않는 가장 짧은 간격, 0.5초보다 짧게는 안 보낸다 */
-export const QUICK_MIN_MS = 500, TURN_SEND = 0.1, SPEED_SEND = 1.5;
+/** 도는 빠르기 상한(rad/s) · 그 빠르기로 호를 그리는 시간(그 뒤는 곧게) */
+export const TURN_MAX = 1.2, TURN_AHEAD_S = 1.2;
+const clampTurn = (w: number) => Math.max(-TURN_MAX, Math.min(TURN_MAX, w));
+/** 마지막 소식 L 에서 age 초 뒤 자리 — 보내는 쪽(언제 보낼지)과 받는 쪽(어디에 그릴지)이 같은 식을 쓴다 */
+export function predict(L: Pos, w: number, age: number): Pos {
+  const a = Math.max(0, Math.min(AHEAD_MAX_S, age)), ta = Math.min(a, TURN_AHEAD_S);
+  let x = L.x, z = L.z, h = L.h;
+  if (Math.abs(w) > 1e-3) { const h1 = L.h + w * ta; x += (L.v / w) * (Math.sin(h1) - Math.sin(L.h)); z -= (L.v / w) * (Math.cos(h1) - Math.cos(L.h)); h = h1; }
+  else { x += Math.cos(h) * L.v * ta; z += Math.sin(h) * L.v * ta; }
+  const rest = a - ta; x += Math.cos(h) * L.v * rest; z += Math.sin(h) * L.v * rest;
+  return { x, z, h: wrap(h), v: L.v };
+}
+/** 바로 보내는 문턱 — 받는 쪽이 예측한 자리와 실제가 이만큼 벌어지면(또는 빠르기가 바뀌면) 기다리지 않는다 */
+export const QUICK_MIN_MS = 500, DRIFT_SEND = 2, TURN_SEND = 0.1, SPEED_SEND = 1.5;
+/** 바로 보낼 때의 가장 짧은 간격 — 방 예산(초당 budget)을 넘지 않고 0.5초보다 짧지 않게 */
 export function quickEvery(n: number, budget = BUDGET): number {
   const k = Math.max(1, n);
   return Math.max(QUICK_MIN_MS, Math.ceil((k * k) / Math.max(1, budget) * 1000));
 }
-/** 돌고 있으면 그 빠르기로 호를 그리며 예측한다(곧게만 예측하면 도는 동안 바깥으로 빠진다) — 1.2초까지만, 그 뒤는 곧게 */
-export const TURN_MAX = 1.2, TURN_AHEAD_S = 1.2;
+/** 보내는 쪽 — 받는 쪽과 같은 예측(`predict`)을 돌려 보고 어긋날 때만 일찍 보낸다(데드 레커닝). 그 밖엔 예전 간격(sendEvery) */
+export class SendGate {
+  last: Pos | null = null; rate = 0; at = 0; lastSend = -Infinity; prevH = 0; prevAt = 0;
+  /** 지금 도는 빠르기(틱 사이 방향 변화) — 틱마다 한 번 부른다 */
+  turn(p: Pos, now: number): number {
+    const dt = (now - this.prevAt) / 1000, ok = this.prevAt > 0 && dt > 0.05 && dt < 1.5 && p.v > 0.5;
+    const w = ok ? clampTurn(wrap(p.h - this.prevH) / dt) : 0;
+    this.prevH = p.h; this.prevAt = now; return w;
+  }
+  due(p: Pos, now: number, n: number, budget = BUDGET): boolean {
+    const gap = now - this.lastSend;
+    if (!this.last || gap >= sendEvery(n, budget)) return true;
+    if (gap < quickEvery(n, budget)) return false;
+    const q = predict(this.last, this.rate, (now - this.at) / 1000);
+    return Math.hypot(q.x - p.x, q.z - p.z) > DRIFT_SEND || Math.abs(wrap(q.h - p.h)) > TURN_SEND || Math.abs(p.v - this.last.v) > SPEED_SEND;
+  }
+  sent(p: Pos, rate: number, now: number) { this.last = { ...p }; this.rate = rate; this.at = now; this.lastSend = now; }
+}
 
 /** 남의 배 이어 그리기 — 보낸 때부터 속도 · 방향 · 도는 빠르기로 지금 자리를 예측하고(배는 관성이 커서 몇 초는 자연스럽다),
  *  예측한 움직임은 그대로 따라가며 남은 어긋남만 부드럽게 끌어당긴다. 예전엔 목표를 지수로 따라가 달리는 동안 늘 속도 ÷ 2.6 만큼(20m/s 면 약 8m) 뒤처졌다. */
 export class Track {
-  shown: Pos; last: Pos; at: number; turn = 0;
+  shown: Pos; last: Pos; at: number; turn = 0; lag = new LagMeter(); heard = -Infinity;
   constructor(p: Pos, now: number) { this.shown = { ...p }; this.last = { ...p }; this.at = now; }
-  push(p: Pos, at: number) {
-    if (at < this.at) return; // 늦게 도착한 옛 소식은 버린다
+  /** 받은 소식 — stamp 는 보낸 폰의 시계(없으면 옛 앱), rate 는 보낸 쪽이 잰 도는 빠르기(없으면 두 소식 사이로 잰다) */
+  hear(p: Pos, now: number, stamp?: unknown, rate?: unknown) {
+    const at = this.lag.at(now, stamp); if (at < this.heard) return; // 늦게 도착한 옛 소식은 버린다(위치 메시지끼리만 — presence 로 받은 자리는 순서를 안 정한다)
+    this.heard = at; this.push(p, at, rate);
+  }
+  push(p: Pos, at: number, rate?: unknown) {
     const dt = (at - this.at) / 1000, prev = this.last;
-    this.turn = dt > 0.05 && dt < 2.5 && prev.v > 0.5 && p.v > 0.5 ? Math.max(-TURN_MAX, Math.min(TURN_MAX, wrap(p.h - prev.h) / dt)) : 0;
+    this.turn = p.v <= 0.5 ? 0 : typeof rate === "number" && Number.isFinite(rate) ? clampTurn(rate)
+      : dt > 0.05 && dt < 2.5 && prev.v > 0.5 ? clampTurn(wrap(p.h - prev.h) / dt) : 0;
     this.last = { ...p }; this.at = at;
     // 너무 멀리 어긋났으면(방을 옮겨 오래 못 봤거나 순간 이동) 끌어당기지 않고 바로 놓는다
     if (Math.hypot(p.x - this.shown.x, p.z - this.shown.z) > 80) this.shown = { ...p };
   }
-  /** 마지막 소식에서 age 초 뒤 자리 */
-  ahead(age: number): Pos {
-    const L = this.last, w = this.turn, a = Math.max(0, Math.min(AHEAD_MAX_S, age)), ta = Math.min(a, TURN_AHEAD_S);
-    let x = L.x, z = L.z, h = L.h;
-    if (Math.abs(w) > 1e-3) { const h1 = L.h + w * ta; x += (L.v / w) * (Math.sin(h1) - Math.sin(L.h)); z -= (L.v / w) * (Math.cos(h1) - Math.cos(L.h)); h = h1; }
-    else { x += Math.cos(h) * L.v * ta; z += Math.sin(h) * L.v * ta; }
-    const rest = a - ta; x += Math.cos(h) * L.v * rest; z += Math.sin(h) * L.v * rest;
-    return { x, z, h: wrap(h), v: L.v };
-  }
+  ahead(age: number): Pos { return predict(this.last, this.turn, age); }
   /** 이번 프레임에 그릴 자리 — 한 프레임 이동은 상한이 있어 튀지 않는다 */
   step(now: number, dt: number): Pos {
     const age = (now - this.at) / 1000, T = this.ahead(age), P = this.ahead(age - dt), s = this.shown, k = 1 - Math.exp(-dt * 4);
