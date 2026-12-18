@@ -67,6 +67,8 @@ type Seen = { mode: Hud["mode"]; place: string | null; school: boolean; canAncho
 const FIRST: Seen = { mode: "sail", place: HOME_KEY, school: false, canAnchor: false, dest: null, phase: "idle", warn: "", combo: 0, slow: true };
 const LEVELS: ReadonlyMap<string, number> = new Map(SPOTS.map((s) => [s.key, s.minLevel]));
 const pct = (v: number) => (v > 0 && v < 0.01 ? `${+(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
+/** 큰 파도가 오는 쪽 — 뱃머리 기준 */
+const SURGE_SIDE = { left: "왼쪽에서", right: "오른쪽에서", ahead: "앞에서", behind: "뒤에서" } as const;
 const COACH = ["왼쪽 동그라미를 밀면 배가 나가요. 옆으로 기울이면 그쪽으로 돌아요", "고리와 물살을 타면 빨라져요. 크게 틀었다가 바로 펴면 튀어 나가요", "낚시터에 닿으면 속도를 줄이고 닻을 내려요. 거기서 낚시해요", "섬 앞바다에서 큰 물고기가 뛰면 그곳의 주인이에요. 닻을 내리고 '주인'을 눌러 겨뤄요", "하트로 가게에서 낚싯대와 뜰채를 바꾸고, 레벨이 오르면 능력치를 올려요. 그래야 먼 바다 물고기를 낚아요"] as const;
 
 const COACH_DUO = [...COACH, "둘이 함께 바다에 나와 있으면, 물고기가 가까이 왔을 때 상대에게 도움을 청해요. 상대가 뜰채로 받치면 담길 확률이 15%p 올라가요"] as const;
@@ -78,6 +80,8 @@ const REBUILD_MAX = 4, REBUILD_WINDOW_MS = 600_000, REBUILD_WAIT_MS = 1500;
 const FIRST_STOP = "brook";
 export default function VoyageGame({ coupleId, myUserId = null, myName = "", onClose, onOpenIsland, onOldFishing }: { coupleId: string | null; myUserId?: string | null; myName?: string; onClose: () => void; onOpenIsland: () => void; /** 3D 를 못 여는 기기 — 그림 낚시로 */ onOldFishing: () => void }) {
   const [toast, setToast] = useState<{ id: number; text: string; big?: boolean } | null>(null);
+  /** 큰 파도에 가라앉는 중(화면이 물빛으로 어두워진다) · 출발점에서 다시 밝아지는 중 */
+  const [sink, setSink] = useState<"down" | "up" | null>(null);
   const toastId = useRef(0);
   const say = useCallback((text: string, big = false) => setToast({ id: ++toastId.current, text, big }), []);
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast((t) => (t?.id === toast.id ? null : t)), toast.big ? 2600 : 2200); return () => window.clearTimeout(id); }, [toast]);
@@ -153,6 +157,13 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         jump: (air) => { haptic([30, 20, 50]); if (air > Math.max(0.75, topAir.current + 0.15)) { topAir.current = air; say(`높이 떴어요! 공중 ${air.toFixed(1)}초`); } },
         meet: (b) => { haptic([30, 60, 30]); say(`${josa(boatOf(b).name, "이/가")} 뱃고동으로 인사해요 · 질주 충전`); }, whale: () => { haptic([60, 60, 120]); say("고래를 만났어요! 질주 가득", true); }, turbo: () => haptic([14, 20, 40]), stream: () => { haptic(16); say("물살을 탔어요!"); },
         crash: () => { haptic([80, 30, 40]); },
+        surge: (e) => {
+          if (e.kind === "come") { haptic([40, 50, 40, 50, 40]); say(e.safe ? "큰 파도가 와요 · 이 배는 끄떡없어요" : `큰 파도가 ${SURGE_SIDE[e.side]} 와요! 뱃머리를 파도 쪽으로`, true); }
+          else if (e.kind === "ride") { haptic([30, 20, 90]); say("파도를 타 넘었어요!", true); }
+          else if (e.kind === "shrug") { haptic([60, 30, 60]); say("큰 파도에도 끄떡없어요", true); }
+          else if (e.kind === "sink") { haptic([140, 60, 220]); say("파도에 배가 뒤집혔어요", true); setSink("down"); }
+          else { setSink("up"); say("출발점으로 돌아왔어요 · 파도는 뱃머리로 받아요", true); window.setTimeout(() => setSink((v) => (v === "up" ? null : v)), 1200); window.setTimeout(() => void saveRef.current(), 600); }
+        },
         phase: (r) => {
           if (r.phase === "bite") haptic([50, 30, 90]);
           if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const b = bragOf(fishRef.current); if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ }
@@ -333,6 +344,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         </div>}
       </>}
 
+      {sink && <div className={`voy-sink is-${sink}`} aria-hidden="true" />}
       {toast && <p key={toast.id} className={`voy-toast ${toast.big ? "is-big" : ""}`} role="status">{toast.text}</p>}
 
       {sheet && st && fs && voyage && <div className={`voy-sheet is-${sheet}`} ref={sheetRef} tabIndex={-1} role="dialog" aria-modal aria-label={sheet === "map" ? "바다 지도" : sheet === "boats" ? "배" : sheet === "wear" ? "내 캐릭터" : sheet === "sea" ? "바다에서 만나기" : sheet === "say" ? "인사" : "미끼"}>

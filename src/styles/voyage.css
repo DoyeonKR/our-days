@@ -169,3 +169,10 @@
 @media (max-height: 640px) and (orientation: portrait) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 252px + var(--voy-drop, 0px)); grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 60px; height: 60px; } .voy-nav svg { width: 42px; height: 42px; } .voy-nav > b { font-size: 17px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 320px + var(--voy-drop, 0px)); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 4px + var(--voy-drop, 0px)); left: max(calc(50% - 66px), 300px); transform: none; grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 54px; height: 54px; } .voy-nav svg { width: 38px; height: 38px; } .voy-nav > b { font-size: 16px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px + var(--voy-drop, 0px)); } }
 .voy-shell.is-helping > .voy-nav { visibility: hidden; }
+
+/* 큰 파도에 가라앉는 동안 — 물속처럼 어두워졌다가 출발점에서 다시 밝아진다(SINK_S 4.2초와 짝) */
+.voy-sink { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at 50% 38%, rgb(18 78 108 / .45), rgb(3 16 30 / .96) 70%); opacity: 0; }
+.voy-sink.is-down { animation: voy-sink-down 4.2s ease-in forwards; }
+.voy-sink.is-up { animation: voy-sink-up 1.1s ease-out forwards; }
+@keyframes voy-sink-down { 0%, 38% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes voy-sink-up { from { opacity: 1; } to { opacity: 0; } }

@@ -123,6 +123,28 @@ export const WAVES: readonly (readonly [number, number, number, number, number])
 /** 먼 바다일수록 · 날이 궂을수록 높다. 물가에선 잔다 */
 export const swellAt = (x: number, z: number, wx: "rain" | "snow" | "clear" | null) => (0.5 + 1.05 * sm(250, 1500, Math.hypot(x, z))) * (wx === "rain" ? 1.5 : wx === "snow" ? 1.2 : 1);
 export const shoreCalm = (ground: number) => sm(0.2, -9, ground) * 0.85 + 0.15;
+
+/* ── 큰 파도 ─────────────────────────────────────────
+ * 먼바다를 달리다 보면 가끔 큰 파도가 밀려온다. 뱃머리로 받으면 타 넘고(배가 뜬다), 옆구리 · 꽁무니로 받으면 작은 배는 뒤집혀 가라앉고 출발점에서 다시 나온다.
+ * 튼튼한 배일수록 비스듬히 받아도 버티고, 탐사선 · 크루즈(hull 0.9 이상)는 어느 쪽으로 받아도 끄떡없다 — 배를 바꾸는 까닭 하나 */
+export const SURGE = {
+  /** 처음 파도까지 · 그다음 파도까지(초, 항해 중에만 센다) */
+  first: [50, 85] as const, gap: [75, 140] as const,
+  /** 나타나는 거리(m) · 밀려오는 빠르기(m/s) · 파도 너비(m) · 높이(m) */
+  dist: 100, speed: 11, width: 150, height: 4.4,
+  /** 파도는 이보다 깊은 물에서만 — 물가 · 낚시터에선 오지 않는다 */
+  deep: -9,
+} as const;
+/** 뱃머리와 파도가 오는 쪽 사이가 이 각보다 작으면 타 넘는다 — 뗏목 약 44°, 낚싯배 약 76° */
+export const surgeSafeAngle = (b: Boat) => (35 + b.hull * 75) * Math.PI / 180;
+/** 파도에 닿은 순간 — heading 뱃머리 방향, from 파도가 오는 쪽(파도가 나아가는 방향의 반대) */
+export function surgeVerdict(b: Boat, heading: number, from: number): "shrug" | "ride" | "sink" {
+  if (b.hull >= 0.9) return "shrug";
+  let d = heading - from; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  return Math.abs(d) <= surgeSafeAngle(b) ? "ride" : "sink";
+}
+/** 다음 파도까지(초) — r 은 0~1 난수 */
+export const surgeWait = (firstTime: boolean, r: number) => { const [a, b] = firstTime ? SURGE.first : SURGE.gap; return a + (b - a) * r; };
 export function waveAt(x: number, z: number, t: number, amp: number): { y: number; nx: number; nz: number } {
   let y = 0, nx = 0, nz = 0;
   for (const [dx, dz, len, a, sp] of WAVES) { const k = 2 * Math.PI / len, ph = k * (dx * x + dz * z - sp * t); y += a * Math.sin(ph); const c = a * k * Math.cos(ph); nx -= c * dx; nz -= c * dz; }
