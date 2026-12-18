@@ -73,7 +73,10 @@ function plants(p: Place, lib: Map<string, Plant[]>, mat: T.Material, leaves: T.
       const k = d.lo + (d.hi - d.lo) * rnd();
       // 기둥은 둘레에서 가장 낮은 땅까지 내려 박는다 — 벼랑에 걸치면 밑동이 허공에 떴다
       let foot = h; if (d.kind === "column") for (let i = 0; i < 6; i++) foot = Math.min(foot, placeHeight(p, p.x + x + Math.cos(i * 1.047) * k * 1.3, p.z + z + Math.sin(i * 1.047) * k * 1.3)); if (h - foot > 7) continue;
-      const tall = d.kind === "column" ? 2 + rnd() * 3.2 + Math.max(0, h) * 0.08 + h - foot : k; v.set(x, d.kind === "floe" ? -0.05 : d.kind === "berg" ? -0.2 * k : d.kind === "column" ? foot - 2.4 : h - 0.12, z); q.setFromAxisAngle(up, rnd() * 6.28); if (d.kind === "rock") q.multiply(tip.setFromEuler(lean.set((rnd() - 0.5) * 1.5, 0, (rnd() - 0.5) * 1.5))); /* 같은 바위도 기울여 놓으면 다른 바위로 보인다 */ s.set(k, tall, k); list.push(M.clone().compose(v, q, s)); tints.push(col.setHex(d.tint ?? 0xffffff).clone().multiplyScalar(0.86 + rnd() * 0.28));
+      const tall = d.kind === "column" ? 2 + rnd() * 3.2 + Math.max(0, h) * 0.08 + h - foot : k; v.set(x, d.kind === "floe" ? -0.05 : d.kind === "berg" ? -0.2 * k : d.kind === "column" ? foot - 2.4 : h - 0.12, z); q.setFromAxisAngle(up, rnd() * 6.28); if (d.kind === "rock") q.multiply(tip.setFromEuler(lean.set((rnd() - 0.5) * 1.5, 0, (rnd() - 0.5) * 1.5))); /* 같은 바위도 기울여 놓으면 다른 바위로 보인다 */ s.set(k, tall, k); list.push(M.clone().compose(v, q, s)); const tint = col.setHex(d.tint ?? 0xffffff).clone().multiplyScalar(0.86 + rnd() * 0.28);
+      // 숲이 한 색이면 장난감 같다 — 자리로 정한 결(난수를 더 쓰지 않는다)로 누런 나무 · 푸른 나무를 섞는다. 바위 · 얼음 · 기둥(tint 가 있는 것)은 그대로
+      if (d.tint === undefined && d.kind !== "rock") { const hv = noise2((p.x + x) / 21, (p.z + z) / 21, p.seed + 7), dry = Math.max(0, Math.min(1, (hv - 0.35) * 2.2)); tint.multiply(new T.Color(1.12 - 0.26 * dry, 1.04 - 0.08 * dry, 0.78 + 0.22 * dry)); }
+      tints.push(tint);
     }
     if (!list.length) continue;
     let vars = lib.get(d.kind); if (!vars) { const made = PLANTS[d.kind](); lib.set(d.kind, vars = Array.isArray(made) ? made : [made]); }
@@ -113,13 +116,20 @@ function house(k: Lit, i: number, floors = 1) {
     if (r() < 0.35) K.as("rock").box(0.55, 1.4, 0.55, 0x9a8a7e, { p: [w * 0.28, h + 1.3, d * 0.16] }).as(null);
   }
   // 창 — 틀이 벽보다 나와 그늘을 만들고, 유리는 낮엔 어둡고 밤엔 켜진다
-  const n = Math.max(1, Math.round(w / 2.1)), gap = w / n;
+  const n = Math.max(1, Math.round(w / 2.1)), gap = w / n, r2 = rngOf(i * 131 + 7), shut = !flat && r2() < 0.55, shutC = [0x3f5d78, 0x4a6b60, 0x7c2f2a, 0x6a4a34, 0xe6e0d4][i % 5];
   for (let f = 0; f < floors; f++) for (let j = 0; j < n; j++) for (const s2 of [-1, 1]) {
     const x = -w / 2 + gap * (j + 0.5), y = 1.45 + f * fh, z = s2 * (d / 2); if (f === 0 && s2 === 1 && Math.abs(x) < 0.9) continue; // 문 자리
     const ww = 1.05 + (i % 3) * 0.12, wh = 1.15;
     k.solid.as("plaster").box(ww + 0.2, wh + 0.2, 0.14, trim, { p: [x, y, z + s2 * 0.04] }).box(ww + 0.36, 0.12, 0.3, trim, { p: [x, y - wh / 2 - 0.12, z + s2 * 0.1] }).as(null);
     k.glow.as("window").box(ww, wh, 0.06, r() < 0.32 ? 0x1c1d22 : r() < 0.3 ? 0xcfe0ff : 0xffd58a, { p: [x, y, z + s2 * 0.1] }).as(null); // 밤에 모든 창이 켜져 있으면 가짜 같다 — 셋 중 하나는 꺼 두고, 몇은 TV 빛
+    // 덧문 · 창 아래 꽃상자 · 창살 — 따로 뽑는 난수(r 을 더 쓰면 다른 집 모양이 바뀐다)
+    const sw = Math.min(ww * 0.42, (gap - ww) / 2 - 0.14); if (shut && sw > 0.28) for (const q of [-1, 1]) k.solid.as("wood").box(sw, wh + 0.12, 0.06, shutC, { p: [x + q * (ww / 2 + 0.12 + sw / 2), y, z + s2 * 0.08] }).box(sw * 0.86, 0.05, 0.07, new T.Color(shutC).multiplyScalar(0.7).getHex(), { p: [x + q * (ww / 2 + 0.12 + sw / 2), y + wh * 0.18, z + s2 * 0.11] }).as(null);
+    k.solid.as("plaster").box(0.05, wh, 0.05, trim, { p: [x, y, z + s2 * 0.12] }).box(ww, 0.05, 0.05, trim, { p: [x, y + 0.08, z + s2 * 0.12] }).as(null);
+    if (f === 0 && r2() < 0.35) { k.solid.as("wood").box(ww + 0.1, 0.24, 0.3, 0x6a4a34, { p: [x, y - wh / 2 - 0.3, z + s2 * 0.22] }).as(null); k.leaf.as("leaf").box(ww, 0.16, 0.22, [0xc0443c, 0xe8c04a, 0xd26a9a][i % 3], { p: [x, y - wh / 2 - 0.12, z + s2 * 0.24] }).as(null); }
   }
+  // 물받이 · 홈통 — 처마 밑 가는 관과 모서리로 내려오는 관(지붕이 상자에 얹힌 것처럼 보이지 않게)
+  if (!flat) for (const s2 of [-1, 1]) k.solid.as("metal").box(w + 1, 0.13, 0.13, 0x7d7f80, { p: [0, h - 0.34, s2 * (d / 2 + 0.62)] }).as(null);
+  if (!flat) k.solid.as("metal").box(0.1, h - 0.25, 0.1, 0x7d7f80, { p: [w / 2 - 0.12, (h - 0.25) / 2, d / 2 + 0.1] }).box(0.11, 0.11, 0.52, 0x7d7f80, { p: [w / 2 - 0.12, h - 0.32, d / 2 + 0.36] }).as(null);
   if (d > 4.6 || floors > 1) for (let f = 0; f < floors; f++) for (const s2 of [-1, 1]) { k.solid.as("plaster").box(0.14, 1.25, 1.05, trim, { p: [s2 * (w / 2 + 0.04), 1.45 + f * fh, 0] }).as(null); k.glow.as("window").box(0.06, 1.05, 0.85, 0xffd58a, { p: [s2 * (w / 2 + 0.1), 1.45 + f * fh, 0] }).as(null); }
   // 문 — 문틀 · 작은 차양 · 계단 한 단
   k.solid.as("plaster").box(1.2, 2.1, 0.12, trim, { p: [0, 0.95, d / 2 + 0.03] }).as("wood").box(0.95, 1.9, 0.12, [0x6a4a34, 0x3f5d78, 0x7c2f2a, 0x4a4a4a][i % 4], { p: [0, 0.88, d / 2 + 0.07] }).as("plaster").box(1.7, 0.12, 0.85, trim, { p: [0, 2.2, d / 2 + 0.42] }).as("rock").box(1.6, 0.28, 0.75, 0xa8a196, { p: [0, -0.08, d / 2 + 0.4] }).as(null);

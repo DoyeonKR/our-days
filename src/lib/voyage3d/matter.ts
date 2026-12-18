@@ -77,7 +77,12 @@ export function groundMat(): T.MeshStandardMaterial {
   if(edge>.02){ vec2 q0=vWp.zy,q1=vWp.xy+vec2(31.,3.7); float rn=texture2D(uMatter,vec2(vWp.x-vWp.z,vWp.y*1.6)*.0127).g; vec2 x0=gx.zy,y0=gy.zy,x1=gx.xy,y1=gy.xy; float z=.085,Z=.0231; roam(${LAYER.cliff},q0*z,x0*z,y0*z,z,(1.-wz)*.68,1.7,rn,R,rd); roam(${LAYER.cliff},q1*z,x1*z,y1*z,z,wz*.68,1.7,rn,R,rd); phot(${LAYER.cliff},q0*Z+.37,x0*Z,y0*Z,Z,(1.-wz)*.32,2.6,R,rd); phot(${LAYER.cliff},q1*Z+.37,x1*Z,y1*Z,Z,wz*.32,2.6,R,rd);
    if(nr>.03){ float N=.43; vec4 Q=vec4(0.); vec2 qd=vec2(0.); phot(${LAYER.cliff},q0*N,x0*N,y0*N,N,1.-wz,1.,Q,qd); phot(${LAYER.cliff},q1*N,x1*N,y1*N,N,wz,1.,Q,qd); R.rgb*=mix(vec3(1.),.45+.55*Q.rgb,nr*.8); rd+=qd*nr*.6; }
    float big=texture2D(uMatter,vec2(vWp.x+vWp.z,vWp.y*1.7)*.011).g; pk=b0*1.08*tone(R.rgb,.34,1.7)*(.62+.8*big); pk=mix(pk,pk*vec3(.62,.8,.4),smoothstep(.5,.72,big+vWn.y*.4)*.6*(1.-ice)); }
-  vec3 pc=mix(pf,pk,edge); pc=mix(pc,b0*mix(1.,dot(pc/max(b0,vec3(.01)),vec3(.33)),.35),ice); c=mix(c,pc,uPho); mD=mix(fd,rd,edge)*uPho*(1.-.5*ice); mH*=1.-uPho; } float wet=1.-smoothstep(.15,.95,vWp.y+(b.g-.5)*.5); c*=1.-.5*wet; mR=.95-.5*wet; diffuseColor.rgb=c; }`);
+  vec3 pc=mix(pf,pk,edge); pc=mix(pc,b0*mix(1.,dot(pc/max(b0,vec3(.01)),vec3(.33)),.35),ice); c=mix(c,pc,uPho); mD=mix(fd,rd,edge)*uPho*(1.-.5*ice); mH*=1.-uPho; }
+ { vec3 o=diffuseColor.rgb; float icy=smoothstep(-.02,.05,o.b-o.r)*smoothstep(.3,.6,o.g); float mac=texture2D(uMatter,vWp.xz*.0047+.61).g,mac2=texture2D(uMatter,vWp.xz*.013+.17).a;
+  float meadow=grass*(1.-st)*(1.-icy); c*=mix(vec3(1.),mix(vec3(1.1,1.04,.78),vec3(.74,.88,.84),smoothstep(.3,.7,mac))*(.9+.2*mac2),meadow*.85);
+  float bank=st*(1.-smoothstep(1.4,3.4,vWp.y))*(1.-grass)*(1.-icy); float lum=dot(c,vec3(.299,.587,.114)); vec3 stone=lum*vec3(.86,.84,.78)*(.62+.5*mac2); c=mix(c,stone,bank*.75);
+  float lip=st*smoothstep(.2,.9,grass+.4)*(1.-smoothstep(.0,.9,vWn.y)); c*=1.-.25*lip*(1.-icy); }
+ float wet=1.-smoothstep(.15,1.35,vWp.y+(b.g-.5)*.5); c*=1.-.5*wet; mR=.95-.5*wet; diffuseColor.rgb=c; }`);
     f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.6*smoothstep(150.,700.,length(vViewPosition)));"); };
   return m;
 }

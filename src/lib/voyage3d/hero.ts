@@ -25,13 +25,14 @@ export const heroSkin = () => dress(solid(), "hero", (s) => {
     ["kd==7?1.9:kd==8?2.4:kd==10?1.6", "kd==7?4.6:kd==8?6.:kd==10?4.5"],
     ["c*=(.8+.24*m.b)*(.93+.12*m.g); mR=.95; mH=m.b*.0007;", "float fk=1.-smoothstep(.00025,.0009,max(length(dFdx(g)),length(dFdy(g)))); vec4 m2=texture2D(uMatter,g.xy*.8)*w.z+texture2D(uMatter,g.xz*.8)*w.y+texture2D(uMatter,g.yz*.8)*w.x; c*=mix(.92,.8+.24*m.b,fk)*(.86+.24*m2.g); mR=.95; mH=m.b*.00014*fk+m2.g*.011;"],
     ["c*=.62+.7*m.r; mR=.48; mH=m.r*.004;", "c*=.62+.7*m.r; mR=.68; mH=m.r*.0022;"],
-    ["#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float sk=step(7.5,vM.w)*step(vM.w,8.5); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.55,.4)*uSun*sk*.16*(1.-uNight)*(1.-uCover*.5); }"],
+    ["#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float sk=step(7.5,vM.w)*step(vM.w,8.5); float fr=1.-abs(dot(normalize(normal),normalize(vViewPosition))); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.42,.28)*uSun*sk*(.035+.2*fr*fr)*(1.-uNight)*(1.-uCover*.5); }"],
+    ["else if(kd==8){ c*=.965+.06*m.g; mR=.5+.12*m.g; mH=m.g*.0003; }", "else if(kd==8){ float pr=texture2D(uMatter,g.xy*3.1+g.z*2.3).g; c*=(.94+.1*m.g)*(.97+.06*pr); c=mix(c,c*vec3(1.06,.93,.9),.35*smoothstep(.45,.75,m.a)); mR=.44+.16*m.g+.08*pr; mH=m.g*.0003+pr*.00025; }"],
   ].reduce((t, [a, b]) => put(t, a, b), f);
 });
 export class Hero {
   root = new T.Group(); rod = new T.Group(); tip = new T.Vector3(); hands = new T.Vector3();
   private body = new T.Group(); private head = new T.Group(); private arms: Limb[]; private legs: Limb[]; private rodGeo: T.BufferGeometry; private crank: T.Mesh;
-  private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0 };
+  private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0, calm: 1, look: 0, wrist: 0 };
   private mouth: T.Mesh; private smile: T.Mesh; private eyes: T.Mesh; private lids: T.Mesh;
   /** 어깨 관절이 벌어진 정도 */
   private wide: number;
@@ -60,14 +61,19 @@ export class Hero {
       case "lost": pitch = 0.75; torso = 0.16; headP = 0.32; crouch = 0.03; rate = 5; break;
       default: pitch = 0.78 + breathe * 2; headP = 0.04;
     } else { torso = o.pose === "row" ? 0 : 0.06 + Math.min(0.16, o.speed * 0.006) + (o.boost ? 0.1 : 0); twist = o.steer * 0.15; }
+    // 가만히 있는 때(서 있기 · 기다리기 · 배 몰기)엔 몸무게를 두 발에 번갈아 싣고, 숨에 어깨가 오르내리고, 가끔 고개를 돌려 둘러본다 — 굳은 마네킹처럼 서 있지 않게
+    const still = model || !fish || o.phase === "wait" || o.phase === "idle" || o.phase === "lost"; go("calm", still ? (fish || model ? 1 : Math.max(0.3, 1 - o.speed * 0.04)) : 0, 3);
+    const look = fish && o.phase === "wait" ? 0.42 * Math.sin(t * 0.21) * Math.max(0, Math.sin(t * 0.13 + 1)) : model ? 0.16 * Math.sin(t * 0.37) : 0; go("look", look, 2.5);
+    go("wrist", fish && o.phase === "fight" ? -0.25 - 0.3 * o.tension : fish && o.phase === "power" ? 0.35 * o.power : fish && o.phase === "bite" ? -0.3 : 0.08, rate);
     go("pitch", pitch, rate); go("yaw", yaw, 8); go("torso", torso, rate * 0.8); go("twist", twist, rate * 0.7); go("crouch", crouch, 8); go("hipX", hipX, 8); go("headP", headP, 7); go("headY", fish ? s.yaw * 0.5 : o.steer * 0.35, 6); go("roll", fish ? 0 : o.steer * 0.12, 5); go("bend", bow, fish && o.phase === "fly" ? 18 : 12); go("fish", Math.max(show, o.show), 6);
     const row = !fish && o.pose === "row", pole = !fish && o.pose === "pole", w = t * (1.5 + Math.min(2.2, o.speed * 0.2)) * 1.6, stroke = Math.sin(w) * Math.min(1, 0.25 + o.speed * 0.12), sit = row ? 0.54 : 0, hipY = HIP - s.crouch - sit, lean = s.torso + (row ? -0.12 + stroke * 0.34 : pole ? 0.12 + stroke * 0.16 : 0);
-    this.body.position.set(s.hipX, hipY, 0); this.body.rotation.set(s.roll, -s.twist, -lean, "YZX"); this.head.rotation.set(0, -s.headY + s.twist * 0.8, -s.headP + lean * 0.75, "YZX");
+    const sway = Math.sin(t * 0.55) * 0.022 * s.calm, lift = Math.sin(t * 1.7) * 0.004 * s.calm;
+    this.body.position.set(s.hipX, hipY - Math.abs(sway) * 0.25, sway); this.body.rotation.set(s.roll - sway * 1.6, -s.twist, -lean, "YZX"); this.head.rotation.set(sway * 1.3, -s.headY + s.twist * 0.8 + s.look, -s.headP + lean * 0.75 + Math.sin(t * 0.9) * 0.012 * s.calm, "YZX");
     this.body.updateMatrix(); const at = (x: number, y: number, z: number) => new T.Vector3(x, y, z).applyMatrix4(this.body.matrix);
     // 다리
     for (const [i, z] of [[0, 0.088], [1, -0.088]] as const) { const hip = at(0, -0.04, z), foot = row ? new T.Vector3(0.62, 0.12, z * 1.7) : model ? new T.Vector3(i ? -0.02 : 0.045, 0.085, z * 1.35) : new T.Vector3(i ? -0.14 - (fish ? 0.05 : 0) : 0.13, 0.085, z * 1.55); bend(this.legs[i], hip, foot, K.set(1, 0.15, z * 2).clone()); this.legs[i].end.rotation.set(0, i ? 0.2 : -0.12, row ? 0.5 : 0); }
     // 낚싯대 · 팔
-    const R = at(-0.005, SHOULDER.y, this.wide), L = at(-0.005, SHOULDER.y, -this.wide), holdFish = s.fish; this.rod.visible = fish;
+    const R = at(-0.005, SHOULDER.y + lift, this.wide), L = at(-0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish;
     const dir = new T.Vector3(Math.cos(s.pitch) * Math.cos(s.yaw), Math.sin(s.pitch), Math.cos(s.pitch) * Math.sin(s.yaw)), base = at(0.27 - 0.12 * Math.max(0, s.pitch - 1), 0.08 + 0.16 * Math.max(0, s.pitch - 1), 0.07);
     if (holdFish > 0.02) { base.lerp(new T.Vector3(-0.1, 1.0, 0.34), holdFish); dir.lerp(new T.Vector3(-0.35, 0.92, 0.18), holdFish).normalize(); }
     this.rod.position.copy(base); this.rod.quaternion.setFromUnitVectors(B.set(1, 0, 0), dir); // 손잡이 축은 +X
@@ -80,7 +86,7 @@ export class Hero {
       else { const a = o.steer * 0.9; hr = new T.Vector3(0.44, 1.06 - Math.sin(a) * 0.15, 0.17 * Math.cos(a)); hl = new T.Vector3(0.44, 1.06 + Math.sin(a) * 0.15, -0.17 * Math.cos(a)); }
     } else if (holdFish > 0.02) { hl.lerp(new T.Vector3(0.36, 1.02, -0.2), holdFish); hr.lerp(new T.Vector3(0.36, 1.0, 0.2), holdFish); }
     this.hands.set(0.42, 1.08, 0);
-    bend(this.arms[0], R, hr, new T.Vector3(-0.45, -1, 0.5)); bend(this.arms[1], L, hl, new T.Vector3(-0.45, -1, -0.5)); for (const a of this.arms) a.end.quaternion.copy(a.low.quaternion);
+    bend(this.arms[0], R, hr, new T.Vector3(-0.45, -1, 0.5)); bend(this.arms[1], L, hl, new T.Vector3(-0.45, -1, -0.5)); for (const [i, a] of this.arms.entries()) a.end.quaternion.copy(a.low.quaternion).multiply(Q.setFromAxisAngle(B.set(0, 0, 1), s.wrist * (i ? 0.7 : 1)));
     const happy = holdFish > 0.5 || !!o.glad; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
     // 대 휘기 — 끝으로 갈수록 줄 쪽으로
     const P = this.rodGeo.attributes.position as T.BufferAttribute, N = 18, rr = 6, len = 2.35, local = B.copy(pull).applyQuaternion(Q.copy(this.rod.quaternion).invert()).normalize(), f = Math.max(-1, Math.min(1.35, s.bend)), jitter = fish && o.phase === "fight" ? Math.sin(t * 31) * 0.02 * o.tension : 0;
