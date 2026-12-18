@@ -74,7 +74,7 @@ test("같은 바다의 몸짓 · 큰 파도 · 가라앉기 — 숫자만 싣고
   assert.deepEqual(readSink({ r: -1 }), { r: -1, e: 0 }); assert.equal(readSink({ r: 2 }), null);
   const sea = src("./useSea.ts"), scene = src("./voyage3d/scene.ts"), others = src("./voyage3d/others.ts");
   assert.match(sea, /sent = peer\.track\.lag\.at\(now, ob\.w\)/, "보낸 때는 그 사람 LagMeter 로 옮긴다");
-  assert.match(sea, /if \(link\.send\(\{ \.\.\.packAct\(a, act \? now - act\.since : 0\), t: tag, w: now \}\)\)/);
+  assert.match(sea, /if \(link\.send\(\{ \.\.\.packAct\(a, act \? now - act\.since : 0\), t: tag, w: now, f: fishing \? 1 : 0 \}\)\)/);
   assert.match(scene, /surge\.spawn\(s\.x, s\.z, from\); on\.share\?\.\(\{ k: "g", x: s\.x, z: s\.z, f: from \}\);/);
   assert.match(scene, /on\.share\?\.\(\{ k: "k", r: sinkRoll > 0 \? 1 : -1 \}\)/);
   assert.match(scene, /joinSurge: \(x: number, z: number, from: number, age: number\) => \{ if \(mode !== "sail" \|\| surge\.active/);
@@ -128,4 +128,29 @@ test("자동 항해 — 손으로 몰면 꺼지고, 큰 파도엔 뱃머리를 �
   assert.match(scene, /face = surge\.standing \? surge\.from : null/);
   assert.match(scene, /dest: dest\?\.key \?\? null, \.\.\.\(auto \? \{ auto: true \} : \{\}\)/, "그래픽을 새로 지어도 자동 항해가 이어진다");
   assert.match(game, /if \(g\?\.autoSail\(true\)\) \{ setAuto\(true\);/, "지도에서 고르면 바로 출발");
+});
+
+test("대결 화면이 끊기던 것(2026-12-19) — presence 를 너무 자주 실어 서버가 막았다 · 빠져도 10초 남긴다 · 낚는 사람은 몸짓 소식으로도 안다", () => {
+  const cb = src("./couplebroadcast.ts"), sea = src("./useSea.ts"), others = src("./voyage3d/others.ts");
+  assert.match(cb, /export const TRACK_GAP_MS = 3000;/);
+  assert.match(cb, /const json = JSON\.stringify\(e\.meta\); if \(json === e\.sent\) return;/, "같은 값은 다시 안 싣는다");
+  assert.match(cb, /track\(meta\) \{\n\s+if \(!open\) return;\n\s+entry\.meta = meta;\n\s+pushTrack\(entry\);/, "모든 싣기가 간격을 지난다");
+  assert.doesNotMatch(cb.replace(/function pushTrack[\s\S]*?\n\}/, ""), /\.track\(e\.meta\)|\.track\(meta\)/, "pushTrack 밖에서 바로 싣지 않는다");
+  assert.match(sea, /export const PEER_GRACE_MS = 10_000;/);
+  assert.match(sea, /for \(const \[k, p\] of map\) if \(!seen\.has\(k\) && !p\.lost\) p\.lost = now;/);
+  assert.doesNotMatch(sea, /if \(!seen\.has\(k\)\) map\.delete\(k\)/, "presence 에서 빠졌다고 바로 지우지 않는다");
+  assert.match(sea, /fishing: \(\) => p\.s === "fish" \|\| \(!!p\.mo && p\.mo\.fish && Date\.now\(\) - p\.mo\.heard < 6000\)/);
+  assert.match(others, /const fish = o\.s === "fish" \|\| isFocus \|\| !!o\.fishing\?\.\(\)/, "대결 상대는 늘 낚는 사람으로 그린다");
+});
+
+import { seeded, HOP_SLOT_S } from "./voyage3d/life.ts";
+test("날치 · 돌고래 · 주인 물고기도 두 화면이 같다 — 난수 대신 배 번호 + 서버 시각", () => {
+  const a = seeded("abcd1234:4711"), b = seeded("abcd1234:4711"), c = seeded("abcd1234:4712");
+  const xs = [a(), a(), a()]; assert.deepEqual(xs, [b(), b(), b()]); assert.notDeepEqual(xs, [c(), c(), c()]); assert.ok(xs.every((x) => x >= 0 && x < 1));
+  assert.equal(HOP_SLOT_S, 6);
+  const life = src("./voyage3d/life.ts"), scene = src("./voyage3d/scene.ts"), boss = src("./voyage3d/bossfish.ts");
+  const hop = life.slice(life.indexOf("// 날치 — 빠르게"), life.indexOf("let n = 0; for (const h of this.hop)")); assert.doesNotMatch(hop, /Math\.random/);
+  assert.match(scene, /const u = \(\(seaT \* 0\.55 \+ p\.off\) % 1\.7\) \/ 1\.7/, "돌고래가 뛰는 박자는 바다 시계");
+  assert.match(scene, /others\.seen\.filter\(\(o\) => o\.pod/, "남의 배에도 돌고래");
+  assert.match(scene, /chief\.update\(dt, seaT, s,/); assert.match(boss, /this\.t = \(\(time \+ seed\) % cyc \+ cyc\) % cyc;/); assert.doesNotMatch(boss, /this\.t \+= dt/);
 });

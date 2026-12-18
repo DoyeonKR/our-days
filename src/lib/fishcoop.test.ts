@@ -282,7 +282,7 @@ test("실시간 — DB 변경 구독을 늘리지 않고, 공유 이름 채널 �
   assert.match(bc, /RELEASE_MS/);
   assert.match(bc, /onRealtimeRevive\(/);
   // 재조인마다 presence 를 다시 싣는다
-  assert.match(bc, /status === "SUBSCRIBED"[\s\S]{0,200}ch\.track\(e\.meta\)/);
+  assert.match(bc, /status === "SUBSCRIBED"[\s\S]{0,260}e\.sent = undefined; pushTrack\(e\)/);
 
   const couple = code("src/lib/couple.ts");
   assert.equal((raw("src/lib/couple.ts").match(/"postgres_changes"/g) ?? []).length, 1, "couple.ts 의 DB 변경 구독은 그대로 하나");

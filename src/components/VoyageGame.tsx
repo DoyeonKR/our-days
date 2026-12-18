@@ -144,7 +144,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const ready = loaded && !!st;
   /* 바다에서 만나기 — 끄면 보지도 보이지도 않는다(이 기기에만 저장). 남에게 가는 이름표는 순위판 닉네임 · 없으면 '낚시꾼 + 번호' */
   const [meet, setMeet] = useState(seaWanted);
-  const seaSelf = useCallback(() => { const g = game.current, h = hud.current, isl = fresh()?.state; if (!g || !h || !isl) return null; const s = g.sail(); const r = h.mode === "fish" ? g.round() : null; return { pos: { x: s.x, z: s.z, h: s.heading, v: Math.hypot(s.vx, s.vz) }, s: h.mode, boat: boatNow.current, look: outfitOf(isl, whoRef.current), act: r ? { a: { phase: r.phase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean }, since: Date.now() - r.t * 1000 } : null }; }, [fresh]);
+  const seaSelf = useCallback(() => { const g = game.current, h = hud.current, isl = fresh()?.state; if (!g || !h || !isl) return null; const s = g.sail(); const r = h.mode === "fish" ? g.round() : null; return { pos: { x: s.x, z: s.z, h: s.heading, v: Math.hypot(s.vx, s.vz) }, s: h.mode, boat: boatNow.current, look: outfitOf(isl, whoRef.current), act: r ? { a: { phase: r.phase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean }, since: Date.now() - r.t * 1000 } : null, pod: h.mode === "sail" && s.combo >= 4 }; }, [fresh]);
   /** 자랑을 받은 뒤 잠깐 뜨는 '축하하기' 단추 — 누르면 정해진 말 '축하해요!' 와 박수를 한 번 보낸다 */
   const [cheer, setCheer] = useState<{ t: string; n: string; id: number } | null>(null);
   useEffect(() => { if (!cheer) return; const id = cheer.id, h = window.setTimeout(() => setCheer((c) => (c?.id === id ? null : c)), CHEER_MS); return () => window.clearTimeout(h); }, [cheer]);
@@ -245,7 +245,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       queueMicrotask(() => setNoGl(true)); return;
     }
     if (back) { const c = fishRef.current; if (c && back.mode === "fish" && back.round.phase !== "idle") g.target(prey(c), lineRef.current); } else if (v.found.every((k) => k === HOME_KEY)) g.course(FIRST_STOP); // 처음 나온 사람에겐 첫 낚시터까지 물길을 놓아 준다
-    queueMicrotask(() => setGlDown(false)); game.current = g; g.setOthers(() => [...seaMap.current.values()]); if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
+    queueMicrotask(() => setGlDown(false)); game.current = g; g.setOthers(() => [...seaMap.current.values()], seaTag()); if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
     const tick = () => { const n = gameNow(); setClock(`${gameClockText(n)}${gameWxAt(n) ? ` · ${WX_NAME[gameWxAt(n) as Exclude<FishWx, null>]}` : ""}`); }; tick(); const id = window.setInterval(tick, 5000), keep = window.setInterval(() => void saveRef.current(true), 90_000), hide = () => { if (document.hidden) void saveRef.current(true); else rebuild(); }; document.addEventListener("visibilitychange", hide);
     return () => { alive.current = false; resume.current = g.snapshot(); window.clearTimeout(waiting); window.clearInterval(id); window.clearInterval(keep); document.removeEventListener("visibilitychange", hide); void saveRef.current(true); game.current = null; g.dispose(); };
   }, [ready, fresh, onHud, say, gen, act, coupleId, seaApi]);

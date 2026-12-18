@@ -8,13 +8,17 @@ import { Kit, disposeTree, solid } from "./kit.ts";
 
 type Y = (x: number, z: number) => number;
 const LANES_SEEN = 5, ACROSS = 7;
+/** 날치 칸(초) · 한 칸에 튈 몫 — 예전 평균 8.5초에 한 번과 비슷하게 */
+export const HOP_SLOT_S = 6, HOP_ODDS = 0.7;
+/** 글자 → 0~1 난수열(같은 글자면 같은 수) */
+export function seeded(key: string): () => number { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 export type WhaleModel = { root: T.Group; move: (time: number, effort: number) => void };
 export class SeaLife {
   root = new T.Group(); private strips: { mesh: T.Mesh; lane: Lane | null }[] = []; private flowU = { uT: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) } }; private boats = new Map<number, BoatModel>(); private met = new Map<number, number>();
   /* 오가는 배는 종류마다 한 척만 짓고(크루즈는 개발 PC 에서도 61ms) 나머지는 그 배를 복사한다(0.1ms 안). 멀어진 배는 버리지 않고 남겨 다시 쓴다.
      원본은 앱을 열 때 모두 짓는다(prime). 1,400m 안에서 짓는 줄은 그래도 빠진 종류가 있을 때의 안전망이다 [사용자: "낚시할떄 렉걸리지는 부분좀 없애줘"] */
   private proto = new Map<string, BoatModel>(); private spare = new Map<string, BoatModel[]>(); warm: ((o: T.Object3D) => void) | null = null;
-  private fish: T.InstancedMesh; private hop = Array.from({ length: 14 }, () => ({ t: 9, x: 0, z: 0, a: 0, k: 1 })); private hopAt = 2; private M = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, "YZX"); private v = new T.Vector3(); private one = new T.Vector3(1.9, 1.9, 1.9);
+  private fish: T.InstancedMesh; private hop = Array.from({ length: 14 }, () => ({ t: 9, x: 0, z: 0, a: 0, k: 1 })); private M = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, "YZX"); private v = new T.Vector3(); private one = new T.Vector3(1.9, 1.9, 1.9);
   /** 놓인 물길을 따라 흐르는 물살 */
   course: Lane[] = []; whales: WhaleModel[] = []; private slot: (string | null)[] = [null, null]; private saw = new Set<string>(); private forced: Whale | null = null; private last = { x: 0, z: 0, heading: 0 }; ferries: Ferry[] = [];
   private spray: Spray; private low: boolean; private on: { meet: (boat: string) => void; whale: () => void };
@@ -54,10 +58,19 @@ export class SeaLife {
       if (leap) { const k = (u - J0) / J; py = -4.5 + Math.sin(k * Math.PI) * 10.5; tilt = 1.05 - k * 1.9; roll = k * 1.5; if (u - dt <= J0 + 0.35 && u > J0 + 0.35) this.spray.burst(x, 0.2, z, 90, 9, 1.5); if (k > 0.82 && k - dt / J <= 0.82) { for (const o of [-4, 0, 4]) this.spray.burst(x + Math.cos(D.a) * o, 0.2, z + Math.sin(D.a) * o, 60, 12, 2); } if (Math.random() < dt * 60) this.spray.emit(x + (Math.random() - 0.5) * 8, Math.max(0.5, py + Math.random() * 2), z + (Math.random() - 0.5) * 4, 0, -1, 0, 0.7, 0.9); }
       else { const before = u <= J0, ph = before ? (u % 3.6) / 3.6 : Math.min(1, (u - J0 - J) / (life - J0 - J)), up = before ? Math.sin(ph * Math.PI) : Math.sin(Math.min(1, ph * 1.3) * Math.PI) * 0.8; py = -3.6 + up * 3.9; tilt = Math.cos(ph * Math.PI) * 0.26; if (up > 0.9 && Math.random() < dt * 90) this.spray.emit(x + Math.cos(D.a) * 4.5, 2, z + Math.sin(D.a) * 4.5, (Math.random() - 0.5) * 1.8, 9 + Math.random() * 5, (Math.random() - 0.5) * 1.8, 1.1, 1.5); if (up > 0.55 && Math.random() < dt * 40) this.spray.burst(x + (Math.random() - 0.5) * 9, 0.1, z + (Math.random() - 0.5) * 4, 3, 2.6, 0.7); }
       g.position.set(x, sea + py, z); g.rotation.set(roll, -D.a, tilt, "YZX"); W.move(t, leap ? 1.1 : 0.7); if (!this.saw.has(D.id) && me.sailing && Math.hypot(x - me.x, z - me.z) < 60 + me.len * 0.5) { this.saw.add(D.id); if (this.saw.size > 40) this.saw.delete(this.saw.values().next().value!); this.spray.sparkle(x, 4, z, 30, 0xffe9a0, 6); this.on.whale(); } } });
-    // 날치 — 빠르게 달리면 뱃머리 앞에서 튄다
-    this.hopAt -= dt; if (this.hopAt < 0 && me.sailing && me.speed > 8 && groundAt(me.x, me.z) < -10) { this.hopAt = 5 + Math.random() * 7; const s = Math.random() < 0.5 ? -1 : 1, n = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) { const h = this.hop.find((o) => o.t > 5); if (!h) break; const a = me.heading, f = 10 + me.speed * 0.55 + i * 1.7, o = s * (4 + Math.random() * 5 + me.len * 0.2); h.t = -i * 0.16; h.x = me.x + Math.cos(a) * f - Math.sin(a) * o; h.z = me.z + Math.sin(a) * f + Math.cos(a) * o; h.a = a - s * 0.35 + (Math.random() - 0.5) * 0.3; h.k = 0.8 + Math.random() * 0.5; } }
+    // 날치 — 빠르게 달리면 뱃머리 앞에서 튄다. 언제 · 몇 마리 · 어느 쪽은 배 번호 + 서버 시각 칸(HOP_SLOT_S)으로 정해(난수 대신) 남의 화면에서도 같은 날치가 튄다(2026-12-19).
+    // 내 배와 가까운 남의 배(others.seen) 모두에
+    const slot = Math.floor(now / 1000 / HOP_SLOT_S), early = (now / 1000) % HOP_SLOT_S < 0.6;
+    if (early) for (const b of [{ t: this.tag, x: me.x, z: me.z, h: me.heading, v: me.sailing ? me.speed : 0, len: me.len }, ...this.near]) {
+      if (b.v <= 8 || this.hopSlot.get(b.t) === slot || groundAt(b.x, b.z) >= -10 || Math.hypot(b.x - me.x, b.z - me.z) > 500) continue; this.hopSlot.set(b.t, slot);
+      const r = seeded(`${b.t}:${slot}`); if (r() > HOP_ODDS) continue; const s = r() < 0.5 ? -1 : 1, n = 4 + Math.floor(r() * 4);
+      for (let i = 0; i < n; i++) { const h = this.hop.find((o) => o.t > 5); if (!h) break; const a = b.h, f = 10 + b.v * 0.55 + i * 1.7, o = s * (4 + r() * 5 + b.len * 0.2); h.t = -i * 0.16; h.x = b.x + Math.cos(a) * f - Math.sin(a) * o; h.z = b.z + Math.sin(a) * f + Math.cos(a) * o; h.a = a - s * 0.35 + (r() - 0.5) * 0.3; h.k = 0.8 + r() * 0.5; }
+    }
+    if (this.hopSlot.size > 40) this.hopSlot.clear();
     let n = 0; for (const h of this.hop) { if (h.t > 5) continue; h.t += dt; if (h.t < 0) continue; const T0 = 1.25 * h.k, u = h.t / T0; if (u > 1) { this.spray.burst(h.x + Math.cos(h.a) * 11 * T0, 0.1, h.z + Math.sin(h.a) * 11 * T0, 8, 2.6, 0.4); h.t = 99; continue; } if (h.t - dt <= 0) this.spray.burst(h.x, 0.1, h.z, 8, 2.8, 0.4); const x = h.x + Math.cos(h.a) * 11 * h.t, z = h.z + Math.sin(h.a) * 11 * h.t; this.e.set(Math.sin(t * 30 + h.k * 9) * 0.25, -h.a, Math.cos(u * Math.PI) * 0.55); this.M.compose(this.v.set(x, y(x, z) + Math.sin(u * Math.PI) * 2.3 * h.k, z), this.q.setFromEuler(this.e), this.one); this.fish.setMatrixAt(n++, this.M); } this.fish.count = n; this.fish.instanceMatrix.needsUpdate = true; void this.low;
   }
+  /** 날치 · 돌고래를 붙일 내 배 번호(seaTag) · 가까운 남의 배 */
+  tag = "me"; near: { t: string; x: number; z: number; h: number; v: number; len: number }[] = []; private hopSlot = new Map<string, number>();
   /** 확인용 — 지금 고래를 부른다 */
   call(now: number) { const a = this.last.heading, x = this.last.x + Math.cos(a) * 60, z = this.last.z + Math.sin(a) * 60; this.forced = { id: "dev", x, z, a, v: 5, at: now }; }
   /** 앱을 열 때(여는 화면 뒤에서) 오가는 배 여섯 종류를 모두 미리 짓는다 — 낚시하는 동안 짓는 일이 없게(개발 PC 에서 합 약 0.17초) */

@@ -13,7 +13,7 @@ import type { EmoteKey } from "../seaemotes.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
-  act?: () => OtherAct | null; sink?: () => { t: number; roll: number; gone: boolean } | null };
+  act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
 type Gear = { line: T.Line; bob: T.Mesh; cast: number };
 type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean };
@@ -71,6 +71,8 @@ export class Others {
     this.life = life; this.mat = mat; this.warm = warm;
     this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
   }
+  /** 이번 프레임에 그린 남의 배 — 돌고래 · 날치를 그 배에도 붙인다(scene · life) */
+  seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
 
@@ -93,7 +95,7 @@ export class Others {
     const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
     // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
     const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
-    this.focusAt = null; this.line.visible = this.bob.visible = false;
+    this.focusAt = null; this.line.visible = this.bob.visible = false; this.seen = [];
     const keep = new Set(near.map((e) => e.o.t));
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
     if (cap.hide) return;
@@ -113,14 +115,15 @@ export class Others {
       if (s.fresh) { s.pitch = wantP; s.roll = wantR; s.fresh = false; } s.pitch += (wantP - s.pitch) * (1 - Math.exp(-dt * (big ? 2.2 : 6))); s.roll += (wantR - s.roll) * (1 - Math.exp(-dt * (big ? 2 : 5)));
       m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2.4;
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
-      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone;
+      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, pod: !!o.pod?.() });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
       const isFocus = o.t === cap.focus, want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? JSON.stringify(o.l) : "";
       if (s.hero && (!want || s.look !== key)) { m.root.remove(s.hero.root); s.hero.dispose(); s.hero = null; s.look = ""; }
       if (want && !s.hero && (!built || isFocus)) { built = true; s.hero = new Hero(o.l, this.mat); s.look = key; m.root.add(s.hero.root); }
       if (s.hero) {
-        heroes++; s.t += dt; const fish = o.s === "fish", at3 = fish ? m.spot : m.helm;
+        // 낚는 사람인가 — presence 값(o.s)이 늦거나 빠져도 대결 상대 · 낚시 몸짓 소식으로 안다(2026-12-19 대결 상대가 서 있기만 하던 것)
+        heroes++; s.t += dt; const fish = o.s === "fish" || isFocus || !!o.fishing?.(), at3 = fish ? m.spot : m.helm;
         s.hero.root.position.copy(at3); if (fish) s.hero.root.position.z = Math.abs(at3.z); s.hero.root.rotation.y = fish ? -Math.PI / 2 : 0;
         s.glad = Math.max(0, s.glad - dt); const act = fish ? (isFocus ? cap.act?.(o.t) ?? null : null) ?? o.act?.() ?? null : null;
         const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed", emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };

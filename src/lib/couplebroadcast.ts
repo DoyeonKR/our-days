@@ -57,8 +57,21 @@ type Entry = {
   gen: number;
   dead: boolean;
   unrevive: () => void;
+  /** 마지막으로 presence 를 실은 때 · 그 값(JSON) · 미뤄 둔 싣기 */
+  trackAt?: number; sent?: string; trackTimer?: ReturnType<typeof setTimeout> | null;
 };
 const _entries = new Map<string, Entry>();
+/* presence 싣기 간격(2026-12-19) — 서버 기록에 "ClientPresenceRateLimitReached"(2026-12-18 하루 7번). 함께 끌어올리기 채널이 낚시 단계가 바뀔 때마다
+   ready 를 다시 실었고, 막히면 서버가 그 사람의 presence 를 거둬 바다 대결 상대 · 같은 바다 사람이 사라졌다 나타났다(대결 화면이 끊겼다).
+   이제 채널마다 같은 값은 다시 안 싣고, 다른 값이라도 3초에 한 번까지(마지막 값은 미뤘다가 싣는다) */
+export const TRACK_GAP_MS = 3000;
+function pushTrack(e: Entry): void {
+  if (e.dead || !e.ch || !e.joined || !e.meta) return;
+  const json = JSON.stringify(e.meta); if (json === e.sent) return;
+  const wait = (e.trackAt ?? 0) + TRACK_GAP_MS - Date.now();
+  if (wait > 0) { if (!e.trackTimer) e.trackTimer = setTimeout(() => { e.trackTimer = null; pushTrack(e); }, wait); return; }
+  e.trackAt = Date.now(); e.sent = json; void e.ch.track(e.meta).catch(() => { if (e.sent === json) e.sent = undefined; });
+}
 /** 이름마다 진행 중인 제거 — 항목이 지워진 뒤 곧바로 같은 이름으로 다시 붙어도(StrictMode · 화면 재진입) 옛 제거를 기다리게.
  *  안 기다리면 새 객체를 만든 뒤 옛 채널의 닫힘 처리가 '같은 이름'으로 목록을 걸러 새 채널까지 목록에서 지운다(realtime-js _remove) */
 const _closing = new Map<string, Promise<unknown>>();
@@ -94,7 +107,7 @@ function dropStale(sb: SupabaseClient, topic: string): void {
 function teardown(sb: SupabaseClient, e: Entry): void {
   const old = e.ch;
   e.ch = null;
-  e.joined = false;
+  e.joined = false; e.sent = undefined; if (e.trackTimer) { clearTimeout(e.trackTimer); e.trackTimer = null; }
   if (e.peers.length) setPeers(e, []);
   if (!old) return;
   const done = Promise.all([e.closing, sb.removeChannel(old).catch(() => null)]).then(() => dropStale(sb, e.topic));
@@ -125,8 +138,8 @@ function build(sb: SupabaseClient, e: Entry): void {
         if (e.ch !== ch) return;
         if (status === "SUBSCRIBED") {
           e.joined = true;
-          // 재조인마다 다시 싣는다 — 서버는 끊긴 소켓의 presence 를 지웠다
-          if (e.meta) void ch.track(e.meta).catch(() => {});
+          // 재조인마다 다시 싣는다 — 서버는 끊긴 소켓의 presence 를 지웠다(간격은 지킨다)
+          e.sent = undefined; pushTrack(e);
           return;
         }
         // 오류 · 시간 초과 · 닫힘 — phoenix 가 알아서 다시 붙는다. 그 사이 상대는 모르는 것으로(기다리던 쪽은 혼자 간다)
@@ -180,7 +193,7 @@ export function openBroadcast<M>(name: string, me: string, listener: BroadcastLi
     track(meta) {
       if (!open) return;
       entry.meta = meta;
-      if (entry.ch && entry.joined) void entry.ch.track(meta).catch(() => {});
+      pushTrack(entry);
     },
     close() {
       if (!open) return;
