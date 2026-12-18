@@ -5,7 +5,7 @@ import { asset } from "../base.ts";
 import { FISH_GLB, GlbLibrary, fishMotion, measure } from "../aqua3d/glb.ts";
 import { RENDER_RATIO_MAX, MIN_FRAME_MS, createPacer, ratioFloor } from "../aqua3d/framepace.ts";
 import { gameHourOf, type FishWx } from "../fishingworld.ts";
-import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellAt, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
+import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellK, swellBase, seaClock, SEA_LOOP_S, autoHelm, autoTarget, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
 import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
@@ -20,7 +20,7 @@ import { disposeTree } from "./kit.ts";
 import { SeaLife } from "./life.ts";
 import { Beacon } from "./beacon.ts";
 import { Surge } from "./surge.ts";
-import { Others, type OtherAct, type OtherSrc } from "./others.ts";
+import { Others, SINK_S, type OtherAct, type OtherSrc } from "./others.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { makeOcean } from "./ocean.ts";
 import { Baker, foamTile, leafTile, matterTile, waveTile } from "./bake.ts";
@@ -30,15 +30,16 @@ import { Mirror } from "./mirror.ts";
 import { CloudMap, makePalette, makeSky, setPalette } from "./sky.ts";
 
 export type Hud = { mode: "sail" | "fish"; x: number; z: number; heading: number; speed: number; top: number; fuel: number; combo: number; comboLeft: number; air: number; rush: number; drift: number; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; destDist: number; destAngle: number; round: Round; aim: number; wind: { angle: number; power: number }; hour: number; crates: { x: number; z: number }[]; bottle: { x: number; z: number } | null; shoals: { x: number; z: number }[]; fps: number; ratio: number; ready: boolean };
-export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
+export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
 export type SurgeEvent = { kind: "come"; side: "left" | "right" | "ahead" | "behind"; safe: boolean } | { kind: "ride" | "shrug" | "sink" | "back" };
 /** 가라앉는 데 걸리는 시간(초) — 끝나면 출발점에서 다시 나온다 */
-export const SINK_S = 4.2;
+export { SINK_S };
+export type SeaShare = { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1 };
 /** 옷장에서 어디를 보나 — [거리, 눈 높이, 보는 높이, 화각] */
 export type Focus = "all" | "head" | "feet" | "back";
 const DRESS: Record<Focus, readonly [number, number, number, number]> = { all: [8, 1.35, 0.98, 34], head: [2.5, 1.72, 1.62, 34], feet: [3.5, 0.75, 0.4, 34], back: [5.2, 1.45, 1.16, 34] };
 /** 그래픽 연결이 끊겨 장면을 새로 지을 때 이어 갈 것 — 배 자리 · 속도 · 간 거리 · 낚시 판 · 가던 곳. 구워 둔 그림(구름 · 물결 · 결 · 둘레 빛)은 연결이 돌아와도 비어 있어서 통째로 새로 짓는다 */
-export type VoyageSnap = { sail: Sail; mode: "sail" | "fish"; side: 1 | -1; aim: number; round: Round; dest: string | null; /** 가라앉던 중이면 그 진행(장면을 새로 지어도 끝까지 가라앉고 집으로 — 안 그러면 화면이 어두운 채 남았다) */ sink?: { t: number; roll: 1 | -1 } };
+export type VoyageSnap = { sail: Sail; mode: "sail" | "fish"; side: 1 | -1; aim: number; round: Round; dest: string | null; /** 자동 항해 중이었나 */ auto?: boolean; /** 가라앉던 중이면 그 진행(장면을 새로 지어도 끝까지 가라앉고 집으로 — 안 그러면 화면이 어두운 채 남았다) */ sink?: { t: number; roll: 1 | -1 } };
 export type VoyageStart = { resume?: VoyageSnap | null; boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean };
 /** boss — 주인 전용 모델(public/aqua/models/boss) · 없으면 종 모델이나 그림 */
 export type Catchable = { key: string; cm: number; family: string; boss?: string };
@@ -76,14 +77,17 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const aimMark = new T.Mesh(new T.RingGeometry(0.7, 0.86, 36), new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false })); aimMark.geometry.rotateX(-Math.PI / 2); aimMark.renderOrder = 12; aimMark.visible = false; scene.add(aimMark);
 
   let s: Sail = startSail(startPose(start.at), boat), helm: Helm = { steer: 0, gas: 0, boost: false }, mode: "sail" | "fish" = "sail", round = idleRound(), hold = false, lean = 0, aim = 0, side: 1 | -1 = 1, turnTo: number | null = null, target: Catchable | null = null, line0 = 0, show = 0;
+  let auto = false, autoEnd: { x: number; z: number } | null = null, autoBoost = false, autoChk = { t: 0, d: Infinity, tries: 0 };
   let dest: Place | null = null, rings: Ring[] = [], passed = new Set<number>(), t = 0, last = 0, raf = 0, hudAt = 0, gone = false, contextLost = false, frames = 0, fps = 60, fpsAt = 0, view = { w: 1, h: 1 }, orbit = { yaw: 0, pitch: 0, idle: 9 }, shake = 0, fov = 58, first = true, furl = 0, show3 = 0, showing = false, dressing: Focus | null = null, turn = 0, turned = 9, streamAt = -99, rush = 0, look0 = 0;
   const crates = new Map(start.crates.map((c) => [c.id, c])), found = new Set(start.found), camPos = new T.Vector3(), camLook = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3(), bobAt = new T.Vector3(), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), one = new T.Vector3(1, 1, 1), col = new T.Color(), tilt = { pitch: 0, roll: 0 };
-  let amp = 0.6, now = start.now(), hour = gameHourOf(now), wx: FishWx = start.wx(), wind = windAt(now), slowAt = -9, place: Place | null = null;
+  /* 바다 시계(seaT) — 물결 · 거품 · 하늘 · 오가는 배가 서버 시각으로 정해져 모든 폰이 같은 바다를 본다(voyage.seaClock). 장면 타이머(t)와 따로 둔다 —
+     t 는 'slowAt · bubbleAt' 처럼 빼기로 재는 타이머라 접히면 안 된다. wxk = 날씨 몫(물결 높이는 자리마다 swellBase × wxk) */
+  let wxk = 1, seaT = seaClock(start.now()), now = start.now(), hour = gameHourOf(now), wx: FishWx = start.wx(), wind = windAt(now), slowAt = -9, place: Place | null = null;
   /* 큰 파도 — 항해 중에만 시간을 센다. sinkT 가 0 이상이면 가라앉는 중(-1 이면 아니다), sinkRoll 은 뒤집히는 쪽 */
   const surge = new Surge(low, waves.texture, foam.texture); scene.add(surge.root); let surgeIn = surgeWait(true, Math.random()), sinkT = -1, sinkRoll = 1, bubbleAt = 0;
   /** 큰 파도는 깊은 물에서만 — 물가 잦아듦(groundAt)을 건너뛴 바다 높이(거품 자국 1,500점을 프레임마다 잰다) */
-  const surgeSea = (x: number, z: number) => waveAt(x, z, t, amp).y;
-  const ampAt = (x: number, z: number) => amp * shoreCalm(groundAt(x, z)), yAt = (x: number, z: number) => waveAt(x, z, t, ampAt(x, z)).y + surge.troughAt(x, z);
+  const surgeSea = (x: number, z: number) => waveAt(x, z, seaT, wxk * swellBase(x, z)).y;
+  const ampAt = (x: number, z: number) => wxk * swellBase(x, z) * shoreCalm(groundAt(x, z)), yAt = (x: number, z: number) => waveAt(x, z, seaT, ampAt(x, z)).y + surge.troughAt(x, z);
   // 잡은 물고기 · 돌고래
   let fishObj: { root: T.Group; move: ((time: number, effort: number) => void) | null; len: number; key: string; kind?: "fish" | "boss" } | null = null, leap = { t: 9, x: 0, z: 0, dir: 0 };
   const pods: { root: T.Group; move: (time: number, effort: number) => void; off: number; side: number }[] = []; let podOn = 0, podHeld = false;
@@ -92,7 +96,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* 앞바다의 주인 · 떠다니는 유리병(2026-12-17) */
   const chief = new SeaBoss({ lib, wrap: wrapModel, ready: (o) => { upload(o); return Promise.all([renderer.compileAsync(o, camera, scene), mirror?.warmAsync(renderer, scene, o)]); }, spray, ripple }); scene.add(chief.root);
   let floatB: { id: string; x: number; z: number; root: T.Group } | null = null; const setBottle = (b: { id: string; x: number; z: number } | null) => { if (floatB?.id === b?.id) return; if (floatB) { scene.remove(floatB.root); disposeTree(floatB.root); floatB = null; } if (b) { const root = makeBottle(); root.scale.setScalar(1.7); scene.add(root); floatB = { ...b, root }; } };
-  let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); w.root.visible = false; scene.add(w.root); life.whale = { root: w.root, move: (time, ef) => w.move(time, ef) }; }); };
+  let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; for (let i = 0; i < 2; i++) { const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); w.root.visible = false; scene.add(w.root); life.whales.push({ root: w.root, move: (time, ef) => w.move(time, ef) }); } }); };
   const clearFish = () => { if (!fishObj) return; scene.remove(fishObj.root); if (!fishObj.move) disposeTree(fishObj.root); else lib.release(fishObj.kind ?? "fish", fishObj.key); fishObj = null; };
   /* 그림도 기다리는 동안 미리 올린다 — 처음 보이는 프레임에 올리면 그 프레임이 늦다 */
   const upload = (o: T.Object3D) => o.traverse((m) => { const mat = (m as T.Mesh).material; for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) for (const v of Object.values(x)) if (v instanceof T.Texture) renderer.initTexture(v); });
@@ -119,15 +123,17 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /** force — 대결을 신청하거나 받을 때: 빨라도 그 자리에 바로 멈춰 닻을 내린다(낚시터 안이어야 한다) */
   function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; return true; }
   function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; }
-  if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); if (r.sink && r.mode === "sail") { sinkT = r.sink.t; sinkRoll = r.sink.roll; } }
+  if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); if (r.auto && r.dest) { auto = true; autoChk = { t: 0, d: Infinity, tries: 0 }; } if (r.sink && r.mode === "sail") { sinkT = r.sink.t; sinkRoll = r.sink.roll; } }
   const castYaw = () => s.heading + side * Math.PI / 2 + aim, castDist = () => 7 + 17 * round.score;
 
   function step(dt: number) {
-    t += dt; now = start.now();
-    if (t - slowAt > 0.5) { slowAt = t; hour = dressing ? 9.6 : gameHourOf(now); wx = dressing ? null : start.wx(); wind = windAt(now); amp += (swellAt(s.x, s.z, wx) - amp) * (first ? 1 : 0.2); setPalette(pal, hour, wx); isles.cull(camera.position.x, camera.position.z, level > 1 ? 0.5 : 1); }
-    const water = { t, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale();
+    t += dt; now = start.now(); seaStep(dt);
+    if (t - slowAt > 0.5) { slowAt = t; hour = dressing ? 9.6 : gameHourOf(now); wx = dressing ? null : start.wx(); wind = windAt(now); if (first) wxk = swellK(wx); setPalette(pal, hour, wx); isles.cull(camera.position.x, camera.position.z, level > 1 ? 0.5 : 1); }
+    const water = { t: seaT, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale();
     if (mode === "sail" && sinkT >= 0) sinkStep(dt);
     else if (mode === "sail") {
+      if (auto && sinkT < 0) autoStep(dt);
+      if (seaJump) { seaJump = false; if (s.air <= 0) s = { ...s, y: yAt(s.x, s.z), vy: 0 }; }
       const was = s; s = stepSail(s, helm, boat, water, dt);
       if (was.air > 0 && s.air === 0) { if (was.air > 0.42) on.jump(was.air); shake = Math.max(shake, Math.min(0.5, s.landed * 0.08)); const n = Math.min(46, 8 + s.landed * 7); for (const o of [0.35, 0, -0.35]) spray.burst(s.x + Math.cos(s.heading) * boat.len * o, s.y, s.z + Math.sin(s.heading) * boat.len * o, n / 3, 2.5 + s.landed * 0.8, 0.9); }
       if (s.crash > 0) { on.crash(s.crash); shake = Math.min(0.9, 0.2 + s.crash * 0.04); spray.burst(s.x + Math.cos(s.heading) * model.bow, 0.4, s.z + Math.sin(s.heading) * model.bow, 34, 6, 0.8); }
@@ -137,7 +143,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       const reach = ringReach(boat); rings.forEach((r, i) => { if (passed.has(i) || Math.hypot(r.x - s.x, r.z - s.z) > reach) return; for (let j = 0; j <= i; j++) passed.add(j); s = passRing(s, boat); spray.sparkle(r.x, 2.4, r.z, 18, 0xfff0a0, 4); on.ring(s.combo); }); for (let i = 0; i < rings.length; i++) { if (passed.has(i)) continue; if (!ringMissed(rings, i, s)) break; passed.add(i); }
       for (const c of crates.values()) if (Math.hypot(c.x - s.x, c.z - s.z) < 3 + boat.len * 0.34) { crates.delete(c.id); spray.sparkle(c.x, 1, c.z, 22, 0xffd36b, 3.2); spray.burst(c.x, 0.2, c.z, 14, 4, 0.5); on.crate(c.id); break; }
       if (floatB && Math.hypot(floatB.x - s.x, floatB.z - s.z) < 4 + boat.len * 0.36) { const b = floatB; spray.sparkle(b.x, 1, b.z, 26, 0xffb6d5, 3.4); spray.burst(b.x, 0.2, b.z, 14, 4, 0.5); setBottle(null); on.bottle(b.id); }
-      const p = placeAt(s.x, s.z); if (p && p !== place && !found.has(p.key)) { found.add(p.key); on.found(p.key); } place = p; if (dest && p === dest) course(null);
+      const p = placeAt(s.x, s.z); if (p && p !== place && !found.has(p.key)) { found.add(p.key); on.found(p.key); } place = p; if (dest && p === dest) { if (auto) autoEnd = zoneOf(dest); course(null); }
       surgeTick(dt);
     } else {
       s = { ...s, vx: s.vx * Math.exp(-dt * 2.5), vz: s.vz * Math.exp(-dt * 2.5), y: yAt(s.x, s.z), vy: 0, air: 0, yaw: 0, boosting: false, fuel: Math.min(boat.tank, s.fuel + dt), combo: 0 }; s.x += s.vx * dt; s.z += s.vz * dt; if (turnTo !== null) s.heading += wrap(turnTo - s.heading) * ease(dt, 1.7);
@@ -150,8 +156,30 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       for (const o of [0.4, 0, -0.4]) spray.burst(s.x + Math.cos(s.heading) * boat.len * o, s.y + 0.6, s.z + Math.sin(s.heading) * boat.len * o, 22, 7, 1.1);
       if (v === "ride") { s = { ...s, air: 1 / 60, vy: 4.5 + SURGE.height * 0.5, y: s.y + 0.05, vx: s.vx + dx * 2, vz: s.vz + dz * 2 }; on.surge({ kind: "ride" }); }
       else if (v === "shrug") { s = { ...s, vx: s.vx + dx * 3, vz: s.vz + dz * 3 }; on.surge({ kind: "shrug" }); }
-      else { sinkT = 0; sinkRoll = wrap(s.heading - hit.from) > 0 ? 1 : -1; helm = { steer: 0, gas: 0, boost: false }; s = { ...s, vx: dx * 5, vz: dz * 5, combo: 0, comboLeft: 0, boosting: false }; on.surge({ kind: "sink" }); }
+      else { sinkT = 0; sinkRoll = wrap(s.heading - hit.from) > 0 ? 1 : -1; on.share?.({ k: "k", r: sinkRoll > 0 ? 1 : -1 }); autoStop("off"); helm = { steer: 0, gas: 0, boost: false }; s = { ...s, vx: dx * 5, vz: dz * 5, combo: 0, comboLeft: 0, boosting: false }; on.surge({ kind: "sink" }); }
     }
+  }
+  /* 자동 항해 — 지도에서 고른 곳까지 고리를 차례로 지나 간다(voyage.autoHelm). 손으로 키 · 가속을 잡으면 꺼진다. 큰 파도가 오면 뱃머리를 파도 쪽으로 돌린다.
+     몇 초 동안 나아가지 못하면 지금 자리에서 길을 다시 짜고, 그래도 막히면 끈다 */
+  function autoStop(why: "arrive" | "stuck" | "off") { if (!auto) return; auto = false; autoEnd = null; helm = { steer: 0, gas: 0, boost: false }; on.auto?.(why); }
+  function autoStep(dt: number) {
+    if (dressing || showing) return; if (mode !== "sail") { autoStop("off"); return; }
+    const z = dest ? zoneOf(dest) : autoEnd; if (!z) { autoStop("off"); return; }
+    const { aim, end } = autoTarget(dest ? rings : [], passed, z), face = surge.standing ? surge.from : null;
+    helm = { ...autoHelm(s, aim, end, boat, face), boost: autoBoost };
+    const d = Math.hypot(z.x - s.x, z.z - s.z), v = speedOf(s);
+    if (!dest && autoEnd && d < 16 && v < 3) { autoStop("arrive"); return; }
+    autoChk.t += dt; if (autoChk.t < 6) return; const moved = autoChk.d - d; autoChk = { ...autoChk, t: 0, d };
+    if (moved > 6 || face != null) { autoChk.tries = 0; return; }
+    if (autoChk.tries++ < 1 && dest) { course(dest.key); return; } autoStop("stuck");
+  }
+  /** 바다 시계 — 서버 시각을 따라간다. 조금 어긋나면(시계 보정이 막 들어옴) 천천히 맞추고, 1.5초 넘게 어긋나면 그 자리로 옮긴다(그땐 배를 물 위에 다시 얹는다) */
+  let seaJump = false;
+  function seaStep(dt: number) {
+    const want = seaClock(now); let d = want - (seaT + dt); d -= Math.round(d / SEA_LOOP_S) * SEA_LOOP_S;
+    if (Math.abs(d) > 1.5) { seaT = want; seaJump = true; } else if (Math.abs(d) < 0.1) seaT = want; else seaT += dt + d * Math.min(1, dt * 2); // 평소엔 서버 시각 그대로(두 화면이 ms 까지 같다), 0.1 ~ 1.5초 어긋나면 천천히
+    if (seaT >= SEA_LOOP_S) seaT -= SEA_LOOP_S; else if (seaT < 0) seaT += SEA_LOOP_S;
+    wxk += (swellK(wx) - wxk) * (1 - Math.exp(-dt / 4));
   }
   /** 다음 큰 파도 — 깊은 물을 달리는 동안만 센다. 옆이나 비스듬히 앞에서 온다(뱃머리를 돌려 받으라고) */
   function surgeTick(dt: number) {
@@ -161,7 +189,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (place || groundAt(s.x, s.z) > SURGE.deep || groundAt(ax, az) > SURGE.deep || s.air > 0) { surgeIn = 6; return; }
     surgeAt(from); surgeIn = surgeWait(false, Math.random());
   }
-  function surgeAt(from: number) { surge.spawn(s.x, s.z, from); const rel = wrap(from - s.heading); on.surge({ kind: "come", side: Math.abs(rel) < 0.45 ? "ahead" : Math.abs(rel) > 2.6 ? "behind" : rel > 0 ? "right" : "left", safe: boat.hull >= 0.9 }); }
+  function surgeAt(from: number) { surge.spawn(s.x, s.z, from); on.share?.({ k: "g", x: s.x, z: s.z, f: from }); const rel = wrap(from - s.heading); on.surge({ kind: "come", side: Math.abs(rel) < 0.45 ? "ahead" : Math.abs(rel) > 2.6 ? "behind" : rel > 0 ? "right" : "left", safe: boat.hull >= 0.9 }); }
   /** 가라앉는 중 — 키는 듣지 않는다. 끝나면 출발점(집 앞바다)에서 같은 배로 다시 나온다. 간 거리는 이어 간다 */
   function sinkStep(dt: number) {
     sinkT += dt; s = { ...s, vx: s.vx * Math.exp(-dt * 0.9), vz: s.vz * Math.exp(-dt * 0.9), boosting: false, yaw: 0, air: 0, vy: 0 }; s.x += s.vx * dt; s.z += s.vz * dt;
@@ -235,12 +263,12 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (P === "landed") { const u = Math.min(1, round.t / 0.9), k = u * u * (3 - 2 * u), heavy = fishObj.len > 1.15, hand = hero.root.localToWorld(tmp.set(heavy ? 0.5 : 0.44, heavy ? 1.12 : 1.1, 0)); g.visible = true; g.position.set(bobAt.x + (hand.x - bobAt.x) * k, (bobAt.y - 0.3) * (1 - k) + hand.y * k + Math.sin(u * Math.PI) * 1.5, bobAt.z + (hand.z - bobAt.z) * k); const yaw = castYaw(); g.rotation.set(0, -(yaw + Math.PI / 2) + (1 - k) * 2, 0.08 + Math.sin(t * 9) * 0.05 * Math.max(0, 1 - round.t / 5), "YZX"); if (u < 1 && Math.random() < dt * 60) spray.emit(g.position.x, g.position.y - 0.2, g.position.z, 0, -0.5, 0, 0.16, 0.5); if (round.t > 0.95 && Math.random() < dt * 5) spray.sparkle(g.position.x, g.position.y, g.position.z, 1, 0xfff3b8, 0.8); } void origin; void cx; void cz;
   }
   function worldLife(dt: number) {
-    const c2 = props.crates; let i = 0; for (const c of crates.values()) { const far = Math.hypot(c.x - s.x, c.z - s.z); if (far > 480) continue; const w = waveAt(c.x, c.z, t, ampAt(c.x, c.z)); e.set(w.nz * 0.7, c.id * 2.1 + t * 0.12, -w.nx * 0.7); M.compose(tmp.set(c.x, w.y + 0.28, c.z), q.setFromEuler(e), one); c2.setMatrixAt(i++, M); } c2.count = i; c2.instanceMatrix.needsUpdate = true;
+    const c2 = props.crates; let i = 0; for (const c of crates.values()) { const far = Math.hypot(c.x - s.x, c.z - s.z); if (far > 480) continue; const w = waveAt(c.x, c.z, seaT, ampAt(c.x, c.z)); e.set(w.nz * 0.7, c.id * 2.1 + t * 0.12, -w.nx * 0.7); M.compose(tmp.set(c.x, w.y + 0.28, c.z), q.setFromEuler(e), one); c2.setMatrixAt(i++, M); } c2.count = i; c2.instanceMatrix.needsUpdate = true;
     const r2 = props.rings; let n = 0, next = -1; rings.forEach((r, j) => { if (passed.has(j)) return; if (next < 0) next = j; const d = Math.hypot(r.x - s.x, r.z - s.z); if (d > 420 || mode === "fish" || dressing) return; e.set(0, -r.a + Math.PI / 2, 0); const pulse = j === next ? 1.1 + Math.sin(t * 5) * 0.07 : 1, k = Math.max(1, ringReach(boat) / 6.6) * pulse; M.compose(tmp.set(r.x, yAt(r.x, r.z) + 2 + Math.sin(t * 1.4 + j) * 0.2, r.z), q.setFromEuler(e), tmp2.set(k, k, k)); r2.setMatrixAt(n, M); r2.setColorAt(n, j === next ? col.setRGB(1, 0.86, 0.36) : col.setRGB(0.62, 0.93, 1)); n++; }); r2.count = n; r2.instanceMatrix.needsUpdate = true; if (r2.instanceColor) r2.instanceColor.needsUpdate = true;
     chief.update(dt, t, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
-    if (floatB) { const b = floatB, w = waveAt(b.x, b.z, t, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
-    life.update(dt, t, now, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, t, s, yAt, pal.night, { boats: level > 2 ? 3 : 8, heroes: level > 1 ? 0 : 6, hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced });
+    if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
+    life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { boats: level > 2 ? 3 : 8, heroes: level > 1 ? 0 : 6, hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced });
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     const spots: { x: number; y: number; z: number; r: number }[] = [{ x: s.x + Math.cos(s.heading) * 14, y: 9 + boat.len * 0.2, z: s.z + Math.sin(s.heading) * 14, r: 16 + boat.len * 0.3 }]; for (const p of PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 420) { const sc = schoolAt(p, now); if (sc) { spots.push({ x: sc.x, y: 5, z: sc.z, r: 9 }, { x: sc.x, y: 6, z: sc.z, r: 7 }); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sc.r * 0.8; spray.burst(sc.x + Math.cos(a) * r, 0, sc.z + Math.sin(a) * r, 5, 2.6, 0.4); } } else spots.push({ x: p.x, y: 18 + p.tall * 0.5, z: p.z, r: p.r * 0.7 }); } gulls.update(t, spots); gulls.mesh.visible = pal.night < 0.8 && wx !== "rain";
     // 돌고래 — 고리를 넷 이상 이으면 옆에서 같이 뛴다
@@ -273,8 +301,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   for (const o of [bob, line, shade]) life.warm(o); surge.root.visible = true; life.warm(surge.root); surge.root.visible = false; /* 큰 파도도 — 처음 솟는 순간 셰이더를 짜느라 멈추지 않게 */ /* 닻을 내릴 때 처음 나오는 찌 · 줄 · 물고기 그림자도 — 닻 내리는 프레임이 40ms 걸렸다 */
   function relight() { const k = `${Math.round(hour * 5)}|${wx}`; if (k === envKey) return; envKey = k; const m = pmrem.fromScene(sky.env, 0, 0.1, 10, { size: 64 }); scene.environment = m.texture; envMap?.dispose(); envMap = m; }
   function light() {
-    for (const u of [ocean.uniforms, sky.uniforms]) { u.uNight.value = pal.night; u.uCover.value = pal.cover; } ocean.uniforms.uLi.value = pal.li; sky.uniforms.uStar.value = pal.star; clouds.step(pal, frames, level > 0 ? 3 : 1); relight(); sky.uniforms.uTime.value = t; ocean.uniforms.uTime.value = t; ocean.uniforms.uAmp.value = amp; ocean.uniforms.uBoat.value.set(s.x, s.z, Math.min(1, speedOf(s) / 8), 0); { const gone = sinkT > 2.4 || s.air > 0.25 || showing; ocean.uniforms.uHull.value.set(Math.cos(s.heading), Math.sin(s.heading), gone ? 0 : model.len / 2, model.beam / 2); } /* 배가 물에 닿는 띠(거품 · 젖은 그늘) — 가라앉은 뒤 · 뜬 동안 · 배 고르기 창에선 끈다 */ ocean.follow(camera.position.x, camera.position.z);
-    const ab = placeOf("abyss")!, glow = Math.max(0, 1 - Math.hypot(s.x - ab.x, s.z - ab.z) / 420) * (0.35 + 0.65 * pal.night); ocean.uniforms.uGlow.value = glow; wake.uniforms.uGlow.value = glow; wake.uniforms.uTime.value = t; const fog = scene.fog as T.Fog; fog.color.copy(pal.low).lerp(pal.mid, 0.35); if (wx === "rain") { fog.near = 120; fog.far = 1150; ocean.uniforms.uFar.value = 1050; } else { fog.near = 260; fog.far = 1650; ocean.uniforms.uFar.value = 1500; }
+    for (const u of [ocean.uniforms, sky.uniforms]) { u.uNight.value = pal.night; u.uCover.value = pal.cover; } ocean.uniforms.uLi.value = pal.li; sky.uniforms.uStar.value = pal.star; clouds.step(pal, frames, level > 0 ? 3 : 1, seaT); relight(); sky.uniforms.uTime.value = seaT; ocean.uniforms.uTime.value = seaT; ocean.uniforms.uAmp.value = wxk; ocean.uniforms.uBoat.value.set(s.x, s.z, Math.min(1, speedOf(s) / 8), 0); { const gone = sinkT > 2.4 || s.air > 0.25 || showing; ocean.uniforms.uHull.value.set(Math.cos(s.heading), Math.sin(s.heading), gone ? 0 : model.len / 2, model.beam / 2); } /* 배가 물에 닿는 띠(거품 · 젖은 그늘) — 가라앉은 뒤 · 뜬 동안 · 배 고르기 창에선 끈다 */ ocean.follow(camera.position.x, camera.position.z);
+    const ab = placeOf("abyss")!, glow = Math.max(0, 1 - Math.hypot(s.x - ab.x, s.z - ab.z) / 420) * (0.35 + 0.65 * pal.night); ocean.uniforms.uGlow.value = glow; wake.uniforms.uGlow.value = glow; wake.uniforms.uTime.value = seaT; const fog = scene.fog as T.Fog; fog.color.copy(pal.low).lerp(pal.mid, 0.35); if (wx === "rain") { fog.near = 120; fog.far = 1150; ocean.uniforms.uFar.value = 1050; } else { fog.near = 260; fog.far = 1650; ocean.uniforms.uFar.value = 1500; }
     sun.color.copy(pal.light); sun.intensity = pal.li; hemi.color.copy(pal.amb); hemi.groundColor.copy(pal.ground); if (show > 0.01) { hemi.color.lerp(WARM, show * 0.75); hemi.groundColor.lerp(WARM, show * 0.8); } 
     // 낮의 그늘 — 하늘빛만 받으면 흰 벽이 파래진다. 햇볕이 땅 · 물에 튀어 오른 따뜻한 빛을 조금 섞는다
     const bounce = Math.min(1, pal.li / 2.5) * (1 - show); hemi.color.lerp(BOUNCE, bounce * 0.7); hemi.groundColor.lerp(BOUNCE, bounce * 0.85);
@@ -306,9 +334,14 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   let sized = ""; function resize() { const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), pr = pacer.ratio() * (level > 2 ? 0.75 : 1), key = `${w}x${h}@${pr}`; if (key === sized) return; sized = key; view = { w, h }; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.uniforms.uPx.value = h * renderer.getPixelRatio() * 0.9; renderer.getDrawingBufferSize(ocean.uniforms.uRes.value); mirror?.size(ocean.uniforms.uRes.value); }
   const ro = new ResizeObserver(() => { dirty = true; }); ro.observe(host); resize(); const onLost = (ev: Event) => { ev.preventDefault(); contextLost = true; on.lost(); }, onBack = () => { contextLost = false; on.restored(); }; renderer.domElement.addEventListener("webglcontextlost", onLost); renderer.domElement.addEventListener("webglcontextrestored", onBack);
-  amp = swellAt(s.x, s.z, wx); raf = requestAnimationFrame((at) => { last = at; fpsAt = at; frame(at + 16.7); });
+  wxk = swellK(wx); raf = requestAnimationFrame((at) => { last = at; fpsAt = at; frame(at + 16.7); });
   return {
-    helm: (h: Partial<Helm>) => { helm = { ...helm, ...h }; }, look: (dx: number, dy: number) => { if (dressing) { turn += dx * 0.011; turned = 0; return; } if (mode === "fish" && (round.phase === "idle" || round.phase === "power")) { aim = Math.max(-1.15, Math.min(1.15, aim + dx * 0.0045)); return; } orbit.yaw += dx * 0.006; orbit.pitch = Math.max(-0.65, Math.min(1.6, orbit.pitch + dy * 0.005)); orbit.idle = 0; },
+    helm: (h: Partial<Helm>) => { if (auto) { if ("steer" in h || "gas" in h) autoStop("off"); else { autoBoost = !!h.boost; return; } } helm = { ...helm, ...h }; },
+    /** 자동 항해 켜기 · 끄기 — 가는 곳(course)이 있어야 켜진다 */
+    autoSail: (on: boolean) => { if (!on) { autoStop("off"); return false; } if (!dest || mode !== "sail" || sinkT >= 0) return false; auto = true; autoEnd = null; autoBoost = false; autoChk = { t: 0, d: Math.hypot(zoneOf(dest).x - s.x, zoneOf(dest).z - s.z), tries: 0 }; return true; },
+    autoOn: () => auto,
+    /** 같은 바다 사람의 큰 파도 — 가까우면 같은 파도를 같이 맞는다(내 파도 차례는 미룬다) */
+    joinSurge: (x: number, z: number, from: number, age: number) => { if (mode !== "sail" || surge.active || sinkT >= 0 || dressing || Math.hypot(x - s.x, z - s.z) > 240) return false; surge.spawn(x, z, from); if (age > 0) surge.step(Math.min(age, 3), s.x + 9999, s.z + 9999, s.x + 9999, s.z + 9999, () => {}); surgeIn = Math.max(surgeIn, surgeWait(false, Math.random())); return true; }, look: (dx: number, dy: number) => { if (dressing) { turn += dx * 0.011; turned = 0; return; } if (mode === "fish" && (round.phase === "idle" || round.phase === "power")) { aim = Math.max(-1.15, Math.min(1.15, aim + dx * 0.0045)); return; } orbit.yaw += dx * 0.006; orbit.pitch = Math.max(-0.65, Math.min(1.6, orbit.pitch + dy * 0.005)); orbit.idle = 0; },
     /** 배 고르는 창 — 배를 화면 위쪽에 놓고 둘러 본다 */
     showcase: (v: boolean) => { if (v && !showing) look0 = 0; showing = v; first = first || v; },
     /** 옷장 — 배 위에 선 사람을 가까이서 본다. 끌면 돈다 */
@@ -317,7 +350,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     snap: (o: Outfit, s: Shelf) => peg.ask(o, s), unsnap: () => peg.clear(),
     course, rings: () => rings.filter((_, i) => !passed.has(i)), setBoat, anchor, weigh, setLook: (o: Outfit) => { const was = hero; hero = new Hero(o, heroMat); heroSeat.add(hero.root); heroSeat.remove(was.root); was.dispose(); },
     /** 새로 지을 때 이어 갈 것 */
-    snapshot: (): VoyageSnap => ({ sail: s, mode, side, aim, round, dest: dest?.key ?? null, ...(sinkT >= 0 ? { sink: { t: sinkT, roll: sinkRoll > 0 ? 1 : -1 } } : {}) }),
+    snapshot: (): VoyageSnap => ({ sail: s, mode, side, aim, round, dest: dest?.key ?? null, ...(auto ? { auto: true } : {}), ...(sinkT >= 0 ? { sink: { t: sinkT, roll: sinkRoll > 0 ? 1 : -1 } } : {}) }),
     /** 함께 끌어올리는 상대 — 차림만 주면 미리 지어 두고, 몸짓을 주면 배에 올라탄다 */
     crew: (look: Outfit | null, act: CrewAct | null) => crew.set(look, act),
     /** 확인용 */
@@ -337,6 +370,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     target: (c: (Catchable & { raw: NonNullable<typeof pending> }) | null, lineStat = 0) => { pending = c?.raw ?? null; line0 = lineStat; setFish(c); },
     /** 확인용 — 지금 큰 파도를 부른다(rel: 뱃머리에서 파도가 오는 쪽까지, 오른쪽 +) */
     surgeNow: (rel = 1.3) => surgeAt(s.heading + rel),
+    /** 확인용 — 이 순간의 바다 서명(정해진 자리의 물 높이 · 날씨 몫 · 구름 칸 · 보이는 고래). 두 화면이 같은 시각에 같은 값을 내야 한다 */
+    sync: () => ({ at: now, lag: Math.round((seaClock(now) - seaT) * 1000), seaT: Math.round(seaT * 1000) / 1000, wave: [[0, 600], [-900, 300], [s.x, s.z]].map(([x, z]) => Math.round(waveAt(x, z, seaT, wxk * swellBase(x, z)).y * 1000) / 1000), wxk: Math.round(wxk * 1000) / 1000, cloud: Math.floor(seaT / 10), whales: life.whales.filter((w) => w.root.visible).map((w) => [Math.round(w.root.position.x), Math.round(w.root.position.z)]) }),
     sail: () => s, hud, teleport: (key: string) => { s = startSail(startPose(key), boat); place = placeOf(key) ?? null; wake.clear(); first = true; slowAt = -9; sinkT = -1; surge.fade(); },
     /** 확인용 — 화면이 숨어 있어도 시간을 넘기고 한 장 그린다 */
     tick: (sec: number) => { for (let i = 0; i < sec * 60; i++) { step(1 / 60); if (i % 2) { place3d(1 / 30); worldLife(1 / 30); spray.update(1 / 30); shoot(1 / 30); } } slowAt = -9; step(1 / 60); draw(1 / 60); on.hud(hud()); },

@@ -116,12 +116,20 @@ export const boatBars = (b: Boat): readonly (readonly [string, number])[] => [["
 
 /* ── 바다 상태 ────────────────────────────────────── */
 
-/** 물결 — [방향 x, 방향 z, 길이, 높이, 빠르기]. 3D 셰이더와 배의 뜸이 같은 표를 쓴다 */
-export const WAVES: readonly (readonly [number, number, number, number, number])[] = [
+/** 바다 시계(2026-12-18 [사용자: "내화면과 상대방화면이 아에 똑같았으면 좋겠어"]) — 물결 · 거품 · 구름 · 오가는 배 · 고래가 장면을 연 때가 아니라
+ *  서버 시각(gameNow)으로 정해져 모든 폰이 같은 바다를 본다. 셰이더(float32)가 큰 수를 못 다뤄 2시간(섬 하루)마다 0 으로 접는다 —
+ *  물결은 2시간에 정수 바퀴를 돌게 빠르기를 맞춰 접히는 순간에도 이어진다(거품 무늬만 2시간에 한 번 살짝 바뀐다) */
+export const SEA_LOOP_S = 7200;
+export const seaClock = (now: number): number => { const P = SEA_LOOP_S * 1000; return (((now % P) + P) % P) / 1000; };
+/** 물결 — [방향 x, 방향 z, 길이, 높이, 빠르기]. 3D 셰이더와 배의 뜸이 같은 표를 쓴다. 빠르기는 SEA_LOOP_S 에 정수 바퀴가 되게 다듬는다(차이 0.1% 안) */
+export const WAVES: readonly (readonly [number, number, number, number, number])[] = ([
   [0.86, 0.51, 74, 0.62, 8.6], [-0.37, 0.93, 47, 0.36, 7.1], [0.98, -0.2, 29, 0.2, 5.6], [0.25, -0.97, 17, 0.1, 4.3], [-0.8, -0.6, 10.5, 0.055, 3.4],
-];
+] as const).map(([x, z, l, a, s]) => [x, z, l, a, Math.round(s * SEA_LOOP_S / l) * l / SEA_LOOP_S] as const);
+/** 날씨 몫(맑음 1 · 눈 1.2 · 비 1.5) · 자리 몫(먼 바다일수록 높다) — 셰이더도 같은 식을 쓴다 */
+export const swellK = (wx: "rain" | "snow" | "clear" | null) => (wx === "rain" ? 1.5 : wx === "snow" ? 1.2 : 1);
+export const swellBase = (x: number, z: number) => 0.5 + 1.05 * sm(250, 1500, Math.hypot(x, z));
 /** 먼 바다일수록 · 날이 궂을수록 높다. 물가에선 잔다 */
-export const swellAt = (x: number, z: number, wx: "rain" | "snow" | "clear" | null) => (0.5 + 1.05 * sm(250, 1500, Math.hypot(x, z))) * (wx === "rain" ? 1.5 : wx === "snow" ? 1.2 : 1);
+export const swellAt = (x: number, z: number, wx: "rain" | "snow" | "clear" | null) => swellBase(x, z) * swellK(wx);
 export const shoreCalm = (ground: number) => sm(0.2, -9, ground) * 0.85 + 0.15;
 
 /* ── 큰 파도 ─────────────────────────────────────────
@@ -331,6 +339,37 @@ export function loopsOf(): readonly Loop[] {
   });
   return (loops = out);
 }
+/** 고래(2026-12-18) — 예전엔 폰마다 내 뱃머리 앞에 아무 때나 띄워 상대 화면엔 없었다. 이제 바다 300m 칸마다 30초 칸에 한 번 올까 말까를
+ *  서버 시각으로 정해(모두 같은 고래) 깊은 물을 15초 동안 지나간다. 가까운 칸 아홉만 본다 */
+export const WHALE_GRID = 300, WHALE_SLOT_S = 30, WHALE_LIFE_S = 15, WHALE_ODDS = 0.8;
+export type Whale = { id: string; x: number; z: number; a: number; v: number; at: number };
+export function whalesNear(x: number, z: number, now: number): Whale[] {
+  const out: Whale[] = [], ci = Math.floor(x / WHALE_GRID), cj = Math.floor(z / WHALE_GRID), k0 = Math.floor(now / 1000 / WHALE_SLOT_S);
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const k of [k0 - 1, k0]) {
+    const seed = (i * 7919 + j * 104729) | 0; if (hash(k, seed, 61) > WHALE_ODDS) continue;
+    const at = (k * WHALE_SLOT_S + hash(k, seed, 62) * (WHALE_SLOT_S - 2)) * 1000, age = (now - at) / 1000; if (age < 0 || age > WHALE_LIFE_S) continue;
+    const a = hash(k, seed, 63) * Math.PI * 2, v = 4.6 + hash(k, seed, 64) * 2, wx = (i + 0.15 + hash(k, seed, 65) * 0.7) * WHALE_GRID, wz = (j + 0.15 + hash(k, seed, 66) * 0.7) * WHALE_GRID;
+    if (![0, 5, 10, 15].every((q) => { const px = wx + Math.cos(a) * v * q, pz = wz + Math.sin(a) * v * q; return groundAt(px, pz) < -16 && !placeAt(px, pz) && Math.hypot(px, pz) < WORLD_R - 40; })) continue;
+    out.push({ id: `${i}:${j}:${k}`, x: wx, z: wz, a, v, at });
+  }
+  return out;
+}
+
+/** 자동 항해(2026-12-18 [사용자: "맵에서 목표짂으면 자동으로 움직이는것도 구현해줘"]) — 고리(물길)를 차례로 지나 목적지 가운데로 간다.
+ *  순수: 지금 자리 · 다음 목표 · 배로 키를 정한다. 크게 꺾어야 하면 줄이고, 가까워지면 늦춰 멈춘다 */
+/** 자동 항해의 다음 목표 — 아직 안 지난 첫 고리, 고리가 다 끝났으면 목적지 가운데(end) */
+export function autoTarget(rings: readonly Ring[], passed: ReadonlySet<number>, zone: XZ): { aim: XZ; end: boolean } {
+  const i = rings.findIndex((_, j) => !passed.has(j)); return i >= 0 ? { aim: rings[i], end: false } : { aim: zone, end: true };
+}
+export function autoHelm(s: Pick<Sail, "x" | "z" | "heading" | "vx" | "vz">, aim: XZ, end: boolean, boat: Pick<Boat, "speed" | "turn">, face?: number | null): Helm {
+  const want = face ?? Math.atan2(aim.z - s.z, aim.x - s.x); let d = want - s.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const steer = Math.max(-1, Math.min(1, d * 1.6)), dist = Math.hypot(aim.x - s.x, aim.z - s.z), v = speedOf(s);
+  let gas = Math.abs(d) > 1.6 ? 0.35 : Math.abs(d) > 0.8 ? 0.6 : 1;
+  if (end) { const stop = 12 + v * v / 6; if (dist < stop) gas = Math.min(gas, Math.max(0, (dist - 8) / stop)); }
+  if (face != null) gas = Math.min(gas, 0.5);
+  return { steer, gas, boost: false };
+}
+
 export function ferriesAt(now: number): Ferry[] {
   return loopsOf().map((l) => { const at = (now / 1000 * l.speed + l.id * 137) % l.all; let i = 0; while (i < 71 && l.len[i + 1] < at) i++; const u = (at - l.len[i]) / (l.len[i + 1] - l.len[i]), p = l.pts[i], q = l.pts[(i + 1) % 72], o = l.pts[(i + 2) % 72], h0 = Math.atan2(q.z - p.z, q.x - p.x); let dh = Math.atan2(o.z - q.z, o.x - q.x) - h0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; return { id: l.id, boat: l.boat, x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, heading: h0 + dh * u }; });
 }

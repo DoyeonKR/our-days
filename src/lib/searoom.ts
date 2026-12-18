@@ -113,7 +113,8 @@ export function predict(L: Pos, w: number, age: number): Pos {
   return { x, z, h: wrap(h), v: L.v };
 }
 /** 바로 보내는 문턱 — 받는 쪽이 예측한 자리와 실제가 이만큼 벌어지면(또는 빠르기가 바뀌면) 기다리지 않는다 */
-export const QUICK_MIN_MS = 500, DRIFT_SEND = 2, TURN_SEND = 0.1, SPEED_SEND = 1.5;
+// 둘이 같은 칸이면 0.25초까지 — 상대 화면의 내 배가 키를 돌린 뒤 1m 넘게 어긋나지 않게(2026-12-18 [사용자: "내화면과 상대방화면이 아에 똑같았으면"]). 사람이 늘면 예산이 늦춘다
+export const QUICK_MIN_MS = 250, DRIFT_SEND = 1, TURN_SEND = 0.06, SPEED_SEND = 1;
 /** 바로 보낼 때의 가장 짧은 간격 — 방 예산(초당 budget)을 넘지 않고 0.5초보다 짧지 않게 */
 export function quickEvery(n: number, budget = BUDGET): number {
   const k = Math.max(1, n);
@@ -168,6 +169,25 @@ export class Track {
 }
 /** 한 프레임에 갈 수 있는 거리 — 배 속도의 1.6배 + 여유 */
 export const stepCap = (v: number, dt: number) => (Math.max(2, v) * 1.6 + 4) * dt;
+
+/* ── 같은 바다에서 일어난 일(2026-12-18 화면 맞추기) ─────────────
+ * 낚시하는 몸짓(k "a") · 큰 파도(k "g") · 가라앉기(k "k"). 보낸 때(w, 보낸 폰 시계)와 그 일이 시작된 뒤 흐른 ms(e)를 싣는다 —
+ * 받는 쪽은 그 사람의 LagMeter 로 보낸 때를 제 시계로 옮기고 e 만큼 앞당겨 같은 순간부터 그린다. 글은 싣지 않는다(숫자 · 정해진 단계만) */
+export const ACT_PHASES = ["idle", "power", "fly", "wait", "bite", "fight", "landed", "lost"] as const;
+export type ActPhase = (typeof ACT_PHASES)[number];
+export type SeaAct = { phase: ActPhase; power: number; tension: number; hold: boolean; lean: number };
+const n0 = (v: unknown, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+const ageMs = (v: unknown) => n0(v, 0, 600_000) ?? 0;
+export const packAct = (a: SeaAct, e: number) => ({ k: "a" as const, p: ACT_PHASES.indexOf(a.phase), w2: Math.round(Math.max(0, Math.min(1, a.power)) * 100), n: Math.round(Math.max(0, Math.min(1, a.tension)) * 100), h: a.hold ? 1 : 0, l: Math.round(Math.max(-1, Math.min(1, a.lean)) * 100), e: Math.max(0, Math.round(e)) });
+export function readAct(o: Record<string, unknown>): { act: SeaAct; e: number } | null {
+  const p = n0(o.p, 0, ACT_PHASES.length - 1), w = n0(o.w2, 0, 100), n = n0(o.n, 0, 100), l = n0(o.l, -100, 100); if (p === null || w === null || n === null || l === null || !Number.isInteger(p)) return null;
+  return { act: { phase: ACT_PHASES[p], power: w / 100, tension: n / 100, hold: o.h === 1, lean: l / 100 }, e: ageMs(o.e) };
+}
+export function readSurge(o: Record<string, unknown>): { x: number; z: number; f: number; e: number } | null {
+  const x = n0(o.x, -LIM / 10, LIM / 10), z = n0(o.z, -LIM / 10, LIM / 10), f = n0(o.f, -7, 7); if (x === null || z === null || f === null) return null;
+  return { x, z, f, e: ageMs(o.e) };
+}
+export const readSink = (o: Record<string, unknown>): { r: 1 | -1; e: number } | null => (o.r === 1 || o.r === -1 ? { r: o.r, e: ageMs(o.e) } : null);
 
 /** 남에게 보이는 내 모습(presence 값) — 300바이트 안팎 */
 export type SeaMeta = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; a: number; p: Pos };

@@ -1,7 +1,7 @@
 /* 바다의 살아 있는 것 — 물살 띠 · 오가는 배 · 고래 · 날치. 낚시를 안 해도 몰고 다닐 거리가 되게 한다.
  * 물살과 배의 자리는 규칙(voyage)이 정하고 여기는 그린다. 고래 · 날치는 보이는 것뿐이라 그때그때 뿌린다. */
 import * as T from "three";
-import { LANE_N, LANE_W, boatOf, ferriesAt, groundAt, lanesOf, placeAt, type Ferry, type Lane } from "../voyage.ts";
+import { LANE_N, LANE_W, WHALE_LIFE_S, boatOf, ferriesAt, groundAt, lanesOf, whalesNear, type Ferry, type Lane, type Whale } from "../voyage.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import type { Spray } from "./fx.ts";
 import { Kit, disposeTree, solid } from "./kit.ts";
@@ -16,7 +16,7 @@ export class SeaLife {
   private proto = new Map<string, BoatModel>(); private spare = new Map<string, BoatModel[]>(); warm: ((o: T.Object3D) => void) | null = null;
   private fish: T.InstancedMesh; private hop = Array.from({ length: 14 }, () => ({ t: 9, x: 0, z: 0, a: 0, k: 1 })); private hopAt = 2; private M = new T.Matrix4(); private q = new T.Quaternion(); private e = new T.Euler(0, 0, 0, "YZX"); private v = new T.Vector3(); private one = new T.Vector3(1.9, 1.9, 1.9);
   /** 놓인 물길을 따라 흐르는 물살 */
-  course: Lane[] = []; whale: WhaleModel | null = null; private dive = { t: 99, x: 0, z: 0, a: 0, v: 5, seen: false, next: 24 }; ferries: Ferry[] = [];
+  course: Lane[] = []; whales: WhaleModel[] = []; private slot: (string | null)[] = [null, null]; private saw = new Set<string>(); private forced: Whale | null = null; private last = { x: 0, z: 0, heading: 0 }; ferries: Ferry[] = [];
   private spray: Spray; private low: boolean; private on: { meet: (boat: string) => void; whale: () => void };
   constructor(spray: Spray, low: boolean, on: { meet: (boat: string) => void; whale: () => void }) {
     this.spray = spray; this.low = low; this.on = on;
@@ -33,29 +33,33 @@ export class SeaLife {
   }
   /** 부딪힘 — 다른 배를 밀고 지나가지 않게. 겹쳤으면 밀어낼 방향 */
   bump(x: number, z: number, len: number): { x: number; z: number } | null { for (const f of this.ferries) { const d = Math.hypot(x - f.x, z - f.z), r = (len + boatOf(f.boat).len) * 0.36; if (d < r && d > 0.01) return { x: (x - f.x) / d * (r - d), z: (z - f.z) / d * (r - d) }; } return null; }
-  update(dt: number, t: number, now: number, me: { x: number; z: number; heading: number; speed: number; len: number; sailing: boolean }, y: Y, tint: T.Color, night: number) {
+  update(dt: number, t: number, now: number, seaT: number, me: { x: number; z: number; heading: number; speed: number; len: number; sailing: boolean }, y: Y, tint: T.Color, night: number) {
     // 물살
-    this.flowU.uT.value = t; this.flowU.uTint.value.copy(tint).multiplyScalar(1 / Math.max(1, tint.r, tint.g, tint.b)); const near = [...this.course, ...lanesOf()].filter((l) => Math.hypot(l.x - me.x, l.z - me.z) < l.r + 260).slice(0, LANES_SEEN);
+    this.last = { x: me.x, z: me.z, heading: me.heading }; this.flowU.uT.value = seaT; this.flowU.uTint.value.copy(tint).multiplyScalar(1 / Math.max(1, tint.r, tint.g, tint.b)); const near = [...this.course, ...lanesOf()].filter((l) => Math.hypot(l.x - me.x, l.z - me.z) < l.r + 260).slice(0, LANES_SEEN);
     this.strips.forEach((s, i) => { const l = near[i]; s.mesh.visible = !!l && me.sailing; if (!l || !me.sailing) return; const P = s.mesh.geometry.attributes.position as T.BufferAttribute, A = s.mesh.geometry.attributes.aA as T.BufferAttribute, fresh = s.lane !== l; s.lane = l; let run = 0; l.pts.forEach((p, k) => { const a = l.pts[Math.max(0, k - 1)], b = l.pts[Math.min(LANE_N - 1, k + 1)], d = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d; if (k) run += Math.hypot(p.x - l.pts[k - 1].x, p.z - l.pts[k - 1].z); for (let j = 0; j < ACROSS; j++) { const o = j / (ACROSS - 1) * 2 - 1, u = o * LANE_W, x = p.x + nx * u, z = p.z + nz * u; P.setXYZ(k * ACROSS + j, x, y(x, z) + 0.07, z); if (fresh) A.setXYZ(k * ACROSS + j, o, run, Math.min(1, k / 4, (LANE_N - 1 - k) / 4)); } }); P.needsUpdate = true; if (fresh) A.needsUpdate = true; });
     // 오가는 배
     this.ferries = ferriesAt(now); let built = false; for (const f of this.ferries) { const d = Math.hypot(f.x - me.x, f.z - me.z), has = this.boats.get(f.id); if (d < 1400 && !built && !this.proto.has(f.boat)) { this.protoOf(f.boat); built = true; } if (d > 620) { if (has) { this.root.remove(has.root); this.boats.delete(f.id); this.spareOf(f.boat).push(has); } continue; } let m = has; if (!m) { m = this.spareOf(f.boat).pop() ?? copyBoat(this.protoOf(f.boat)); this.root.add(m.root); this.boats.set(f.id, m); }
-      const L = m.len * 0.34, hx = Math.cos(f.heading), hz = Math.sin(f.heading), a = y(f.x + hx * L, f.z + hz * L), b = y(f.x - hx * L, f.z - hz * L); m.root.position.set(f.x, (a + b) / 2, f.z); m.root.rotation.set(Math.sin(t * 0.9 + f.id) * 0.03, -f.heading, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2;
+      const L = m.len * 0.34, hx = Math.cos(f.heading), hz = Math.sin(f.heading), a = y(f.x + hx * L, f.z + hz * L), b = y(f.x - hx * L, f.z - hz * L); m.root.position.set(f.x, (a + b) / 2, f.z); m.root.rotation.set(Math.sin(seaT * 0.9 + f.id) * 0.03, -f.heading, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = seaT * 2;
       if (d < 240 && Math.random() < dt * 26) { const s = Math.random() < 0.5 ? -1 : 1; this.spray.splash(f.x + hx * m.bow * 0.85 - hz * s * m.beam * 0.25, 0.2, f.z + hz * m.bow * 0.85 + hx * s * m.beam * 0.25, -hz * s * 1.6, 1.2, hx * s * 1.6, 0.5 + m.len * 0.02, 0.8); if (m.puff) { const p = this.v.copy(m.puff).applyMatrix4(m.root.matrixWorld); this.spray.emit(p.x, p.y, p.z, 0, 1, 0, 0.8, 1.4, 1, 0xd5dbe2); } }
       if (me.sailing && d < 30 + m.len && t - (this.met.get(f.id) ?? -999) > 90) { this.met.set(f.id, t); this.spray.sparkle(f.x, m.len * 0.3 + 2, f.z, 16, 0xffe9a0, 4); this.on.meet(f.boat); } }
-    // 고래 — 깊은 바다에서 가끔 앞쪽에 떠오른다
-    const w = this.dive; w.t += dt; if (me.sailing && this.whale && w.t > w.next) { const sd = Math.random() < 0.5 ? -1 : 1, a = me.heading, f = 46 + me.speed * 0.9 + me.len, o = sd * (11 + me.len * 0.45), x = me.x + Math.cos(a) * f - Math.sin(a) * o, z = me.z + Math.sin(a) * f + Math.cos(a) * o, v = Math.max(4.6, me.speed * 0.9); if ([0, 5, 10, 15].every((q) => { const px = x + Math.cos(a) * v * q, pz = z + Math.sin(a) * v * q; return groundAt(px, pz) < -16 && !placeAt(px, pz); })) this.dive = { t: 0, x, z, a, v, seen: false, next: 55 + Math.random() * 30 }; else w.next = w.t + 4; }
-    if (this.whale) { const g = this.whale.root, D = this.dive, life = 15; g.visible = D.t < life; if (g.visible) {
+    // 고래 — 서버 시각으로 정해진 고래(voyage.whalesNear)를 가까운 둘까지. 모두 같은 자리 · 같은 때에 뛴다(2026-12-18)
+    const seen = this.whales.length ? whalesNear(me.x, me.z, now).filter((w) => Math.hypot(w.x - me.x, w.z - me.z) < 900).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z)) : [];
+    if (this.forced) { if ((now - this.forced.at) / 1000 > WHALE_LIFE_S) this.forced = null; else seen.unshift(this.forced); }
+    const want = seen.slice(0, this.whales.length), ids = new Set(want.map((w) => w.id));
+    for (const [i, id] of this.slot.entries()) if (!id || !ids.has(id)) this.slot[i] = null;
+    for (const w of want) if (!this.slot.includes(w.id)) { const k = this.slot.indexOf(null); if (k >= 0) this.slot[k] = w.id; }
+    this.whales.forEach((W, i) => { const D = want.find((w) => w.id === this.slot[i]); W.root.visible = !!D; if (!D) return; const age = (now - D.at) / 1000, life = WHALE_LIFE_S, g = W.root; if (age < 0 || age > life) { g.visible = false; return; } {
       // 두 번 등을 굴리며 숨을 뿜고 → 크게 뛰어오르고 → 꼬리를 남기며 잠긴다
-      const u = D.t, J0 = 7.2, J = 2.5, leap = u > J0 && u < J0 + J, sp = D.v, x = D.x + Math.cos(D.a) * u * sp, z = D.z + Math.sin(D.a) * u * sp, sea = y(x, z); let py: number, tilt: number, roll = 0;
+      const u = age, J0 = 7.2, J = 2.5, leap = u > J0 && u < J0 + J, sp = D.v, x = D.x + Math.cos(D.a) * u * sp, z = D.z + Math.sin(D.a) * u * sp, sea = y(x, z); let py: number, tilt: number, roll = 0;
       if (leap) { const k = (u - J0) / J; py = -4.5 + Math.sin(k * Math.PI) * 10.5; tilt = 1.05 - k * 1.9; roll = k * 1.5; if (u - dt <= J0 + 0.35 && u > J0 + 0.35) this.spray.burst(x, 0.2, z, 90, 9, 1.5); if (k > 0.82 && k - dt / J <= 0.82) { for (const o of [-4, 0, 4]) this.spray.burst(x + Math.cos(D.a) * o, 0.2, z + Math.sin(D.a) * o, 60, 12, 2); } if (Math.random() < dt * 60) this.spray.emit(x + (Math.random() - 0.5) * 8, Math.max(0.5, py + Math.random() * 2), z + (Math.random() - 0.5) * 4, 0, -1, 0, 0.7, 0.9); }
       else { const before = u <= J0, ph = before ? (u % 3.6) / 3.6 : Math.min(1, (u - J0 - J) / (life - J0 - J)), up = before ? Math.sin(ph * Math.PI) : Math.sin(Math.min(1, ph * 1.3) * Math.PI) * 0.8; py = -3.6 + up * 3.9; tilt = Math.cos(ph * Math.PI) * 0.26; if (up > 0.9 && Math.random() < dt * 90) this.spray.emit(x + Math.cos(D.a) * 4.5, 2, z + Math.sin(D.a) * 4.5, (Math.random() - 0.5) * 1.8, 9 + Math.random() * 5, (Math.random() - 0.5) * 1.8, 1.1, 1.5); if (up > 0.55 && Math.random() < dt * 40) this.spray.burst(x + (Math.random() - 0.5) * 9, 0.1, z + (Math.random() - 0.5) * 4, 3, 2.6, 0.7); }
-      g.position.set(x, sea + py, z); g.rotation.set(roll, -D.a, tilt, "YZX"); this.whale.move(t, leap ? 1.1 : 0.7); if (!D.seen && me.sailing && Math.hypot(x - me.x, z - me.z) < 60 + me.len * 0.5) { D.seen = true; this.spray.sparkle(x, 4, z, 30, 0xffe9a0, 6); this.on.whale(); } } }
+      g.position.set(x, sea + py, z); g.rotation.set(roll, -D.a, tilt, "YZX"); W.move(t, leap ? 1.1 : 0.7); if (!this.saw.has(D.id) && me.sailing && Math.hypot(x - me.x, z - me.z) < 60 + me.len * 0.5) { this.saw.add(D.id); if (this.saw.size > 40) this.saw.delete(this.saw.values().next().value!); this.spray.sparkle(x, 4, z, 30, 0xffe9a0, 6); this.on.whale(); } } });
     // 날치 — 빠르게 달리면 뱃머리 앞에서 튄다
     this.hopAt -= dt; if (this.hopAt < 0 && me.sailing && me.speed > 8 && groundAt(me.x, me.z) < -10) { this.hopAt = 5 + Math.random() * 7; const s = Math.random() < 0.5 ? -1 : 1, n = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) { const h = this.hop.find((o) => o.t > 5); if (!h) break; const a = me.heading, f = 10 + me.speed * 0.55 + i * 1.7, o = s * (4 + Math.random() * 5 + me.len * 0.2); h.t = -i * 0.16; h.x = me.x + Math.cos(a) * f - Math.sin(a) * o; h.z = me.z + Math.sin(a) * f + Math.cos(a) * o; h.a = a - s * 0.35 + (Math.random() - 0.5) * 0.3; h.k = 0.8 + Math.random() * 0.5; } }
     let n = 0; for (const h of this.hop) { if (h.t > 5) continue; h.t += dt; if (h.t < 0) continue; const T0 = 1.25 * h.k, u = h.t / T0; if (u > 1) { this.spray.burst(h.x + Math.cos(h.a) * 11 * T0, 0.1, h.z + Math.sin(h.a) * 11 * T0, 8, 2.6, 0.4); h.t = 99; continue; } if (h.t - dt <= 0) this.spray.burst(h.x, 0.1, h.z, 8, 2.8, 0.4); const x = h.x + Math.cos(h.a) * 11 * h.t, z = h.z + Math.sin(h.a) * 11 * h.t; this.e.set(Math.sin(t * 30 + h.k * 9) * 0.25, -h.a, Math.cos(u * Math.PI) * 0.55); this.M.compose(this.v.set(x, y(x, z) + Math.sin(u * Math.PI) * 2.3 * h.k, z), this.q.setFromEuler(this.e), this.one); this.fish.setMatrixAt(n++, this.M); } this.fish.count = n; this.fish.instanceMatrix.needsUpdate = true; void this.low;
   }
   /** 확인용 — 지금 고래를 부른다 */
-  call() { this.dive.next = 0; }
+  call(now: number) { const a = this.last.heading, x = this.last.x + Math.cos(a) * 60, z = this.last.z + Math.sin(a) * 60; this.forced = { id: "dev", x, z, a, v: 5, at: now }; }
   /** 앱을 열 때(여는 화면 뒤에서) 오가는 배 여섯 종류를 모두 미리 짓는다 — 낚시하는 동안 짓는 일이 없게(개발 PC 에서 합 약 0.17초) */
   prime(now: number) { for (const f of ferriesAt(now)) this.protoOf(f.boat); }
   /** 다른 사람의 배(2026-12-18 바다에서 만나기 — others.ts) — 오가는 배와 같은 원본 · 남는 배를 빌린다. 원본이 없고 build 가 거짓이면 null(한 프레임에 하나만 짓게) */

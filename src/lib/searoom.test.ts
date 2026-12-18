@@ -189,7 +189,7 @@ test("축하하기 — 말이 나갔을 때만 단추를 걷고 박수, 동작 �
   assert.match(game, /if \(r === "sent"\) \{ setCheer\(null\);[^\n]*seaApi\.current\.emote\(CLAP\)/);
   assert.match(scene, /cheer: \(tag: string\) => \{[^\n]*start\.reduced\) return false/);
   assert.match(scene, /still: !!start\.reduced/); assert.match(others, /still: !!cap\.still/); assert.match(hero, /this\.emStill \? /);
-  assert.match(scene, /line\.visible = mode === "fish" && hero\.rod\.visible/); assert.match(others, /this\.line\.visible = h\.rod\.visible/);
+  assert.match(scene, /line\.visible = mode === "fish" && hero\.rod\.visible/); assert.match(others, /gear\.line\.visible = h\.rod\.visible/);
 });
 
 test("물고기 들기 — 계열 · 단계 · 종 key 만 싣고, 받는 쪽은 우리 표에 있는 물고기만 그림 열쇠로 바꾼다", async () => {

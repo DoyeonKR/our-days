@@ -66,7 +66,7 @@ void main(){ float az=(vUv.x-.5)*6.2831853,y=vUv.y*vUv.y; float r=sqrt(max(0.,1.
  S+=T*ci*(.5+ph*.35); A+=T*ci*.8; float a2=a+T*ci; air=a2>0.?(air*a+exp(-tc/90000.)*T*ci)/a2:1.; gl_FragColor=vec4(sqrt(clamp(S/4.,0.,1.)),A,air,a2); }`;
 /** 고르기 — 광선마다 준 흔들림(띠가 안 지게)이 확대되면 구름 가장자리에 점으로 보인다. 다 구운 그림을 둘레 아홉 칸과 섞어 편다 */
 const SMOOTH = /* glsl */`uniform sampler2D uRaw; uniform vec2 uPx; void main(){ vec4 c=vec4(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); c+=texture2D(uRaw,vUv+o*uPx*1.15)*(i==0?2.:1.)*(j==0?2.:1.)/16.; } gl_FragColor=c; }`;
-const COLS = 16, ROWS = 4, BAKE = COLS * ROWS, DONE = BAKE + 8;
+const COLS = 16, ROWS = 4, BAKE = COLS * ROWS, DONE = BAKE + 8, CLOUD_STEP = 10;
 export class CloudMap {
   readonly uniforms: { uCloudA: { value: T.Texture | null }; uCloudB: { value: T.Texture | null }; uMix: { value: number } } = { uCloudA: { value: null }, uCloudB: { value: null }, uMix: { value: 0 } };
   private t: T.WebGLRenderTarget[]; private raw: T.WebGLRenderTarget; private even: T.ShaderMaterial; private mat: T.ShaderMaterial; private i = 0; private noise: T.WebGL3DRenderTarget; private bake: Baker; private steps: number; private w: number; private h: number; private clock = 0; private ready = false;
@@ -83,12 +83,19 @@ export class CloudMap {
     const w = this.w / (DONE - BAKE); t.texture.mipmapsAutoUpdate = i === DONE - 1; t.scissorTest = true; t.scissor.set((i - BAKE) * w, 0, w, this.h); this.bake.draw(t, this.even);
   }
   private begin(p: Palette) { const u = this.mat.uniforms; (u.uDir.value as T.Vector3).copy(p.dir); u.uCover.value = p.cover; u.uTime.value = this.clock; }
-  /** 처음 · 날씨가 갑자기 바뀌었을 때 — 한 번에 다 굽는다 */
-  fill(p: Palette) { this.begin(p); const [a, b] = this.t; for (let i = 0; i < DONE; i++) this.work(a, i); this.begin(p); this.mat.uniforms.uTime.value = this.clock + 4; for (let i = 0; i < DONE; i++) this.work(b, i); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.uniforms.uMix.value = 0; this.i = 0; this.ready = true; this.clock += 8; this.begin(p); }
-  /** 매 그림 한 조각씩. every = 몇 장에 한 번 굽나(느린 기기는 드물게) */
-  step(p: Palette, frame: number, every: number) {
-    if (!this.ready) return this.fill(p); if (frame % every) return; this.work(this.t[2], this.i); this.i++; this.uniforms.uMix.value = this.i / DONE;
-    if (this.i >= DONE) { const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.uniforms.uMix.value = 0; this.i = 0; this.clock += 4; this.begin(p); }
+  /* 구름은 바다 시계(seaT)로 정한다(2026-12-18 — 모든 폰이 같은 하늘) — CLOUD_STEP 초마다 한 장(그 칸의 구름 = 칸 번호 × 4).
+     A = 지금 칸 · B = 다음 칸을 시각으로 섞고, 그다음 칸(C)을 뒤에서 한 조각씩 굽는다. 예전엔 굽기를 한 바퀴 끝낼 때마다 넘어가 폰(프레임률)마다 하늘이 달랐다 */
+  private epoch = -9;
+  private bakeAll(t: T.WebGLRenderTarget, e: number, p: Palette) { this.clock = e * 4; this.begin(p); for (let i = 0; i < DONE; i++) this.work(t, i); }
+  /** 처음 · 칸이 건너뛰었을 때 — 한 번에 다 굽는다 */
+  fill(p: Palette, e = 0) { const [a, b] = this.t; this.bakeAll(a, e, p); this.bakeAll(b, e + 1, p); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.epoch = e; this.ready = true; this.i = 0; this.clock = (e + 2) * 4; this.begin(p); }
+  /** 매 그림 한 조각씩(every = 몇 장에 한 번 굽나 — 느린 기기는 드물게, 칸이 끝나 가면 매 장). sea = 바다 시계(초) */
+  step(p: Palette, frame: number, every: number, sea = 0) {
+    const e = Math.floor(sea / CLOUD_STEP), u = sea / CLOUD_STEP - e;
+    if (!this.ready || (e !== this.epoch && e !== this.epoch + 1)) { this.fill(p, e); this.uniforms.uMix.value = u; return; }
+    if (e === this.epoch + 1) { while (this.i < DONE) this.work(this.t[2], this.i++); const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.epoch = e; this.i = 0; this.clock = (e + 2) * 4; this.begin(p); }
+    this.uniforms.uMix.value = u;
+    if (this.i < DONE && (frame % every === 0 || u > 0.6)) this.work(this.t[2], this.i++);
   }
   dispose() { for (const x of this.t) x.dispose(); this.raw.dispose(); this.even.dispose(); this.noise.dispose(); this.mat.dispose(); }
 }

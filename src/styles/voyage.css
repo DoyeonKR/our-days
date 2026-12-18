@@ -236,3 +236,6 @@
 .voy-swap-pic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; }
 .voy-swap-txt { display: grid; min-width: 0; } .voy-swap-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .voy-swap-txt small { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .voy-swap { animation: none; } }
+/* 자동 항해(2026-12-18) — 지도 아래 단추: 켜기는 바다색, 켜져 있으면 멈추기(옅게) */
+.voy-autobtn { display: block; width: 100%; min-height: 48px; margin: 10px 0 4px; border-radius: 14px; border: 0; background: #1f8fd1; color: #fff; font-size: 15px; font-weight: 800; }
+.voy-autobtn.is-on { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .4); }

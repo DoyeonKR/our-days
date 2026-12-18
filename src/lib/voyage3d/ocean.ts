@@ -23,7 +23,7 @@ function radial(rings: number, seg: number, far: number): T.BufferGeometry {
 const f = (n: number) => n.toFixed(5);
 const WAVE_GLSL = `uniform float uTime,uAmp; uniform sampler2D uDepth;
 float depthAt(vec2 p){ return texture2D(uDepth,p/${f(SPAN)}+.5).r*32.-24.; }
-float calm(float g){ return smoothstep(.2,-9.,g)*.85+.15; }
+float calm(float g){ return smoothstep(.2,-9.,g)*.85+.15; } float swell(vec2 p){ return .5+1.05*smoothstep(250.,1500.,length(p)); }
 vec3 waveAt(vec2 p){ float y=0.; vec2 g=vec2(0.); float ph,k,c; ${WAVES.map(([x, z, l, a, s]) => { const k = 2 * Math.PI / l; return `ph=${f(k)}*(dot(p,vec2(${f(x)},${f(z)}))-uTime*${f(s)}); y+=${f(a)}*sin(ph); c=${f(a * k)}*cos(ph); g+=c*vec2(${f(x)},${f(z)});`; }).join(" ")} return vec3(y,g); }`;
 /** 큰 파도 앞의 골(surge.ts 의 troughShape 와 같은 식 — 숫자는 TROUGH · SURGE.width) */
 const TROUGH_GLSL = `float trough(vec2 p){ vec2 o=p-uSurge.xy; float u=dot(o,uSurge.zw), v=abs(-o.x*uSurge.w+o.y*uSurge.z); return smoothstep(${f(TROUGH.from)},${f(TROUGH.deep)},u)*(1.-smoothstep(${f(TROUGH.deep + 1.5)},${f(TROUGH.to)},u))*(1.-smoothstep(${f(SURGE.width * 0.33)},${f(SURGE.width * 0.5)},v)); }`;
@@ -32,13 +32,13 @@ export function makeOcean(p: Palette, quality: "high" | "low", art: OceanArt) {
   const depth = bakeDepth();
   const uniforms = { ...skyUniforms(p), ...art.clouds.uniforms, uCloud: { value: p.cloud }, uShade: { value: p.shade }, uTime: { value: 0 }, uAmp: { value: 0.6 }, uDepth: { value: depth }, uWaves: { value: art.waves }, uFoam: { value: art.foam }, uDeep: { value: p.deep }, uShoal: { value: p.shoal }, uLight: { value: p.light }, uLi: { value: 1 }, uGlow: { value: 0 }, uFar: { value: 1500 }, uHull: { value: new T.Vector4() }, uSurge: { value: new T.Vector4() }, uSurgeA: { value: 0 }, uBoat: { value: new T.Vector4(0, 0, 0, 0) }, uRain: { value: 0 }, uMirror: { value: null as T.Texture | null }, uMirOn: { value: 0 }, uRes: { value: new T.Vector2(1, 1) }, uHaze: { value: 1700 } };
   const mat = new T.ShaderMaterial({ uniforms,
-    vertexShader: `${WAVE_GLSL} uniform vec4 uSurge; uniform float uSurgeA; ${TROUGH_GLSL} varying vec3 vW; varying vec3 vG; varying float vA; void main(){ vec4 w=modelMatrix*vec4(position,1.); float far=length(w.xz-cameraPosition.xz); float a=uAmp*calm(depthAt(w.xz))*(1.-smoothstep(500.,1400.,far)); vec3 q=waveAt(w.xz); w.y+=q.x*a; vec2 tg=vec2(0.); if(uSurgeA>.01){ float t0=trough(w.xz); tg=vec2(trough(w.xz+vec2(.5,0.))-t0,trough(w.xz+vec2(0.,.5))-t0)*2.*uSurgeA; w.y-=t0*uSurgeA; } vW=w.xyz; vG=vec3(q.yz*a-tg,q.x); vA=a; gl_Position=projectionMatrix*viewMatrix*w; if(gl_Position.w>0.) gl_Position.z=max(gl_Position.z,-gl_Position.w*.9999); }`, // 옷장은 난간을 자르려고 가까운 것을 안 그린다 — 바다까지 잘려 바닥이 드러나지 않게 붙든다
+    vertexShader: `${WAVE_GLSL} uniform vec4 uSurge; uniform float uSurgeA; ${TROUGH_GLSL} varying vec3 vW; varying vec3 vG; varying float vA; void main(){ vec4 w=modelMatrix*vec4(position,1.); float far=length(w.xz-cameraPosition.xz); float a=uAmp*swell(w.xz)*calm(depthAt(w.xz))*(1.-smoothstep(500.,1400.,far)); vec3 q=waveAt(w.xz); w.y+=q.x*a; vec2 tg=vec2(0.); if(uSurgeA>.01){ float t0=trough(w.xz); tg=vec2(trough(w.xz+vec2(.5,0.))-t0,trough(w.xz+vec2(0.,.5))-t0)*2.*uSurgeA; w.y-=t0*uSurgeA; } vW=w.xyz; vG=vec3(q.yz*a-tg,q.x); vA=a; gl_Position=projectionMatrix*viewMatrix*w; if(gl_Position.w>0.) gl_Position.z=max(gl_Position.z,-gl_Position.w*.9999); }`, // 옷장은 난간을 자르려고 가까운 것을 안 그린다 — 바다까지 잘려 바닥이 드러나지 않게 붙든다
     fragmentShader: /* glsl */`precision highp float; ${SKY_GLSL} ${CLOUD_GLSL} uniform float uTime,uFar,uGlow,uRain,uAmp,uLi,uMirOn,uHaze; uniform vec2 uRes; uniform sampler2D uDepth,uWaves,uFoam,uMirror; uniform vec3 uDeep,uShoal,uLight; uniform vec4 uBoat,uHull; varying vec3 vW; varying vec3 vG; varying float vA;
 float depthAt(vec2 p){ return texture2D(uDepth,p/${f(SPAN)}+.5).r*32.-24.; }
 // slope of one drifting layer, turned so the layers never line up
 vec3 layer(vec2 p,float len,vec2 cs,vec2 v){ vec2 q=vec2(p.x*cs.x+p.y*cs.y,-p.x*cs.y+p.y*cs.x); vec3 t=texture2D(uWaves,q/len+v*uTime).rgb; return vec3(t.x,t.y*cs.x-t.z*cs.y,t.y*cs.y+t.z*cs.x); }
 void main(){ vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=dist; float far=smoothstep(60.,700.,dist);
-  float g0=depthAt(p); float shel=mix(.45,1.,smoothstep(-.5,-9.,g0)); float wind=(.55+.45*min(uAmp,1.6))*shel;
+  float g0=depthAt(p); float shel=mix(.45,1.,smoothstep(-.5,-9.,g0)); float wind=(.55+.45*min(uAmp*(.5+1.05*smoothstep(250.,1500.,length(p))),1.6))*shel;
   vec3 a=layer(p,97.,vec2(.94,.34),vec2(.010,.004)), b=layer(p,31.,vec2(.62,-.78),vec2(-.019,.011)), c=layer(p,9.3,vec2(.3,.954),vec2(.048,.021)), e=layer(p,2.7,vec2(-.81,.586),vec2(.11,-.07));
   float gust=.62+.76*texture2D(uFoam,p*.0021+uTime*.0012).a; float nc=1.-smoothstep(30.,260.,dist),ne=1.-smoothstep(8.,70.,dist);
   vec2 sl=vG.xy*(1.-far*.4)+(a.yz*.052+b.yz*.072+c.yz*.085*nc*gust+e.yz*.075*ne*gust)*wind;
