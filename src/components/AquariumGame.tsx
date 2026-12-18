@@ -68,9 +68,9 @@ function dexHint(family: string, stage: 0 | 1 | 2, index: number): string {
   const spots = SPOTS.filter((s) => s.pool.some(([k]) => k === family)).map((s) => s.name);
   if (spots.length) return `${spots[0]}${spots.length > 1 ? ` 외 ${spots.length - 1}곳` : ""}에서 잡혀요`;
   // 때 손님 · 보름달 손님 · 주인 — 어느 낚시터 · 언제인지까지(2026-11-26 [사용자: "어디서 잡을 수 있어 ? 잡을 수 있는 조건이 안 보여"] — 예전엔 "때 손님 · 주인으로 와요"뿐이었다)
-  // 이벤트 물고기 — 어느 낚시터 · 몇 % · 한 번만(lib/eventfish)
+  // 이벤트 물고기 — 어느 낚시터 · 몇 % · 수조에 있는 동안엔 안 온다(lib/eventfish)
   const ev = eventOf(family);
-  if (ev) { const sp = SPOTS.find((x) => x.key === ev.spot); return `이벤트 · ${sp?.name ?? ev.spot}(Lv.${sp?.minLevel ?? 1})에서 던질 때마다 ${Math.round(ev.chance * 100)}% · 수조에 한 번 넣으면 더는 안 와요`; }
+  if (ev) { const sp = SPOTS.find((x) => x.key === ev.spot); return `이벤트 · ${sp?.name ?? ev.spot}(Lv.${sp?.minLevel ?? 1})에서 던질 때마다 ${Math.round(ev.chance * 100)}% · 수조에 있는 동안엔 안 오고, 보내 주면 다시 와요`; }
   const t = TIMED_FISH.find((x) => x.species === family) ?? MOON_FISH.find((x) => x.species === family);
   if (t) { const sp = SPOTS.find((x) => x.key === t.spot); return `${sp?.name ?? t.spot}(Lv.${sp?.minLevel ?? 1}) · ${t.always ? "아무 때나 드물게 오는 손님" : `${timedLabel(t)}에만 오는 손님`}${t.rare ? ` · 와도 ${Math.round(t.rare * 100)}%만 물어요` : ""}`; }
   const boss = BOSSES.find((b) => b.family === family);

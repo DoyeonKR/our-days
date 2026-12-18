@@ -27,12 +27,15 @@ export type SurgeHit = { lateral: number; from: number };
 
 export class Surge {
   root: T.Mesh; private geo: T.BufferGeometry; private base: Float32Array; private nu = PROFILE.length;
+  /** 부서져 누울 때의 단면 자리 — 말린 입술 칸들이 서로 겹쳐 곧은 띠가 되지 않게 단면 길이를 따라 고르게 편다 */
+  private flatX: number[] = [];
   uniforms = { uWaves: { value: null as T.Texture | null }, uFoamT: { value: null as T.Texture | null }, uScroll: { value: new T.Vector2() }, uSun: { value: 1 }, uWash: { value: 0 }, uFade: { value: 1 } };
   /** 파도가 오는 쪽(라디안) · 나아가는 방향 · 가운데 · 몸이 얼마나 솟았나(0~1) · 부서진 지(0 이면 아직) · 거품 자국이 된 지 */
   from = 0; private dir = new T.Vector2(); private at = new T.Vector2(); private rise = 0; private gone = 0; private wash = 0; private hit = false; private speed: number = SURGE.speed; active = false;
   constructor(low: boolean, waves: T.Texture, foam: T.Texture) {
-    const nu = this.nu, nv = low ? 48 : 90, N = nu * (nv + 1), pos = new Float32Array(N * 3), colr = new Float32Array(N * 3), uv = new Float32Array(N * 2), surf = new Float32Array(N * 4), idx: number[] = [], c = new T.Color();
+    const nu = this.nu, nv = low ? 48 : 90, N = nu * (nv + 1), edge = new Float32Array(N), pos = new Float32Array(N * 3), colr = new Float32Array(N * 3), uv = new Float32Array(N * 2), surf = new Float32Array(N * 4), idx: number[] = [], c = new T.Color();
     const arc = [0]; for (let i = 1; i < nu; i++) arc.push(arc[i - 1] + Math.hypot(PROFILE[i][0] - PROFILE[i - 1][0], (PROFILE[i][1] - PROFILE[i - 1][1]) * SURGE.height));
+    const tot = arc[nu - 1]; this.flatX = arc.map((a) => PROFILE[0][0] + (a / tot) * (PROFILE[nu - 1][0] - PROFILE[0][0]));
     for (let j = 0; j <= nv; j++) {
       const v = j / nv - 0.5, end = 1 - sm(0.3, 0.5, Math.abs(v)), wob = 1 + 0.08 * Math.sin(v * 23.1) + 0.05 * Math.sin(v * 51.7 + 1.3);
       for (let i = 0; i < nu; i++) {
@@ -41,22 +44,27 @@ export class Surge {
         c.copy(DEEP).lerp(GLASS, sm(0.1, 0.95, y) * (0.85 + 0.15 * Math.sin(v * 31 + i))); colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b;
         uv[n * 2] = v * SURGE.width / 22; uv[n * 2 + 1] = arc[i] / 22;
         const q = n * 4; surf[q] = FOAM[i] * (0.7 + 0.3 * end) * (0.75 + 0.25 * Math.sin(v * 13.7 + i * 0.7)); surf[q + 1] = THIN[i] * end; surf[q + 2] = end; surf[q + 3] = MELT[i] * (0.82 + 0.18 * Math.sin(v * 37.3 + 0.6) * Math.sin(v * 9.1));
+        edge[n] = sm(0, 0.3, arc[i] / tot) * (1 - sm(0.72, 1, arc[i] / tot));
         if (i < nu - 1 && j < nv) { const a = n, b = a + nu; idx.push(a, b, a + 1, a + 1, b, b + 1); }
       }
     }
-    this.geo = new T.BufferGeometry(); this.geo.setAttribute("position", new T.BufferAttribute(pos, 3)); this.geo.setAttribute("color", new T.BufferAttribute(colr, 3)); this.geo.setAttribute("aSuv", new T.BufferAttribute(uv, 2)); this.geo.setAttribute("aSurf", new T.BufferAttribute(surf, 4)); this.geo.setIndex(idx); this.geo.computeVertexNormals(); this.base = pos.slice();
+    this.geo = new T.BufferGeometry(); this.geo.setAttribute("position", new T.BufferAttribute(pos, 3)); this.geo.setAttribute("color", new T.BufferAttribute(colr, 3)); this.geo.setAttribute("aSuv", new T.BufferAttribute(uv, 2)); this.geo.setAttribute("aSurf", new T.BufferAttribute(surf, 4)); this.geo.setAttribute("aEdge", new T.BufferAttribute(edge, 1)); this.geo.setIndex(idx); this.geo.computeVertexNormals(); this.base = pos.slice();
     this.uniforms.uWaves.value = waves; this.uniforms.uFoamT.value = foam;
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, side: T.DoubleSide, envMapIntensity: 1.15, transparent: true });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec4 aSurf; varying vec2 vSuv; varying vec4 vSurf;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uSun, uWash, uFade; varying vec2 vSuv; varying vec4 vSurf; float sFo = 0.;")
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec4 aSurf; attribute float aEdge; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf; vEdge = aEdge;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uSun, uWash, uFade; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge; float sFo = 0.;")
         .replace("#include <color_fragment>", `#include <color_fragment>
   { vec4 f1 = texture2D(uFoamT, vSuv * 1.3 + uScroll * vec2(.2, .6)); vec4 f2 = texture2D(uFoamT, vec2(vSuv.x * 5.5, vSuv.y * 1.1) - uScroll * vec2(.1, 1.2));
-    float want = clamp(vSurf.x * (1. - uWash * .5) + uWash * .4, 0., 1.) * mix(1., .6 + .4 * uFade, uWash); float net = f1.r * .65 + f2.r * .45 + f1.a * .25;
+    float want = clamp(vSurf.x * (1. - uWash * .5) + uWash * .3, 0., 1.) * mix(1., .6 + .4 * uFade, uWash); float net = f1.r * .65 + f2.r * .45 + f1.a * .25;
     sFo = smoothstep(1.12 - want, 1.24 - want * .55, net) * want;
     diffuseColor.rgb = mix(diffuseColor.rgb * (.92 + .16 * f2.b), vec3(.9, .95, .96) * (.9 + .1 * f1.g), sFo);
-    float melt = clamp(vSurf.w, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .075, .15) * (.5 + .5 * uSun), (1. - melt) * .85 * (1. - uWash)); diffuseColor.a *= mix(smoothstep(0., .45, melt), min(sFo * 1.15, .85) * vSurf.z, uWash) * uFade; }`)
+    float melt = clamp(vSurf.w, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .075, .15) * (.5 + .5 * uSun), (1. - melt) * .85 * (1. - uWash)); float big = texture2D(uFoamT, vSuv * .23 + vec2(.31, .17)).r * .6 + texture2D(uFoamT, vSuv * .61 - vec2(.13, .42)).a * .4;
+    float ragged = smoothstep(.12, .5, min(vEdge, vSurf.z) * 1.25 - .35 + big * .7);
+    float graze = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    float stand = smoothstep(0., .45, melt) * smoothstep(.08, .42, vEdge * 1.2 - .3 + big * .6) * smoothstep(.03, .24, graze + (big - .5) * .3);
+    diffuseColor.a *= mix(stand, min(sFo * 1.15, .85) * ragged, uWash) * uFade; }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .8, sFo);")
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   { vec2 g = texture2D(uWaves, vSuv + uScroll).gb * .42 + texture2D(uWaves, vSuv * 2.6 - uScroll * 1.4).gb * .22;
@@ -115,10 +123,12 @@ export class Surge {
     const r = sm(0, 1, this.rise), kc = 1 - sm(0, BREAK_S, this.gone), flat = 1 - kc, p = this.geo.attributes.position as T.BufferAttribute, a = p.array as Float32Array, nu = this.nu, dx = this.dir.x, dz = this.dir.y;
     for (let k = 0; k < a.length; k += 3) {
       const i = (k / 3) % nu, z = this.base[k + 2], sway = Math.sin(z * 0.09 + t * 1.3) * 0.5 + Math.sin(z * 0.23 - t * 2.1) * 0.25;
-      const lx = this.base[k] + (i >= 8 && i <= 13 ? sway * 0.6 * r * kc : 0), stand = this.base[k + 1] * r * (1 + sway * 0.05) - (1 - r) * 0.8;
-      let y = stand;
-      if (flat > 0.01) { const wx = this.at.x + lx * dx - z * dz, wz = this.at.y + lx * dz + z * dx; y = stand * kc + (hAt(wx, wz) + 0.07) * flat; }
-      a[k] = lx; a[k + 1] = y;
+      /* 얼굴 전체도 너비를 따라 휜다 — 곧게 끌어 만든 면이라 옆에서 보면 윤곽이 자로 그은 직선이었다. 뒤로만 휘어 닿기 판정(step)보다 앞서지 않는다 */
+      const bend = -(1.6 + Math.sin(z * 0.047 + t * 0.6) * 1.1 + Math.sin(z * 0.13 + 1.1 - t * 0.9) * 0.45) * r * kc;
+      const lx = this.base[k] + bend + (i >= 8 && i <= 13 ? sway * 0.6 * r * kc : 0), stand = this.base[k + 1] * r * (1 + sway * 0.05) - (1 - r) * 0.8;
+      let y = stand, fx = lx;
+      if (flat > 0.01) { fx = lx * kc + this.flatX[i] * flat; const wx = this.at.x + fx * dx - z * dz, wz = this.at.y + fx * dz + z * dx; y = stand * kc + (hAt(wx, wz) + 0.07) * flat; }
+      a[k] = fx; a[k + 1] = y;
     }
     p.needsUpdate = true; if (flat > 0.01 && flat < 0.99) this.geo.computeVertexNormals();
     this.root.position.set(this.at.x, 0, this.at.y);

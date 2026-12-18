@@ -1067,8 +1067,8 @@ export function addFish(st: IslandState, key: string, stage: 0 | 1 | 2, species:
     dex: addDex(a.dex, form),
     fish: [...a.fish, { id: a.nextId, family: key, stage, ...(stage === 2 && species ? { species } : {}), ...(crown ? { crown } : {}), ...(cm ? { adultCm: Math.round((cm / FISH_STAGE_SIZE[stage]) * 10) / 10 } : {}), growH, goodH: 0, totalH: 0, caughtStage: stage, catchV: Math.max(0, Math.round(value)) }],
   });
-  // 이벤트 물고기 — 수조에 넣는 데 성공한 순간 기록한다(그 뒤로는 낚이지 않는다, lib/eventfish)
-  return isEventFamily(key) && !(s.eventKept ?? []).includes(key) ? { ...out, eventKept: [...(s.eventKept ?? []), key] } : out;
+  // 이벤트 물고기는 수조에 있는 동안만 안 낚인다(2026-12-18, lib/eventfish) — 더는 eventKept 에 적지 않는다
+  return out;
 }
 
 /* ── 돌보기 ─────────────────────────────────────────── */
@@ -1280,7 +1280,11 @@ export function releaseFish(st: IslandState, id: number, now: number): AquaResul
   if (!f) return { ok: false, reason: "이미 떠난 물고기예요" };
   const reward = releaseReward(f);
   const life = a.life ? lifeLeave(a.life, { id: f.id, key: fishArtKey(f) }, "released", now, { morph: fishMorph(a, f) }) : undefined;
-  return put(s, { ...a, ...(life ? { life } : {}), fish: a.fish.filter((q) => q.id !== id), released: { ...a.released, [f.family]: (a.released?.[f.family] ?? 0) + 1 } }, s.coins + reward, `${josa(fishName(f), "을/를")} 바다로 보내 줬어요${reward ? ` — 하트 +${reward.toLocaleString()}` : ""}`);
+  const r = put(s, { ...a, ...(life ? { life } : {}), fish: a.fish.filter((q) => q.id !== id), released: { ...a.released, [f.family]: (a.released?.[f.family] ?? 0) + 1 } }, s.coins + reward, `${josa(fishName(f), "을/를")} 바다로 보내 줬어요${reward ? ` — 하트 +${reward.toLocaleString()}` : ""}`);
+  // 이벤트 물고기를 보내 주면 다시 낚인다(2026-12-18) — 옛 앱이 읽는 기록(eventKept)에서도 뺀다. 같은 계열이 수조에 더 남아 있으면 그대로
+  if (!r.ok || !isEventFamily(f.family) || !(st.eventKept ?? []).includes(f.family) || a.fish.some((q) => q.id !== id && q.family === f.family)) return r;
+  const left = (st.eventKept ?? []).filter((k) => k !== f.family);
+  return { ...r, state: { ...r.state, eventKept: left.length ? left : undefined } };
 }
 
 /* ── 대기 그물(2026-11-05) ─────────────────────────────

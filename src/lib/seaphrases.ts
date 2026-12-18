@@ -7,6 +7,9 @@ import { BOSSES } from "./fishingworld.ts";
 /** 정해진 말 — 순서를 바꾸지 말고 끝에만 붙인다(번호로 주고받는다) */
 export const PHRASES = ["안녕하세요!", "많이 잡으세요", "대박!", "같이 가요", "고마워요", "잘 가요", "여기 잘 물려요", "주인 나왔어요!", "축하해요!", "조심히 가요", "멋진 배네요", "또 만나요"] as const;
 export const CHEER = PHRASES.indexOf("축하해요!");
+export { CLAP, EMOTES, EMOTE_S, emoteOf, type EmoteKey, type EmoteSend } from "./seaemotes.ts";
+/** 자랑을 받고 '축하해요' 를 보낼 수 있는 시간 */
+export const CHEER_MS = 7000;
 /** 보내는 간격 · 같은 사람 말을 다시 받기까지 */
 export const SAY_EVERY_MS = 3000, HEAR_EVERY_MS = 1200, BUBBLE_MS = 3500;
 /** 자랑할 만한 등급(영웅부터) */

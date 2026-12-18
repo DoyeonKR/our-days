@@ -147,3 +147,38 @@ test("말 · 자랑 채널엔 글을 싣지 않는다", () => {
   // 받은 글은 번호 · 우리 표에서 찾은 것만 화면에 간다
   assert.match(sea, /phraseOf\(o\.i\)/); assert.match(sea, /bragText\(o\)/);
 });
+
+// 몸짓 · 축하하기(2026-12-18) — 번호만 싣는다
+import { CHEER, CHEER_MS, CLAP, EMOTES, EMOTE_S, emoteOf } from "./seaphrases.ts";
+
+test("몸짓 — 번호 범위 밖 · 모양이 틀린 값은 버리고, 축하는 '축하해요!' + 박수", () => {
+  assert.deepEqual(EMOTES.map((e) => e.key), ["wave", "clap", "thumb", "heart", "dance"]);
+  for (const [i, e] of EMOTES.entries()) assert.equal(emoteOf(i), e.key);
+  for (const v of [-1, EMOTES.length, 0.5, "1", null, undefined, {}]) assert.equal(emoteOf(v), null, String(v));
+  assert.equal(EMOTES[CLAP].key, "clap"); assert.equal(PHRASES[CHEER], "축하해요!");
+  assert.ok(EMOTE_S > 1 && EMOTE_S < 4); assert.ok(CHEER_MS >= 5000);
+});
+
+test("몸짓 — 사람 그리기는 물고기 표 없는 작은 파일만 읽고, 채널엔 번호(k:e · i)만 싣는다", () => {
+  const em = src("./seaemotes.ts"), hero = src("./voyage3d/hero.ts"), sea = src("./useSea.ts");
+  assert.doesNotMatch(em, /^import /m);
+  assert.match(hero, /from "\.\.\/seaemotes\.ts"/); assert.doesNotMatch(hero, /seaphrases/);
+  assert.match(sea, /link\.send\(\{ k: "e", t: tag, i \}\)/);
+  // 받는 쪽은 아는 사람(presence)만 · 한 사람 1.2초에 하나 · 말과 따로 센다
+  assert.match(sea, /o\.k === "e"[\s\S]{0,200}map\.get\(o\.t\)[\s\S]{0,120}heardE/);
+});
+
+test("축하하기 — 자랑을 받으면 잠깐 단추가 뜨고, 누르면 정해진 말 번호와 박수 번호만 보낸다", () => {
+  const game = src("../components/VoyageGame.tsx");
+  assert.match(game, /h\.kind === "brag"\)[^\n]*g\?\.cheer\(h\.t\)[^\n]*setCheer/);
+  assert.match(game, /seaApi\.current\.say\(CHEER\)/); assert.match(game, /seaApi\.current\.emote\(CLAP\)/);
+  assert.match(game, /CHEER_MS\)/);
+});
+
+test("축하하기 — 말이 나갔을 때만 단추를 걷고 박수, 동작 줄이기면 몸짓은 멈춰 서고 축포는 없다, 대를 내리면 줄도 거둔다", () => {
+  const game = src("../components/VoyageGame.tsx"), scene = src("./voyage3d/scene.ts"), others = src("./voyage3d/others.ts"), hero = src("./voyage3d/hero.ts");
+  assert.match(game, /if \(r === "sent"\) \{ setCheer\(null\);[^\n]*seaApi\.current\.emote\(CLAP\)/);
+  assert.match(scene, /cheer: \(tag: string\) => \{[^\n]*start\.reduced\) return false/);
+  assert.match(scene, /still: !!start\.reduced/); assert.match(others, /still: !!cap\.still/); assert.match(hero, /this\.emStill \? /);
+  assert.match(scene, /line\.visible = mode === "fish" && hero\.rod\.visible/); assert.match(others, /this\.line\.visible = h\.rod\.visible/);
+});

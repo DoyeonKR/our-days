@@ -55,7 +55,7 @@ import { catchNews, openedSpots } from "@/lib/voyagenews";
 import { createVoyage, type Hud, type VoyageHandle, type VoyageSnap } from "@/lib/voyage3d/scene";
 import { BARE, type Body, type Outfit } from "@/lib/voyagewear";
 import { seaNick } from "@/lib/searoom";
-import { BUBBLE_MS, PHRASES, bragOf, type BragSend } from "@/lib/seaphrases";
+import { BUBBLE_MS, CHEER, CHEER_MS, CLAP, EMOTES, PHRASES, bragOf, type BragSend } from "@/lib/seaphrases";
 import { seaTag, seaWanted, setSeaWanted, useSea, type SeaHeard, type SeaPeer } from "@/lib/useSea";
 import { LOST_LINE, charge, idleRound, release, strike, type RoundPhase } from "@/lib/voyageround";
 
@@ -140,7 +140,31 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   /* 바다에서 만나기 — 끄면 보지도 보이지도 않는다(이 기기에만 저장). 남에게 가는 이름표는 순위판 닉네임 · 없으면 '낚시꾼 + 번호' */
   const [meet, setMeet] = useState(seaWanted);
   const seaSelf = useCallback(() => { const g = game.current, h = hud.current, isl = fresh()?.state; if (!g || !h || !isl) return null; const s = g.sail(); return { pos: { x: s.x, z: s.z, h: s.heading, v: Math.hypot(s.vx, s.vz) }, s: h.mode, boat: boatNow.current, look: outfitOf(isl, whoRef.current) }; }, [fresh]);
-  const hear = useCallback((h: SeaHeard) => { const shown = game.current?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false; if (h.kind === "brag") say(`${h.n}님 · ${h.line}`); else if (!shown) say(`${h.n}: ${h.line}`); }, [say]);
+  /** 자랑을 받은 뒤 잠깐 뜨는 '축하하기' 단추 — 누르면 정해진 말 '축하해요!' 와 박수를 한 번 보낸다 */
+  const [cheer, setCheer] = useState<{ t: string; n: string; id: number } | null>(null);
+  useEffect(() => { if (!cheer) return; const id = cheer.id, h = window.setTimeout(() => setCheer((c) => (c?.id === id ? null : c)), CHEER_MS); return () => window.clearTimeout(h); }, [cheer]);
+  const hear = useCallback((h: SeaHeard) => {
+    const g = game.current;
+    // 몸짓 — 사람을 그리는 거리 · 기기면 몸으로, 아니면 말풍선으로
+    if (h.kind === "emote") { const drawn = h.e ? g?.emoteOf(h.t, h.e) ?? false : false; if (!drawn) g?.bubble(h.t, h.short, BUBBLE_MS); return; }
+    const shown = g?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false;
+    if (h.kind === "brag") { say(`${h.n}님 · ${h.line}`); g?.cheer(h.t); setCheer({ t: h.t, n: h.n, id: Date.now() }); } else if (!shown) say(`${h.n}: ${h.line}`);
+  }, [say]);
+  const sendCheer = () => {
+    const c = cheer; if (!c) return; haptic(12);
+    // 보냈을 때만 단추를 걷고 박수를 친다 — '조금 뒤에'면 단추가 남아 다시 누를 수 있다
+    const r = seaApi.current.say(CHEER);
+    if (r === "sent") { setCheer(null); if (game.current?.emote("clap", true)) { game.current.emote("clap"); seaApi.current.emote(CLAP); } }
+    else if (r === "off") setCheer(null);
+    say(r === "sent" ? `${c.n}님에게 축하를 보냈어요` : r === "wait" ? "조금 뒤에 다시 말할 수 있어요" : "지금은 말을 전할 수 없어요. 연결을 확인해 주세요");
+  };
+  /** 인사 판의 몸짓 — 내 사람이 하고, 같은 바다 사람들에게 번호를 보낸다 */
+  const doEmote = (i: number) => {
+    const e = EMOTES[i], g = game.current; haptic(12); setSheet(null);
+    if (!g?.emote(e.key, true)) { say("낚싯줄을 당기는 동안엔 몸짓을 할 수 없어요"); return; }
+    const r = seaApi.current.emote(i); if (r === "wait") { say("조금 뒤에 다시 보여 줄 수 있어요"); return; }
+    g.emote(e.key); if (r === "off") say("지금은 몸짓을 전할 수 없어요. 연결을 확인해 주세요");
+  };
   const duelIn = useRef<(m: unknown) => void>(() => {});
   const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m) });
   const seaApi = sea.api; useEffect(() => { bragRef.current = (b) => { seaApi.current.brag(b); }; }, [seaApi]);
@@ -362,6 +386,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
 
       {ready && <SeaDuel api={D} nameOf={nameOf} say={say} />}
       {sink && <div className={`voy-sink is-${sink}`} aria-hidden="true" />}
+      {cheer && <button type="button" className="voy-cheer" onClick={sendCheer}><span>{cheer.n}</span>님 축하하기</button>}
       {toast && <p key={toast.id} className={`voy-toast ${toast.big ? "is-big" : ""}`} role="status">{toast.text}</p>}
 
       {sheet && st && fs && voyage && <div className={`voy-sheet is-${sheet}`} ref={sheetRef} tabIndex={-1} role="dialog" aria-modal aria-label={sheet === "map" ? "바다 지도" : sheet === "boats" ? "배" : sheet === "wear" ? "내 캐릭터" : sheet === "sea" ? "바다에서 만나기" : sheet === "say" ? "인사" : "미끼"}>
@@ -370,7 +395,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
           {sheet === "wear" && <Wardrobe game={game.current} st={st} who={who} couple={!!coupleId} onWear={wear} onClose={shut} />}
           {sheet !== "wear" && <div className="voy-panel-head"><strong>{sheet === "map" ? "어디로 갈까요?" : sheet === "boats" ? "배" : sheet === "sea" ? "바다에서 만나기" : sheet === "say" ? "같은 바다에 한마디" : "미끼"}</strong><CloseButton onClose={shut} /></div>}
           {sheet === "map" && <><SeaMap at={mapAt} level={level} found={new Set(voyage.found)} crowns={new Set(out.filter((o) => !o.met.why).map((o) => o.place))} dest={seen.dest} spots={LEVELS} onPick={(k) => { if (seen.dest === k) { game.current?.course(null); return; } game.current?.course(k); haptic(16); const need = LEVELS.get(k) ?? 1; if (need > level) say(`가 볼 수는 있어요. 낚시는 Lv.${need}부터`); setSheet(null); }} /><p className="voy-note">가고 싶은 곳을 누르면 물길이 놓여요 · 왕관은 오늘 겨룰 수 있는 주인 · 오늘 건진 상자 {taken}/{CRATES_A_DAY} (하나에 하트 {crateCoins(level)})</p><p className="voy-note">지금까지 {(voyage.dist / 1000).toFixed(1)}km 항해 · 이은 물길 최고 {voyage.combo}번 · 찾은 곳 {voyage.found.length}/{LEVELS.size + 1}</p></>}
-          {sheet === "say" && <div className="voy-say">{PHRASES.map((t, i) => <button key={t} type="button" onClick={() => { const r = seaApi.current.say(i); haptic(12); say(r === "sent" ? `"${t}" 라고 했어요` : r === "wait" ? "조금 뒤에 다시 말할 수 있어요" : "지금은 말을 전할 수 없어요. 연결을 확인해 주세요"); setSheet(null); }}>{t}</button>)}<p className="voy-note">같은 바다에 있는 {sea.list.length}명에게 말풍선으로 보여요. 3초에 한 번 말할 수 있어요</p></div>}
+          {sheet === "say" && <div className="voy-say"><div className="voy-emotes" role="group" aria-label="몸짓">{EMOTES.map((e, i) => <button key={e.key} type="button" onClick={() => doEmote(i)}>{e.name}</button>)}</div>{PHRASES.map((t, i) => <button key={t} type="button" onClick={() => { const r = seaApi.current.say(i); haptic(12); say(r === "sent" ? `"${t}" 라고 했어요` : r === "wait" ? "조금 뒤에 다시 말할 수 있어요" : "지금은 말을 전할 수 없어요. 연결을 확인해 주세요"); setSheet(null); }}>{t}</button>)}<p className="voy-note">같은 바다에 있는 {sea.list.length}명에게 말풍선으로 보여요. 3초에 한 번 말할 수 있어요</p></div>}
           {sheet === "sea" && <div className="voy-sea">
             <div className="voy-sea-on"><div><strong>다른 사람과 만나기</strong><small>켜면 같은 바다 사람들의 배 · 캐릭터 · 닉네임이 보이고, 내 것도 그 사람들에게 보여요</small></div><ActionButton on={meet} aria-pressed={meet} onClick={() => { const v = !meet; setMeet(v); setSeaWanted(v); haptic(12); }}>{meet ? "켜짐" : "꺼짐"}</ActionButton></div>
             {meet && sea.state === "off" && <p className="voy-note">지금은 만나기를 쉬고 있어요. 잠시 뒤 다시 열어 주세요</p>}

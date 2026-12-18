@@ -202,3 +202,19 @@
 .voy-shell.is-duel .voy-card { left: 8px; right: calc(50% + 8px); max-width: none; margin: 0; padding: 10px; } .voy-shell.is-duel .voy-card .voy-row { grid-template-columns: minmax(0, 1fr); }
 .voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 150px + var(--voy-drop, 0px)); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .voy-duel-count { animation: none; } }
+
+/* 바다에서 만나기 몸짓 · 축하하기(2026-12-18) */
+.voy-emotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
+.voy-emotes > button { min-height: 52px; padding: 6px 2px; border-radius: 14px; background: rgba(255, 214, 107, .14); border: 1px solid rgba(255, 214, 107, .42); color: #ffe7a3; font-size: 13px; font-weight: 800; line-height: 1.2; word-break: keep-all; }
+.voy-emotes > button:active { transform: scale(.95); }
+.voy-cheer { position: absolute; z-index: 7; left: 50%; transform: translateX(-50%); top: calc(var(--game-safe-top, 0px) + 268px + var(--voy-drop, 0px)); display: inline-flex; align-items: center; max-width: calc(100% - 150px); min-height: 44px; padding: 8px 20px; border-radius: 99px; background: linear-gradient(135deg, #ff7aa8, #ffb35c); border: 0; color: #2a1020; font-size: 15px; font-weight: 900; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); animation: voy-rise .25s ease-out; white-space: nowrap; }
+.voy-cheer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.voy-cheer:active { transform: translateX(-50%) scale(.96); }
+/* 알림 한 줄(.voy-toast)이 두 줄이 돼도 겹치지 않게 — 알림 자리 + 80px(낮은 화면의 길 안내는 + 90px — 알림이 아래로 밀려 있다). 알림 자리 규칙(기본 · 길 안내 · 대결 · 낮은 화면)과 짝이다 */
+.voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 380px + var(--voy-drop, 0px)); }
+.voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 230px + var(--voy-drop, 0px)); }
+/* 낮은 세로 화면: 낚시 안내(340px~)와 조이스틱 · 질주(420px~) 사이가 좁아 알림 바로 아래에 붙인다 — 알림이 두 줄이면 살짝 닿을 수 있다 */
+@media (max-height: 640px) and (orientation: portrait) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 292px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 384px + var(--voy-drop, 0px)); } }
+/* 가로: 낚시 중엔 알림(8px) · 낚시 안내(62px) 아래, 항해 중엔 길 안내(4px)와 알림(132px) 사이 — 가게 · 배 단추(212px~)를 피한다 */
+@media (max-height: 480px) and (orientation: landscape) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 104px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 72px + var(--voy-drop, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .voy-cheer { animation: none; } }
