@@ -289,7 +289,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const lift = () => {
     const g = game.current, r = g?.round(); if (!g || !r) return; if (keyReel.current) { keyReel.current = false; g.hold(false); }
     if (r.phase !== "power" || !st || !fs || !spot) return; C.clear(); castStop();
-    const thrown = traceRelease(trace.current ?? startTrace(performance.now()), spin.current, performance.now(), keySpin.current); trace.current = null; keySpin.current = false;
+    const thrown = traceRelease(trace.current ?? startTrace(performance.now()), spin.current, performance.now(), keySpin.current); trace.current = null; // keySpin 은 다음 누르기가 다시 정한다
     const t = gameNow(), eff = withMasteryLuck(gearStats(st, fs, t), st, spot.key), seed = Math.floor(Math.random() * 2 ** 31), moment = { time: fishTimeOf(t), wx: gameWxAt(t), moon: moonMomentOf(t) };
     const ck = craft?.key ?? null, fx = craftEffects(ck, { spot, method: "float", when: moment }); setRoundCraft(ck);
     const next = release(r, { rod: fs.rod, power: eff.power, aim: g.aim(), seed, waitScale: tideEffect(spot.water, moment.moon).wait * (hud.current?.school ? 0.7 : 1) * fx.wait, spin: thrown.spin, flick: thrown.flick });

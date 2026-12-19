@@ -114,13 +114,16 @@ test("상대가 사라지면 무효 — 진 것으로 세지 않는다", () => {
   const e = new Duel(A); e.state = { k: "end", id: "abcdefghij", peer: B, at: 0 }; e.tick(END_WAIT_MS + 1); assert.equal(st(e).k, "done");
 });
 
-test("몸짓은 단계가 바뀔 때 · 싸우는 동안만 간격마다 보낸다", () => {
+test("몸짓은 단계가 바뀔 때 · 싸우는 동안은 간격마다 · 기다리는 동안은 2초마다 한 번 보낸다", () => {
   const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 };
   const mo = (phase: "wait" | "fight", tension = 0) => ({ phase, power: 0, tension, hold: false, lean: 0 });
-  a.motion(mo("wait"), 0); a.motion(mo("wait"), 100); a.motion(mo("wait"), 5000);
+  a.motion(mo("wait"), 0); a.motion(mo("wait"), 100); a.motion(mo("wait"), 1500);
   assert.equal(a.out.length, 1);
+  // 2026-12-19 — 기다리는 동안에도 2초(MOTION_KEEP_MS)마다 한 번(두 사람 채널의 '아직 있다' 신호)
+  a.motion(mo("wait"), 5000);
+  assert.equal(a.out.length, 2);
   a.motion(mo("fight", 0.5), 5100); a.motion(mo("fight", 0.6), 5200); a.motion(mo("fight", 0.7), 5600);
-  assert.equal(a.out.length, 3);
+  assert.equal(a.out.length, 4);
 });
 
 test("받는 말은 모양을 본다 — 남이 만든 글은 싣지 않는다", () => {
