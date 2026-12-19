@@ -10,7 +10,8 @@ import { createIsland, type IslandState } from "./island.ts";
 import { MISSION_POOL, SEASON_QUOTA } from "./season.ts";
 import { PLACES, buyBoat, groundAt, noteTrip, pickBoat, placeAt, startPose, voyageFor, voyageOf, zoneOf } from "./voyage.ts";
 import { BOTTLE_FLOAT_MS, IMUGI_GATE, bossLength, bossesOut, bottleSpot, floatingBottle, metBoss, openFloating } from "./voyagemeet.ts";
-import { KICK_AT, charge, idleRound, powerAt, release } from "./voyageround.ts";
+import { charge, idleRound, release } from "./voyageround.ts";
+import { FLICK_FULL, startSpin, stepSpin } from "./fishing.ts";
 import { bossCentre } from "./voyage3d/bossfish.ts";
 
 const code = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8").replace(/\r\n/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -53,10 +54,11 @@ test("이무기의 못 — 제주 문섬에 닻을 내리면 들어가고, 주�
   assert.ok(PLACES.some((p) => p.key === IMUGI_GATE)); assert.match(game, /seen\.place === IMUGI_GATE/); assert.match(game, /<ImugiPond st=\{st\}/);
   let s = at(50); for (const b of BOSSES) { const o = bossOpen(s, b.key, "a", DAY); assert.ok(o.ok); const r = bossWon(o.state, b.key, "a", DAY, 0); assert.ok(r.ok); s = r.state; } assert.ok(imugiUnlocked(s));
 });
-test("바나나킥 — 힘 꼭대기에서 놓으면 더 멀리, 뽑기 점수는 그대로. 놓칠 만하지만 맞출 수 있는 폭이다", () => {
-  const cast = (power: number) => release({ ...charge(idleRound()), power }, { rod: 5, power: 40, aim: 0, seed: 3, waitScale: 1 }); const k = cast(1), n = cast(KICK_AT - 0.001);
-  assert.ok(k.kick && !n.kick); assert.ok(k.meters > n.meters * 1.2); assert.ok(k.score <= 1 && k.score - n.score < 0.05); assert.ok(k.meters >= 85, "던지기 목표 85m 에 닿는다");
-  let ms = 0; for (let t = 0; t < 2.2; t += 0.001) if (powerAt(t) >= KICK_AT) ms++; assert.ok(ms > 200 && ms < 330, `${ms}ms`);
+test("바나나킥 — 빙글빙글 돌려 가득 찬 순간 휙 튕기면 더 멀리(2026-12-19 돌려 던지기 — 예전 '힘 꼭대기에서 놓기' 시험을 바꿨다)", () => {
+  // 초당 2.6바퀴로 고르게 돌려 막 가득 찬 순간(과열 전)을 찾는다
+  let s = startSpin(); for (let i = 0; i < 600 && s.energy < 0.995; i++) s = stepSpin(s, (2.6 * Math.PI * 2) / 60, 1 / 60);
+  const cast = (flick: number) => release(charge(idleRound()), { rod: 5, power: 40, aim: 0, seed: 3, waitScale: 1, spin: s, flick }); const k = cast(FLICK_FULL), n = cast(0);
+  assert.ok(k.kick && !n.kick, "튕겨야 바나나킥"); assert.ok(k.meters > n.meters * 1.2); assert.ok(k.score <= 1); assert.ok(k.meters >= 85, `던지기 목표 85m 에 닿는다 ${k.meters}`);
 });
 test("시즌의 낚시 미션은 모두 바다 여행에서 채울 수 있다", () => {
   const fish = MISSION_POOL.filter((m) => m.game === "fish"); assert.equal(fish.length, SEASON_QUOTA.fish, "풀과 몫이 같아 달마다 넷 다 나온다");

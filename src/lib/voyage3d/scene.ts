@@ -151,7 +151,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       surgeTick(dt);
     } else {
       s = { ...s, vx: s.vx * Math.exp(-dt * 2.5), vz: s.vz * Math.exp(-dt * 2.5), y: yAt(s.x, s.z), vy: 0, air: 0, yaw: 0, boosting: false, fuel: Math.min(boat.tank, s.fuel + dt), combo: 0 }; s.x += s.vx * dt; s.z += s.vz * dt; if (turnTo !== null) s.heading += wrap(turnTo - s.heading) * ease(dt, 1.7);
-      const was = round.phase; round = stepRound(round, dt, { hold, lean, catch: target ? pending : null, line: line0 }); if (round.phase !== was) changed(was);
+      const was = round.phase; round = stepRound(round, dt, { hold, lean, catch: target ? pending : null, line: line0, spin: reelSpin * reelK(dt), back: reelBack * reelK(dt) }); { const k = reelK(dt); reelSpin -= reelSpin * k; reelBack -= reelBack * k; reelSpan = Math.max(0, reelSpan - dt); } if (round.phase !== was) changed(was);
       surge.fade();
     }
     const hit = surge.step(dt, s.x, s.z, camera.position.x, camera.position.z, (x, y, z, big) => spray.burst(x, y, z, big ? 16 : 6, big ? 6 : 3.5, big ? 1.3 : 0.9));
@@ -203,6 +203,10 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     spray.sparkle(s.x, 1.2, s.z, 24, 0xbfe8ff, 4); on.surge({ kind: "back" });
   }
   let pending: Parameters<typeof stepRound>[2]["catch"] = null, paused = false;
+  /** 이번 칸에 릴을 감은 · 푼 각도(라디안) — 화면의 다이얼이 넣고 다음 칸이 쓴다 */
+  let reelSpin = 0, reelBack = 0, reelSpan = 0;
+  /** 한 프레임에 모인 각도를 그 프레임의 잘게 나눈 칸(1/60초)들에 고르게 나눈다 — 첫 칸에 몰면 빠르기가 부풀어 줄이 끊어졌다. 프레임이 0.1초 넘게 밀리면 각도도 같은 비율로 줄인다 */
+  const reelK = (dt: number) => (reelSpan > 1e-4 ? Math.min(1, dt / reelSpan) : 1);
   function changed(was: Round["phase"]) {
     if (round.phase === "wait") { spray.burst(bobAt.x, 0.1, bobAt.z, 16, 3, 0.35); ripple(bobAt.x, bobAt.z, 2.6); }
     if (round.phase === "bite") { spray.burst(bobAt.x, 0.1, bobAt.z, 26, 4.4, 0.45); ripple(bobAt.x, bobAt.z, 3.4); shake = Math.max(shake, 0.12); }
@@ -241,7 +245,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     // 찌
     const dir = castYaw(), cx = Math.cos(dir), cz = Math.sin(dir), origin = heroSeat.getWorldPosition(tmp2), D = castDist(), P = round.phase; let pullK = 0.5;
     if (mode === "fish" && P !== "idle" && P !== "power" && P !== "lost") {
-      let r = D, off = 0, by = 0; if (P === "fly") { const u = Math.min(1, Math.max(0, round.t - 0.16) / (FLY_S - 0.16)), tip = hero.root.localToWorld(tmp.copy(hero.tip)); bob.position.set(tip.x + (origin.x + cx * D - tip.x) * u, tip.y * (1 - u) + Math.sin(u * Math.PI) * (2.4 + D * 0.16), tip.z + (origin.z + cz * D - tip.z) * u); if (round.kick) { const q = Math.sin(u * Math.PI) * u * (3.2 + D * 0.16) * side; bob.position.x -= cz * q; bob.position.z += cx * q; bob.position.y += Math.sin(u * Math.PI) * D * 0.07; spray.emit(bob.position.x, bob.position.y, bob.position.z, 0, 0.2, 0, 0.34, 0.5, 2, 0xffc24a); } bobAt.copy(bob.position); }
+      let r = D, off = 0, by = 0; if (P === "fly") { const u = Math.min(1, Math.max(0, round.t - 0.16) / (FLY_S - 0.16)), tip = hero.root.localToWorld(tmp.copy(hero.tip)); bob.position.set(tip.x + (origin.x + cx * D - tip.x) * u, tip.y * (1 - u) + Math.sin(u * Math.PI) * (2.4 + D * 0.16), tip.z + (origin.z + cz * D - tip.z) * u); if (round.kick || round.curve) { /* 돌려 던지면 돌린 쪽으로 휜다(castCurve) — 바나나킥이면 크게 */ const q = Math.sin(u * Math.PI) * u * (3.2 + D * 0.16) * (round.curve || side) * (round.kick ? 1 : 0.55); bob.position.x -= cz * q; bob.position.z += cx * q; if (round.kick) bob.position.y += Math.sin(u * Math.PI) * D * 0.07; if (round.kick) spray.emit(bob.position.x, bob.position.y, bob.position.z, 0, 0.2, 0, 0.34, 0.5, 2, 0xffc24a); } bobAt.copy(bob.position); }
       else { if (P === "fight" && round.fight) { r = 2.4 + (D - 2.4) * Math.max(0, Math.min(1.2, round.fight.dist)); off = round.side * Math.min(0.7, 4.5 / Math.max(4, r)); } else if (P === "landed") r = 2.6; const a = dir + off, bx = origin.x + Math.cos(a) * r, bz = origin.z + Math.sin(a) * r; by = yAt(bx, bz) - round.dip * (P === "bite" ? 0.42 + Math.sin(t * 22) * 0.08 : 0.16) - (P === "fight" ? 0.25 : 0); bobAt.x += (bx - bobAt.x) * ease(dt, 9); bobAt.z += (bz - bobAt.z) * ease(dt, 9); bobAt.y = by; bob.position.copy(bobAt); bob.rotation.set(Math.sin(t * 1.9) * 0.12, 0, Math.cos(t * 1.6) * 0.12); }
       bob.visible = P !== "landed"; pullK = P === "fight" && round.fight ? 1 - Math.min(1, round.fight.tension * 1.3) * 0.96 : P === "fly" ? 0.22 : P === "bite" ? 0.3 : 0.55;
     } else bob.visible = false;
@@ -338,7 +342,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     renderer.setScissorTest(false); renderer.setViewport(0, 0, view.w, view.h);
   }
   function frame(at: number) {
-    if (gone) return; raf = requestAnimationFrame(frame); const raw = at - last; pacer.observe(raw); if (raw < MIN_FRAME_MS || contextLost) return; last = at; if (document.hidden || paused) return; if (dirty) { dirty = false; resize(); } const dt = Math.min(0.05, raw / 1000); let left = Math.min(0.1, raw / 1000); while (left > 1e-4) { const d = Math.min(1 / 60, left); step(d); left -= d; }
+    if (gone) return; raf = requestAnimationFrame(frame); const raw = at - last; pacer.observe(raw); if (raw < MIN_FRAME_MS || contextLost) return; last = at; if (document.hidden || paused) return; if (dirty) { dirty = false; resize(); } const dt = Math.min(0.05, raw / 1000); let left = Math.min(0.1, raw / 1000); { const span = raw / 1000; if (span > 0.1) { reelSpin *= 0.1 / span; reelBack *= 0.1 / span; } reelSpan = left; } while (left > 1e-4) { const d = Math.min(1 / 60, left); step(d); left -= d; }
     draw(dt); frames++; if (at - fpsAt > 1000) { fps = Math.round(frames * 1000 / (at - fpsAt)); frames = 0; fpsAt = at; } const r = pacer.feed(raw); const want = forced < 0 ? pacer.level() : forced; if (want !== level) setLevel(want); else if (r !== null) dirty = true; if (at - hudAt > 66) { hudAt = at; on.hud(hud()); }
   }
   let sized = ""; function resize() { const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), pr = pacer.ratio() * (level > 2 ? 0.75 : 1), key = `${w}x${h}@${pr}`; if (key === sized) return; sized = key; view = { w, h }; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); spray.uniforms.uPx.value = h * renderer.getPixelRatio() * 0.9; renderer.getDrawingBufferSize(ocean.uniforms.uRes.value); mirror?.size(ocean.uniforms.uRes.value); }
@@ -374,7 +378,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     pause: (v: boolean) => { paused = v; },
     /** 찌 · 낚싯줄 빛깔 — 낚시 가게의 꾸미기 */
     tackle: (bobber: string, cord: string) => { bobTop.color.set(bobber); (line.material as T.LineBasicMaterial).color.set(cord); },
-    hold: (h: boolean) => { hold = h; }, holding: () => hold, lean: (v: number) => { lean = Math.max(-1, Math.min(1, v)); }, round: () => round, setRound, aim: () => aim,
+    hold: (h: boolean) => { hold = h; }, holding: () => hold, /** 릴 다이얼 — 감은(spin) · 푼(back) 각도(라디안)를 더한다 */ reel: (spin: number, back: number) => { reelSpin += spin; reelBack += back; }, lean: (v: number) => { lean = Math.max(-1, Math.min(1, v)); }, round: () => round, setRound, aim: () => aim,
     /** 던질 때 뽑은 물고기를 알려 준다 — 3D 모델을 미리 받는다 */
     target: (c: (Catchable & { raw: NonNullable<typeof pending> }) | null, lineStat = 0) => { pending = c?.raw ?? null; line0 = lineStat; setFish(c); },
     /** 확인용 — 지금 큰 파도를 부른다(rel: 뱃머리에서 파도가 오는 쪽까지, 오른쪽 +) */
@@ -383,7 +387,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     sync: () => ({ at: now, lag: Math.round((seaClock(now) - seaT) * 1000), seaT: Math.round(seaT * 1000) / 1000, wave: [[0, 600], [-900, 300], [s.x, s.z]].map(([x, z]) => Math.round(waveAt(x, z, seaT, wxk * swellBase(x, z)).y * 1000) / 1000), wxk: Math.round(wxk * 1000) / 1000, cloud: Math.floor(seaT / 10), whales: life.whales.filter((w) => w.root.visible).map((w) => [Math.round(w.root.position.x), Math.round(w.root.position.z)]) }),
     sail: () => s, hud, teleport: (key: string) => { s = startSail(startPose(key), boat); place = placeOf(key) ?? null; wake.clear(); first = true; slowAt = -9; sinkT = -1; surge.fade(); },
     /** 확인용 — 화면이 숨어 있어도 시간을 넘기고 한 장 그린다 */
-    tick: (sec: number) => { for (let i = 0; i < sec * 60; i++) { step(1 / 60); if (i % 2) { place3d(1 / 30); worldLife(1 / 30); spray.update(1 / 30); shoot(1 / 30); } } slowAt = -9; step(1 / 60); draw(1 / 60); on.hud(hud()); },
+    tick: (sec: number) => { reelSpan = (Math.ceil(sec * 60 - 1e-9) + 1) / 60; for (let i = 0; i < sec * 60; i++) { step(1 / 60); if (i % 2) { place3d(1 / 30); worldLife(1 / 30); spray.update(1 / 30); shoot(1 / 30); } } slowAt = -9; step(1 / 60); draw(1 / 60); on.hud(hud()); },
     /** 확인용 — 무엇이 비싼지 잴 때 */
     parts: () => ({ scene, camera, renderer, sky: sky.mesh, ocean: ocean.mesh, isles: isles.root, rig, sun }),
     /** 같은 바다의 다른 사람들 — 프레임마다 부른다 */

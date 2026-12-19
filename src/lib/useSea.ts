@@ -130,7 +130,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
           const m = readMeta(v); if (!m) continue; all.push(m); if (m.t === tag || seen.has(m.t)) continue; seen.add(m.t);
           const had = map.get(m.t);
           if (!had) map.set(m.t, makePeer(m, new Track(m.p, now)));
-          else { if (had.meta.p.x !== m.p.x || had.meta.p.z !== m.p.z) had.track.push(m.p, now); Object.assign(had, { n: m.n, l: m.l, b: m.b, s: m.s, meta: m, lost: undefined, heard: now }); }
+          else { if (had.meta.p.x !== m.p.x || had.meta.p.z !== m.p.z) had.track.seat(m.p, now); Object.assign(had, { n: m.n, l: m.l, b: m.b, s: m.s, meta: m, lost: undefined, heard: now }); }
         }
         // presence 에서 빠진 사람은 바로 지우지 않는다 — 서버가 presence 를 잠깐 거두거나(속도 제한) 재연결하는 사이 대결 상대가 사라졌다 나타났다
         for (const [k, p] of map) if (!seen.has(k) && !p.lost) p.lost = now;

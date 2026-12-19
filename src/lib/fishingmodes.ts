@@ -236,7 +236,7 @@ export const liftQuality = (l: Pick<Lift, "good" | "t">) => (l.t <= 0 ? 0 : Math
  *  · 드랙 — 릴을 반대로 돌리면 줄을 풀어 장력을 빨리 내린다(대신 깊이를 내준다). 파고들 때 '멈추기' 말고 '풀기'도 고를 수 있다
  *  · 심해 릴(장비) — 감는 빠르기 · 초록 칸 폭(reel 단계)
  *  · 대왕오징어 습격 — 500m 넘게 깊은 판에서 드물게(grab) 절반쯤 끌어올렸을 때 긴 예고 뒤 크게 파고든다. 버텨 내면 대물(화면이 cm 를 키운다) */
-export type DeepTune = { lo: number; hi: number; reel: number; sink: number; strain: number; ease: number; diveEvery: number; diveLen: number; dive: number; warn: number; wander: number; grab?: boolean };
+export type DeepTune = { lo: number; hi: number; reel: number; sink: number; strain: number; ease: number; diveEvery: number; diveLen: number; dive: number; warn: number; wander: number; grab?: boolean; /** 초록 빠르기로 감는 동안에도 오르는 장력(배 위 낚시 — 물고기 힘 대 줄. 없으면 0 = 심해 낚시 그대로) */ band?: number };
 export type DeepStatus = "on" | "landed" | "snapped" | "slack" | "escaped";
 /** grab — 0 습격 없음 · 1 기다림 · 2 예고 중 · 3 파고드는 중 · 4 버텨 냈다 */
 export type Deep = { depth: number; tension: number; t: number; idle: number; diveLeft: number; warnLeft: number; nextDive: number; good: number; rngState: number; status: DeepStatus; grab?: number };
@@ -321,7 +321,7 @@ export function stepDeep(de: Deep, dt: number, rps: number, tune: DeepTune, back
       n.tension += tune.strain * (0.28 + (rps - band.hi) * 0.6) * dt;
       n.depth -= tune.reel * 1.15 * dt;
     } else if (rps >= band.lo) {
-      n.tension -= tune.ease * 0.4 * dt;
+      n.tension += ((tune.band ?? 0) - tune.ease * 0.4) * dt;
       n.depth -= tune.reel * dt;
       n.good += dt;
     } else {

@@ -30,7 +30,7 @@ export const DUEL_S = 90, COUNT_S = 3;
 /** 답을 기다리는 시간 · 같은 사람에게 다시 신청하기까지 · 상대 신호가 끊겨도 기다리는 시간 · 끝난 뒤 상대 점수를 기다리는 시간(ms) */
 export const ASK_MS = 15000, ASK_GAP_MS = 20000, DROP_MS = 8000, END_WAIT_MS = 5000, LINK_MS = 12000;
 /** 싸우는 동안 몸짓을 보내는 간격(ms) */
-export const MOTION_MS = 450;
+export const MOTION_MS = 450, MOTION_KEEP_MS = 2000;
 /** 받은 쪽이 '좋아요'를 다시 보내는 간격(ms) */
 const YES_AGAIN_MS = 2000;
 /** 낚시 판의 단계 — 번호로 싣는다(voyageround 의 RoundPhase 와 같은 이름) */
@@ -187,7 +187,8 @@ export class Duel {
   motion(mo: Motion, now: number) {
     const s = this.state; if (s.k !== "count" && s.k !== "play" && s.k !== "end") return;
     const was = this.sentMotion, changed = !was || was.phase !== mo.phase;
-    if (!changed && !(mo.phase === "fight" || mo.phase === "power") ) return;
+    // 기다리는 동안에도 MOTION_KEEP_MS 마다 한 번 — 두 사람 채널의 presence 가 잠깐 빠져도 이 소식이 '아직 있다'를 알린다(2026-12-19 끊김)
+    if (!changed && !(mo.phase === "fight" || mo.phase === "power") && now - this.sentAt < MOTION_KEEP_MS) return;
     if (!changed && now - this.sentAt < MOTION_MS) return;
     this.sentMotion = mo; this.sentAt = now;
     this.out.push({ to: "duel", msg: { k: "m", p: PHASES.indexOf(mo.phase), w: Math.round(clamp(mo.power, 0, 1) * 100), n: Math.round(clamp(mo.tension, 0, 1) * 100), h: mo.hold ? 1 : 0, l: Math.round(clamp(mo.lean, -1, 1) * 100) } });

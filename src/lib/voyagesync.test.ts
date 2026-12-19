@@ -154,3 +154,30 @@ test("날치 · 돌고래 · 주인 물고기도 두 화면이 같다 — 난수
   assert.match(scene, /others\.seen\.filter\(\(o\) => o\.pod/, "남의 배에도 돌고래");
   assert.match(scene, /chief\.update\(dt, seaT, s,/); assert.match(boss, /this\.t = \(\(time \+ seed\) % cyc \+ cyc\) % cyc;/); assert.doesNotMatch(boss, /this\.t \+= dt/);
 });
+
+test("끊김 — presence 의 묵은 자리가 위치 소식으로 그리던 배를 뒤로 끌지 않는다(2026-12-19 \"아직도 서로 끊기는 현상\")", async () => {
+  const { Track, PRESENCE_TRUST_MS } = await import("./searoom.ts");
+  const t0 = 1_000_000, tr = new Track({ x: 0, z: 0, h: 0, v: 10 }, t0);
+  // 위치 소식이 오고 있다 — 0.25초마다 10m/s 로 앞으로
+  for (let i = 1; i <= 8; i++) tr.hear({ x: i * 2.5, z: 0, h: 0, v: 10 }, t0 + i * 250, t0 + i * 250 - 100, 0);
+  const before = tr.last.x;
+  // 3초 묵은 presence 자리가 늦게 왔다 — 쓰지 않는다
+  assert.equal(tr.seat({ x: 0, z: 0, h: 0, v: 10 }, t0 + 2100), false); assert.equal(tr.last.x, before);
+  // 위치 소식이 끊긴 뒤(멈춘 사람 · 막 들어온 사람)엔 presence 자리를 쓴다
+  assert.equal(tr.seat({ x: 40, z: 0, h: 0, v: 0 }, t0 + 2000 + PRESENCE_TRUST_MS + 10), true); assert.equal(tr.last.x, 40);
+  assert.match(src("./useSea.ts"), /had\.track\.seat\(m\.p, now\)/); assert.doesNotMatch(src("./useSea.ts"), /had\.track\.push\(/);
+});
+test("끊김 — 대결 중 기다리는 동안에도 2초마다 몸짓을 보내 두 사람 채널이 '아직 있다'를 안다", async () => {
+  const { Duel, MOTION_KEEP_MS } = await import("./seaduel.ts");
+  assert.ok(MOTION_KEEP_MS <= 2000 && MOTION_KEEP_MS < 8000 / 3, "끊김 판정(8초) 안에 세 번 넘게");
+  const d = new Duel("aaaaaaaa"), now = 5_000_000; (d as unknown as { state: unknown }).state = { k: "play", id: "x", peer: "bbbbbbbb", host: true, from: now };
+  const mo = { phase: "wait" as const, power: 0, tension: 0, hold: false, lean: 0 };
+  d.motion(mo, now); d.motion(mo, now + 1000); d.motion(mo, now + MOTION_KEEP_MS + 10);
+  assert.equal(d.out.filter((o) => "to" in o && o.to === "duel").length, 2, "바뀌지 않아도 2초 뒤 한 번 더");
+});
+test("릴 돌리기 · 돌려 던지기 — 바다 여행의 낚시가 심해 다이얼 · 예전 던지기를 쓴다", () => {
+  const g = src("../components/VoyageGame.tsx"), r = src("./voyageround.ts");
+  assert.match(g, /<ReelDial game=\{reelGame\}/); assert.match(g, /traceMove\(tr, e\.clientX, e\.clientY/); assert.match(g, /traceRelease\(/);
+  assert.match(r, /stepDeep\(r\.deep, dt, rps, r\.tune, back\)/); assert.match(r, /castScore\(o\.spin, o\.flick\)/);
+  assert.match(src("../components/voyage/ReelDial.tsx"), /<DeepDial /);
+});

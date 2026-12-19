@@ -239,3 +239,18 @@
 /* 자동 항해(2026-12-18) — 지도 아래 단추: 켜기는 바다색, 켜져 있으면 멈추기(옅게) */
 .voy-autobtn { display: block; width: 100%; min-height: 48px; margin: 10px 0 4px; border-radius: 14px; border: 0; background: #1f8fd1; color: #fff; font-size: 15px; font-weight: 800; }
 .voy-autobtn.is-on { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .4); }
+/* 릴 다이얼 · 돌려 던지기(2026-12-19) — 힘겨루기는 심해 낚시의 DeepDial(games.css 의 .fish-dial)을 이 칸 안에 놓는다. 칸 전체가 손가락을 받는다(다이얼 밖으로 손가락이 나가도 계속 돈다 — 포인터 잡기) */
+.voy-reel { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 112px); width: min(58vw, 250px); aspect-ratio: 1; transform: translateX(-50%); touch-action: none; }
+.voy-reel .fish-dial { position: relative; left: auto; top: auto; width: 100%; transform: none; }
+.voy-shell .voy-reel .fish-dial svg { width: 100%; height: 100%; }
+.voy-shell.is-duel .voy-reel { left: 25%; width: min(42vw, 190px); }
+@media (max-height: 640px) and (orientation: portrait) { .voy-reel { width: min(50vw, 200px); bottom: calc(var(--game-safe-bottom, 0px) + 96px); } }
+@media (max-height: 480px) and (orientation: landscape) { .voy-reel { left: auto; right: 18px; transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 12px); width: min(46vh, 190px); } .voy-shell.is-duel .voy-reel { left: auto; right: calc(50% + 12px); } }
+.voy-power b[data-hot="1"] { background: linear-gradient(#fff3a6, #ffd23f); animation: voy-power-hot .32s ease-in-out infinite alternate; }
+@keyframes voy-power-hot { to { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { .voy-power b[data-hot="1"] { animation: none; } }
+/* 힘겨루기 동안 안내 글은 다이얼 위로(다이얼 가운데를 가렸다) */
+.voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 130px + min(58vw, 250px)); }
+@media (max-height: 640px) and (orientation: portrait) { .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(50vw, 200px)); } }
+@media (max-height: 480px) and (orientation: landscape) { .voy-hint.is-reel { bottom: auto; } }
+.voy-shell.is-duel .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 126px + min(42vw, 190px)); }

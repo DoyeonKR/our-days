@@ -142,12 +142,12 @@ export class SendGate {
 /** 남의 배 이어 그리기 — 보낸 때부터 속도 · 방향 · 도는 빠르기로 지금 자리를 예측하고(배는 관성이 커서 몇 초는 자연스럽다),
  *  예측한 움직임은 그대로 따라가며 남은 어긋남만 부드럽게 끌어당긴다. 예전엔 목표를 지수로 따라가 달리는 동안 늘 속도 ÷ 2.6 만큼(20m/s 면 약 8m) 뒤처졌다. */
 export class Track {
-  shown: Pos; last: Pos; at: number; turn = 0; lag = new LagMeter(); heard = -Infinity;
+  shown: Pos; last: Pos; at: number; turn = 0; lag = new LagMeter(); heard = -Infinity; /** 위치 소식을 마지막으로 받은 때(이 폰 시계) */ gotAt = -Infinity;
   constructor(p: Pos, now: number) { this.shown = { ...p }; this.last = { ...p }; this.at = now; }
   /** 받은 소식 — stamp 는 보낸 폰의 시계(없으면 옛 앱), rate 는 보낸 쪽이 잰 도는 빠르기(없으면 두 소식 사이로 잰다) */
   hear(p: Pos, now: number, stamp?: unknown, rate?: unknown) {
     const at = this.lag.at(now, stamp); if (at < this.heard && at > this.heard - 3000) return; // 3초 넘게 거꾸로면 내 폰 시계가 뒤로 간 것 — 버리지 않는다 // 늦게 도착한 옛 소식은 버린다(위치 메시지끼리만 — presence 로 받은 자리는 순서를 안 정한다)
-    this.heard = at; this.push(p, at, rate);
+    this.heard = at; this.gotAt = now; this.push(p, at, rate);
   }
   push(p: Pos, at: number, rate?: unknown) {
     const dt = (at - this.at) / 1000, prev = this.last;
@@ -157,6 +157,9 @@ export class Track {
     // 너무 멀리 어긋났으면(방을 옮겨 오래 못 봤거나 순간 이동) 끌어당기지 않고 바로 놓는다
     if (Math.hypot(p.x - this.shown.x, p.z - this.shown.z) > 80) this.shown = { ...p };
   }
+  /** presence 에 실린 자리(2026-12-19 [사용자: "아직도 서로 끊기는 현상"]) — presence 는 모습이 바뀔 때만 · 3초 간격으로 실려 그 자리는 몇 초 묵은 값이다.
+   *  위치 소식이 오는 동안 그걸 '지금 자리'로 넣으면 배가 뒤로 끌려갔다 다음 소식에 앞으로 튀었다 — 위치 소식이 PRESENCE_TRUST_MS 넘게 없을 때만(멈춰 있거나 막 들어온 사람) 쓴다 */
+  seat(p: Pos, now: number): boolean { if (now - this.gotAt < PRESENCE_TRUST_MS) return false; this.push(p, now); return true; }
   ahead(age: number): Pos { return predict(this.last, this.turn, age); }
   /** 이번 프레임에 그릴 자리 — 한 프레임 이동은 상한이 있어 튀지 않는다 */
   step(now: number, dt: number): Pos {
@@ -167,6 +170,7 @@ export class Track {
     return s;
   }
 }
+export const PRESENCE_TRUST_MS = 4000;
 /** 한 프레임에 갈 수 있는 거리 — 배 속도의 1.6배 + 여유 */
 export const stepCap = (v: number, dt: number) => (Math.max(2, v) * 1.6 + 4) * dt;
 

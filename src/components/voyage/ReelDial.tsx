@@ -1,0 +1,61 @@
+"use client";
+
+/* 배 위 릴 다이얼(2026-12-19 [사용자: "낚시는 우리 심해낚시랑 비슷하게 릴 돌리는 방식으로 변경해둬"]) — 심해 낚시의 DeepDial 을 그대로 쓴다.
+ *  · 다이얼 둘레를 손가락으로 돌리면 감긴다. 처음 한 바퀴를 돈 쪽이 감는 쪽이고, 그 반대로 돌리면 줄을 푼다(드랙) — 심해 화면과 같은 규칙.
+ *  · 도는 각도는 장면(game.reel)에 바로 넣고, 규칙은 lib/voyageround 의 stepRound(stepDeep)가 판다.
+ *  · 손가락이 움직일 때마다 바다 화면 전체를 다시 그리지 않는다 — 다이얼 각도는 DeepDial.turn 이 SVG 속성으로, 빠르기 · 초록 칸은 이 칸이 1초에 15번만 다시 그린다.
+ *  · 키보드(스페이스를 누르고 있기)는 초록 칸 안쪽 빠르기(1.35바퀴)로 감는다. */
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
+import { reelBand, type Round } from "@/lib/voyageround";
+import { haptic } from "@/lib/haptic";
+
+export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void };
+/** 키보드로 감을 때의 빠르기(초당 바퀴) — 심해 화면과 같은 값 */
+export const KEY_RPS = 1.35;
+const TWO_PI = Math.PI * 2;
+
+export default function ReelDial({ game, line, keyReel }: { game: () => ReelGame | null; line: string; /** 스페이스를 누르고 있나 */ keyReel: { current: boolean } }) {
+  const dial = useRef<DeepDialHandle>(null), box = useRef<HTMLDivElement>(null);
+  const st = useRef({ id: -1, last: null as number | null, ang: 0, dir: 0, acc: 0, turned: 0, wasDive: false, wasWarn: false });
+  const [v, setV] = useState({ spin: 0, lo: 1, hi: 2, warn: false, dive: false, rel: false, dir: 0, guide: true });
+
+  useEffect(() => {
+    let raf = 0, shown = 0, prev = 0;
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      const g = game(), r = g?.round(); if (!g || !r || r.phase !== "fight") { prev = t; return; }
+      const dt = prev ? Math.min(0.1, (t - prev) / 1000) : 0; prev = t;
+      if (keyReel.current && dt > 0) { const d = KEY_RPS * TWO_PI * dt; g.reel(d, 0); const s = st.current; s.ang += d * (s.dir || 1); dial.current?.turn(s.ang, s.dir || 1); s.turned += d; }
+      if (t - shown < 66) return; shown = t;
+      const b = reelBand(r), de = r.deep, s = st.current, dive = (de?.diveLeft ?? 0) > 0, warn = !dive && (de?.warnLeft ?? 0) > 0;
+      if (dive && !s.wasDive) haptic([35, 30, 35]); else if (warn && !s.wasWarn) haptic(15); s.wasDive = dive; s.wasWarn = warn;
+      const n = { spin: r.reel.spin < 0.03 ? 0 : Math.round(r.reel.spin * 20) / 20, lo: Math.round(b.lo * 20) / 20, hi: Math.round(b.hi * 20) / 20, warn, dive, rel: r.reel.back > 0.18, dir: s.dir, guide: s.turned < TWO_PI };
+      setV((o) => (o.spin === n.spin && o.lo === n.lo && o.hi === n.hi && o.warn === n.warn && o.dive === n.dive && o.rel === n.rel && o.dir === n.dir && o.guide === n.guide ? o : n));
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [game, keyReel]);
+
+  const at = (e: RPointerEvent<HTMLDivElement>) => { const b = box.current?.getBoundingClientRect(); if (!b) return null; const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2); return Math.hypot(dx, dy) < b.width * 0.08 ? null : Math.atan2(dy, dx); };
+  const down = (e: RPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation(); if (st.current.id !== -1) return; e.currentTarget.setPointerCapture(e.pointerId);
+    st.current.id = e.pointerId; st.current.last = null; game()?.hold(true);
+  };
+  const move = (e: RPointerEvent<HTMLDivElement>) => {
+    const s = st.current; if (e.pointerId !== s.id) return; const ang = at(e); if (ang === null) return; const g = game();
+    if (s.last === null) { s.ang = ang + Math.PI / 2; dial.current?.turn(s.ang, 1); s.last = ang; return; } // 누른 뒤 첫 움직임 — 손잡이가 손가락 밑으로(돌린 양으로는 안 센다)
+    let d = ang - s.last; if (d > Math.PI) d -= TWO_PI; if (d < -Math.PI) d += TWO_PI; s.last = ang;
+    // 처음 한 바퀴를 돈 쪽이 감는 쪽 — 그 반대로 돌리면 줄을 푼다
+    if (s.dir === 0) { s.acc += d; if (Math.abs(s.acc) >= TWO_PI) s.dir = s.acc > 0 ? 1 : -1; }
+    if (s.dir !== 0 && Math.sign(d) === -s.dir) g?.reel(0, Math.abs(d)); else g?.reel(Math.abs(d), 0);
+    s.ang += d; s.turned += Math.abs(d); dial.current?.turn(s.ang, d < 0 ? -1 : 1);
+  };
+  const up = (e: RPointerEvent<HTMLDivElement>) => { if (e.pointerId !== st.current.id) return; st.current.id = -1; st.current.last = null; game()?.hold(false); };
+
+  return (
+    <div ref={box} className="voy-reel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} role="slider" aria-label="릴 — 둘레를 돌려 감아요" aria-valuenow={v.spin}>
+      <DeepDial handle={dial} spin={v.spin} lo={v.lo} hi={v.hi} warn={v.warn} dive={v.dive} guide={v.guide} line={line} reelDir={v.dir} release={v.rel} />
+    </div>
+  );
+}

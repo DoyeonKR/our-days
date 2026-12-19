@@ -7,7 +7,8 @@ import { craftEffects } from "./fishcraft.ts";
 import { buyNet, buyRod, fishingOf, rollCatch, spendPoint, SPOTS, type FishCatch } from "./fishing.ts";
 import { gearStats } from "./fishlooks.ts";
 import { createIsland, type IslandState } from "./island.ts";
-import { charge, idleRound, release, stepRound, strike } from "./voyageround.ts";
+import { charge, idleRound, reelBand, release, stepRound, strike } from "./voyageround.ts";
+import { startSpin } from "./fishing.ts";
 
 const code = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8").replace(/\r\n/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "");
 const game = code("../components/VoyageGame.tsx"), shop = code("../components/voyage/Tackle.tsx"), panels = code("../components/FishingPanels.tsx");
@@ -25,20 +26,20 @@ test("바다 여행에서 효과가 없는 것은 팔지 않는다 — 봉돌 ·
 });
 test("두 번 눌러도 한 단계만 산다 — 다시 그려지기 전의 누르기까지 잠근다", () => { assert.match(shop, /if \(lock\.current\) return null;\s*lock\.current = true;/); });
 test("만든 미끼는 던질 때 그 횟수에서 빠지고 덤이 듣는다", () => {
-  assert.match(game, /ck \? spendCraft\(x, sp, "float", ck,/); assert.match(game, /\* fx\.wait \}\)/); assert.match(game, /size: fx\.size/);
+  assert.match(game, /ck \? spendCraft\(x, sp, "float", ck,/); assert.match(game, /\* fx\.wait, spin: thrown\.spin, flick: thrown\.flick \}\)/); assert.match(game, /size: fx\.size/);
   assert.match(game, /craftEffects\(roundCraft, \{ spot, method: "float" \}\)\.capture/);
   const s = SPOTS[0]; assert.ok(craftEffects("craft_scent", { spot: s, method: "float" }).wait < 1); assert.ok(craftEffects("craft_sticky", { spot: s, method: "float" }).capture > 0);
 });
 
-/** 사람 흉내 — 0.28초 늦게 보고 손을 뗀다 */
+/** 사람 흉내 — 0.28초 늦게 보고 릴을 돌린다(2026-12-19 릴 돌리기로 바뀌어 손 떼기 · 눕히기 흉내를 바꿨다). 빠르기는 ±25% 흔들린다 */
 function land(c: FishCatch, eff: { power: number; line: number }, seed: number): boolean {
-  let r = charge(idleRound()); const go = (hold: boolean, lean: number) => { r = stepRound(r, 1 / 30, { hold, lean, catch: c, line: eff.line }); };
-  for (let i = 0; i < 30; i++) go(true, 0); r = release(r, { rod: 0, power: eff.power, aim: 0, seed, waitScale: 1 });
-  while (r.phase === "fly" || r.phase === "wait") go(false, 0);
-  for (let i = 0; i < 9 && r.phase === "bite"; i++) go(false, 0);
+  let r = charge(idleRound()); const go = (spin = 0) => { r = stepRound(r, 1 / 30, { hold: spin > 0, lean: 0, catch: c, line: eff.line, spin: (spin * Math.PI * 2) / 30 }); };
+  r = release(r, { rod: 0, power: eff.power, aim: 0, seed, waitScale: 1, spin: startSpin(), flick: 0 });
+  while (r.phase === "fly" || r.phase === "wait") go();
+  for (let i = 0; i < 9 && r.phase === "bite"; i++) go();
   if (r.phase !== "bite") return false;
-  r = strike(r, c, eff); const seen: { ten: number; s: boolean; side: number }[] = [];
-  for (let g = 0; r.phase === "fight" && g < 4000; g++) { const f = r.fight!; seen.push({ ten: f.tension, s: f.surgeLeft > 0 && f.event === "surge", side: r.side }); const o = seen[Math.max(0, seen.length - 9)]; go(o.ten < 0.72 && !o.s, -Math.sign(o.side) * 0.6); }
+  r = strike(r, c, eff); const seen: { ten: number; dive: boolean; mid: number }[] = []; let k = seed;
+  for (let g = 0; r.phase === "fight" && g < 6000; g++) { const de = r.deep!, b = reelBand(r); seen.push({ ten: de.tension, dive: de.diveLeft > 0 || de.warnLeft > 0, mid: (b.lo + b.hi) / 2 }); const o = seen[Math.max(0, seen.length - 9)]; k = (k * 1103515245 + 12345) >>> 0; go(o.ten > 0.8 || o.dive ? 0 : o.mid * (0.75 + 0.5 * (k / 2 ** 32))); }
   return r.phase === "landed";
 }
 test("가게에서 올린 장비가 먼 바다를 연다 — 울릉도(Lv.18)", () => {
