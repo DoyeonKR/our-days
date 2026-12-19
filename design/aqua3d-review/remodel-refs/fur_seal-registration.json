@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fur_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.785904255319149,
+    "IoUFlipped": 0.3763379640173081
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fur_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 298,
+        "width": 820,
+        "height": 427,
+        "pixels": 137908
+      },
+      "sourceBounds": {
+        "left": 41,
+        "top": 358,
+        "width": 1173,
+        "height": 611,
+        "pixels": 282277
+      },
+      "sourceSHA256": "83697d12610b6e698bd502dc71a207f0fa32dfaac826a14da2b300ab672211d0",
+      "sha256": "03f550c46711d636d84b1485d438e200854abdfb15d0fc576a0318e2409cbb9a",
+      "scale": [
+        0.6990622335890878,
+        0.6988543371522095
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fur_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 171,
+        "width": 820,
+        "height": 681,
+        "pixels": 169385
+      },
+      "sourceBounds": {
+        "left": 41,
+        "top": 99,
+        "width": 1177,
+        "height": 1070,
+        "pixels": 381823
+      },
+      "sourceSHA256": "8bf83d45785719e16a0b1477091d0e9965ada1bb9d5a6c1c5af5697a40e69b65",
+      "sha256": "5e413cd4605e68d7185abbd5d7d74dc7ac7e7f9a7dfbc25ae0c450d8fbebafa8",
+      "scale": [
+        0.6966864910790145,
+        0.6364485981308411
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fur_seal-front.png",
+      "bounds": {
+        "left": 171,
+        "top": 298,
+        "width": 681,
+        "height": 427,
+        "pixels": 117088
+      },
+      "sourceBounds": {
+        "left": 60,
+        "top": 179,
+        "width": 1132,
+        "height": 912,
+        "pixels": 415377
+      },
+      "sourceSHA256": "90afb08d4c562caf88060724b6a4a4e8316193d99b64e2ae52c6903615e15c7f",
+      "sha256": "a84d7c2e9ccf6ff10292c02ce2847354f55745a3048441181b28390d6d87d909",
+      "scale": [
+        0.6015901060070671,
+        0.4682017543859649
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fur_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 171,
+        "width": 820,
+        "height": 681,
+        "pixels": 194707
+      },
+      "sourceBounds": {
+        "left": 36,
+        "top": 182,
+        "width": 1187,
+        "height": 892,
+        "pixels": 369097
+      },
+      "sourceSHA256": "c92d9b71d50098003681bed5e38357c5df59a3afd4eef3f6686524fba30841dd",
+      "sha256": "08801eac4ec9a9313c762c120bf903a5d2f636c8b7d498bb62a4258120937f55",
+      "scale": [
+        0.6908171861836563,
+        0.7634529147982063
+      ]
+    }
+  },
+  "warnings": []
+}

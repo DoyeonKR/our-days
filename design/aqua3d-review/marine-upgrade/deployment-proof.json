@@ -1,0 +1,35 @@
+{
+  "commit": "36ca17a9e0b89f32de244faa6a9efe50eb8e2db0",
+  "workflow": "https://github.com/DoyeonKR/our-days/actions/runs/43722454730",
+  "deployment": "success",
+  "homepageStatus": 200,
+  "version": {
+    "v": "36ca17a9e0b8"
+  },
+  "models": [
+    {
+      "key": "oceanic_manta",
+      "url": "https://doyeonkr.github.io/our-days/aqua/models/fish/oceanic_manta.glb?v=614cceae533e",
+      "status": 200,
+      "bytes": 61212,
+      "sha256": "614cceae533ec81160a71f1c67f7f731ab6e34580f40bf682b84a55b6506f522",
+      "matchesReviewedModel": true
+    },
+    {
+      "key": "whale_shark",
+      "url": "https://doyeonkr.github.io/our-days/aqua/models/fish/whale_shark.glb?v=c45f42015733",
+      "status": 200,
+      "bytes": 86236,
+      "sha256": "c45f42015733e05f0c8d06ca102d3cae709a4a48973cadea82834160df16c09a",
+      "matchesReviewedModel": true
+    },
+    {
+      "key": "imugi_fish",
+      "url": "https://doyeonkr.github.io/our-days/aqua/models/fish/imugi_fish.glb?v=75bd0d776b1b",
+      "status": 200,
+      "bytes": 100080,
+      "sha256": "75bd0d776b1b1c79852a6809e5f20989c067abe57cb149525d91b2d87c378774",
+      "matchesReviewedModel": true
+    }
+  ]
+}

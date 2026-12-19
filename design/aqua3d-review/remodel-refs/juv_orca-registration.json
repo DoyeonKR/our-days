@@ -1,0 +1,113 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_orca",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.9340497260851243,
+    "IoUFlipped": 0.47603987993138935
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_orca-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 359,
+        "width": 820,
+        "height": 305,
+        "pixels": 110143
+      },
+      "sourceBounds": {
+        "left": 54,
+        "top": 432,
+        "width": 1147,
+        "height": 427,
+        "pixels": 215649
+      },
+      "sourceSHA256": "41fec0e5a28c4f5482c946251c4c98257094d748b7a2370aacd3eb8113578197",
+      "sha256": "92197bd9358487ebede70e3bf1b62e867e9559144bc24df993ea9f154a3d191b",
+      "scale": [
+        0.7149084568439407,
+        0.7142857142857143
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_orca-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 323,
+        "width": 820,
+        "height": 378,
+        "pixels": 114423
+      },
+      "sourceBounds": {
+        "left": 67,
+        "top": 364,
+        "width": 1121,
+        "height": 525,
+        "pixels": 217098
+      },
+      "sourceSHA256": "01327bee70c3caca0167601a56d23fa2e3e8d488a08a07b3d1e2ee974d643b17",
+      "sha256": "b2da7df7ec1614dfc97fba8740bf8b7451e31c5410bf972359a5091ce95c586b",
+      "scale": [
+        0.7314897413024085,
+        0.72
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_orca-front.png",
+      "bounds": {
+        "left": 323,
+        "top": 359,
+        "width": 378,
+        "height": 305,
+        "pixels": 38040
+      },
+      "sourceBounds": {
+        "left": 168,
+        "top": 47,
+        "width": 918,
+        "height": 1119,
+        "pixels": 337941
+      },
+      "sourceSHA256": "0a8a0ca084c9da798b1bec7e95d08ceebd586ac20995dad15b4071186f9284cd",
+      "sha256": "c9865877f7ab7fe3b48edeed66d97efc7af92cdde4d35c7197c3c8baa828cd8d",
+      "scale": [
+        0.4117647058823529,
+        0.2725647899910634
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_orca-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 323,
+        "width": 820,
+        "height": 378,
+        "pixels": 116121
+      },
+      "sourceBounds": {
+        "left": 56,
+        "top": 375,
+        "width": 1142,
+        "height": 517,
+        "pixels": 221086
+      },
+      "sourceSHA256": "0e2aaf5ccce636644966fe76534662ce50c7e28bfa401118ce31b3256124cc4b",
+      "sha256": "ea73cb303df0519dc957b5b92b82ad57fccb15849fc3af4276b462404481fe45",
+      "scale": [
+        0.7180385288966725,
+        0.7311411992263056
+      ]
+    }
+  },
+  "warnings": [
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

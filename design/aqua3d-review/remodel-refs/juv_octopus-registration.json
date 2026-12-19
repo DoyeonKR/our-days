@@ -1,0 +1,127 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.5180722891566265,
+    "sideCore": {
+      "center": 486,
+      "height": 344
+    },
+    "frontCore": {
+      "center": 482,
+      "height": 664
+    },
+    "desiredTop": 298,
+    "registeredTop": 298,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "juv_octopus",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": true,
+    "IoUNormal": 0.3833926691069548,
+    "IoUFlipped": 0.49121669098967624
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_octopus-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 120,
+        "width": 820,
+        "height": 783,
+        "pixels": 262982
+      },
+      "sourceBounds": {
+        "left": 33,
+        "top": 58,
+        "width": 1187,
+        "height": 1133,
+        "pixels": 550575
+      },
+      "sourceSHA256": "b7df34332fdb59d6866cd56c85fcef4be518b8f0467ed76c0826cf68ffd2e264",
+      "sha256": "f168eb0d87d90454c66e7e65c038bb3ba070c2e313f7cdd417ca79f240954565",
+      "scale": [
+        0.6908171861836563,
+        0.6910856134157105
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_octopus-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 128,
+        "width": 820,
+        "height": 768,
+        "pixels": 225207
+      },
+      "sourceBounds": {
+        "left": 69,
+        "top": 107,
+        "width": 1124,
+        "height": 1019,
+        "pixels": 409286
+      },
+      "sourceSHA256": "323de4b9a4e38dcb5ecc27d161ab6d3ecf871a8dde9519d95f64e6137e618bfc",
+      "sha256": "4143dd57f89c17ccfa65cad5f229f3394e7c357dec0c3f17563eda844cd322ca",
+      "scale": [
+        0.7295373665480427,
+        0.7536800785083415
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_octopus-front.png",
+      "bounds": {
+        "left": 128,
+        "top": 298,
+        "width": 768,
+        "height": 406,
+        "pixels": 136563
+      },
+      "sourceBounds": {
+        "left": 56,
+        "top": 347,
+        "width": 1142,
+        "height": 524,
+        "pixels": 261844
+      },
+      "sourceSHA256": "48fb3c9b9ec0b4ad4717fa9b80b5d38424eb4b71bdee410de88aa78a9f49bd6b",
+      "sha256": "970302410145f1859098b9e72c1068ffc6db942e6d76a0483c2e050e99afb018",
+      "scale": [
+        0.6725043782837128,
+        0.7741423710107606
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_octopus-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 128,
+        "width": 820,
+        "height": 768,
+        "pixels": 241409
+      },
+      "sourceBounds": {
+        "left": 52,
+        "top": 76,
+        "width": 1150,
+        "height": 1111,
+        "pixels": 489404
+      },
+      "sourceSHA256": "0b4fe5f920322f349dd67b76092119e984a6532d5344ba74bd27b5170a465a05",
+      "sha256": "405b52e3feb9305c87293a3d5b2c9cf7b876c38266afba7ad904387f21485a60",
+      "scale": [
+        0.7130434782608696,
+        0.6912691269126913
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_steller_sea_lion",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.9204883090040047,
+    "IoUFlipped": 0.47470489038785835
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_steller_sea_lion-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 306,
+        "width": 820,
+        "height": 411,
+        "pixels": 168457
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 349,
+        "width": 1182,
+        "height": 592,
+        "pixels": 349542
+      },
+      "sourceSHA256": "b132cb136af7bdfcacc18b71e3dd41976d2551bd32a387bffe2207097f6b8029",
+      "sha256": "0e3f240e3f59a35abd7b758f8b301b63c56665ce86e92c3a2e75aab1ee52871b",
+      "scale": [
+        0.6937394247038917,
+        0.6942567567567568
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_steller_sea_lion-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 232,
+        "width": 820,
+        "height": 560,
+        "pixels": 186651
+      },
+      "sourceBounds": {
+        "left": 44,
+        "top": 240,
+        "width": 1169,
+        "height": 779,
+        "pixels": 370034
+      },
+      "sourceSHA256": "a7a33d0bd73b489321c75d870351ce55027ebe0a6e132d865c2eca10d834b5a4",
+      "sha256": "7f5820e8d048b8a24fe0970e4bef979028f5a272a957b7eec4f738800f8dc42c",
+      "scale": [
+        0.7014542343883661,
+        0.7188703465982028
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_steller_sea_lion-front.png",
+      "bounds": {
+        "left": 232,
+        "top": 306,
+        "width": 560,
+        "height": 411,
+        "pixels": 115070
+      },
+      "sourceBounds": {
+        "left": 78,
+        "top": 250,
+        "width": 1098,
+        "height": 784,
+        "pixels": 430067
+      },
+      "sourceSHA256": "3e06b95ee80945a2cda1da53624cc296e5cce6627d614c8f81f73d0a177dcc2d",
+      "sha256": "e0c1aff36846ec1a9eb5ba14661c50b57e838f194699b929346d5d4c8dc98d68",
+      "scale": [
+        0.5100182149362478,
+        0.5242346938775511
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_steller_sea_lion-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 232,
+        "width": 820,
+        "height": 560,
+        "pixels": 182088
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 213,
+        "width": 1188,
+        "height": 832,
+        "pixels": 391795
+      },
+      "sourceSHA256": "2e33560ee80ca446bf63a689ddc73eaa3dd17e89af067fa3e7ffd8de6e5fffa8",
+      "sha256": "3f824221d3f561d061bf0031e85b059db3f6c281ab3eb3238f7ff518305d1a85",
+      "scale": [
+        0.6902356902356902,
+        0.6730769230769231
+      ]
+    }
+  },
+  "warnings": []
+}

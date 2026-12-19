@@ -1,0 +1,31 @@
+{
+  "visualApproval": "pending",
+  "activation": "not enabled",
+  "keys": [
+    "fry_octopus",
+    "juv_octopus",
+    "octopus",
+    "fry_kraken",
+    "juv_kraken",
+    "kraken",
+    "fry_squid",
+    "juv_squid",
+    "squid",
+    "fry_giant_squid",
+    "juv_giant_squid",
+    "giant_squid"
+  ],
+  "handoff": [
+    "Use six-joint arm chains; turn OFF the legacy image-UV ceph shader for aquaGeometry=ceph-volume-v2.",
+    "Root arm chains and mantle under spine_0. mantle supports local scaling. Original images and active GLBs untouched.",
+    "Ground-contact demonstration is isolated review IK, NOT integrated gameplay."
+  ],
+  "limits": {
+    "triangles": 6000,
+    "bytes": 400000
+  },
+  "notes": [
+    "Unseen anatomy is reconstructed from supplied single-view illustrations, not a scanned animal.",
+    "All twelve prepared models require user visual approval before replacing active assets."
+  ]
+}

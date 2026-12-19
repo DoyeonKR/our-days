@@ -1,0 +1,113 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_fur_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8632372310844432,
+    "IoUFlipped": 0.438994066120373
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_fur_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 298,
+        "width": 820,
+        "height": 427,
+        "pixels": 139400
+      },
+      "sourceBounds": {
+        "left": 41,
+        "top": 424,
+        "width": 1180,
+        "height": 614,
+        "pixels": 288333
+      },
+      "sourceSHA256": "bba486fe763fb33e4bf53b0a9cd6dbc5603e532147fb307e06d8ccbd47bbfc4f",
+      "sha256": "2389fac21d4168ff41e5b97f77da307f0c850df5f330645e8db86e2b1aff102d",
+      "scale": [
+        0.6949152542372882,
+        0.6954397394136808
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_fur_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 162,
+        "width": 820,
+        "height": 699,
+        "pixels": 200203
+      },
+      "sourceBounds": {
+        "left": 42,
+        "top": 127,
+        "width": 1170,
+        "height": 1003,
+        "pixels": 409748
+      },
+      "sourceSHA256": "7485ccd62d342a71d3e840bceddfb34714527026cf331c1dd67852d7884cac39",
+      "sha256": "7b93727e7ac69c2f64b36c65a1c5be9b00bc06d5a6fecaccde98ddf89617ac1b",
+      "scale": [
+        0.7008547008547008,
+        0.6969092721834497
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_fur_seal-front.png",
+      "bounds": {
+        "left": 162,
+        "top": 298,
+        "width": 699,
+        "height": 427,
+        "pixels": 147394
+      },
+      "sourceBounds": {
+        "left": 53,
+        "top": 416,
+        "width": 1148,
+        "height": 382,
+        "pixels": 216518
+      },
+      "sourceSHA256": "db785c183046e8470d64b18a543d560a47f937c418f85f063f94e60c8a262777",
+      "sha256": "89b8d93cd24c7215ddc0c37cdfab959eeac5c60b8a618db5daaba226cfe0c5b5",
+      "scale": [
+        0.6088850174216028,
+        1.117801047120419
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_fur_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 162,
+        "width": 820,
+        "height": 699,
+        "pixels": 193560
+      },
+      "sourceBounds": {
+        "left": 35,
+        "top": 140,
+        "width": 1175,
+        "height": 994,
+        "pixels": 394298
+      },
+      "sourceSHA256": "d2fc80a8757664e839430442d74c0af3df52bc7996b29ec6d82f96eed3656386",
+      "sha256": "74bb224ef86b59b0899d82d1b61e7af6a01e36d35d956ccf5a294f7e53c65c4c",
+      "scale": [
+        0.6978723404255319,
+        0.7032193158953722
+      ]
+    }
+  },
+  "warnings": [
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

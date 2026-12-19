@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "sea_otter",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.9196110052289498,
+    "IoUFlipped": 0.6273510647112437
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/sea_otter-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 383,
+        "width": 820,
+        "height": 258,
+        "pixels": 129693
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 471,
+        "width": 1181,
+        "height": 371,
+        "pixels": 268625
+      },
+      "sourceSHA256": "646cc16b3945810955544d2d69ac24d007650dde03b3e010eab2e74905f13842",
+      "sha256": "abd253dfcc3b0165d9cd97f0764671dfcd6bc33b19a59c9020759744b5eac938",
+      "scale": [
+        0.6943268416596104,
+        0.6954177897574124
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/sea_otter-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 336,
+        "width": 820,
+        "height": 351,
+        "pixels": 152596
+      },
+      "sourceBounds": {
+        "left": 34,
+        "top": 382,
+        "width": 1188,
+        "height": 495,
+        "pixels": 311777
+      },
+      "sourceSHA256": "b3111a0d73ddc237a3dc9d8b1946676a6cb5379b9913b50b0bd362605a914f6b",
+      "sha256": "a6440c57ccc27a30420f92d42180092e371ac65d4c2ba8e9230fc07ff3b04b49",
+      "scale": [
+        0.6902356902356902,
+        0.7090909090909091
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/sea_otter-front.png",
+      "bounds": {
+        "left": 336,
+        "top": 383,
+        "width": 351,
+        "height": 258,
+        "pixels": 55072
+      },
+      "sourceBounds": {
+        "left": 31,
+        "top": 242,
+        "width": 1193,
+        "height": 771,
+        "pixels": 558697
+      },
+      "sourceSHA256": "295cc928c7a99ae82e4a726e090c38b0dd5558cac56ade62025db59876ec36d6",
+      "sha256": "f3e5abe6082a59c3cd124c751b9a49b157d4e1291f926ab677c31d4f0270c509",
+      "scale": [
+        0.2942162615255658,
+        0.3346303501945525
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/sea_otter-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 336,
+        "width": 820,
+        "height": 351,
+        "pixels": 153137
+      },
+      "sourceBounds": {
+        "left": 33,
+        "top": 373,
+        "width": 1193,
+        "height": 524,
+        "pixels": 332455
+      },
+      "sourceSHA256": "23094e7beb4b1ba5582636f7a59ae62c7ddab3bf2b860358ac369717f5883281",
+      "sha256": "e42cbdddab1210c6250d350ef88fd49bca2e5b49c1607fb3805758249ca75ef9",
+      "scale": [
+        0.6873428331936295,
+        0.6698473282442748
+      ]
+    }
+  },
+  "warnings": []
+}

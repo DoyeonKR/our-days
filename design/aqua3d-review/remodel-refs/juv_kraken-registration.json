@@ -1,0 +1,128 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.5,
+    "sideCore": {
+      "center": 506,
+      "height": 232
+    },
+    "frontCore": {
+      "center": 602,
+      "height": 464
+    },
+    "desiredTop": 296,
+    "registeredTop": 296,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "juv_kraken",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.5352785488348073,
+    "IoUFlipped": 0.34511622645777956
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_kraken-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 181,
+        "width": 820,
+        "height": 662,
+        "pixels": 182916
+      },
+      "sourceBounds": {
+        "left": 25,
+        "top": 132,
+        "width": 1201,
+        "height": 969,
+        "pixels": 391942
+      },
+      "sourceSHA256": "b6e3ab5aac7f87d57d70188b24806284333f70c2c387f478b7435093624e8fb0",
+      "sha256": "783320e41e3d9f3af16cc253ecc65e52cbadeaf5d5ee529188753f50a16fcfce",
+      "scale": [
+        0.6827643630308077,
+        0.6831785345717234
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_kraken-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 145,
+        "width": 820,
+        "height": 733,
+        "pixels": 195586
+      },
+      "sourceBounds": {
+        "left": 39,
+        "top": 110,
+        "width": 1174,
+        "height": 1041,
+        "pixels": 397506
+      },
+      "sourceSHA256": "4c190ac4f0f8897e2a4daf528fcd70c85f34cc4794b8549d251e4ba31067515a",
+      "sha256": "fb97aa9dac9a17b1a270799bfa09cb7e0fff7e7463eca99ca650fbb73ebef7eb",
+      "scale": [
+        0.6984667802385008,
+        0.7041306436119116
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_kraken-front.png",
+      "bounds": {
+        "left": 145,
+        "top": 296,
+        "width": 733,
+        "height": 331,
+        "pixels": 83482
+      },
+      "sourceBounds": {
+        "left": 115,
+        "top": 39,
+        "width": 1024,
+        "height": 1162,
+        "pixels": 407530
+      },
+      "sourceSHA256": "dd46382c2f534553c53fb5137b12e9ceac4a9d6c825c279577b04e47481cd1b2",
+      "sha256": "113124fcf93e24a23c7dc916286322f18829e280822fbfbedf2c6a33cc902b4a",
+      "scale": [
+        0.7158203125,
+        0.2848537005163511
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_kraken-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 145,
+        "width": 820,
+        "height": 733,
+        "pixels": 187857
+      },
+      "sourceBounds": {
+        "left": 17,
+        "top": 69,
+        "width": 1211,
+        "height": 1092,
+        "pixels": 412997
+      },
+      "sourceSHA256": "7e928f7e3cd18f7d628ee37ae38369c9a1b7e2a038aff0464a21dd6ac856d525",
+      "sha256": "d1ada34fe1138c6dc78845d4e2500c6118957cbb3c7ba84a628bf36fd218d405",
+      "scale": [
+        0.6771263418662262,
+        0.6712454212454212
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose",
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

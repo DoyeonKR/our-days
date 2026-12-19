@@ -1,0 +1,3 @@
+import sharp from 'sharp';import fs from 'node:fs';const SP='C:/Users/kdy78/AppData/Local/Temp/claude/95d70b1998dc975b/06f8219d-98ae-48b3-866c-b917e4b3c9ef/scratchpad',pre=process.argv[2];const fsn=fs.readdirSync(SP).filter(f=>f.startsWith(pre)).sort();const t=[];
+fsn.forEach((f,i)=>{t.push({input:SP+'/'+f,left:0,top:i*320+20});t.push({input:Buffer.from('<svg width="900" height="20"><text x="4" y="15" font-size="15" fill="white" font-family="sans-serif">'+f.slice(pre.length,-4)+'</text></svg>'),left:0,top:i*320});});
+await sharp({create:{width:900,height:fsn.length*320,channels:3,background:'#111'}}).composite(t).png().toFile(SP+'/'+pre+'sheet.png');

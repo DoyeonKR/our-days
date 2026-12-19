@@ -1,0 +1,128 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.925,
+    "sideCore": {
+      "center": 512,
+      "height": 148
+    },
+    "frontCore": {
+      "center": 454,
+      "height": 160
+    },
+    "desiredTop": 437,
+    "registeredTop": 437,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "juv_giant_squid",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.5951113262342691,
+    "IoUFlipped": 0.23450084285446712
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_giant_squid-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 373,
+        "width": 820,
+        "height": 278,
+        "pixels": 71376
+      },
+      "sourceBounds": {
+        "left": 35,
+        "top": 426,
+        "width": 1184,
+        "height": 401,
+        "pixels": 148477
+      },
+      "sourceSHA256": "fa06b2116f3de483559a08b9c717ae1cc0a43f330f073bab2468e420c37073db",
+      "sha256": "29f1984f2d9d5b6b4a909613147661edd2043e37295271fd7ac8ec1cc8613674",
+      "scale": [
+        0.6925675675675675,
+        0.6932668329177057
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_giant_squid-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 327,
+        "width": 820,
+        "height": 369,
+        "pixels": 73026
+      },
+      "sourceBounds": {
+        "left": 39,
+        "top": 334,
+        "width": 1179,
+        "height": 577,
+        "pixels": 163876
+      },
+      "sourceSHA256": "18cf1a7e614c932ea587535a17d42a60beadf9aae3f4ddaca0a410dae3f349f5",
+      "sha256": "6ee0f8a63cdc67be1ae5a60a4c1c6773aeee4d683204762ac6530d952cc1350e",
+      "scale": [
+        0.6955046649703138,
+        0.6395147313691508
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_giant_squid-front.png",
+      "bounds": {
+        "left": 327,
+        "top": 437,
+        "width": 369,
+        "height": 257,
+        "pixels": 28574
+      },
+      "sourceBounds": {
+        "left": 322,
+        "top": 31,
+        "width": 610,
+        "height": 1192,
+        "pixels": 217247
+      },
+      "sourceSHA256": "11b835e0b11729b73601219ec3a90666ec19158d22f5730058466305e9b1d977",
+      "sha256": "7e83e358a8b4611a33f61d85def51e8ce012f3d17b61e60e434577f77d142016",
+      "scale": [
+        0.6049180327868853,
+        0.21572986577181208
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_giant_squid-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 327,
+        "width": 820,
+        "height": 369,
+        "pixels": 87556
+      },
+      "sourceBounds": {
+        "left": 36,
+        "top": 388,
+        "width": 1184,
+        "height": 486,
+        "pixels": 166396
+      },
+      "sourceSHA256": "64798043bd2fe33f5ff6bf630067b5a48b942312f5b083e0bbe1298d7f76c397",
+      "sha256": "7fe29bf24a580943606fe3a20b7db1846f7625525e66de65438c53bd4b1ff2c1",
+      "scale": [
+        0.6925675675675675,
+        0.7592592592592593
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose",
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

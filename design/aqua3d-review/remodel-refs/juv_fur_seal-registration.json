@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_fur_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8203411445879165,
+    "IoUFlipped": 0.4364425435561985
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_fur_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 388,
+        "width": 820,
+        "height": 248,
+        "pixels": 105196
+      },
+      "sourceBounds": {
+        "left": 101,
+        "top": 492,
+        "width": 1065,
+        "height": 322,
+        "pixels": 177317
+      },
+      "sourceSHA256": "90ccb6130d03be78d93bb3897ffcd750327b8baad8c78555fc6ee6d973791c00",
+      "sha256": "aec64e2ebef68e691720fb686139dbb1a3fad548890069a63f69f130e93f4287",
+      "scale": [
+        0.7699530516431925,
+        0.7701863354037267
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_fur_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 236,
+        "width": 820,
+        "height": 552,
+        "pixels": 136505
+      },
+      "sourceBounds": {
+        "left": 56,
+        "top": 212,
+        "width": 1147,
+        "height": 829,
+        "pixels": 286641
+      },
+      "sourceSHA256": "5ae8f370fe6f93d9092da53b3d2c13c53353726a3ca76a2667e12c3cf124c72d",
+      "sha256": "a997bebd1ca9709693504dc34ad39daefa2a9cb340e18828661d41b6b891241c",
+      "scale": [
+        0.7149084568439407,
+        0.6658624849215923
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_fur_seal-front.png",
+      "bounds": {
+        "left": 236,
+        "top": 388,
+        "width": 552,
+        "height": 248,
+        "pixels": 53275
+      },
+      "sourceBounds": {
+        "left": 40,
+        "top": 432,
+        "width": 1174,
+        "height": 410,
+        "pixels": 187150
+      },
+      "sourceSHA256": "1f4ad922e0c207dabe40fd1e7a315cdb1f043861c4b8c3749734bf5fe9e91fcd",
+      "sha256": "d91e774d12a9e7b2205cf646f210ea27fb761ebb4282a3285ca0f91cc81ea3d2",
+      "scale": [
+        0.47018739352640543,
+        0.6048780487804878
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_fur_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 236,
+        "width": 820,
+        "height": 552,
+        "pixels": 142367
+      },
+      "sourceBounds": {
+        "left": 50,
+        "top": 268,
+        "width": 1165,
+        "height": 724,
+        "pixels": 265211
+      },
+      "sourceSHA256": "94675cb0d31e489bc3696f674d17c999fb6194ec4e7274075f262cf21fae9e2e",
+      "sha256": "3c8da7253424dbebb34c4985999dcf150dda5d90ac124a5ba6d8f8690759e03d",
+      "scale": [
+        0.703862660944206,
+        0.7624309392265194
+      ]
+    }
+  },
+  "warnings": []
+}

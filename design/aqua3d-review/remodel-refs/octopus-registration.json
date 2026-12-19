@@ -1,0 +1,127 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.6623376623376623,
+    "sideCore": {
+      "center": 366,
+      "height": 408
+    },
+    "frontCore": {
+      "center": 478,
+      "height": 616
+    },
+    "desiredTop": 157,
+    "registeredTop": 157,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "octopus",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": true,
+    "IoUNormal": 0.39875121110991496,
+    "IoUFlipped": 0.4958553994934377
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/octopus-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 162,
+        "width": 820,
+        "height": 700,
+        "pixels": 257375
+      },
+      "sourceBounds": {
+        "left": 25,
+        "top": 129,
+        "width": 1203,
+        "height": 1027,
+        "pixels": 553632
+      },
+      "sourceSHA256": "e87a2b9e04b3b2fe2aabc2bc5baef31c1c4a7e5da6159858243e8ac7b6c88bc8",
+      "sha256": "fccd1655799577c871d622fb1b0860d0feaf55618dedabe041e1227274f38a50",
+      "scale": [
+        0.6816292601828762,
+        0.6815968841285297
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/octopus-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 103,
+        "width": 820,
+        "height": 817,
+        "pixels": 230490
+      },
+      "sourceBounds": {
+        "left": 66,
+        "top": 96,
+        "width": 1121,
+        "height": 1081,
+        "pixels": 416697
+      },
+      "sourceSHA256": "18681bb512a16410862e57ee2889afaac498bfc471aa71e2c7c60000300bf8fc",
+      "sha256": "cbe3ab9bf90847901ae086f51c4e2348e2d103df980320aa22cb5653453d3e38",
+      "scale": [
+        0.7314897413024085,
+        0.755781683626272
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/octopus-front.png",
+      "bounds": {
+        "left": 103,
+        "top": 157,
+        "width": 817,
+        "height": 463,
+        "pixels": 174147
+      },
+      "sourceBounds": {
+        "left": 54,
+        "top": 328,
+        "width": 1147,
+        "height": 557,
+        "pixels": 293463
+      },
+      "sourceSHA256": "9892005ac00cc884155377f99099634907a42a82685a0889ebbe260db4b7cb73",
+      "sha256": "83056b1ff997f05766400137cd5f31b4c8183e7a9c126be499f573ec87ed521e",
+      "scale": [
+        0.7122929380993898,
+        0.8323812632609761
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/octopus-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 103,
+        "width": 820,
+        "height": 817,
+        "pixels": 236736
+      },
+      "sourceBounds": {
+        "left": 33,
+        "top": 12,
+        "width": 1190,
+        "height": 1223,
+        "pixels": 513951
+      },
+      "sourceSHA256": "034bdd188bc19433b5ac2e6bc4ca1e20f00b56cae3ca6292292b26b0f7abe208",
+      "sha256": "b08178e9443800482694f2ea0a8fe7e51871140bdaa2fb97e24c250383b35349",
+      "scale": [
+        0.6890756302521008,
+        0.6680294358135732
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose"
+  ]
+}

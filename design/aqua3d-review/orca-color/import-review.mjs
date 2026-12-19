@@ -1,0 +1,13 @@
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {unzipSync} from 'fflate';
+import sharp from 'sharp';
+import assert from 'node:assert/strict';
+const DIR='design/aqua3d-review/orca-color',zip=unzipSync(await readFile(process.argv[2])),proof=JSON.parse(Buffer.from(zip['manifest.json']).toString()),report=JSON.parse(await readFile(DIR+'/validation.json','utf8')),sha=b=>createHash('sha256').update(b).digest('hex');
+assert.equal(proof.sha256,sha(await readFile(DIR+'/orca-colored.glb')));assert.equal(proof.sourceSHA256,sha(await readFile(DIR+'/source.glb')));assert.equal(proof.views.length,8);assert.equal(sha(await readFile(report.source)),report.sourceSHA256);assert.equal(sha(await readFile(report.output)),report.sha256);
+await mkdir(DIR+'/renders',{recursive:true});for(const view of proof.views)for(const kind of ['before','colored']){const bytes=zip[`${kind}-${view}.png`];assert.ok(bytes?.length);await sharp(bytes).webp({quality:95}).toFile(`${DIR}/renders/${kind}-${view}.webp`);}
+const bg='#182d36',label=(text,w=960)=>Buffer.from(`<svg width="${w}" height="36"><text x="14" y="25" font-family="sans-serif" font-size="20" fill="#e9f0ef">${text}</text></svg>`);
+async function frame(file,width,height){const {data,info}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true});let left=info.width,top=info.height,right=0,bottom=0;for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++)if(data[(y*info.width+x)*4+3]>8){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}return sharp(file).extract({left,top,width:right-left+1,height:bottom-top+1}).resize(width-40,height-40,{fit:'contain',background:bg}).extend({top:20,bottom:20,left:20,right:20,background:bg}).flatten({background:bg}).toBuffer();}
+const layers=[];for(const[i,kind]of['before','colored'].entries()){const b=await frame(`${DIR}/renders/${kind}-oblique.webp`,960,430);layers.push({input:label(kind==='before'?'BEFORE / original supplied geometry':'COLORED / geometry unchanged'),left:0,top:i*466},{input:b,left:0,top:i*466+36});}await sharp({create:{width:960,height:932,channels:3,background:bg}}).composite(layers).webp({quality:95}).toFile(DIR+'/comparison.webp');
+await sharp(await frame(`${DIR}/renders/colored-oblique.webp`,1000,500)).webp({quality:96}).toFile(DIR+'/preview.webp');
+report.nativeReview={renderer:proof.renderer,views:proof.views,frames:16,sourceAndOutputSHA256Verified:true};await writeFile(DIR+'/validation.json',JSON.stringify(report,null,2)+'\n');await writeFile(DIR+'/render-manifest.json',JSON.stringify(proof,null,2)+'\n');console.log('Verified source unchanged, output hashes match, 16 actual GLB WebGL render frames saved.');

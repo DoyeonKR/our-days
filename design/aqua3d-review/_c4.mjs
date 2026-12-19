@@ -1,0 +1,3 @@
+import sharp from 'sharp';const SP='C:/Users/kdy78/AppData/Local/Temp/claude/95d70b1998dc975b/06f8219d-98ae-48b3-866c-b917e4b3c9ef/scratchpad';const ks=process.argv[2].split(','),out=process.argv[3];const t=[];let i=0;
+for(const k of ks){t.push({input:await sharp('public/aqua/fish/'+k+'.webp').flatten({background:'#a9b7bc'}).resize(300,300).toBuffer(),left:0,top:i*320+20});t.push({input:SP+'/c4_'+k+'.png',left:310,top:i*320+20});t.push({input:Buffer.from('<svg width="1510" height="20"><text x="4" y="15" font-size="15" fill="white" font-family="sans-serif">'+k+' — 기준 이미지 | 모델 옆 · 위 · 앞 · 비스듬히</text></svg>'),left:0,top:i*320});i++;}
+await sharp({create:{width:1510,height:i*320,channels:3,background:'#111'}}).composite(t).png().toFile(SP+'/'+out);

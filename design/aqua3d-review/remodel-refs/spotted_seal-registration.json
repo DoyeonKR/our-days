@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "spotted_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.9300430010910724,
+    "IoUFlipped": 0.6570420983028433
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/spotted_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 390,
+        "width": 820,
+        "height": 243,
+        "pixels": 117384
+      },
+      "sourceBounds": {
+        "left": 29,
+        "top": 474,
+        "width": 1196,
+        "height": 354,
+        "pixels": 249316
+      },
+      "sourceSHA256": "644423dac6103b1387fd3db71e53504d226564c01632853a5ad25c6f0bab6ed2",
+      "sha256": "f5d8539f0f0c9f56ca292d9eb23a0392935664ff871801d16c99d47d3d9f642c",
+      "scale": [
+        0.68561872909699,
+        0.6864406779661016
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/spotted_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 301,
+        "width": 820,
+        "height": 421,
+        "pixels": 140014
+      },
+      "sourceBounds": {
+        "left": 26,
+        "top": 314,
+        "width": 1206,
+        "height": 627,
+        "pixels": 306550
+      },
+      "sourceSHA256": "d4419aa8c292a4236651fefefff90062bdb26330f3797354c8cf4bae43e2ee8d",
+      "sha256": "5573b0f2811570ea28223e5373812efcb87a8ac7434cae92b04fe46c7d377b70",
+      "scale": [
+        0.6799336650082919,
+        0.671451355661882
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/spotted_seal-front.png",
+      "bounds": {
+        "left": 301,
+        "top": 390,
+        "width": 421,
+        "height": 243,
+        "pixels": 48719
+      },
+      "sourceBounds": {
+        "left": 54,
+        "top": 375,
+        "width": 1147,
+        "height": 518,
+        "pixels": 282704
+      },
+      "sourceSHA256": "f9b4b63aebd659dc23f26f3f8faeaa82d722ba43e4c5372a7d11faf6a328fde9",
+      "sha256": "42dda2caa6030daf14ca2d1676656097126b176ed58936fdd315bde7ae6bc9b5",
+      "scale": [
+        0.36704446381865735,
+        0.4691119691119691
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/spotted_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 301,
+        "width": 820,
+        "height": 421,
+        "pixels": 140674
+      },
+      "sourceBounds": {
+        "left": 34,
+        "top": 326,
+        "width": 1188,
+        "height": 601,
+        "pixels": 290828
+      },
+      "sourceSHA256": "5fdbdbd3b65ae29733b73806c641770a99e6aa842d9c5388e87fb46a8057339b",
+      "sha256": "e4d7074f524477c479117545f15d19e838b020ce5356b2c00d6e0b72eafadf23",
+      "scale": [
+        0.6902356902356902,
+        0.7004991680532446
+      ]
+    }
+  },
+  "warnings": []
+}

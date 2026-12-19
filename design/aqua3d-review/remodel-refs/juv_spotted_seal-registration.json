@@ -1,0 +1,113 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_spotted_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8333433608086156,
+    "IoUFlipped": 0.6416334446719103
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_spotted_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 365,
+        "width": 820,
+        "height": 294,
+        "pixels": 127244
+      },
+      "sourceBounds": {
+        "left": 39,
+        "top": 449,
+        "width": 1186,
+        "height": 425,
+        "pixels": 266036
+      },
+      "sourceSHA256": "f0a9b858b5648806df84a0e088f59c873ce9b4247ce2919885195147ff0c479e",
+      "sha256": "8edfedd491ecb3ba733b2eff28db4cbcc34f664edac53de75e5d229eb3c3d06d",
+      "scale": [
+        0.6913996627318718,
+        0.691764705882353
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_spotted_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 308,
+        "width": 820,
+        "height": 407,
+        "pixels": 136264
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 332,
+        "width": 1176,
+        "height": 590,
+        "pixels": 283157
+      },
+      "sourceSHA256": "0dd19b92e23b027516041f38155ed50cac612c431294918049870e795e41e7ea",
+      "sha256": "2c6eba9a6c30aaee6c1e904c8642246888ad634536b44323e77eea38c7c02825",
+      "scale": [
+        0.6972789115646258,
+        0.6898305084745763
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_spotted_seal-front.png",
+      "bounds": {
+        "left": 308,
+        "top": 365,
+        "width": 407,
+        "height": 294,
+        "pixels": 58822
+      },
+      "sourceBounds": {
+        "left": 65,
+        "top": 405,
+        "width": 1125,
+        "height": 429,
+        "pixels": 237035
+      },
+      "sourceSHA256": "e53bf9d74ea2669a48002130b53ff11ebf724e95cb1ef0f43575f42d4a8c58e9",
+      "sha256": "2ba42d875f7324e47081212f550055bd43b13404b8fc729550a1485701b9a08b",
+      "scale": [
+        0.36177777777777775,
+        0.6853146853146853
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_spotted_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 308,
+        "width": 820,
+        "height": 407,
+        "pixels": 138450
+      },
+      "sourceBounds": {
+        "left": 42,
+        "top": 348,
+        "width": 1181,
+        "height": 581,
+        "pixels": 284545
+      },
+      "sourceSHA256": "32a996121dfbd0fdb7bcabf3efb4967270aacfa4649e3a2a0052cd77a7139174",
+      "sha256": "1995c69afbe56aafca1e3e58ecf0d6f9bf4c0bb84613b5054d59fb3e110359ca",
+      "scale": [
+        0.6943268416596104,
+        0.7005163511187608
+      ]
+    }
+  },
+  "warnings": [
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

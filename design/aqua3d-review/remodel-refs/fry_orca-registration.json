@@ -1,0 +1,113 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_orca",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8853358561967833,
+    "IoUFlipped": 0.5037730153939028
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_orca-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 346,
+        "width": 820,
+        "height": 331,
+        "pixels": 134160
+      },
+      "sourceBounds": {
+        "left": 27,
+        "top": 386,
+        "width": 1200,
+        "height": 484,
+        "pixels": 287015
+      },
+      "sourceSHA256": "bf268d8ecf14913af67aecd4c34eaf889320c6a971a28b03960b4d1367ae835b",
+      "sha256": "d46899369f443eddad071e8c0eb8d03f632bb363a575de3f0cf5d67bc093d955",
+      "scale": [
+        0.6833333333333333,
+        0.6838842975206612
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_orca-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 268,
+        "width": 820,
+        "height": 487,
+        "pixels": 162018
+      },
+      "sourceBounds": {
+        "left": 31,
+        "top": 253,
+        "width": 1190,
+        "height": 714,
+        "pixels": 344559
+      },
+      "sourceSHA256": "bc07ae214e60c1374d6ced4c64f63d85e047e1c1e2eca2278285ff9aff05b216",
+      "sha256": "d9bc31f801e2ef2b57ecc6bf41bfd8535cc2599f3b994079ec26fed9c227e480",
+      "scale": [
+        0.6890756302521008,
+        0.6820728291316527
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_orca-front.png",
+      "bounds": {
+        "left": 268,
+        "top": 346,
+        "width": 487,
+        "height": 331,
+        "pixels": 68122
+      },
+      "sourceBounds": {
+        "left": 108,
+        "top": 74,
+        "width": 1038,
+        "height": 1074,
+        "pixels": 470214
+      },
+      "sourceSHA256": "767929b29b169f4439964bb7d3928ffabc3df34945f513d961a101ed24001bf3",
+      "sha256": "d75ef8ce36f6ccc6b60e3fc948fdedf14e5b20d0e598ff9aaa750af151d47574",
+      "scale": [
+        0.46917148362235067,
+        0.30819366852886404
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_orca-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 268,
+        "width": 820,
+        "height": 487,
+        "pixels": 160542
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 273,
+        "width": 1188,
+        "height": 697,
+        "pixels": 332823
+      },
+      "sourceSHA256": "5a3a2569eecea96307a10e3d196f69ef36b0325f02ea7fb02d646d7420ad069c",
+      "sha256": "152eb23d252159b589e83b1bfb1edd278784ce230486f637619bf0bfd52d140c",
+      "scale": [
+        0.6902356902356902,
+        0.6987087517934003
+      ]
+    }
+  },
+  "warnings": [
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

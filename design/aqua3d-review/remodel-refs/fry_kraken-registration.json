@@ -1,0 +1,128 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.8585858585858586,
+    "sideCore": {
+      "center": 408,
+      "height": 340
+    },
+    "frontCore": {
+      "center": 444,
+      "height": 396
+    },
+    "desiredTop": 233,
+    "registeredTop": 233,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "fry_kraken",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.5652763230854537,
+    "IoUFlipped": 0.44155696777122105
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_kraken-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 240,
+        "width": 820,
+        "height": 544,
+        "pixels": 198676
+      },
+      "sourceBounds": {
+        "left": 29,
+        "top": 233,
+        "width": 1188,
+        "height": 788,
+        "pixels": 416779
+      },
+      "sourceSHA256": "695c7938583a4d177e29cabe4d085ce356c6096b3cdec28002d85e11538f8a21",
+      "sha256": "dd16a6d100bc5ddc3248025e6a9032468b63b5c105b0f62c8d15788d18e2d341",
+      "scale": [
+        0.6902356902356902,
+        0.6903553299492385
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_kraken-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 133,
+        "width": 820,
+        "height": 757,
+        "pixels": 218658
+      },
+      "sourceBounds": {
+        "left": 47,
+        "top": 87,
+        "width": 1156,
+        "height": 1072,
+        "pixels": 436259
+      },
+      "sourceSHA256": "5f724881ae184111b9ef5f0bcb4f754514f3c89249ef04a56f45debe817e3b1e",
+      "sha256": "868d21807a11f4bdadd8b865b4fe259a7a3f42ffd560f4d63c7cb73308d67353",
+      "scale": [
+        0.7093425605536332,
+        0.7061567164179104
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_kraken-front.png",
+      "bounds": {
+        "left": 133,
+        "top": 233,
+        "width": 757,
+        "height": 467,
+        "pixels": 137424
+      },
+      "sourceBounds": {
+        "left": 163,
+        "top": 48,
+        "width": 927,
+        "height": 1072,
+        "pixels": 385727
+      },
+      "sourceSHA256": "e2ded9bbd9846ea79b55f07668d30e8361bb1e714c16cfcecf8a5e57ff4ce8af",
+      "sha256": "3a4815ba6602d4710bad4e21b368f7b3ba907d5ce5edc2740c0c4b90003a4d33",
+      "scale": [
+        0.8166127292340885,
+        0.4357002864465551
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_kraken-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 133,
+        "width": 820,
+        "height": 757,
+        "pixels": 205654
+      },
+      "sourceBounds": {
+        "left": 62,
+        "top": 104,
+        "width": 1118,
+        "height": 1027,
+        "pixels": 380229
+      },
+      "sourceSHA256": "89aaa8e32463152565565dc759f3dea8ee971032eecf4074de9751a703609677",
+      "sha256": "e16d8f9605c7c5968843f6f51a8f6eccf4460d9762f81899c03f67ac9a425d3e",
+      "scale": [
+        0.7334525939177102,
+        0.7370983446932814
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose",
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

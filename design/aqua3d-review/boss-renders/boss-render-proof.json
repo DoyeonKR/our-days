@@ -1,0 +1,27 @@
+{
+  "renderer": "Three.js WebGL GLTFLoader neutral PBR; actual game-code turtle baseline",
+  "baseline": {
+    "hashes": {
+      "src/lib/aqua3d/turtle.ts": "b392af5aa31a230035e884d48da1bd2254a13fe7eb992d8ff2925e2500361bea",
+      "src/lib/aqua3d/waterlight.ts": "2c17bf54c4cf14b2d827dd9fca3999672a9e680891532598a8c4ae14e1ad46ec",
+      "src/lib/aqua3d/color-quality.ts": "b3a1ce5c9ed1965f70e81fab5f96880abc774d2c9e480f4e435014434eb157f6",
+      "src/lib/aqua3d/bosslook.ts": "43f94bb4e066d6e8596dd6143ca13f3102fa71b8ce6cf6cc2484fc87368f4e6a"
+    },
+    "reviewOnlyTransforms": [
+      "TypeScript type erasure",
+      "Base path mapped to local /public",
+      "Unused boss catalog dependency omitted; makeDetailedTurtle called without boss look",
+      "Water-light shader disabled for neutral PBR comparison; geometry unchanged"
+    ]
+  },
+  "models": {
+    "boss_sanho": {
+      "old": "b392af5aa31a230035e884d48da1bd2254a13fe7eb992d8ff2925e2500361bea",
+      "new": "865dbb2b6640e3c7a1d057f1ebc5fcef22672ff8481f4a7ba9710338e37f0471"
+    },
+    "boss_geomeun": {
+      "old": "9b3f908cb043f115ab34768fc2fe5c1555259ae0a7d8927b3c51f5f38ee2bc47",
+      "new": "788d7345e21870a7fa467900ed6e578f24276c0731b67e3cfde19754f3066459"
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.30319148936170215,
+    "sideCore": {
+      "center": 496,
+      "height": 228
+    },
+    "frontCore": {
+      "center": 498,
+      "height": 752
+    },
+    "desiredTop": 383,
+    "registeredTop": 383,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "kraken",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.4529329932761419,
+    "IoUFlipped": 0.46396449012965774
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/kraken-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 125,
+        "width": 820,
+        "height": 773,
+        "pixels": 232979
+      },
+      "sourceBounds": {
+        "left": 17,
+        "top": 60,
+        "width": 1220,
+        "height": 1150,
+        "pixels": 515167
+      },
+      "sourceSHA256": "bb5d321648a9d195929eece6dab3b18364d3856707c18e220942f0691636b85c",
+      "sha256": "a02c5f6ec32f28dc7037d322af08a2cff6fa1db8af809d9d5a4162c1348cff70",
+      "scale": [
+        0.6721311475409836,
+        0.6721739130434783
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/kraken-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 103,
+        "width": 820,
+        "height": 818,
+        "pixels": 213624
+      },
+      "sourceBounds": {
+        "left": 31,
+        "top": 48,
+        "width": 1176,
+        "height": 1169,
+        "pixels": 437480
+      },
+      "sourceSHA256": "0a990fddd8dd4861d8f0229e08ffac185342ceb7aedaf29cd8d303da0af9c636",
+      "sha256": "6a832f93c7f4436f94301f986254471745af39f2ac3c8807e140313a67a920ac",
+      "scale": [
+        0.6972789115646258,
+        0.699743370402053
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/kraken-front.png",
+      "bounds": {
+        "left": 103,
+        "top": 383,
+        "width": 818,
+        "height": 234,
+        "pixels": 72281
+      },
+      "sourceBounds": {
+        "left": 17,
+        "top": 48,
+        "width": 1220,
+        "height": 1163,
+        "pixels": 532057
+      },
+      "sourceSHA256": "274a404c55acd0b97c1e65c1b74740bf5b5f428a83bfd3b6d523a24fe0e7ee3d",
+      "sha256": "3f35709a8dd8affa664e5add132d5f7db7403c495796768dc48cdc59844ba186",
+      "scale": [
+        0.6704918032786885,
+        0.20151936481220617
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/kraken-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 103,
+        "width": 820,
+        "height": 818,
+        "pixels": 236638
+      },
+      "sourceBounds": {
+        "left": 21,
+        "top": 16,
+        "width": 1216,
+        "height": 1218,
+        "pixels": 521954
+      },
+      "sourceSHA256": "d0ed5b96c4f21fe4b9fdd88e11c6d7ab2b00f7f562435640378600967951e92b",
+      "sha256": "c737d6ff8d71d9a70b83b751be5e6cc30813314de38549848699b8b3fc63aced",
+      "scale": [
+        0.6743421052631579,
+        0.6715927750410509
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose",
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "orca",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.885605855245324,
+    "IoUFlipped": 0.46898263027295284
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/orca-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 314,
+        "width": 820,
+        "height": 396,
+        "pixels": 122584
+      },
+      "sourceBounds": {
+        "left": 21,
+        "top": 333,
+        "width": 1214,
+        "height": 587,
+        "pixels": 268849
+      },
+      "sourceSHA256": "3d88729c78477965f620dff1b5a02a2c2a7bb32fded4203f87b72cf1af76ba7c",
+      "sha256": "80a10faa6d1b73e56015f03351a8cdff9801b4e4d2a84cc88c59e11a7bfa7f34",
+      "scale": [
+        0.6754530477759473,
+        0.6746166950596252
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/orca-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 300,
+        "width": 820,
+        "height": 423,
+        "pixels": 131838
+      },
+      "sourceBounds": {
+        "left": 30,
+        "top": 323,
+        "width": 1195,
+        "height": 607,
+        "pixels": 275500
+      },
+      "sourceSHA256": "766b8237babfeca901a9f1b6ae8de9814502b568d5c2afbeeef4e215339e6931",
+      "sha256": "8ce05a363aff411c519e2494237978becc05ea01698588c1cad37472bb438820",
+      "scale": [
+        0.6861924686192469,
+        0.6968698517298187
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/orca-front.png",
+      "bounds": {
+        "left": 300,
+        "top": 314,
+        "width": 423,
+        "height": 396,
+        "pixels": 61652
+      },
+      "sourceBounds": {
+        "left": 107,
+        "top": 40,
+        "width": 1039,
+        "height": 1159,
+        "pixels": 442380
+      },
+      "sourceSHA256": "5aa15c5aaaf486e1b52d2ca01c3b714606e17f3e609ca4c8fad4a2eb95c29798",
+      "sha256": "9546107b45cb565224c856cab9882d865678024aa7e6b0d0ff596390130cebf0",
+      "scale": [
+        0.40712223291626565,
+        0.34167385677308026
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/orca-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 300,
+        "width": 820,
+        "height": 423,
+        "pixels": 128762
+      },
+      "sourceBounds": {
+        "left": 36,
+        "top": 321,
+        "width": 1178,
+        "height": 617,
+        "pixels": 269694
+      },
+      "sourceSHA256": "e1c75ff021f4143334987b26c1e24ae258ae0c7171c4f933fbf1f002c5f9db4d",
+      "sha256": "661b187c6717935934431c0317fa9144591db4c5f36ad39314b29fc87011aa9c",
+      "scale": [
+        0.6960950764006791,
+        0.6855753646677472
+      ]
+    }
+  },
+  "warnings": []
+}

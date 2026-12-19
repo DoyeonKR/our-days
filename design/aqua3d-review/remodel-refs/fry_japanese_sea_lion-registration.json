@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_japanese_sea_lion",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8584269662921349,
+    "IoUFlipped": 0.5208250497017892
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_japanese_sea_lion-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 333,
+        "width": 820,
+        "height": 358,
+        "pixels": 137674
+      },
+      "sourceBounds": {
+        "left": 47,
+        "top": 387,
+        "width": 1160,
+        "height": 506,
+        "pixels": 275240
+      },
+      "sourceSHA256": "2c4f061ecd0fd80183f9b7206480cfb1aff74bca97aca5d4310a20be08b23669",
+      "sha256": "92416fbdee0f6e28e05bc831e1f75fd788533a661df57dec1586102729167703",
+      "scale": [
+        0.7068965517241379,
+        0.7075098814229249
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_japanese_sea_lion-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 250,
+        "width": 820,
+        "height": 523,
+        "pixels": 176924
+      },
+      "sourceBounds": {
+        "left": 46,
+        "top": 238,
+        "width": 1166,
+        "height": 763,
+        "pixels": 366981
+      },
+      "sourceSHA256": "8505868b4558d070239440c1262dd708da2f7ce635efc7e40908c919f88ae0a8",
+      "sha256": "c5b052d9254a213d4ba7e848d3c36834820dbfd48c53765690f2a277a845c5db",
+      "scale": [
+        0.7032590051457976,
+        0.6854521625163827
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_japanese_sea_lion-front.png",
+      "bounds": {
+        "left": 250,
+        "top": 333,
+        "width": 523,
+        "height": 358,
+        "pixels": 100953
+      },
+      "sourceBounds": {
+        "left": 80,
+        "top": 263,
+        "width": 1095,
+        "height": 708,
+        "pixels": 417768
+      },
+      "sourceSHA256": "da17105fb75c8564634458f078e293b74feaf275ac0f5dbb605046ebb2c745f3",
+      "sha256": "e073dfc528d129767d80058e43574293c3293dc68d4bfa9deb024728706aa13a",
+      "scale": [
+        0.4776255707762557,
+        0.5056497175141242
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_japanese_sea_lion-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 250,
+        "width": 820,
+        "height": 523,
+        "pixels": 178002
+      },
+      "sourceBounds": {
+        "left": 43,
+        "top": 265,
+        "width": 1172,
+        "height": 726,
+        "pixels": 353159
+      },
+      "sourceSHA256": "a326285c8ea521b70e7ed632b6b33442a27a8259728d6a7cc71b26d235da7945",
+      "sha256": "4b5484d9028b03b9a4f50250040fc1fcab0f739190161ca4a7f7db430ed888d3",
+      "scale": [
+        0.6996587030716723,
+        0.7203856749311295
+      ]
+    }
+  },
+  "warnings": []
+}

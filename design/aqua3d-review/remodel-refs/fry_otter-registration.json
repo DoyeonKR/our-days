@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_otter",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8175091781982491,
+    "IoUFlipped": 0.6540221022873297
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_otter-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 360,
+        "width": 820,
+        "height": 303,
+        "pixels": 119862
+      },
+      "sourceBounds": {
+        "left": 21,
+        "top": 406,
+        "width": 1214,
+        "height": 448,
+        "pixels": 262283
+      },
+      "sourceSHA256": "cf0bf0ccc4b7d98a2444c1f0700324cec7ab1ed2710209f842a61dc28ab492dc",
+      "sha256": "a27c810d1343aa8cfb28865e39a542d77a080e119fb99b4e38feec7846ddada2",
+      "scale": [
+        0.6754530477759473,
+        0.6763392857142857
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_otter-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 330,
+        "width": 820,
+        "height": 363,
+        "pixels": 129862
+      },
+      "sourceBounds": {
+        "left": 55,
+        "top": 373,
+        "width": 1141,
+        "height": 506,
+        "pixels": 251812
+      },
+      "sourceSHA256": "8d7089b45484c0a1c9e43379be6ea5d04854f57eeb8f38127029c1a99b133bce",
+      "sha256": "428cfe132371f29092cfbd0b44957322b438f7365da4a275ce459b90bada35f5",
+      "scale": [
+        0.7186678352322524,
+        0.717391304347826
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_otter-front.png",
+      "bounds": {
+        "left": 330,
+        "top": 360,
+        "width": 363,
+        "height": 303,
+        "pixels": 51644
+      },
+      "sourceBounds": {
+        "left": 194,
+        "top": 71,
+        "width": 869,
+        "height": 1077,
+        "pixels": 439015
+      },
+      "sourceSHA256": "c034979c64143f95309096fba7c7f034a98f07fcaca5939855f5d80bbab5382e",
+      "sha256": "3e7e85fcd5681765a3a156dbb9b277c04f2e75e67525a4ad6580a68f5409107b",
+      "scale": [
+        0.4177215189873418,
+        0.28133704735376047
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_otter-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 330,
+        "width": 820,
+        "height": 363,
+        "pixels": 129335
+      },
+      "sourceBounds": {
+        "left": 26,
+        "top": 363,
+        "width": 1197,
+        "height": 527,
+        "pixels": 274103
+      },
+      "sourceSHA256": "9e09702ddf124ed8cc1862961317a2d4ab072a7b5f1685af391ff7e4b08429f5",
+      "sha256": "9b3003994d529f9960f661a574b056c85798c377d49e0f1d0ec58772a7cb5057",
+      "scale": [
+        0.6850459482038429,
+        0.6888045540796964
+      ]
+    }
+  },
+  "warnings": []
+}

@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_japanese_sea_lion",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.7601681127982647,
+    "IoUFlipped": 0.5134347496648598
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_japanese_sea_lion-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 365,
+        "width": 820,
+        "height": 294,
+        "pixels": 120933
+      },
+      "sourceBounds": {
+        "left": 31,
+        "top": 433,
+        "width": 1194,
+        "height": 428,
+        "pixels": 256239
+      },
+      "sourceSHA256": "57cec7669517bc8f2c15266b9461d6ae735e64c1723f66a1d728bdda7bd9c1b2",
+      "sha256": "baacc7a37650e3e53d389a51bb023e39d6547a1e118669e7f05dca7807afa3b8",
+      "scale": [
+        0.6867671691792295,
+        0.6869158878504673
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_japanese_sea_lion-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 279,
+        "width": 820,
+        "height": 465,
+        "pixels": 132921
+      },
+      "sourceBounds": {
+        "left": 48,
+        "top": 290,
+        "width": 1163,
+        "height": 678,
+        "pixels": 274739
+      },
+      "sourceSHA256": "72dbe83973cdc787dbcf0ef6d1a7f2064eb9d6fc1035a865907a0c7bb12ae332",
+      "sha256": "27c63041ed64c391f3b4dcb2bed4848a8960af520a5d2192fcacdc8794dfb6b9",
+      "scale": [
+        0.705073086844368,
+        0.6858407079646017
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_japanese_sea_lion-front.png",
+      "bounds": {
+        "left": 279,
+        "top": 365,
+        "width": 465,
+        "height": 294,
+        "pixels": 65907
+      },
+      "sourceBounds": {
+        "left": 119,
+        "top": 335,
+        "width": 1016,
+        "height": 637,
+        "pixels": 311722
+      },
+      "sourceSHA256": "a43deed1ddd657613a6c755d86e4f8312fabb7574687aee4138f929e15bf67e6",
+      "sha256": "77948dc21e90b4c36508a26b3c373e8ddd2f8a4f47e0b23a0fd456fe2fa147d3",
+      "scale": [
+        0.45767716535433073,
+        0.46153846153846156
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_japanese_sea_lion-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 279,
+        "width": 820,
+        "height": 465,
+        "pixels": 134572
+      },
+      "sourceBounds": {
+        "left": 28,
+        "top": 308,
+        "width": 1199,
+        "height": 661,
+        "pixels": 279751
+      },
+      "sourceSHA256": "8d46db2626b634f2a99f9eb7a78b22c72b4a560222819f6c7382194e6e00e117",
+      "sha256": "15321b452f9d0a8ca39c574440f7a0c0d5e735bf83affbf6c391b6f6da8e0e72",
+      "scale": [
+        0.6839032527105922,
+        0.7034795763993948
+      ]
+    }
+  },
+  "warnings": []
+}

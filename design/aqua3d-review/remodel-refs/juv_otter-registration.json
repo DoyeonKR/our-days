@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_otter",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.8660347190497945,
+    "IoUFlipped": 0.6876517068636059
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_otter-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 366,
+        "width": 820,
+        "height": 291,
+        "pixels": 112028
+      },
+      "sourceBounds": {
+        "left": 25,
+        "top": 422,
+        "width": 1213,
+        "height": 430,
+        "pixels": 244819
+      },
+      "sourceSHA256": "2ffa4657ca6c722d68f3a4b79ed8c7a7b29f53308cff49c3dc369c7542795f6d",
+      "sha256": "964424bc4a1194e0ffa6967d8eb8f4070073e8ef3f1e7696f1e8ea9d55cee682",
+      "scale": [
+        0.6760098928277,
+        0.6767441860465117
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_otter-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 347,
+        "width": 820,
+        "height": 330,
+        "pixels": 124059
+      },
+      "sourceBounds": {
+        "left": 42,
+        "top": 392,
+        "width": 1170,
+        "height": 474,
+        "pixels": 254181
+      },
+      "sourceSHA256": "7a9d968a14d6018194611231dab3d75e0f1e4d080c2ea7d5c1a3568842990213",
+      "sha256": "45d18cabc92c1556a343c4cc9fb4f36ccb4912b1b16df8ba171622b4f6fdaa27",
+      "scale": [
+        0.7008547008547008,
+        0.6962025316455697
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_otter-front.png",
+      "bounds": {
+        "left": 347,
+        "top": 366,
+        "width": 330,
+        "height": 291,
+        "pixels": 54772
+      },
+      "sourceBounds": {
+        "left": 154,
+        "top": 83,
+        "width": 943,
+        "height": 1086,
+        "pixels": 583221
+      },
+      "sourceSHA256": "58fcc6eed55f83a847215852e784cb63461223f7972625575a15adac22d78b9e",
+      "sha256": "392ca392bef8a5c3f184066d0aae30f88bd02bb9c9a6720b1475bfc942629088",
+      "scale": [
+        0.34994697773064687,
+        0.26795580110497236
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_otter-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 347,
+        "width": 820,
+        "height": 330,
+        "pixels": 115136
+      },
+      "sourceBounds": {
+        "left": 36,
+        "top": 391,
+        "width": 1182,
+        "height": 471,
+        "pixels": 236805
+      },
+      "sourceSHA256": "343dce34ba54affaa3126b9ef1ae296bf80f43beccdf5553a94fcacc01b6219f",
+      "sha256": "64ca5414d1f497f7bb25d5297435a69914e2e9d2deebba84bfea57bd4fd34589",
+      "scale": [
+        0.6937394247038917,
+        0.7006369426751592
+      ]
+    }
+  },
+  "warnings": []
+}

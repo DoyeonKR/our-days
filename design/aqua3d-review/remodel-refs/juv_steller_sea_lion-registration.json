@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "juv_steller_sea_lion",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.7799367672243446,
+    "IoUFlipped": 0.49480030976877976
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/juv_steller_sea_lion-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 292,
+        "width": 820,
+        "height": 440,
+        "pixels": 155635
+      },
+      "sourceBounds": {
+        "left": 43,
+        "top": 330,
+        "width": 1188,
+        "height": 638,
+        "pixels": 326834
+      },
+      "sourceSHA256": "6bf9eed79eb2fac40ed7ef2de07770bdd4c4a06d94e518e307b65cd5f9108fe3",
+      "sha256": "1c0f8b251ae56552de50e58bc5c8542ccaf76d3eaa9fb08130808c9179b4be74",
+      "scale": [
+        0.6902356902356902,
+        0.6896551724137931
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/juv_steller_sea_lion-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 223,
+        "width": 820,
+        "height": 577,
+        "pixels": 178754
+      },
+      "sourceBounds": {
+        "left": 38,
+        "top": 232,
+        "width": 1187,
+        "height": 785,
+        "pixels": 351929
+      },
+      "sourceSHA256": "9f038b12795726c9d9abb6a5307a01e460582449796086fbe7d14d1462350fa7",
+      "sha256": "f1ebace128c20de04b283cb45ce68df4bc0033989b8278376e0b496c4b2d7479",
+      "scale": [
+        0.6908171861836563,
+        0.7350318471337579
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/juv_steller_sea_lion-front.png",
+      "bounds": {
+        "left": 223,
+        "top": 292,
+        "width": 577,
+        "height": 440,
+        "pixels": 117773
+      },
+      "sourceBounds": {
+        "left": 89,
+        "top": 184,
+        "width": 1079,
+        "height": 876,
+        "pixels": 438159
+      },
+      "sourceSHA256": "53144a9503972ab85e016f8fc90c29d9b9bec684433e7421d966ede654a7ff10",
+      "sha256": "82e14f57f47d2c2593f7d88d1593124524528b4bff18f4303e4fa562f32e206a",
+      "scale": [
+        0.5347544022242817,
+        0.502283105022831
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/juv_steller_sea_lion-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 223,
+        "width": 820,
+        "height": 577,
+        "pixels": 166627
+      },
+      "sourceBounds": {
+        "left": 39,
+        "top": 180,
+        "width": 1186,
+        "height": 883,
+        "pixels": 368709
+      },
+      "sourceSHA256": "d6928561564aa438a2ed2a1bf5c30e74da714695ce7bf61e45b2d3611abfd8de",
+      "sha256": "18fa8617c0428d704a4b397a3d6f6fd9ee55e0310307492e2cfa29338db9e35f",
+      "scale": [
+        0.6913996627318718,
+        0.6534541336353341
+      ]
+    }
+  },
+  "warnings": []
+}

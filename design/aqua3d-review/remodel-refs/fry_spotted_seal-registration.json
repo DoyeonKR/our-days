@@ -1,0 +1,111 @@
+{
+  "frontBodyCalibration": null,
+  "key": "fry_spotted_seal",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.872445921647687,
+    "IoUFlipped": 0.6408040488922842
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_spotted_seal-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 350,
+        "width": 820,
+        "height": 324,
+        "pixels": 155720
+      },
+      "sourceBounds": {
+        "left": 34,
+        "top": 432,
+        "width": 1189,
+        "height": 470,
+        "pixels": 327477
+      },
+      "sourceSHA256": "6e9972ad1857de74604cf3e7f852927415912742cb6c1488a4ae4386f3a89651",
+      "sha256": "a5a110380ae36d04c4a19f4734095c1dc6cd41ce4292cd4d5ac30620429dcecd",
+      "scale": [
+        0.6896551724137931,
+        0.6893617021276596
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_spotted_seal-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 262,
+        "width": 820,
+        "height": 499,
+        "pixels": 181031
+      },
+      "sourceBounds": {
+        "left": 50,
+        "top": 286,
+        "width": 1159,
+        "height": 706,
+        "pixels": 362027
+      },
+      "sourceSHA256": "f075b4c4ae8734011b543f841c8cbbf7a50c7d0fcd6e71bf4bd52a5f9e4436ea",
+      "sha256": "4fe2c6529578b0c3d90aeab434505c0ea5b45fbd0426b85b56f6d820be165620",
+      "scale": [
+        0.7075064710957722,
+        0.7067988668555241
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_spotted_seal-front.png",
+      "bounds": {
+        "left": 262,
+        "top": 350,
+        "width": 499,
+        "height": 324,
+        "pixels": 93389
+      },
+      "sourceBounds": {
+        "left": 43,
+        "top": 262,
+        "width": 1168,
+        "height": 756,
+        "pixels": 509880
+      },
+      "sourceSHA256": "ddabf06d1bfa35adea6c361591e38fae55f2d1f2cb3a2108b4aebf10fcafca56",
+      "sha256": "b004c1ac1fdf104d01bfacca81d637f7c32fba5fa88bcc16335cfe6125bd02b7",
+      "scale": [
+        0.4272260273972603,
+        0.42857142857142855
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_spotted_seal-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 262,
+        "width": 820,
+        "height": 499,
+        "pixels": 199395
+      },
+      "sourceBounds": {
+        "left": 41,
+        "top": 252,
+        "width": 1190,
+        "height": 723,
+        "pixels": 419294
+      },
+      "sourceSHA256": "a26b627132b86c58abad0e28be758703d2d5a5c5a0202016f55e62274036ceab",
+      "sha256": "67cd713ce5b931fcc50dc38d09535d66edb5c03b9834253af1bb4413171f305e",
+      "scale": [
+        0.6890756302521008,
+        0.690179806362379
+      ]
+    }
+  },
+  "warnings": []
+}

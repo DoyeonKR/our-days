@@ -1,0 +1,127 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.8936170212765957,
+    "sideCore": {
+      "center": 526,
+      "height": 168
+    },
+    "frontCore": {
+      "center": 456,
+      "height": 188
+    },
+    "desiredTop": 442,
+    "registeredTop": 442,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "fry_squid",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.6607981220657277,
+    "IoUFlipped": 0.3486012221786175
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_squid-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 362,
+        "width": 820,
+        "height": 300,
+        "pixels": 82249
+      },
+      "sourceBounds": {
+        "left": 40,
+        "top": 414,
+        "width": 1175,
+        "height": 430,
+        "pixels": 168855
+      },
+      "sourceSHA256": "1e98bb035802c1fa2cb9cbb8ca4f3b978fcdbc500f3ca98533ebb0cc9c9a15d3",
+      "sha256": "283beaec344ec3cc1792311e51239b0181805f71186f647fa9147bc1c20083f4",
+      "scale": [
+        0.6978723404255319,
+        0.6976744186046512
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_squid-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 325,
+        "width": 820,
+        "height": 374,
+        "pixels": 92760
+      },
+      "sourceBounds": {
+        "left": 43,
+        "top": 338,
+        "width": 1167,
+        "height": 578,
+        "pixels": 203764
+      },
+      "sourceSHA256": "dd22ee3ec2635ea1ead249207dc093fbffc021ff5d838149df6a70b5cb118b13",
+      "sha256": "ee9e4cdcd9cc9ae996cd4508f7692929344c30a3df5cc836529cc39a382c2a91",
+      "scale": [
+        0.702656383890317,
+        0.6470588235294118
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_squid-front.png",
+      "bounds": {
+        "left": 325,
+        "top": 442,
+        "width": 374,
+        "height": 268,
+        "pixels": 28093
+      },
+      "sourceBounds": {
+        "left": 215,
+        "top": 25,
+        "width": 824,
+        "height": 1204,
+        "pixels": 275755
+      },
+      "sourceSHA256": "33adccf20203b49993def3f6c7f310a24aebe41a6cb76819fc000112cf803d3a",
+      "sha256": "3f7132a2b46cdd5c093563787a58ed03ce90468ce9fe2d9c1d77c561ab2ea83c",
+      "scale": [
+        0.4538834951456311,
+        0.2226620484908461
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_squid-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 325,
+        "width": 820,
+        "height": 374,
+        "pixels": 105121
+      },
+      "sourceBounds": {
+        "left": 36,
+        "top": 400,
+        "width": 1187,
+        "height": 495,
+        "pixels": 201253
+      },
+      "sourceSHA256": "fea5d32004603a10fe36b9e0672cbd081d495b16356ec5a32ec29675578bc873",
+      "sha256": "894733a285cb75b5c44a202e53f378390b317c1c6283d89bc58b5628b6f38397",
+      "scale": [
+        0.6908171861836563,
+        0.7555555555555555
+      ]
+    }
+  },
+  "warnings": [
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

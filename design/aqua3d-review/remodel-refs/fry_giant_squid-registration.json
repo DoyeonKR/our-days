@@ -1,0 +1,128 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.6842105263157895,
+    "sideCore": {
+      "center": 512,
+      "height": 156
+    },
+    "frontCore": {
+      "center": 472,
+      "height": 228
+    },
+    "desiredTop": 432,
+    "registeredTop": 432,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "fry_giant_squid",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": false,
+    "IoUNormal": 0.5335491208118275,
+    "IoUFlipped": 0.31153673499925183
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_giant_squid-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 355,
+        "width": 820,
+        "height": 314,
+        "pixels": 68858
+      },
+      "sourceBounds": {
+        "left": 31,
+        "top": 393,
+        "width": 1193,
+        "height": 457,
+        "pixels": 145707
+      },
+      "sourceSHA256": "5b3b61628342fcc271184b8507f432345352f1b74633bbefe1bec8ba3f02cfd1",
+      "sha256": "a76a918b3cfa490befe3a49a85804327090b8395fabddc447f3f1f3cd20fbed9",
+      "scale": [
+        0.6873428331936295,
+        0.687089715536105
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_giant_squid-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 298,
+        "width": 820,
+        "height": 427,
+        "pixels": 75634
+      },
+      "sourceBounds": {
+        "left": 123,
+        "top": 353,
+        "width": 1008,
+        "height": 572,
+        "pixels": 124428
+      },
+      "sourceSHA256": "7e71f43edec58c88996715fc234156b446b7ca3bfcac142d3b4cdac2ce9cd062",
+      "sha256": "10461c7d90d3a8cd82359dcf1449ee13af65e6718356c8ed661476b1feaddb46",
+      "scale": [
+        0.8134920634920635,
+        0.7465034965034965
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_giant_squid-front.png",
+      "bounds": {
+        "left": 298,
+        "top": 432,
+        "width": 427,
+        "height": 215,
+        "pixels": 17359
+      },
+      "sourceBounds": {
+        "left": 35,
+        "top": 85,
+        "width": 1185,
+        "height": 1078,
+        "pixels": 236534
+      },
+      "sourceSHA256": "be90ae38a667f0df3313eac30461a2668b19ab179d37ae4a6fe666a3d54f4425",
+      "sha256": "b8a254098a053f9f7711b1c32953a514b78c2a9577d23e5b471d02befff0c1e0",
+      "scale": [
+        0.36033755274261603,
+        0.19929694365784595
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_giant_squid-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 298,
+        "width": 820,
+        "height": 427,
+        "pixels": 89118
+      },
+      "sourceBounds": {
+        "left": 32,
+        "top": 346,
+        "width": 1193,
+        "height": 565,
+        "pixels": 171429
+      },
+      "sourceSHA256": "06dac6d256cea66208663bf57e854d23fa34edd6f8031b3910a87a580aa393d1",
+      "sha256": "49e48bb1307722b67d0492a3eb32745387e03e6306ba5ae40d9f616b7f53a659",
+      "scale": [
+        0.6873428331936295,
+        0.7557522123893805
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose",
+    "front: large cross-view aspect correction; inspect generated pose consistency"
+  ]
+}

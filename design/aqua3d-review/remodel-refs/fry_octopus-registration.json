@@ -1,0 +1,127 @@
+{
+  "frontBodyCalibration": {
+    "applied": true,
+    "scaleY": 0.4339622641509434,
+    "sideCore": {
+      "center": 508,
+      "height": 276
+    },
+    "frontCore": {
+      "center": 488,
+      "height": 636
+    },
+    "desiredTop": 365,
+    "registeredTop": 365,
+    "method": "opened torso Y extent / shared torso center; spread-arm height excluded"
+  },
+  "key": "fry_octopus",
+  "canvas": [
+    1024,
+    1024
+  ],
+  "pixelsPerUnit": 410,
+  "bodyLengthPixels": 820,
+  "bottomXOrientation": {
+    "flipped": true,
+    "IoUNormal": 0.35494206226304265,
+    "IoUFlipped": 0.5264392708897311
+  },
+  "frontRegistration": "front Z extent matches top/bottom; Y extent matches side, not an invisible head-to-tail length",
+  "records": {
+    "side": {
+      "file": "design/aqua3d-review/remodel-refs/fry_octopus-side.png",
+      "bounds": {
+        "left": 102,
+        "top": 159,
+        "width": 820,
+        "height": 705,
+        "pixels": 190356
+      },
+      "sourceBounds": {
+        "left": 37,
+        "top": 104,
+        "width": 1177,
+        "height": 1012,
+        "pixels": 392104
+      },
+      "sourceSHA256": "defddbbcca46b72f78720a8a2d2fc71f1a88388e130380df618efcd1d1a98a58",
+      "sha256": "e344b35a64c7ca22ac7aab037880e556e34c720f6ec04a46a016cbd7914b2fab",
+      "scale": [
+        0.6966864910790145,
+        0.6966403162055336
+      ]
+    },
+    "top": {
+      "file": "design/aqua3d-review/remodel-refs/fry_octopus-top.png",
+      "bounds": {
+        "left": 102,
+        "top": 161,
+        "width": 820,
+        "height": 701,
+        "pixels": 197299
+      },
+      "sourceBounds": {
+        "left": 112,
+        "top": 176,
+        "width": 1079,
+        "height": 912,
+        "pixels": 337679
+      },
+      "sourceSHA256": "96afbf99bac12a2e2b53e01c4625b206b3464cb3cfbf4429dd3f1da2fd163539",
+      "sha256": "c1a725ea16bcb48d12cea64b8a119036b6763e5060017ed0d53bcfc8f1aab47d",
+      "scale": [
+        0.7599629286376274,
+        0.768640350877193
+      ]
+    },
+    "front": {
+      "file": "design/aqua3d-review/remodel-refs/fry_octopus-front.png",
+      "bounds": {
+        "left": 161,
+        "top": 365,
+        "width": 701,
+        "height": 306,
+        "pixels": 91580
+      },
+      "sourceBounds": {
+        "left": 54,
+        "top": 338,
+        "width": 1148,
+        "height": 515,
+        "pixels": 252102
+      },
+      "sourceSHA256": "1f3e29e55969de34c632b2be30fc8cf778b9b370346e060859c8b77afa352114",
+      "sha256": "d34d718aeb04fb3056183ce69db61fb2a73bf94144214a49e6c0c46126f40332",
+      "scale": [
+        0.6106271777003485,
+        0.5940648470415828
+      ]
+    },
+    "bottom": {
+      "file": "design/aqua3d-review/remodel-refs/fry_octopus-bottom.png",
+      "bounds": {
+        "left": 102,
+        "top": 161,
+        "width": 820,
+        "height": 701,
+        "pixels": 194665
+      },
+      "sourceBounds": {
+        "left": 34,
+        "top": 98,
+        "width": 1178,
+        "height": 1018,
+        "pixels": 405940
+      },
+      "sourceSHA256": "5d17387ae8fc31146d67adbd81cc57e6fd3986f1688c62b3c3ccb359ea4e92f3",
+      "sha256": "c3f7e140fac9087e33081ef6c1c084d5328f38ac033c7dce17ec75e0a4c91af7",
+      "scale": [
+        0.6960950764006791,
+        0.6886051080550099
+      ]
+    }
+  },
+  "warnings": [
+    "top/bottom: silhouette overlap below 0.6 after orientation registration; inspect differences in generated pose"
+  ]
+}
