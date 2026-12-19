@@ -1199,11 +1199,12 @@ export function catchTable(spot: FishSpot, luck: number, bait: number, method: M
     rows.set(c.family, r);
   }
   const out = [...rows].map(([family, r]) => ({ family, chance: r.hits / n, forms: [...r.forms] }));
-  // 확률이 낮은 이벤트 물고기가 표본에서 우연히 빠져 누락되지 않도록 보충
+  // 이벤트 물고기는 던질 때마다 정확히 chance(따로 된 주사위) — 표본의 연속 seed 가 그 주사위와 엇물려 0.1% 가 6% 로 잡혔다(2026-12-19).
+  //   그래서 표본 값을 버리고 정해진 값을 쓴다. 빠졌으면 보충
   for (const e of EVENT_FISH) {
-    if (e.spot === spot.key && !done?.includes(e.species) && !rows.has(e.species)) {
-      out.push({ family: e.species, chance: e.chance, forms: [e.species] });
-    }
+    if (e.spot !== spot.key || done?.includes(e.species)) continue;
+    const row = out.find((x) => x.family === e.species);
+    if (row) row.chance = e.chance; else out.push({ family: e.species, chance: e.chance, forms: [e.species] });
   }
   return out.sort((a, b) => b.chance - a.chance);
 }

@@ -462,8 +462,8 @@ const famArt = (key: string, seen: ReadonlySet<string>) => {
 };
 
 /** 잡을 수 있는 물고기 — 지금 여기서 무는 것(확률은 실제 뽑기로 잰다)과 모든 어종이 어디서 잡히는지 */
-export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen, done, baits, onGoSpot, onClose }: { spot: FishSpot; baitIdx: number; method: MethodKey; luck: number; moment: FishMoment; level: number; seen: ReadonlySet<string>; done?: readonly string[]; baits?: Readonly<Record<string, number>>; onGoSpot?: (spotKey: string, recBaitIdx?: number) => void; onClose: () => void }) {
-  const [view, setView] = useState<"now" | "all">("now");
+export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen, done, baits, onGoSpot, onClose, initialView = "now", note }: { spot: FishSpot; baitIdx: number; method: MethodKey; luck: number; moment: FishMoment; level: number; seen: ReadonlySet<string>; done?: readonly string[]; baits?: Readonly<Record<string, number>>; onGoSpot?: (spotKey: string, recBaitIdx?: number) => void; onClose: () => void; initialView?: "now" | "all"; note?: string }) {
+  const [view, setView] = useState<"now" | "all">(initialView);
   const [depthFilter, setDepthFilter] = useState<DepthFilter>("all");
   const [onlyUnseen, setOnlyUnseen] = useState(false);
   const [query, setQuery] = useState("");
@@ -495,6 +495,7 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
   const hasBait = (idx: number) => idx === 0 || (baits?.[BAITS[idx]?.key] ?? 0) > 0;
   return (
     <SheetShell title="잡을 수 있는 물고기" onClose={onClose}>
+      {note && <p className="fish-how">{note}</p>}
       <div className="fish-rank-switch" role="group" aria-label="보기">
         <button type="button" aria-pressed={view === "now"} className={`tap ${view === "now" ? "is-on" : ""}`} onClick={() => setView("now")}>지금 여기</button>
         <button type="button" aria-pressed={view === "all"} className={`tap ${view === "all" ? "is-on" : ""}`} onClick={() => setView("all")}>모든 물고기</button>
@@ -532,7 +533,7 @@ export function FishListSheet({ spot, baitIdx, method, luck, moment, level, seen
                     <span className="min-w-0 flex-1">
                       <strong>{familyName(r.family)}</strong>
                       <small>
-                        {DEPTH_NAMES[familyDepth(r.family)]} · {BAITS[familyBaitTier(r.family)].name}부터 · 도감 {seenOf(r.family)}/{totalOf(r.family)}칸 · 지금 {r.forms.length}가지 모습
+                        {DEPTH_NAMES[familyDepth(r.family)]} · {ev ? "어떤 미끼로든" : `${BAITS[familyBaitTier(r.family)].name}부터`} · 도감 {seenOf(r.family)}/{totalOf(r.family)}칸 · 지금 {r.forms.length}가지 모습
                         {ev ? " · 이벤트" : ""}
                         {timed ? ` · ${timedLabel(timed)}` : ""}
                         {moon ? ` · ${timedLabel(moon)}` : ""}
