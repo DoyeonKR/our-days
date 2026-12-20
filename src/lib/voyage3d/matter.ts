@@ -41,17 +41,17 @@ const MATTER = /* glsl */`
  else if(kd==5){ float row=vWp.y*1.8/.34,ri=floor(row),rf=row-ri; float co=g.x/.27+mod(ri,2.)*.5,ci=floor(co),cf=co-ci; float cq=cf*2.-1.; float cy=sqrt(max(0.,1.-cq*cq)); float far=smoothstep(60.,220.,length(vViewPosition)); float v=fract(sin(ri*12.9+ci*78.2)*43758.5); c*=mix((.5+.55*cy)*(.74+.34*smoothstep(0.,.35,rf))*(.82+.34*v),.86,far)*(.88+.22*m.g); mR=.74; mH=(cy*.045+rf*.02)*(1.-far); }
  else if(kd==7){ c*=(.8+.24*m.b)*(.93+.12*m.g); mR=.95; mH=m.b*.0007; }
  else if(kd==8){ c*=.965+.06*m.g; mR=.5+.12*m.g; mH=m.g*.0003; }
- else if(kd==9){ c=mix(vec3(.34,.4,.44)*(.9+.2*m.g),c*.8,uNight*.9); mM=.72*(1.-uNight*.9); mR=.06+.05*m.g; }
+ else if(kd==9){ vec3 ve=normalize(vWp-cameraPosition); vec3 wn=cross(dFdx(vWp),dFdy(vWp)); float wl=length(wn); wn=wl>1e-8?wn/wl:-ve; if(dot(wn,ve)>0.)wn=-wn; float fr=pow(1.-clamp(dot(-ve,wn),0.,1.),3.2); vec3 rf=reflect(ve,wn); vec3 skyC=skyBase(vec3(rf.x,max(rf.y,.02),rf.z)); vec3 room=vec3(.07,.1,.13)*(.85+.3*m.g); c=mix(mix(room,skyC*.78,fr*.85+.12),c*.85,uNight*.9); mM=.18*(1.-uNight*.9); mR=.05+.04*m.g; }
  else if(kd==10){ c*=.62+.7*m.r; mR=.48; mH=m.r*.004; }
  else if(kd==11){ c*=.85+.25*m.g; mR=.68; mH=m.g*.0008; }
  else { c=mix(vec3(lum),c,.9)*(.9+.13*m.g); c*=1.-.14*smoothstep(.55,.95,m.a)*smoothstep(.5,.8,m.g); mR=.3+.26*m.g; mH=m.g*.0007; }
  if(kd<=5||kd==7){ float ws=kd==3||kd==4?1.:0.; vec3 q=mix(g,vWp,ws); vec3 qx=dFdx(q),qy=dFdy(q); if(uPho>0.){ vec3 v=abs(cross(qx,qy))+1e-9; v/=max(v.x,max(v.y,v.z)); v=pow(v,vec3(6.)); v/=v.x+v.y+v.z;
   vec3 b0=diffuseColor.rgb; float bl=dot(b0,vec3(.3,.6,.1)),sat=(max(b0.r,max(b0.g,b0.b))-min(b0.r,min(b0.g,b0.b)))/(bl+.02); int L=kd==1?${LAYER.wood}:kd==3?${LAYER.cliff}:kd==4?${LAYER.plaster}:kd==5?(sat<.55?${LAYER.shingle}:${LAYER.tile}):kd==7?${LAYER.denim}:${LAYER.paint};
-  float jean=step(.3,(b0.b-b0.r)/(bl+.02)),worn=kd==0||kd==2?smoothstep(.5,.78,texture2D(uMatter,q.xy*.19+q.z*vec2(.13,.17)).g):1.; float z=kd==1?.8:kd==3?.3:kd==4?.42:kd==5?.25:kd==7?mix(5.2,2.4,jean):.42,k=kd==1?.8:kd==3?1.1:kd==4?.6:kd==5?.9:kd==7?mix(.22,.7,jean):.25+.6*worn; vec4 C=vec4(0.); vec2 D=vec2(0.);
+  float jean=step(.34,(b0.b-b0.r)/(bl+.02))*step(sat,.62)*step(bl,.55),worn=kd==0||kd==2?smoothstep(.5,.78,texture2D(uMatter,q.xy*.19+q.z*vec2(.13,.17)).g):1.; float z=kd==1?.8:kd==3?.3:kd==4?.42:kd==5?.25:kd==7?mix(5.2,2.4,jean):.42,k=kd==1?.85:kd==3?1.15:kd==4?.65:kd==5?.9:kd==7?mix(.2,.68,jean):.25+.6*worn; vec4 C=vec4(0.); vec2 D=vec2(0.);
   phot(L,q.xy*z,qx.xy*z,qy.xy*z,z,v.z,k,C,D); phot(L,q.xz*z,qx.xz*z,qy.xz*z,z,v.y,k,C,D); phot(L,q.zy*z,qx.zy*z,qy.zy*z,z,v.x,k,C,D);
-  vec3 pc; float pr; if(kd==1){ pc=b0*1.1*tone(C.rgb,.36,1.05)*(.9+.2*m.g); pr=.62+.3*C.a; } else if(kd==3){ pc=b0*tone(C.rgb,.45,1.1)*(.78+.44*texture2D(uMatter,q.xz*.05+q.y*.03).g); pr=.9; } else if(kd==4){ pc=b0*tone(C.rgb,.45,1.05); pr=.9; } else if(kd==5){ pc=b0*1.12*tone(C.rgb,.6,.9); pr=.8; } else if(kd==7){ pc=b0*tone(C.rgb,.12,mix(1.,.55,smoothstep(.35,.7,bl))*mix(.45,1.,jean)); pr=.94; } else if(kd==2){ pc=b0*mix(vec3(1.),tone(C.rgb,.6,1.),.2+.7*worn); pr=.45; } else { pc=b0*1.03*mix(vec3(1.),tone(C.rgb,.65,1.),.18+.62*worn); pr=.24+.22*C.a+.1*m.g; }
+  vec3 pc; float pr; if(kd==1){ pc=b0*1.08*tone(C.rgb,.34,1.08)*(.88+.24*m.g); pr=.6+.3*C.a; } else if(kd==3){ pc=b0*tone(C.rgb,.45,1.12)*(.76+.46*texture2D(uMatter,q.xz*.05+q.y*.03).g); pr=.9; } else if(kd==4){ pc=b0*tone(C.rgb,.42,1.08); pr=.9; } else if(kd==5){ pc=b0*1.12*tone(C.rgb,.6,.92); pr=.8; } else if(kd==7){ pc=b0*tone(C.rgb,.12,mix(1.,.55,smoothstep(.35,.7,bl))*mix(.45,1.,jean)); pr=.94; } else if(kd==2){ pc=b0*mix(vec3(1.),tone(C.rgb,.12,1.),.2+.65*worn); pr=.44; } else { pc=b0*1.02*mix(vec3(1.),tone(C.rgb,.14,1.),.16+.55*worn); pr=.26+.22*C.a+.1*m.g; }
   c=mix(c,pc,uPho); mR=mix(mR,pr,uPho); mD=D*uPho; mH*=1.-uPho; } }
- float wet=1.-smoothstep(.02,.42,vWp.y); c*=1.-.34*wet; mR*=1.-.45*wet; diffuseColor.rgb=c; }`;
+ float wet=(kd<=4?1.:0.)*(1.-smoothstep(.02,.36,vWp.y)); c*=1.-.34*wet; mR*=1.-.45*wet; diffuseColor.rgb=c; }`;
 /** 재질을 입힌다. extra 는 그 재질만의 덧손질(밤 불빛 등) — id 가 다르면 다른 프로그램이다 */
 export function dress(mat: T.MeshStandardMaterial, id: string, extra?: (s: Shader) => void): T.MeshStandardMaterial {
   mat.fog = false; mat.customProgramCacheKey = () => `voy-${id}`;
@@ -99,6 +99,6 @@ export function leafMat(soft: boolean): T.MeshStandardMaterial {
 { vec4 l=texture2D(uLeaf,vM.xy); vec2 dx=dFdx(vM.xy)*1024.,dy=dFdy(vM.xy)*1024.; float lv=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=l.a*(1.+lv*.22);
 ${soft ? " a=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.); if(a<.02)discard; diffuseColor.a=a;" : " diffuseColor.a=a;"}
  mS=l.r; diffuseColor.rgb*=(.42+1.05*l.r)*vM.z; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.1,.6),l.g*.55); }`);
-    f = swap(f, "#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);"); s.fragmentShader = swap(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*vec3(.9,1.,.4)*(1.-uNight)*(1.-uCover*.7)*(.06+.5*pow(max(dot(e,uDir),0.),3.))*mS*vM.z; }"); };
+    f = swap(f, "#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);"); s.fragmentShader = swap(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*vec3(.92,1.,.42)*(1.-uNight)*(1.-uCover*.68)*(.09+.68*pow(max(dot(e,uDir),0.),2.6))*mS*vM.z; }"); };
   return m;
 }

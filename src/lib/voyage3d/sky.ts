@@ -36,13 +36,13 @@ export function setPalette(out: Palette, hour: number, wx: "rain" | "snow" | "cl
 export const SKY_GLSL = /* glsl */`
 uniform vec3 uTop,uMid,uLow,uSun; uniform vec3 uDir; uniform float uNight,uCover;
 vec3 skyBase(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uMid,uLow,exp(-y*9.)); c=mix(uTop,c,exp(-y*2.6)); float s=max(dot(d,uDir),0.),k=(1.-uNight*.9)*(1.-uCover*.75);
- float hz=exp(-y*5.); c+=uSun*(pow(s,5.)*.10*hz+pow(s,24.)*.22+pow(s,220.)*.5)*k; return c; }`;
+ float hz=exp(-y*5.); c+=uSun*(pow(s,3.)*.06*hz+pow(s,8.)*.14*hz+pow(s,28.)*.26+pow(s,220.)*.58)*k; return c; }`;
 export const skyUniforms = (p: Palette) => ({ uTop: { value: p.top }, uMid: { value: p.mid }, uLow: { value: p.low }, uSun: { value: p.sun }, uDir: { value: p.dir }, uNight: { value: 0 }, uCover: { value: 0.4 } });
 /** 구름 그림을 하늘색 위에 얹는 식 — 구름 그림엔 빛의 양만 있고 색은 지금 시각의 것을 쓴다 */
 export const CLOUD_GLSL = /* glsl */`
 uniform sampler2D uCloudA,uCloudB; uniform float uMix; uniform vec3 uCloud,uShade;
 vec4 cloudAt(vec3 d,float lod){ float y=max(d.y,.0005); vec2 q=vec2(atan(d.z,d.x)*.15915494+.5,sqrt(y)); return mix(textureLod(uCloudA,q,lod),textureLod(uCloudB,q,lod),uMix); }
-vec3 skyAll(vec3 d,float lod){ vec3 c=skyBase(d); vec4 k=cloudAt(d,max(lod,.8)); float a=k.a*smoothstep(.0,.035,d.y); vec3 cc=uCloud*k.r*k.r*5.2+uShade*k.g; return mix(c,mix(c*k.a,cc,k.b)/max(k.a,.001),a); }`;
+vec3 skyAll(vec3 d,float lod){ vec3 c=skyBase(d); vec4 k=cloudAt(d,max(lod,.8)); float a=k.a*smoothstep(.0,.035,d.y); vec3 cc=uCloud*k.r*k.r*4.+uShade*k.g; return mix(c,mix(c*k.a,cc,k.b)/max(k.a,.001),a); }`;
 
 /* 구름 — 두께가 있는 구름을 광선으로 따라가며 해 쪽 그늘까지 잰다. 비싸서 화면이 아니라 하늘 전체를 펼친 그림 한 장(방위 × 높이)에
  * 조각조각 나눠 굽고, 다 구우면 앞 그림에서 새 그림으로 서서히 넘어간다. R 햇빛 · G 하늘빛 · B 공기 속 가까움 · A 가림 */
@@ -120,7 +120,7 @@ void main(){ vec3 d=normalize(vD); float s=dot(d,uDir);
 #include <colorspace_fragment>
 
 }` });
-  const geo = new T.SphereGeometry(1, 48, 24), mesh = new T.Mesh(geo, make(false)); mesh.frustumCulled = false; mesh.renderOrder = 3; // 섬 · 배를 먼저 그리고 남은 자리만 칠한다
+  const geo = new T.SphereGeometry(1, 48, 24), mesh = new T.Mesh(geo, make(false)); mesh.frustumCulled = false; mesh.renderOrder = 7; // 섬 · 배 · 바다를 먼저 그리고 남은 하늘 자리만 칠한다(오버드로우 절약)
   const env = new T.Scene(); env.add(new T.Mesh(geo, make(true))); env.children[0].frustumCulled = false;
   return { mesh, uniforms, env };
 }

@@ -37,6 +37,12 @@ export class SeaLife {
   }
   /** 부딪힘 — 다른 배를 밀고 지나가지 않게. 겹쳤으면 밀어낼 방향 */
   bump(x: number, z: number, len: number): { x: number; z: number } | null { for (const f of this.ferries) { const d = Math.hypot(x - f.x, z - f.z), r = (len + boatOf(f.boat).len) * 0.36; if (d < r && d > 0.01) return { x: (x - f.x) / d * (r - d), z: (z - f.z) / d * (r - d) }; } return null; }
+  /** 가까운 오가는 배들 — 바다 셰이더에 물 닿는 거품 · 선수파 · V자 항적을 붙인다 */
+  nearFerries(x: number, z: number, max = 3): { x: number; z: number; h: number; len: number; beam: number; spd: number }[] {
+    const out: { x: number; z: number; h: number; len: number; beam: number; spd: number; d: number }[] = [];
+    for (const f of this.ferries) { const m = this.boats.get(f.id); if (!m) continue; const d = Math.hypot(f.x - x, f.z - z); if (d < 220) out.push({ x: f.x, z: f.z, h: f.heading, len: m.len, beam: m.beam, spd: 0.72, d }); }
+    return out.sort((a, b) => a.d - b.d).slice(0, max);
+  }
   update(dt: number, t: number, now: number, seaT: number, me: { x: number; z: number; heading: number; speed: number; len: number; sailing: boolean }, y: Y, tint: T.Color, night: number) {
     // 물살
     this.last = { x: me.x, z: me.z, heading: me.heading }; this.flowU.uT.value = seaT; this.flowU.uTint.value.copy(tint).multiplyScalar(1 / Math.max(1, tint.r, tint.g, tint.b)); const near = [...this.course, ...lanesOf()].filter((l) => Math.hypot(l.x - me.x, l.z - me.z) < l.r + 260).slice(0, LANES_SEEN);
