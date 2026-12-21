@@ -44574,7 +44574,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_yujin.glb",
       "triangles": 39914,
-      "bytes": 630660,
+      "bytes": 665628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44711,8 +44711,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "478dff6d1d4187879eec02eb38d854475526170742813802a3082d24f6a54eea",
-      "sha256": "5ad06af871a4bf87d1dfeeffa8880ee864ac38f939324dcf92d6afe17ee221bf",
+      "sourceSHA256": "54d7b8d294bb379833f05420f980cc7e98460e45d6d3881a5c93f9599e20ca2c",
+      "sha256": "6bb3cc8b39e98feb0f9bed12997f42e1fb421547c440fda9bb6e1786be67a16a",
       "geometryAuthoring": "design/aqua3d-review/yujin/yujin-build4.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -44750,7 +44750,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_yujin.glb",
       "triangles": 39914,
-      "bytes": 630660,
+      "bytes": 665628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44887,8 +44887,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "478dff6d1d4187879eec02eb38d854475526170742813802a3082d24f6a54eea",
-      "sha256": "5ad06af871a4bf87d1dfeeffa8880ee864ac38f939324dcf92d6afe17ee221bf",
+      "sourceSHA256": "54d7b8d294bb379833f05420f980cc7e98460e45d6d3881a5c93f9599e20ca2c",
+      "sha256": "6bb3cc8b39e98feb0f9bed12997f42e1fb421547c440fda9bb6e1786be67a16a",
       "geometryAuthoring": "design/aqua3d-review/yujin/yujin-build4.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -44926,7 +44926,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/yujin.glb",
       "triangles": 39914,
-      "bytes": 630660,
+      "bytes": 665628,
       "bones": [
         "spine_0",
         "spine_1",
@@ -45063,8 +45063,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "478dff6d1d4187879eec02eb38d854475526170742813802a3082d24f6a54eea",
-      "sha256": "5ad06af871a4bf87d1dfeeffa8880ee864ac38f939324dcf92d6afe17ee221bf",
+      "sourceSHA256": "54d7b8d294bb379833f05420f980cc7e98460e45d6d3881a5c93f9599e20ca2c",
+      "sha256": "6bb3cc8b39e98feb0f9bed12997f42e1fb421547c440fda9bb6e1786be67a16a",
       "geometryAuthoring": "design/aqua3d-review/yujin/yujin-build4.mjs",
       "coordinateSystem": {
         "up": "+Y",

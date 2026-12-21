@@ -358,6 +358,10 @@ async function build() {
   // 기본 색상 팔레트 (기존 3차 아틀라스 피부톤 기준 샘플링)
   const SKIN = sampleRaw(atlas, 0.21, 0.24); // 볼 중앙 피부톤
   const SKL = lum(SKIN);
+  // 2026-12-21 [사용자: "유진 옷과 얼굴 쪽 더 진짜 사람같이"] — 사진 얼굴은 푸른 기가 도는 분홍(G/R .84 · B/R .81)이라 마네킹처럼 보였다.
+  //   얼굴 · 머리 스캔 전체에 같은 곱하기 색(따뜻하게 — 파랑을 줄인다)을 걸어 이음매가 새로 생기지 않게 하고, 넓은 혈색 얼룩을 조금 얹는다
+  const WARM = [1.0, .952, .912];
+  const warm = (c, p) => { const r = n3(p, 9, 2) - .5; return c.map((v, k) => v * WARM[k] * (1 + [.035, -.01, -.02][k] * r * 2)); };
   const JACKET = [24, 24, 29];
   const JEANS = [110, 123, 134], JEANS_LT = [162, 173, 182];
   const BAG = [216, 208, 186];
@@ -413,7 +417,7 @@ async function build() {
       }
       const sh = faceShade(p[0], p[1]);
       c = mix(c.map((v) => v * sh.k), [226, 148, 146], sh.blush);
-      return c;
+      return warm(c, p);
     },
     bone: 'face', B: [], keepWinding: true, weld: 'face',
   });
@@ -434,7 +438,16 @@ async function build() {
         const blotch = smooth(78, 120, L);
         c = mix(c, hairCol(p), blotch);
       }
-      return c;
+      // 2026-12-21 — 뒤에서 보면 검은 머리와 검은 플리스가 한 덩어리였다. 머리카락(어두운 점)에 가닥 결과
+      //   정수리 둘레 빛 띠(윗면이 위를 볼 때) · 긴 머리 가닥 사이 잔빛을 넣어 옷과 떨어져 보이게 한다
+      if (isHairZone && lum(c) < 70) {
+        const st = fbm([p[0] * 260, p[1] * 14, p[2] * 260], 2), st2 = fbm([p[0] * 90, p[1] * 5, p[2] * 90], 2);
+        const crown = smooth(.12, .45, n[1]) * smooth(.92, .6, n[1]);
+        const len = smooth(-.15, -.6, n[2]) * smooth(.86, .7, p[1]) * .45;
+        const sheen = .75 * (crown + len) * (.35 + .9 * st) * (.6 + .6 * st2);
+        c = c.map((v, k) => v * (.8 + .4 * st) + [38, 37, 41][k] * sheen); // 갈색으로 보이지 않게 중성 회색빛(검은 머리 그대로)
+      }
+      return warm(c, p);
     },
     bone: 'head', B: [], keepWinding: true, weld: 'head',
   });
@@ -453,8 +466,32 @@ async function build() {
   const zipShadow = (p) => smooth(.018, .006, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
   const yokeY = (x) => .585 - .05 * Math.abs(x - B.neck[0]);   // 어깨 요크 경계 — 가운데가 높고 어깨 끝으로 내려간다
   const POCKET = {x: .078, y: .505, w: .036, h: .028};        // 왼쪽 가슴(+x) 지퍼 주머니
+  // 2026-12-21 [사용자: "옷 … 더 진짜 사람같이"] — 플리스가 주름 하나 없는 판처럼 보였다. 팔꿈치 안쪽 · 겨드랑이 아래 · 밑단 위에
+  //   천이 접힌 주름(빛 받는 등성이 + 그 아래 그늘)과 크로스백 끈이 눌러 생긴 그늘을 칠한다(모양은 그대로 — 색만)
+  const fold = (ph) => { const s0 = Math.sin(ph); return .30 * Math.max(0, s0) ** 2 - .38 * Math.max(0, -s0) ** 3; };
+  let strapPts = null;
+  const strapShade = (p) => {
+    if (!strapPts) strapPts = Array.from({length: 240}, (_, i) => strapPt(i / 239));
+    let d = 1; for (const q of strapPts) { const dd = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (dd < d) d = dd; }
+    return smooth(.03, .012, d);
+  };
+  const jacketFolds = (p) => {
+    let k = 1;
+    for (const sd of [-1, 1]) {
+      // 팔꿈치 — 팔 둘레를 도는 주름 몇 줄(팔꿈치에서 멀어질수록 옅게)
+      const el = [sd * B.el[0], B.el[1], B.bodyZ + .012], de = Math.hypot(p[0] - el[0], p[1] - el[1], p[2] - el[2]);
+      k += fold(de * 170 + 3 * n3(p, 30, 1)) * smooth(.085, .02, de);
+      // 겨드랑이 아래 — 옆구리로 비스듬히 늘어진 주름
+      const ax = sd * (p[0] - B.neck[0]);
+      if (ax > .1) k += fold((p[1] * 1.0 + (ax - .1) * 2.2) * 150 + 2 * n3(p, 25, 1)) * smooth(.1, .15, ax) * smooth(.6, .54, p[1]) * smooth(.36, .44, p[1]);
+    }
+    // 밑단 위 — 고무 밑단이 조여 위로 몰린 가로 주름
+    k += fold(p[1] * 230 + 5 * Math.sin(p[0] * 38) + 2 * n3(p, 30, 1)) * smooth(B.hemY + .09, B.hemY + .025, p[1]) * smooth(B.hemY - .005, B.hemY + .015, p[1]);
+    return k;
+  };
   const jacketPaint = (p, n) => {
-    let col = fleece(p, n);
+    let col = fleece(p, n).map((v) => v * jacketFolds(p));
+    col = col.map((v) => v * (1 - .5 * strapShade(p)));
     const front = p[2] > B.bodyZ + .02, ax = Math.abs(p[0] - B.neck[0]);
     // 어깨 요크 나일론 덧댐 + 경계 박음질
     const yy = yokeY(p[0]);

@@ -79,11 +79,12 @@ test("서 있을 때 — 가만히 있으면 하트 · 손 흔들기 · 둘러�
   assert.ok(headMax > .4, `고개를 돌린다 (${headMax.toFixed(2)})`);
 });
 
-test("하트 · 손 흔들기 도중에 걷기 시작해도 팔이 한 프레임에 툭 떨어지지 않는다", async () => {
+// 말춤(2026-12-21) 뒤로 첫 마디(0번)의 올가미 팔이 먼저 걸린다 — 그 패스와 함께, 말춤이 끝난 뒤(6.8초~)의 하트 · 손 흔들기도 따로 잰다
+for (const [label, fromK] of [["올가미(말춤)", 60], ["하트 · 손 흔들기", 6.8 * 30]] as const) test(`${label} 도중에 걷기 시작해도 팔이 한 프레임에 툭 떨어지지 않는다`, async () => {
   const { anim, get } = await rig();
   const arms = [get("fin_L"), get("fin_R")], prev = arms.map((a) => a.quaternion.clone());
   let k = 0, raised = false;
-  for (; k < 30 * 14 && !raised; k++) { anim(k / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: 0, upright: 1, hover: 0, ground: 0 } as never); raised = k > 60 && arms.some((a) => angle(a) > 1.6); }
+  for (; k < 30 * 20 && !raised; k++) { anim(k / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: 0, upright: 1, hover: 0, ground: 0 } as never); raised = k > fromK && arms.some((a) => angle(a) > 1.6); }
   assert.ok(raised, "팔을 든 동작이 나온다");
   arms.forEach((a, i) => prev[i].copy(a.quaternion));
   let jump = 0;
@@ -100,4 +101,26 @@ test("땅 위에선 오가다 양 끝에서 서 있는다(habits.landStand) — 
   assert.equal((habitOf("yujin") as { landStand?: number }).landStand, .45);
   let stillRuns = 0, run = 0; for (let i = 1; i < xs.length; i++) { if (Math.abs(xs[i] - xs[i - 1]) < 1e-4) run++; else { if (run >= 25) stillRuns++; run = 0; } }
   assert.ok(stillRuns >= 2, `2.5초 넘게 선 구간 ${stillRuns}`);
+});
+
+// 말춤(2026-12-21 [사용자: "춤도 싸이 강남스타일 같은 춤 추게 해줘"]) — 서자마자 첫 춤 마디가 말춤: 무릎을 굽혀 박마다 튀고(두 무릎이 같이 굽는다 · 걷기와 다르다),
+//   앞 절반은 두 손목을 가슴 앞에 모아 고삐를 쥐고, 뒤 절반은 오른손을 머리 위로 올려 올가미를 돌린다. 디딘 발은 바닥에서 뜨거나 묻히지 않는다
+test("서 있을 때 — 첫 춤 마디는 말춤(고삐 → 올가미 · 무릎 굽혀 튀기)", async () => {
+  const { anim, get, holder } = await rig();
+  const W = (n: string) => get(n).getWorldPosition(new T.Vector3());
+  const tick = (k: number) => { anim(k / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: 0, upright: 1, hover: 0, ground: 0 } as never); holder.updateMatrixWorld(true); };
+  const lows: number[] = [];
+  let bothBent = 0, rein = 0, lasso = 0, n = 0, ground = 0;
+  for (let k = 0; k < 30 * 7; k++) {
+    tick(k); const t = k / 30, hy = W("head").y, wl = W("wrist_L"), wr = W("wrist_R"), low = Math.min(W("toe_L").y, W("toe_R").y);
+    if (t > 2.4 && t < 5.4) { n++; lows.push(low); if (angle(get("knee_R")) > .3 && angle(get("knee_L")) > .3) bothBent++; }
+    if (t > 2.6 && t < 3.4 && Math.abs(wl.z - wr.z) < .2 && wl.y < hy - .08 && wr.y < hy - .08) rein++;
+    if (t > 4.7 && t < 5.4 && wr.y > hy + .05) lasso++;
+    if (t > 6.6) ground = low; // 춤이 끝나고 선 자세(다음 마디는 다리를 안 쓰는 동작)
+  }
+  const planted = Math.max(...lows.map((v) => Math.abs(v - ground)));
+  assert.ok(bothBent > n * .9, `두 무릎을 같이 굽힌다 (${bothBent}/${n})`);
+  assert.ok(rein > 15, `가슴 앞에 두 손목을 모은다 (${rein})`);
+  assert.ok(lasso > 15, `오른손을 머리 위로 (${lasso})`);
+  assert.ok(planted < .03, `디딘 발이 바닥 근처 (${planted.toFixed(3)})`);
 });
