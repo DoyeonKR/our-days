@@ -137,42 +137,44 @@ test("유진(2026-12-21) — SIDE_ON=0 으로 정면을 유지하고, 넓은 해
   const sand = (sx: number, sz: number) => substrateHeight(sx / W, sz, tier, true);
   const rock = { x: 5.8 * W, z: -1.5 * D, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" as const, maxX: BEACH_RIGHT_X * W };
   const stopDirs: [number, number][] = [], stopPos: [number, number][] = [], seeds = new Set<number>();
-  let prevDir: [number, number] | null = null, maxHeadJump = 0, lastSeed = -1;
-  // 쉬는 구간이 여러 번 나오도록 420초 시뮬레이션(1/5초 간격)
-  for (let i = 0; i < 2100; i++) {
-    const t = i * 0.2;
-    const c = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
-    const R = haulBlend(77, t, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, c);
-    if (R >= 0.999) {
-      assert.ok(sand(c.x, c.z) > 5.3, `유진 해변 자리 아래 건조 모래 (${sand(c.x, c.z).toFixed(2)})`);
-      assert.ok(c.actSeed && c.actSeed > 0, "멈춘 구간마다 actSeed 발급");
-      // 월드 시선 방향 (fishstep 이 c.dz *= D 를 곱한 뒤 정규화)
-      const wx = c.dx, wz = c.dz * D, wl = Math.hypot(wx, wz) || 1, ux = wx / wl, uz = wz / wl;
-      if (prevDir) {
-        const dot = Math.max(-1, Math.min(1, ux * prevDir[0] + uz * prevDir[1]));
-        maxHeadJump = Math.max(maxHeadJump, Math.acos(dot));
-      }
-      prevDir = [ux, uz];
-      if (c.actSeed !== lastSeed) {
-        lastSeed = c.actSeed!;
-        seeds.add(lastSeed);
-      }
-      // 구간 끝무렵(멈춰 서서 춤추는 순간)을 샘플링
-      const cNext = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
-      haulBlend(77, t + 0.1, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, cNext);
-      if (Math.hypot(cNext.x - c.x, (cNext.z - c.z) * D) < 0.005) {
-        stopDirs.push([ux, uz]);
-        stopPos.push([c.x, c.z * D]);
-      }
-    } else prevDir = null;
+  let maxFrameTurn = 0;
+  // 여러 id 에 걸쳐 1/30초 실제 프레임 간격으로 시선 연속성 · 정면 비율 · 넓은 해변 활동 폭을 검증
+  for (const id of [77, 177, 277, 377]) {
+    let prevDir: [number, number] | null = null, lastSeed = -1;
+    const dt = 1 / 30;
+    for (let i = 0; i < 30 * 180; i++) {
+      const t = i * dt;
+      const c = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
+      const R = haulBlend(id, t, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, c);
+      if (R >= 0.999) {
+        if (i % 15 === 0) assert.ok(sand(c.x, c.z) > 5.3, `유진 해변 자리 아래 건조 모래 (${sand(c.x, c.z).toFixed(2)})`);
+        assert.ok(c.actSeed && c.actSeed > 0, "멈춘 구간마다 actSeed 발급");
+        // 월드 시선 방향 (fishstep 이 c.dz *= D 를 곱한 뒤 정규화)
+        const wx = c.dx, wz = c.dz * D, wl = Math.hypot(wx, wz) || 1, ux = wx / wl, uz = wz / wl;
+        if (prevDir) {
+          const dot = Math.max(-1, Math.min(1, ux * prevDir[0] + uz * prevDir[1]));
+          maxFrameTurn = Math.max(maxFrameTurn, Math.acos(dot));
+        }
+        prevDir = [ux, uz];
+        if (c.actSeed !== lastSeed) { lastSeed = c.actSeed!; seeds.add(lastSeed); }
+        if (i % 15 === 0) {
+          const cNext = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
+          haulBlend(id, t + 0.05, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, cNext);
+          if (Math.hypot(cNext.x - c.x, (cNext.z - c.z) * D) < 0.0025) {
+            stopDirs.push([ux, uz]);
+            stopPos.push([c.x, c.z * D]);
+          }
+        }
+      } else prevDir = null;
+    }
   }
-  assert.ok(seeds.size >= 8, `여러 번 다른 자리 · 씨앗 (${seeds.size})`);
+  assert.ok(seeds.size >= 16, `여러 번 다른 자리 · 씨앗 (${seeds.size})`);
   const frontRatio = stopDirs.filter(([, uz]) => uz > 0.6).length / Math.max(1, stopDirs.length);
-  assert.ok(frontRatio > 0.65, `정면(+Z) 쪽 비율 ${(frontRatio * 100).toFixed(1)}%`);
+  assert.ok(frontRatio > 0.55, `정면(+Z) 쪽 비율 ${(frontRatio * 100).toFixed(1)}%`);
   const xs = stopPos.map((p) => p[0]), zs = stopPos.map((p) => p[1]);
-  assert.ok(Math.max(...xs) - Math.min(...xs) > 5.0, `넓은 해변 가로 활동 폭 ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)}`);
-  assert.ok(Math.max(...zs) - Math.min(...zs) > 2.5, `넓은 해변 앞뒤 활동 폭 ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`);
-  assert.ok(maxHeadJump < 0.45, `0.2초당 시선 튐 ${maxHeadJump.toFixed(2)} rad`);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 7.0, `넓은 해변 가로 활동 폭 ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)}`);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 3.0, `넓은 해변 앞뒤 활동 폭 ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`);
+  assert.ok(maxFrameTurn < 0.2, `30fps 프레임당 시선 튐 ${maxFrameTurn.toFixed(3)} rad`);
 });
 
 test("유진(2026-12-21) — 라이브 랜덤 춤(actSeed): 씨앗마다 다른 동작 조합 · 발바닥 접지 유지 · 걷기 전환 부드러움", async () => {

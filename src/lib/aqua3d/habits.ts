@@ -1646,7 +1646,7 @@ function landSlice(id: number, seconds: number): { seg: number; localT: number; 
   const segSpan = (seg: number) => {
     const hs = landHash(id, seg), [ax, az] = landPt(id, seg), [bx, bz] = landPt(id, seg + 1);
     const dNorm = hyp2(bx - ax, bz - az);
-    const walk = 2.8 + dNorm * 5.6 + lu(hs, 1) * 1.4; // 거리에 비례한 자연스러운 산책 시간(약 3.6 ~ 9.5초)
+    const walk = Math.max(3.6, 2.8 + dNorm * 5.6 + lu(hs, 1) * 1.4); // 거리에 비례한 자연스러운 산책 시간(약 3.6 ~ 9.8초)
     const stop = 6.4 + lu(hs, 2) * 7.4; // 6.4 ~ 13.8초 서서 춤 · 포즈
     return { walk, stop, dur: walk + stop };
   };
@@ -1783,7 +1783,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
       out.actSeed = (landHash(id, sl.seg + 1) & 0x7fffffff) || 1;
       const [stopFx, stopFz] = humanStopFace(hSeg, Math.max(0, sl.localT - sl.walk));
       const [prevFx, prevFz] = humanStopFace(landHash(id, sl.seg - 1), sl.prevStop);
-      const lerpAng = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+      const wrapA = (d: number) => Math.atan2(Math.sin(d), Math.cos(d));
       const aPrev = Math.atan2(prevFx, prevFz), aStop = Math.atan2(stopFx, stopFz);
       if (beachWalk) {
         const need = length * 0.25 / scale;
@@ -1801,20 +1801,21 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
         const walking = sl.localT < sl.walk;
         let tx = bx, tz = bz, gx = stopFx, gz = stopFz;
         if (walking) {
-          const u = sl.localT / sl.walk, s = u * u * (3 - 2 * u), ds = (6 * u * (1 - u)) / sl.walk;
+          const u = sl.localT / sl.walk, s = u * u * (3 - 2 * u);
           const dx0 = bx - ax, dz0 = (bz - az) * deep, dist0 = hyp2(dx0, dz0) || 1;
-          // sin² 호 — 시작(u=0) · 끝(u=1) 양쪽에서 옆 속도 0이라 방향이 툭 꺾이지 않는다
-          const arcAmp = (lu(hSeg, 5) - 0.5) * Math.min(length * 0.85, dist0 * 0.42);
-          const sinU = Math.sin(u * Math.PI), arc = arcAmp * sinU * sinU, dArc = (arcAmp * Math.PI * Math.sin(2 * u * Math.PI)) / sl.walk;
+          // 16·u²(1−u)² 곡선 호 — 시작(u=0) · 끝(u=1)에서 속도 0이면서 접선비 dArc/ds = (16/3)·arcAmp·(1−2u) 가 전 구간 해석적으로 연속(특이점 · 분기 튐 0)
+          const arcAmp = (lu(hSeg, 5) - 0.5) * Math.min(length * 0.55, dist0 * 0.26);
+          const u1 = u * (1 - u), arc = arcAmp * 16 * u1 * u1;
           const px = -dz0 / dist0, pz = dx0 / dist0;
           tz = Math.max(zLo, Math.min(zHi, az + (bz - az) * s + (pz * arc) / deep));
           const xMin = (BEACH_DRY_X + Math.max(0, tz - BEACH_Z0) * BEACH_ZK + need) * scale;
           tx = Math.max(Math.min(lim, xMin), Math.min(lim, ax + dx0 * s + px * arc));
-          const vx = dx0 * ds + px * dArc, vz = dz0 * ds + pz * dArc, spd = hyp2(vx, vz);
-          const wx = spd > 0.04 ? vx / spd : dx0 / dist0, wz = spd > 0.04 ? vz / spd : dz0 / dist0;
-          const aWalk = Math.atan2(wx, wz);
-          const turnStart = smooth01(u / 0.34), turnEnd = smooth01((u - 0.66) / 0.34);
-          const aFin = lerpAng(lerpAng(aPrev, aWalk, turnStart), aStop, turnEnd);
+          const kSlope = arcAmp * (16 / 3);
+          const aWalk = Math.atan2(dx0 + px * kSlope * (1 - 2 * u), dz0 + pz * kSlope * (1 - 2 * u));
+          const aStart = Math.atan2(dx0 + px * kSlope, dz0 + pz * kSlope);
+          const aEnd = Math.atan2(dx0 - px * kSlope, dz0 - pz * kSlope);
+          const turnStart = smooth01(u / 0.38), turnEnd = smooth01((u - 0.62) / 0.38);
+          const aFin = aWalk + wrapA(aPrev - aStart) * (1 - turnStart) + wrapA(aStop - aEnd) * turnEnd;
           gx = Math.sin(aFin); gz = Math.cos(aFin);
         }
         rx = rx * (1 - walkUp) + tx * walkUp;
@@ -1831,8 +1832,8 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
           const u = sl.localT / sl.walk, s = u * u * (3 - 2 * u);
           offX = ax + (bx - ax) * s;
           const aWalk = Math.abs(bx - ax) > 0.02 ? (bx > ax ? Math.PI / 2 : -Math.PI / 2) : aStop;
-          const turnStart = smooth01(u / 0.34), turnEnd = smooth01((u - 0.66) / 0.34);
-          const aFin = lerpAng(lerpAng(aPrev, aWalk, turnStart), aStop, turnEnd);
+          const turnStart = smooth01(u / 0.38), turnEnd = smooth01((u - 0.62) / 0.38);
+          const aFin = aWalk + wrapA(aPrev - aWalk) * (1 - turnStart) + wrapA(aStop - aWalk) * turnEnd;
           gx = Math.sin(aFin); gz = Math.cos(aFin);
         }
         rx = Math.max(-lim, Math.min(lim, rx + offX * walkUp));
