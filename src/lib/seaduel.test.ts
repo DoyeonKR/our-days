@@ -232,3 +232,105 @@ test("화면 대결 단추 — 80m 안의 가장 가까운 사람, 항해 중이
   assert.equal(duelNearby({ x: 0, z: 0, spot: false }, [P("f", 10, true)])?.why, "spot");
   assert.equal(duelNearby({ x: 0, z: 0, spot: true }, [{ t: "nan", n: "nan", x: NaN, z: 0, spot: true }]), null);
 });
+
+/* ── 두 폰 시계 맞추기(2026-12-21 싱크) ── 말마다 지연이 있고 두 폰 시계가 몇 초씩 다른 연결 */
+function lagNet(a: Duel, b: Duel, o: { base: number; jit: number; skew?: number; loss?: number; seed?: number; offA?: number; offB?: number; mute?: (msg: { k: string }, from: Duel) => boolean }) {
+  let s = o.seed ?? 3; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const dev = [{ d: a, off: o.offA ?? 1234, link: null as string | null, tick: 0 }, { d: b, off: o.offB ?? 7_654_321, link: null as string | null, tick: 97 }];
+  const q: { at: number; to: number; o: DuelOut; link: string | null }[] = []; let T = 0;
+  const flush = (i: number) => { const v = dev[i]; for (const x of v.d.out.splice(0)) {
+    if ("open" in x) { v.link = x.open; continue; } if ("close" in x) { v.link = null; continue; }
+    if (o.mute && x.to === "duel" && o.mute(x.msg, v.d)) continue; if (rnd() < (o.loss ?? 0)) continue;
+    q.push({ at: T + o.base + (i === 0 ? o.skew ?? 0 : 0) + rnd() * o.jit, to: 1 - i, o: x, link: v.link }); } };
+  return {
+    now: (d: Duel) => T + (d === a ? dev[0].off : dev[1].off), flush: (d: Duel) => flush(d === a ? 0 : 1),
+    /** 진짜 시각으로 바꾸기 */ real: (d: Duel, t: number) => t - (d === a ? dev[0].off : dev[1].off),
+    run(ms: number, each?: () => void) {
+      for (const end = T + ms; T < end; T += 5) {
+        for (let k = q.length - 1; k >= 0; k--) { const m = q[k]; if (m.at > T) continue; q.splice(k, 1); const v = dev[m.to], now = T + v.off;
+          if (!("to" in m.o)) continue; if (m.o.to === "room") v.d.room(m.o.msg, now, true, () => true); else if (m.link && v.link === m.link) v.d.duel(m.o.msg, now, known); flush(m.to); }
+        const both = !!dev[0].link && dev[0].link === dev[1].link;
+        for (let i = 0; i < 2; i++) { const v = dev[i]; v.d.presence(both, T + v.off); if (T >= v.tick) { v.tick += 200; v.d.tick(T + v.off); flush(i); } }
+        each?.();
+      }
+    },
+  };
+}
+const playFrom = (d: Duel) => { const s = st(d); return s.k === "play" ? s.from : NaN; };
+
+test("두 폰이 같은 순간에 겨루기를 시작한다 — 지연 · 시계 차이 · 버려진 시작 신호가 있어도(예전엔 받은 쪽이 지연 + 1초씩 늦었다)", () => {
+  for (const [name, o] of [["빠름", { base: 40, jit: 40 }], ["보통", { base: 80, jit: 160 }], ["버림 20%", { base: 80, jit: 160, loss: 0.2 }]] as const) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const a = new Duel(A), b = new Duel(B), n = lagNet(a, b, { ...o, seed });
+      a.ask(B, n.now(a)); n.flush(a); n.run(12000, () => { if (st(b).k === "asked") { b.answer(true, n.now(b)); n.flush(b); } });
+      const ga = n.real(a, playFrom(a)), gb = n.real(b, playFrom(b));
+      assert.ok(Number.isFinite(ga) && Number.isFinite(gb), `${name} ${seed}: 둘 다 겨루는 중`);
+      assert.ok(Math.abs(ga - gb) < 120, `${name} ${seed}: 시작 어긋남 ${Math.abs(ga - gb).toFixed(0)}ms`);
+    }
+  }
+});
+
+test("시작 신호를 내는 쪽이 옛 앱(흐른 시간 · 핑 답 없음)이어도 대결은 그대로 열린다", () => {
+  const a = new Duel(A), b = new Duel(B);
+  // A 가 옛 앱인 척 — g 의 e 를 지우고 핑에 답하지 않는다
+  const n = lagNet(a, b, { base: 60, jit: 40, mute: (m, from) => from === a && m.k === "q" });
+  const strip = () => { for (const x of a.out) if ("to" in x && x.to === "duel" && (x.msg as { k: string }).k === "g") delete (x.msg as { e?: number }).e; };
+  a.ask(B, n.now(a)); n.flush(a); n.run(400, () => { strip(); if (st(b).k === "asked") { b.answer(true, n.now(b)); n.flush(b); } });
+  n.run(8000, strip);
+  assert.equal(st(a).k, "play"); assert.equal(st(b).k, "play");
+});
+
+test("신청이 버려져도 2초마다 다시 보내 열린다 · 거절이 버려져도 다시 온 신청에 거절을 다시 보낸다", () => {
+  let first = true;
+  const a = new Duel(A), b = new Duel(B), n = net(a, b, { drop: (o) => { if (first && "to" in o && o.to === "room" && o.msg.a === "ask") { first = false; return true; } return false; } });
+  let now = 0; a.ask(B, now); n.step(now); assert.equal(st(b).k, "idle");
+  for (let i = 0; i < 12 && st(b).k !== "asked"; i++) { now += 200; n.step(now); }
+  assert.equal(st(b).k, "asked");
+  // 거절 — 그 거절이 버려진다
+  const c = new Duel(A), d = new Duel(B); let drops = 1;
+  const m = net(c, d, { drop: (o) => "to" in o && o.to === "room" && o.msg.a === "no" && drops-- > 0 });
+  now = 0; c.ask(B, now); m.step(now); d.answer(false, now); m.step(now); assert.equal(st(c).k, "asking");
+  for (let i = 0; i < 12 && st(c).k === "asking"; i++) { now += 200; m.step(now); }
+  assert.equal(st(c).k, "idle"); assert.equal(c.takeDeclined(), true);
+});
+
+test("90초를 다 채운 뒤 점수를 기다리다 나가도(화면 내림 · 닻 올림) 결과가 남는다 — 무효가 아니다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); let now = 0;
+  a.ask(B, now); n.step(now); b.answer(true, now); for (let i = 0; i < 6; i++) { now += 200; n.step(now); }
+  now += COUNT_S * 1000 + 50; n.step(now); a.caught({ family: "carp", cm: 30 }, now); b.caught({ family: "carp", cm: 20 }, now); n.step(now);
+  now = (st(a) as { from: number }).from + DUEL_S * 1000 + 10; a.tick(now); // A 만 먼저 끝
+  assert.equal(st(a).k, "end"); a.quit(now); n.step(now);
+  assert.equal(done(a)?.result, "win"); assert.equal(done(a)?.why, "time");
+  // B 는 아직 겨루는 중이었지만 끝 1.5초 안 — '나갔어요'가 아니라 결과로 닫힌다
+  assert.equal(done(b)?.result, "lose"); assert.equal(done(b)?.why, "time");
+});
+
+test("상대 몸짓은 보낸 쪽의 '단계에 들어선 뒤 흐른 시간'만큼 앞당겨 그린다 — 늦게 온 같은 단계 말이 그림을 뒤로 돌리지 않는다", () => {
+  let wall = 50_000; const a = new Duel(A, Math.random, () => wall);
+  a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 };
+  a.duel({ k: "m", p: 5, w: 0, n: 40, h: 1, l: 0, e: 300, t: B }, 0, known);
+  assert.equal(a.theirMotion.phase, "fight"); assert.equal(a.theirMotionAt, 50_000 - 300 - 60); // 왕복을 못 쟀으면 한쪽 60ms 로 친다
+  wall = 50_500; a.duel({ k: "m", p: 5, w: 0, n: 50, h: 1, l: 0, e: 600, t: B }, 0, known); // 이 말은 더 늦게 왔다(지연 큼)
+  assert.equal(a.theirMotionAt, 50_000 - 360);
+  wall = 51_000; a.duel({ k: "m", p: 6, w: 0, n: 0, h: 0, l: 0, e: 100, t: B }, 0, known); // 새 단계
+  assert.equal(a.theirMotionAt, 51_000 - 160);
+});
+
+test("핑 · 시작 신호 · 몸짓의 새 칸은 모양을 본다 · 화면 숫자가 바뀌는 때", () => {
+  assert.deepEqual(readDuel({ k: "g", e: 1200 }, known), { k: "g", e: 1200 }); assert.deepEqual(readDuel({ k: "g", e: -5 }, known), { k: "g" });
+  assert.deepEqual(readDuel({ k: "p", q: 123 }, known), { k: "p", q: 123 }); assert.equal(readDuel({ k: "p", q: "x" }, known), null);
+  assert.deepEqual(readDuel({ k: "q", q: 1, e: -1 }, known), { k: "q", q: 1, e: -1 }); assert.equal(readDuel({ k: "q", q: 1, e: -2 }, known), null);
+  assert.equal((readDuel({ k: "m", p: 1, w: 0, n: 0, h: 0, l: 0, e: 9e9 }, known) as { e?: number }).e, undefined);
+  const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 10_000 };
+  assert.equal(a.edgeIn(10_000 + 1300), 700); assert.equal(a.edgeIn(10_000 + 2000), 1000);
+  a.state = { k: "idle" }; assert.equal(a.edgeIn(0), null);
+});
+
+test("끝나기 1초 전에 그만두면 두 쪽 다 무효 — 끝을 다 채운 뒤 나간 것만 결과로 닫는다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); let now = 0;
+  a.ask(B, now); n.step(now); b.answer(true, now); for (let i = 0; i < 6; i++) { now += 200; n.step(now); }
+  now += COUNT_S * 1000 + 50; n.step(now); a.caught({ family: "carp", cm: 30 }, now); n.step(now);
+  now = (st(b) as { from: number }).from + DUEL_S * 1000 - 1000; b.quit(now); n.step(now);
+  assert.equal(done(b)?.result, "void"); assert.equal(done(b)?.why, "quit");
+  assert.equal(done(a)?.result, "void"); assert.equal(done(a)?.why, "left");
+});

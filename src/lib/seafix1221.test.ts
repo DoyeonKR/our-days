@@ -126,7 +126,9 @@ test("#3 동시 신청에서 '좋아요'가 신청보다 먼저 닿아도 둘 �
 // #6 대결 말 흉내
 test("#6 두 사람 채널의 말엔 이름표가 실리고, 다른 이름표 · 서명 뒤 이름표 없는 말은 버린다", () => {
   const a = new Duel(A), b = new Duel(B), n = net(a, b); a.ask(B, 0); n.step(0); b.answer(true, 100);
-  let t = 100; while (st(a).k !== "play" && t < 10_000) { t += 100; n.step(t); }
+  // 둘 다 겨루기에 들 때까지(2026-12-21 싱크 — 받은 쪽이 핑으로 시작 시각을 맞춘다. 이 가짜 연결은 핑을 같은 걸음에, 답을 다음 걸음에 건네
+  // 왕복이 한쪽으로 쏠리므로 받은 쪽이 50ms 늦게 들어간다 — 예전엔 같은 걸음이었다)
+  let t = 100; while ((st(a).k !== "play" || st(b).k !== "play") && t < 10_000) { t += 100; n.step(t); }
   assert.equal(st(a).k, "play"); assert.equal(st(b).k, "play");
   b.caught({ family: "carp", cm: 20 }, t);
   const sent = b.out.filter((o) => "to" in o && o.to === "duel"); assert.ok(sent.length > 0);

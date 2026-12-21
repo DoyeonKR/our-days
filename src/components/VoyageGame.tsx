@@ -186,7 +186,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   /* 낚시 대결 — 같은 낚시터 안에서 DUEL_RANGE 안에 있으면 신청할 수 있다(항해 중이어도 — 신청하거나 받으면 그 자리에 닻을 내린다). 하트는 걸지 않는다(README §10.65) */
   // 접속이 끊긴 사람(lost — 잠깐 남겨 두는 동안)은 대결 상대로 치지 않는다(2026-12-21) — 신청이 닿지 않는다
   const duelNear = useCallback((t: string) => { const p = seaMap.current.get(t), h = hud.current; if (!p || !seaApi.current.here(t) || !h || !fishSpotAt(h.x, h.z)) return false; const q = p.track.shown; return Math.hypot(q.x - h.x, q.z - h.z) <= DUEL_RANGE; }, [seaApi]);
-  const duelMotion = useCallback(() => { const g = game.current, h = hud.current; if (!g || !h || h.mode !== "fish") return null; const r = g.round(); return { phase: r.phase as DuelPhase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean }; }, []);
+  const duelMotion = useCallback(() => { const g = game.current, h = hud.current; if (!g || !h || h.mode !== "fish") return null; const r = g.round(); return { phase: r.phase as DuelPhase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean, t: r.t }; }, []); /* t — 그 단계에 들어선 뒤 흐른 초. 상대 화면이 지연만큼 앞당겨 그린다(2026-12-21 싱크) */
   const D = useSeaDuel({ on: meet && sea.duelOn && ready, tag: seaTag(), send: (m) => seaApi.current.duel(m), near: duelNear, motion: duelMotion });
   useEffect(() => { duelIn.current = D.onRoom; }, [D.onRoom]);
   /* 신청을 받아들이면 항해 중이어도 그 자리에 닻을 내린다(낚시터를 벗어났으면 받을 수 없다고 알리고 거절) */
@@ -208,7 +208,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     return () => { window.clearTimeout(first); window.clearInterval(id); };
   }, [duelWatch, seaApi]);
   const fishingNow = seen.mode === "fish", duelK = D.duel.state.k, duelPeer = "peer" in D.duel.state ? D.duel.state.peer : "", dueling = duelK === "count" || duelK === "play" || duelK === "end" || duelK === "done";
-  const duelRef = useRef(D); useEffect(() => { duelRef.current = D; });
+  const duelRef = useRef(D); useEffect(() => { duelRef.current = D; }); const lateSaid = useRef("");
   const nameOf = useCallback((t: string) => sea.list.find((p) => p.t === t)?.n ?? "상대", [sea.list]);
   useEffect(() => {
     const node = host.current; if (!ready || !node || game.current) return;
@@ -237,7 +237,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         },
         phase: (r) => {
           if (r.phase === "bite") haptic([50, 30, 90]);
-          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const c = fishRef.current, b = bragOf(c), ef = emoteFish(c); if (ef) lastFish.current = ef; /* 물고기 들기에 쓸 마지막 물고기 */ if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ if (c && !c.junk && !c.special && !c.boss) duelRef.current.caught(c); }
+          if (r.phase === "landed") { haptic([40, 40, 40, 40, 140]); setQuality(r.quality); setPerfect(r.perfect); const c = fishRef.current, b = bragOf(c), ef = emoteFish(c); if (ef) lastFish.current = ef; /* 물고기 들기에 쓸 마지막 물고기 */ if (b) bragRef.current(b); /* 같은 바다 사람에게 자랑(화면 효과뿐) */ if (c && !c.junk && !c.special && !c.boss && !duelRef.current.caught(c)) { const ds = duelRef.current.duel.state; if ((ds.k === "end" || (ds.k === "done" && ds.why === "time")) && lateSaid.current !== ds.id) { lateSaid.current = ds.id; say("시간이 끝난 뒤 낚아 대결엔 세지 않아요"); } /* 예전엔 말없이 빠졌다 · 대결마다 한 번(2026-12-21) */ } }
           if (r.phase === "lost") { coopRef.current?.lost(); haptic(90); setLostWhy(r.why ? LOST_LINE[r.why] : "놓쳤어요"); }
         },
         lost: () => { lostAt = Date.now(); setGlDown("wait"); rebuild(); }, restored: rebuild,
@@ -266,7 +266,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   // 만든 미끼(가게의 미끼 만들기) — 골랐고 여기서 던질 수 있으면 그 단계의 산 미끼로 뽑고, 횟수 · 덤만 만든 미끼에서
   const craft = st && fs && spot ? craftInUse(st, fs, spot, "float", craftPick, today, night) : null;
   const pick = craft ? craftAsBait(craft) : fs && spot ? currentBait(fs, spot, bait, 1, today) : null, useBait = pick?.bait ?? BAITS[0], left = craft && st ? craftLeft(st, craft.key) : fs ? baitStock(fs, useBait.key, today) : 0;
-  const blocked = !fs || !spot ? "낚시터에 닿으면 낚시할 수 있어요" : level < spot.minLevel ? `${josa(spot.name, "은/는")} 낚시 Lv.${spot.minLevel}부터 낚을 수 있어요` : craft && st ? castBlockCraft(st, fs, spot, "float", craft.key, today, night) : castBlock(fs, spot, "float", useBait.key, today, night);
+  const blocked = duelK === "count" ? "시작하면 던져요" /* 셈 동안 먼저 던지면 3초를 앞서 간다(2026-12-21 싱크) */ : !fs || !spot ? "낚시터에 닿으면 낚시할 수 있어요" : level < spot.minLevel ? `${josa(spot.name, "은/는")} 낚시 Lv.${spot.minLevel}부터 낚을 수 있어요` : craft && st ? castBlockCraft(st, fs, spot, "float", craft.key, today, night) : castBlock(fs, spot, "float", useBait.key, today, night);
 
   /* 결과 창을 닫은 뒤에 들어간 토벌(late, 2026-12-21) — 그때 하던 낚시 판을 덮지 않게 맡겨 두었다가, 낚시 자리에서 쉬는 때 끌어올린다 */
   const lateCrown = useRef<{ b: Parameters<typeof bossCatch>[0]; note: string } | null>(null), [crownTick, setCrownTick] = useState(0);
@@ -396,7 +396,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const news = catchNews(result, level);
   // 새 낚시터가 열렸으면 닻을 올릴 때 그리로 물길을 놓는다
   const duelLive = duelK === "linking" || duelK === "count" || duelK === "play" || duelK === "end"; // 이때 닻을 올리면 대결이 무효로 끝난다
-  const sailSafe = async () => { if (duelLive && !(await ask({ message: "닻을 올리면 대결이 끝나요", detail: "이번 대결은 무효가 돼요. 계속 낚으려면 '계속 낚기'를 눌러요", confirmText: "닻 올리기", cancelText: "계속 낚기", danger: true }))) return; sailOn(); };
+  const sailSafe = async () => { if (duelLive && !(await ask({ message: "닻을 올리면 대결이 끝나요", detail: duelK === "end" ? "시간이 끝나 지금 점수로 결과를 내요" /* 90초를 채운 뒤엔 무효가 아니다(2026-12-21) */ : "이번 대결은 무효가 돼요. 계속 낚으려면 '계속 낚기'를 눌러요", confirmText: "닻 올리기", cancelText: "계속 낚기", danger: true }))) return; sailOn(); };
   const showFish = (v: "now" | "all") => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setFishList(v); };
   /** 목록의 '이동' · '잡으러 가기' — 미끼를 갈고(있으면) 그 낚시터로 자동 항해 */
   const goSpot = (k: string, rec?: number) => {

@@ -47,6 +47,8 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
   const [rev, setRev] = useState(0), [at, setAt] = useState(0), [accept, setAccept] = useState(duelAccepting);
   const opts = useRef({ send, near, motion, accept }); useEffect(() => { opts.current = { send, near, motion, accept }; });
   const link = useRef<BroadcastLink<unknown> | null>(null), sig = useRef(""), counted = useRef("");
+  /** 받은 말에 바로 답하려고(핑 답 · 끝 점수 '받았다') — 예전엔 다음 200ms 시계까지 기다려 그만큼 왕복이 길게 재졌다(2026-12-21 싱크) */
+  const flushRef = useRef<() => void>(() => {});
   /** 개발 손잡이 — 가짜 상대(같은 기기 안에서 말을 주고받는다) */
   const fake = useRef<{ d: Duel; t0: number; n: number } | null>(null);
 
@@ -56,7 +58,7 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
       if ("open" in o) {
         link.current?.close();
         const l = openBroadcast<unknown>(`duel:${o.open}`, tag, {
-          message: (m) => duel.duel(m, seaNow(), duelFishKnown),
+          message: (m) => { duel.duel(m, seaNow(), duelFishKnown); flushRef.current(); },
           presence: (peers) => {
             const s = duel.state, peer = "peer" in s ? s.peer : ""; let theirs = 0, other = false;
             for (const p of peers) { const t = p && typeof p === "object" ? (p as { t?: unknown }).t : undefined; if (t === peer) theirs++; else if (t !== tag) other = true; }
@@ -81,16 +83,22 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
     if (next !== sig.current) { sig.current = next; setRev((v) => v + 1); setAt(now); }
   }, [duel, tag]);
 
+  useEffect(() => { flushRef.current = flush; }, [flush]);
   useEffect(() => {
     if (!on) { duel.quit(seaNow()); duel.reset(); flush(); return; }
-    const timer = window.setInterval(() => {
+    // 시계는 200ms 마다지만, 셈 · 남은 초가 바뀌는 순간에 한 번 더 맞춰 돈다(2026-12-21 싱크 — 예전엔 두 폰이 각자 0 ~ 0.2초 늦게 숫자를 바꿨다)
+    let timer = 0, live = true;
+    const run = () => {
+      if (!live) return;
       const now = seaNow(); duel.tick(now); const m = opts.current.motion(); if (m) duel.motion(m, now);
       const fk = fake.current; if (fk) fakeStep(duel, fk, now);
       flush();
-    }, TICK_MS);
+      const edge = duel.edgeIn(seaNow()); timer = window.setTimeout(run, edge === null ? TICK_MS : Math.max(8, Math.min(TICK_MS, edge + 2)));
+    };
+    timer = window.setTimeout(run, TICK_MS);
     const onVis = () => { if (document.hidden) { duel.quit(seaNow()); flush(); } };
     document.addEventListener("visibilitychange", onVis);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); duel.quit(seaNow()); flush(); link.current?.close(); link.current = null; };
+    return () => { live = false; window.clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); duel.quit(seaNow()); flush(); link.current?.close(); link.current = null; };
   }, [on, duel, flush]);
 
   useEffect(() => {
