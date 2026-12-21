@@ -465,6 +465,23 @@ body {
   .app-scroller { height: 100dvh; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 }
 
+/* 길게 누르기 메뉴 끄기(2026-12-21 [사용자: "롱탭했을떄 번역하기나 이런 버튼이 뜨지않게"] → "입력칸 빼고 앱 전체").
+   iOS 사파리는 글자를 길게 누르면 선택하며 메뉴(복사 · 번역 · 찾아보기)를, 그림 · 링크는 미리보기 · 저장 메뉴를 띄운다.
+   글자 선택을 막으면 그 메뉴도 안 뜬다('번역'만 골라 뺄 수는 없다). 입력칸은 고치고 붙여 넣어야 하니 다시 연다.
+   값이 auto 인 자식은 부모의 none 을 따른다 — 그래서 뿌리 한 곳에만 건다. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 body {
   color: var(--ink);
   font-family: var(--font-sans);
