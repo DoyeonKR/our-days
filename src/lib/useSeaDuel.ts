@@ -79,7 +79,9 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
       counted.current = s.id; const r = duelRecord(); r[s.result === "win" ? "w" : s.result === "lose" ? "l" : "d"]++;
       try { localStorage.setItem(RECORD_KEY, JSON.stringify(r)); } catch { /* 못 남겨도 결과 화면은 그대로 */ }
     }
-    const sc = duel.score(), now = seaNow(), left = duel.left(now), next = `${s.k}|${"id" in s ? s.id : ""}|${sc.mine.sum}|${sc.theirs.sum}|${left === null ? "" : Math.ceil(left)}|${duel.declined}`;
+    const sc = duel.score(), now = seaNow(), left = duel.left(now), al = duel.askLeft(now), tm = duel.theirMotion;
+    const tickS = left === null ? "" : left < 0 ? -Math.ceil(-left) : Math.ceil(left);
+    const next = `${s.k}|${"id" in s ? s.id : ""}|${sc.mine.sum}|${sc.mine.n}|${sc.theirs.sum}|${sc.theirs.n}|${tickS}|${al === null ? "" : Math.ceil(al)}|${duel.goFlash(now) ? 1 : 0}|${tm.phase}|${tm.tension > 0.7 ? 1 : 0}|${duel.declined}|${duel.declineWhy ?? ""}`;
     if (next !== sig.current) { sig.current = next; setRev((v) => v + 1); setAt(now); }
   }, [duel, tag]);
 
@@ -124,6 +126,8 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
     /** 끌어올렸다 — 겨루는 중이면 세고 true */
     caught: (c: { family: string; species?: string; cm?: number }) => { const ok = typeof c.cm === "number" && duel.caught({ family: c.family, species: c.species, cm: c.cm }, now()); if (ok) flush(); return ok; },
     takeDeclined: () => duel.takeDeclined(),
+    takeDeclineWhy: () => duel.takeDeclineWhy(),
+    canAskLeft: (t: string) => duel.canAskLeft(t, now()),
   };
 }
 export type SeaDuelApi = ReturnType<typeof useSeaDuel>;

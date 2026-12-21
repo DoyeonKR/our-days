@@ -157,6 +157,8 @@ export class Duel {
 
   /** 지금 이 사람에게 신청할 수 있나 — 쉬는 중이고, 방금 신청했던 사람이 아니면 */
   canAsk(peer: string, now: number) { return this.state.k === "idle" && peer !== this.me && now - (this.lastAsk.get(peer) ?? -Infinity) >= ASK_GAP_MS; }
+  /** 같은 사람에게 다시 신청하기까지 남은 초(0 이면 바로 가능) */
+  canAskLeft(peer: string, now: number) { return Math.max(0, Math.ceil((ASK_GAP_MS - (now - (this.lastAsk.get(peer) ?? -Infinity))) / 1000)); }
   ask(peer: string, now: number): boolean {
     if (!TAG.test(peer) || !this.canAsk(peer, now)) return false;
     const id = newDuelId(this.rnd); this.lastAsk.set(peer, now); this.state = { k: "asking", id, peer, at: now }; this.askAt = now;
@@ -206,7 +208,7 @@ export class Duel {
       if (s.k === "asked" && s.peer === m.t && s.id === m.id) { this.state = { k: "idle" }; return; }
       // 상대가 거뒀다 — 내가 그만둔 것이 아니다. 시작 신호를 내는 쪽도(2026-12-21 리뷰: 받은 쪽이 연결 중에 그만두면 12초를 기다렸다) — id 가 같을 때만
       if (s.k === "linking" && s.peer === m.t && s.id === m.id) { this.finish("void", "left"); return; }
-      if (s.k === "asking" && s.peer === m.t && s.id === m.id) { this.state = { k: "idle" }; this.declined = true; }
+      if (s.k === "asking" && s.peer === m.t && s.id === m.id) { this.state = { k: "idle" }; this.declined = true; this.declineWhy = "no"; }
       return;
     }
     // 이미 거둔 신청에 늦게 온 '좋아요' — 상대는 연결을 기다리고 있다. '그만'을 다시 알린다(먼젓번 '그만'이 버려졌을 수 있다)
@@ -216,8 +218,9 @@ export class Duel {
     // 동시에 신청했는데 내 신청만 상대에게 안 닿았다 — 이름표가 작은 쪽(시작 신호를 내는 쪽)의 id 로 온 '좋아요'면 받아들인다
     if (m.t < this.me) this.link(m.id, m.t, false, now);
   }
-  /** 거절당했나(한 번 읽으면 지운다) */
+  /** 거절당했나(한 번 읽으면 지운다) · 사유(거절 vs 시간 초과) */
   declined = false;
+  declineWhy: "no" | "timeout" | null = null;
 
   /** 두 사람 채널에 상대가 있나(presence) */
   presence(here: boolean, now: number) { if (this.peerOn && !here) this.lostAt = now; this.peerOn = here; if (here) { this.seen = now; this.lostAt = null; } }
@@ -298,7 +301,7 @@ export class Duel {
   tick(now: number) {
     const s = this.state;
     // 답이 없어 거둘 때도 상대에게 '그만'(2026-12-21 리뷰) — 15초 끝에 상대가 '좋아요'를 누르면 상대는 12초 연결을 기다리다 '연결 실패'였다
-    if (s.k === "asking" && now - s.at > ASK_MS) { this.giveUp(s); this.declined = true; return; }
+    if (s.k === "asking" && now - s.at > ASK_MS) { this.giveUp(s); this.declined = true; this.declineWhy = "timeout"; return; }
     if (s.k === "asking" && now - this.askAt >= ASK_AGAIN_MS) { this.askAt = now; this.out.push({ to: "room", msg: { k: "d", a: "ask", t: this.me, to: s.peer, id: s.id } }); }
     if (s.k === "asked" && now - s.at > ASK_MS) { this.answer(false, now); return; }
     if (s.k === "linking") {
@@ -327,7 +330,13 @@ export class Duel {
   }
 
   /** 거절당했다는 표시를 한 번 꺼낸다 */
-  takeDeclined() { const v = this.declined; this.declined = false; return v; }
+  takeDeclined() { const v = this.declined; this.declined = false; this.declineWhy = null; return v; }
+  /** 거절 · 시간 초과 사유를 한 번 꺼낸다 */
+  takeDeclineWhy(): "no" | "timeout" | null { const v = this.declineWhy ?? (this.declined ? "no" : null); this.declined = false; this.declineWhy = null; return v; }
+  /** 신청 · 받은 신청의 남은 시간(초) */
+  askLeft(now: number): number | null { const s = this.state; return s.k === "asking" || s.k === "asked" ? Math.max(0, (ASK_MS - (now - s.at)) / 1000) : null; }
+  /** 시작 직후 '시작!' 표시 구간(0.9초) */
+  goFlash(now: number): boolean { const s = this.state; return s.k === "play" && now - s.from < 900; }
   /** 마지막으로 잡은 것(상대가 낚으면 한 줄 알린다) */
   latest() { let t: Catch | null = null; for (const c of this.theirs.values()) if (!t || c.i > t.i) t = c; return { mine: this.mine.at(-1) ?? null, theirs: t }; }
   /** 지금 점수(겨루는 동안 화면 위) */

@@ -188,32 +188,73 @@
 @keyframes voy-sink-down { 0%, 38% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes voy-sink-up { from { opacity: 1; } to { opacity: 0; } }
 
-/* 낚시 대결(2026-12-18 · README §10.65) — 왼쪽은 나, 오른쪽은 상대. 내 낚시 단추 · 막대는 왼쪽 반에만 */
+/* 낚시 대결(2026-12-18 · 12-21 UX/UI 개선 · README §10.65) — 왼쪽은 나, 오른쪽은 상대. 내 낚시 단추 · 막대는 왼쪽 반에만 */
 .voy-people li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; } .voy-people li > div { display: grid; gap: 1px; min-width: 0; } .voy-people li .aqua-btn { min-height: 40px; padding: 0 14px; }
-.voy-duel-split { position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .55); box-shadow: 0 0 12px rgba(0, 0, 0, .35); pointer-events: none; }
-.voy-duel-board { position: absolute; z-index: 6; left: 50%; top: calc(var(--game-safe-top, 0px) + 58px + var(--voy-drop, 0px)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: min(460px, calc(100% - 20px)); padding: 8px 10px; border-radius: 18px; background: rgba(8, 38, 60, .88); border: 1px solid var(--edge); color: #fff; pointer-events: none; }
-.voy-duel-board > div { display: grid; min-width: 0; } .voy-duel-board .is-me { text-align: left; } .voy-duel-board .is-you { text-align: right; }
-.voy-duel-board small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: .8; } .voy-duel-board strong { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; } .voy-duel-board span { font-size: 12px; opacity: .75; }
+.voy-duel-split { position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(transparent, rgba(255, 255, 255, .62) 12%, rgba(255, 255, 255, .62) 88%, transparent); box-shadow: 0 0 12px rgba(0, 0, 0, .35); pointer-events: none; }
+.voy-duel-board { position: absolute; z-index: 6; left: 50%; top: calc(var(--game-safe-top, 0px) + 56px); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 8px; width: min(460px, calc(100% - 20px)); padding: 8px 11px 7px; border-radius: 18px; background: rgba(8, 38, 60, .9); border: 1px solid var(--edge); box-shadow: 0 6px 20px rgba(0, 16, 32, .35); color: #fff; pointer-events: none; }
+.voy-duel-board > div:not(.voy-duel-meter) { display: grid; min-width: 0; } .voy-duel-board .is-me { text-align: left; } .voy-duel-board .is-you { text-align: right; }
+.voy-duel-board small { display: flex; align-items: center; gap: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; opacity: .82; } .voy-duel-board .is-you small { justify-content: flex-end; }
+.voy-duel-board strong { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; animation: voy-duel-bump .32s cubic-bezier(.2, 1.5, .4, 1); } .voy-duel-board span { font-size: 11px; opacity: .76; }
 .voy-duel-board .is-me strong { color: #ff9ec2; } .voy-duel-board .is-you strong { color: #8fd0ff; }
-.voy-duel-board > b { min-width: 58px; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .12); font-size: 18px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; } .voy-duel-board > b.is-hot { background: #d93636; }
-.voy-duel-count { position: absolute; z-index: 7; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 88px; font-weight: 900; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .5); pointer-events: none; animation: voy-duel-pop .9s ease-out both; }
+.voy-duel-board .is-me.is-lead strong { color: #ffc2d9; text-shadow: 0 0 12px rgba(255, 130, 180, .55); }
+.voy-duel-board .is-you.is-lead strong { color: #bce6ff; text-shadow: 0 0 12px rgba(120, 200, 255, .55); }
+.voy-duel-delta { flex: none; padding: 1px 6px; border-radius: 99px; background: rgba(255, 158, 194, .22); color: #ffd6e6; font-style: normal; font-size: 11px; font-weight: 900; animation: voy-rise .22s ease-out; }
+.voy-duel-board > b { min-width: 60px; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .12); font-size: 18px; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; } .voy-duel-board > b.is-hot { background: #d93636; animation: voy-bite .45s infinite alternate; }
+.voy-duel-meter { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding-top: 2px; }
+.voy-duel-bar { height: 5px; border-radius: 99px; background: rgba(143, 208, 255, .45); overflow: hidden; }
+.voy-duel-bar b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff7aa8, #ffb35c); transition: width .32s cubic-bezier(.2, 1, .3, 1); }
+.voy-duel-meter em { font-style: normal; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; opacity: .86; white-space: nowrap; }
+.voy-duel-meter em.is-me { color: #ffb4cf; } .voy-duel-meter em.is-you { color: #9ed8ff; }
+@keyframes voy-duel-bump { from { transform: scale(1.22); } }
+.voy-duel-count { position: absolute; z-index: 7; left: 50%; top: 42%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 6px; font-size: 86px; line-height: 1; font-weight: 900; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .55); pointer-events: none; animation: voy-duel-pop .85s ease-out both; }
+.voy-duel-count small { font-size: 14px; font-weight: 800; padding: 5px 14px; border-radius: 99px; background: rgba(8, 38, 60, .82); border: 1px solid var(--edge); text-shadow: none; }
+.voy-duel-count.is-go { font-size: 58px; color: #ffe07a; }
 .voy-duel-count.is-small { font-size: 15px; font-weight: 800; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); text-shadow: none; animation: none; }
-@keyframes voy-duel-pop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: .9; } }
-.voy-duel-quit { position: absolute; z-index: 6; right: 12px; top: calc(var(--game-safe-top, 0px) + 136px + var(--voy-drop, 0px)); padding: 6px 12px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-size: 12px; font-weight: 700; }
-.voy-duel-ask, .voy-duel-invite, .voy-duel-result { position: absolute; z-index: 8; left: 12px; right: 12px; max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .95); border: 1px solid var(--edge); color: #fff; display: grid; gap: 10px; }
-.voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .voy-duel-ask small { grid-column: 1; font-size: 12px; opacity: .75; } .voy-duel-ask .aqua-btn { grid-row: 1 / span 2; grid-column: 2; }
-.voy-duel-invite.is-compact { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); padding: 10px 12px; gap: 6px; } .voy-duel-invite.is-compact strong { font-size: 15px; } .voy-duel-invite.is-compact p { display: none; }
+@keyframes voy-duel-pop { from { transform: translate(-50%, -50%) scale(1.55); opacity: 0; } 28% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: .95; } }
+/* 그만두기 — 위 칩이 숨겨진 대결 중 왼쪽 위(닫기 X 반대편)에 40px 터치 영역으로 고정해 알림과 겹치지 않게 */
+.voy-duel-quit { position: absolute; z-index: 7; left: 12px; top: calc(var(--game-safe-top, 0px) + 10px); min-height: 40px; padding: 0 14px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-size: 13px; font-weight: 800; }
+.voy-duel-quit:active { transform: scale(.96); }
+.voy-duel-peer { position: absolute; z-index: 5; left: calc(50% + 8px); right: 8px; bottom: calc(var(--game-safe-bottom, 0px) + 22px); display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.voy-duel-peer-st { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: rgba(8, 38, 60, .82); border: 1px solid rgba(143, 208, 255, .4); color: #dceeff; font-size: 12px; font-weight: 800; }
+.voy-duel-peer-st.is-hot { background: rgba(217, 54, 54, .88); border-color: rgba(255, 180, 180, .75); color: #fff; }
+.voy-duel-peer-st.is-good { background: rgba(21, 128, 61, .88); border-color: rgba(143, 240, 181, .75); color: #fff; }
+.voy-duel-peer-catch { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: linear-gradient(135deg, #ffe07a, #ffad5c); color: #2f1b00; font-size: 13px; font-weight: 900; box-shadow: 0 4px 14px rgba(0, 0, 0, .32); animation: voy-rise .24s ease-out; }
+.voy-duel-ask, .voy-duel-invite, .voy-duel-result { position: absolute; z-index: 8; left: 12px; right: 12px; max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .95); border: 1px solid var(--edge); box-shadow: 0 10px 30px rgba(0, 14, 28, .45); color: #fff; display: grid; gap: 10px; overflow: hidden; word-break: keep-all; }
+.voy-duel-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .12); }
+.voy-duel-timer b { display: block; height: 100%; background: linear-gradient(90deg, #ff7aa8, #ffe07a); transition: width .25s linear; }
+.voy-shell.aqua-shell > .voy-duel-board { padding-bottom: 7px; }
+.voy-shell.aqua-shell > :is(.voy-duel-ask, .voy-duel-invite, .voy-duel-result) { padding-bottom: 14px; }
+.voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .voy-duel-ask small { grid-column: 1; font-size: 12px; opacity: .78; font-variant-numeric: tabular-nums; } .voy-duel-ask .aqua-btn { grid-row: 1 / span 2; grid-column: 2; }
+.voy-duel-inv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.voy-duel-inv-head em { flex: none; font-style: normal; padding: 2px 8px; border-radius: 99px; background: rgba(255, 224, 122, .18); color: #ffe07a; font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.voy-duel-invite.is-compact { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); padding: 10px 12px 12px; gap: 6px; } .voy-duel-invite.is-compact strong { font-size: 15px; } .voy-duel-invite.is-compact p { display: none; }
 .voy-duel-invite { top: 30%; } .voy-duel-invite strong { font-size: 18px; } .voy-duel-invite p { margin: 0; font-size: 14px; line-height: 1.5; opacity: .86; }
-.voy-duel-result { top: 50%; transform: translateY(-50%); text-align: center; } .voy-duel-result > strong { font-size: 26px; font-weight: 900; } .voy-duel-result.is-win > strong { color: #ffe07a; } .voy-duel-result p { margin: 0; opacity: .86; }
-.voy-duel-result table { width: 100%; border-collapse: collapse; font-size: 14px; } .voy-duel-result th, .voy-duel-result td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, .12); } .voy-duel-result thead th { border-top: 0; font-size: 12px; opacity: .75; } .voy-duel-result tbody th { text-align: left; font-weight: 600; opacity: .8; } .voy-duel-result td { font-weight: 800; font-variant-numeric: tabular-nums; }
-.voy-shell.is-duel .voy-dest, .voy-shell.is-duel .voy-side.is-fish, .voy-shell.is-duel .voy-dock .voy-round { display: none; }
-.voy-shell.is-duel .voy-dock { left: 8px; right: calc(50% + 8px); justify-content: center; }
+.voy-duel-result { top: 50%; transform: translateY(-50%); text-align: center; gap: 8px; } .voy-duel-result > strong { font-size: 26px; font-weight: 900; line-height: 1.15; } .voy-duel-result.is-win > strong { color: #ffe07a; } .voy-duel-result.is-draw > strong { color: #a5f3fc; } .voy-duel-result p { margin: 0; opacity: .86; }
+.voy-duel-badge { justify-self: center; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .12); font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #cfe6f7; }
+.voy-duel-result.is-win .voy-duel-badge { background: rgba(255, 224, 122, .22); color: #ffe07a; }
+.voy-duel-sub { font-size: 13px; font-weight: 700; opacity: .86; }
+.voy-duel-rec { font-size: 12px; opacity: .74; font-variant-numeric: tabular-nums; }
+.voy-duel-result table { width: 100%; border-collapse: collapse; font-size: 14px; } .voy-duel-result th, .voy-duel-result td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, .12); } .voy-duel-result thead th { border-top: 0; font-size: 12px; opacity: .75; } .voy-duel-result tbody th { text-align: left; font-weight: 600; opacity: .8; } .voy-duel-result td { font-weight: 800; font-variant-numeric: tabular-nums; } .voy-duel-result td.is-hi { color: #ffe07a; }
+/* 대결 2분할 중엔 위 칩 줄 · 닻 버튼만 숨기고, 미끼 버튼은 작게 남겨 대결 중에도 미끼를 바꿀 수 있게 */
+.voy-shell.is-duel .voy-top { justify-content: flex-end; }
+.voy-shell.is-duel .voy-top .voy-chips, .voy-shell.is-duel .voy-dest, .voy-shell.is-duel .voy-side.is-fish, .voy-shell.is-duel .voy-dock .voy-round:not(.is-bait) { display: none; }
+.voy-shell.is-duel .voy-dock { left: 6px; right: calc(50% + 6px); gap: 6px; justify-content: center; align-items: flex-end; }
+.voy-shell.is-duel .voy-cast { width: min(29vw, 108px); height: min(29vw, 108px); font-size: 16px; }
+.voy-shell.is-duel .voy-cast svg { width: 26px; height: 26px; }
+.voy-shell.is-duel .voy-dock .voy-round.is-bait { width: 54px; min-height: 54px; border-radius: 16px; padding: 4px 2px; gap: 2px; }
+.voy-shell.is-duel .voy-dock .voy-round.is-bait img, .voy-shell.is-duel .voy-dock .voy-round.is-bait > svg { width: 22px; height: 22px; }
+.voy-shell.is-duel .voy-dock .voy-round.is-bait small { font-size: 10px; max-width: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .voy-shell.is-duel .voy-fight { left: 10px; right: calc(50% + 10px); }
-.voy-shell.is-duel .voy-power { right: calc(50% + 14px); }
-.voy-shell.is-duel .voy-hint { left: 25%; max-width: calc(50% - 16px); font-size: 13px; white-space: normal; } .voy-shell.is-duel .voy-hint.is-bite { font-size: 20px; padding: 10px 18px; }
-.voy-shell.is-duel .voy-card { left: 8px; right: calc(50% + 8px); max-width: none; margin: 0; padding: 10px; } .voy-shell.is-duel .voy-card .voy-row { grid-template-columns: minmax(0, 1fr); }
-.voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 150px + var(--voy-drop, 0px)); font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .voy-duel-count { animation: none; } }
+.voy-shell.is-duel .voy-power { right: calc(50% + 12px); }
+.voy-shell.is-duel .voy-hint { left: 25%; max-width: calc(50% - 14px); bottom: calc(var(--game-safe-bottom, 0px) + 144px); padding: 6px 12px; font-size: 12px; line-height: 1.3; white-space: normal; word-break: keep-all; } .voy-shell.is-duel .voy-hint.is-bite { bottom: 44%; font-size: 19px; padding: 10px 16px; }
+.voy-shell.is-duel .voy-card { left: 6px; right: calc(50% + 6px); max-width: none; max-height: calc(100% - var(--game-safe-top, 0px) - 160px); overflow-y: auto; margin: 0; padding: 9px; gap: 7px; word-break: keep-all; animation-delay: .12s; animation-duration: .22s; }
+.voy-shell.is-duel .voy-card .voy-catch { gap: 8px; } .voy-shell.is-duel .voy-card .voy-catch strong { font-size: 15px; line-height: 1.2; } .voy-shell.is-duel .voy-card .voy-catch small { font-size: 11px; }
+.voy-shell.is-duel .voy-card .voy-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } .voy-shell.is-duel .voy-card .voy-row .aqua-btn { min-height: 44px; font-size: 13px; }
+.voy-shell.is-duel .voy-card .voy-note-sub { display: none; }
+.voy-duel-tag { justify-self: start; padding: 2px 9px; border-radius: 99px; background: rgba(255, 158, 194, .22); border: 1px solid rgba(255, 158, 194, .5); color: #ffd6e6; font-size: 11px; font-weight: 900; }
+.voy-duel-tag.is-off { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #c7d9e8; }
+.voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 158px); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .voy-duel-count, .voy-duel-board strong, .voy-duel-board > b.is-hot, .voy-duel-peer-catch, .voy-duel-delta { animation: none; } }
 
 /* 바다에서 만나기 몸짓 · 축하하기(2026-12-18) */
 .voy-emotes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 4px; }
@@ -224,7 +265,7 @@
 .voy-cheer:active { transform: translateX(-50%) scale(.96); }
 /* 알림 한 줄(.voy-toast)이 두 줄이 돼도 겹치지 않게 — 알림 자리 + 80px(낮은 화면의 길 안내는 + 90px — 알림이 아래로 밀려 있다). 알림 자리 규칙(기본 · 길 안내 · 대결 · 낮은 화면)과 짝이다 */
 .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 380px + var(--voy-drop, 0px)); }
-.voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 230px + var(--voy-drop, 0px)); }
+.voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 214px); }
 /* 낮은 세로 화면: 낚시 안내(340px~)와 조이스틱 · 질주(420px~) 사이가 좁아 알림 바로 아래에 붙인다 — 알림이 두 줄이면 살짝 닿을 수 있다 */
 @media (max-height: 640px) and (orientation: portrait) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 292px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 384px + var(--voy-drop, 0px)); } }
 /* 가로: 낚시 중엔 알림(8px) · 낚시 안내(62px) 아래, 항해 중엔 길 안내(4px)와 알림(132px) 사이 — 가게 · 배 단추(212px~)를 피한다 */
@@ -249,8 +290,9 @@
 .voy-reel .fish-dial { position: relative; left: auto; top: auto; width: 100%; transform: none; }
 .voy-shell .voy-reel .fish-dial svg { width: 100%; height: 100%; }
 .voy-shell.is-duel .voy-reel { left: 25%; width: min(42vw, 190px); }
+.voy-shell.is-duel .voy-reel .fish-dial-tag { font-size: 12px; line-height: 20px; padding: 0 8px; max-width: calc(50vw - 12px); overflow: hidden; text-overflow: ellipsis; }
 @media (max-height: 640px) and (orientation: portrait) { .voy-reel { width: min(50vw, 200px); bottom: calc(var(--game-safe-bottom, 0px) + 96px); } }
-@media (max-height: 480px) and (orientation: landscape) { .voy-reel { left: auto; right: 18px; transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 12px); width: min(46vh, 190px); } .voy-shell.is-duel .voy-reel { left: auto; right: calc(50% + 12px); } }
+@media (max-height: 480px) and (orientation: landscape) { .voy-reel { left: auto; right: 18px; transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 12px); width: min(46vh, 190px); } }
 .voy-power b[data-hot="1"] { background: linear-gradient(#fff3a6, #ffd23f); animation: voy-power-hot .32s ease-in-out infinite alternate; }
 @keyframes voy-power-hot { to { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .voy-power b[data-hot="1"] { animation: none; } }
@@ -258,6 +300,26 @@
 .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 130px + min(58vw, 250px)); }
 @media (max-height: 640px) and (orientation: portrait) { .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(50vw, 200px)); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-hint.is-reel { bottom: auto; } }
-.voy-shell.is-duel .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 126px + min(42vw, 190px)); }
+.voy-shell.is-duel .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 152px + min(42vw, 190px)); }
+/* 가로모드 대결 전용 배치 — 점수판은 상단 가운데(그만두기 · 닫기 사이), 힌트는 그 아래, 알림은 힌트 아래, 릴 다이얼과 장력 막대는 왼쪽 반에서 나란히 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .voy-duel-board { top: calc(var(--game-safe-top, 0px) + 6px); width: min(390px, calc(100% - 196px)); padding: 5px 10px; gap: 2px 8px; }
+  .voy-shell.aqua-shell > .voy-duel-board { padding-bottom: 5px; }
+  .voy-shell.aqua-shell > .voy-duel-result { padding-bottom: 10px; }
+  .voy-duel-board strong { font-size: 16px; } .voy-duel-board > b { min-width: 52px; padding: 4px 8px; font-size: 15px; }
+  .voy-duel-count { font-size: 64px; top: 48%; } .voy-duel-count.is-go { font-size: 46px; }
+  .voy-duel-invite { top: 50%; transform: translateY(-50%); padding: 10px 12px 12px; gap: 6px; }
+  .voy-duel-invite.is-compact { top: calc(var(--game-safe-top, 0px) + 56px); transform: none; }
+  .voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 56px); }
+  .voy-duel-result { max-height: calc(100% - 16px); overflow-y: auto; padding: 10px 14px; gap: 6px; } .voy-duel-result > strong { font-size: 21px; }
+  .voy-shell.is-duel .voy-hint, .voy-shell.is-duel .voy-hint.is-reel { top: calc(var(--game-safe-top, 0px) + 94px); bottom: auto; left: 25%; max-width: calc(50% - 16px); }
+  .voy-shell.is-duel .voy-hint.is-bite { top: 44%; bottom: auto; }
+  .voy-shell.is-duel .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px); left: 8px; right: 8px; }
+  .voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 176px); }
+  .voy-shell.is-duel .voy-reel { left: auto; right: calc(50% + 10px); transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 10px); width: min(44vh, 152px); }
+  .voy-shell.is-duel .voy-fight { left: 10px; right: calc(50% + 22px + min(44vh, 152px)); bottom: calc(var(--game-safe-bottom, 0px) + 18px); gap: 8px; }
+  .voy-shell.is-duel .voy-card { max-height: calc(100% - var(--game-safe-top, 0px) - 96px); }
+  .voy-duel-peer { bottom: calc(var(--game-safe-bottom, 0px) + 12px); }
+}
 /* 시트(20)를 연 동안만 알림을 그 위로(2026-12-21) — 산 미끼가 안 됐다는 말이 시트 밑에 깔려 안 보였다. 늘 올리면 바꿔 담기 목록(9) · 대결 신청(8)을 덮는다 */
 .voy-shell:has(.voy-sheet) .voy-toast { z-index: 21; }
