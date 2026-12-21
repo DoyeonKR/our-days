@@ -200,4 +200,43 @@ test("해변 쉼터는 여럿(9마리)이 올라와도 한 구석에 겹치지 �
   }
 });
 
+test("해변 바깥 확장(2026-12-21) — BEACH_RIGHT_X 동기화 · 확장 구역 연속 모래 높이 · 오른쪽 유리 기둥 모래 아래 제한 · 넓은 2D 분산", async () => {
+  const H = await import("./habits.ts"), B = await import("./habitat.ts");
+  assert.equal(H.BEACH_RIGHT_X, B.BEACH_RIGHT_X, "habits · habitat BEACH_RIGHT_X 일치");
+  assert.ok(B.BEACH_RIGHT_X >= 8.0 && B.BEACH_MESH_X > B.BEACH_RIGHT_X, "해변이 바깥(>=8.0)으로 충분히 확장");
+  for (const tier of [8, 9, 10, 11]) {
+    const ax = tankAxes(tier, tankTall(tier), tankDeep(tier));
+    const h = B.makeHabitat(tier);
+    h.root.scale.set(ax.x, ax.tall, ax.deep); h.root.updateMatrixWorld(true);
+    assert.equal(h.beachRest?.right, B.BEACH_RIGHT_X, `T${tier} beachRest.right`);
+    // 확장 평지(x ∈ [4.8, BEACH_RIGHT_X]) 어디서나 건조 모래 높이 유지
+    for (const lx of [4.8, 6.2, 7.6, B.BEACH_RIGHT_X]) {
+      const wy = h.heightAt(lx * ax.x, -0.5 * ax.deep);
+      const localY = WORLD.floor + (wy - WORLD.floor) / ax.tall;
+      assert.ok(localY > SURFACE + 0.15, `T${tier} x=${lx} 확장 모래 높이 ${localY.toFixed(2)}`);
+    }
+    // 해변 단계 오른쪽 유리 기둥이 모래 위로 뚫고 나오지 않는다
+    let rightRearCorner = false, frontCornerTop = -Infinity;
+    h.root.traverse((o) => {
+      if (o.name === "glass-rear-corner" && o.position.x > 0) rightRearCorner = true;
+      if (o.name === "glass-corner" && o.position.x > 0) frontCornerTop = o.position.y + o.scale.y / 2;
+    });
+    assert.equal(rightRearCorner, false, `T${tier} 해변 오른쪽 뒤 유리 기둥 제거`);
+    assert.ok(frontCornerTop <= SURFACE, `T${tier} 앞-오른쪽 유리 기둥 상단(${frontCornerTop.toFixed(2)}) <= 수면(${SURFACE})`);
+    h.dispose();
+  }
+  // Tier 9 확장 해변에서 9마리가 가로 8단위 넘게 넓게 분산
+  const ax = tankAxes(9, tankTall(9), tankDeep(9)), W = wideScale(0) * ax.x, D = ax.deep, Tl = ax.tall;
+  const xs: number[] = [];
+  for (let share = 0; share < 9; share++) {
+    const out = { x: 0, y: 0, z: 0, dx: 1, dy: 0, dz: 0, turn: 0, amp: 1, effort: 1, hover: 0, ground: 0 } as unknown as Course;
+    const rock = { x: 5.8 * W, z: -1.5 * D, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" as const, maxX: B.BEACH_RIGHT_X * W };
+    let t = 0; for (; t < 600; t += 0.5) { const cc = { ...out }; if (haulBlend(100 + share * 7, t, 3.0, W, WORLD.floor, { rock, share, deep: D, tall: Tl }, cc) >= 0.999) break; }
+    haulBlend(100 + share * 7, t, 3.0, W, WORLD.floor, { rock, share, deep: D, tall: Tl }, out);
+    xs.push(out.x);
+  }
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 8.0, `T9 확장 해변 가로 분산 ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)}`);
+});
+
+
 

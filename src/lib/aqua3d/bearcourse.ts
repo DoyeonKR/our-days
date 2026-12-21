@@ -11,7 +11,7 @@ import type { Course, Hall, Obstacle } from "./habits.ts";
 /** 네발 움직임에 넘기는 값 — 앞발 · 뒷발이 땅에 닿은 정도 · 잠수한 정도 · 고개 돌리기(−1 ~ 1, 눌러서 볼 땐 더 크게) · 냄새 맡기(0 ~ 1) · 뒷발로 일어서기(0 ~ 1) · 몸 털기(0 ~ 1 진행, 0 이면 안 턴다)
  *  gf · gh — 앞발 · 뒷발 밑 모래가 몸 평면(선 자세의 발바닥)보다 얼마나 높은가(몸길이 배) */
 export type Gait = { f: number; h: number; dive: number; look: number; sniff: number; rear: number; shake: number; gf: number; gh: number };
-export type BearWorld = { wide: number; tall: number; deep: number; heightAt: (x: number, z: number) => number; /** 높이 y 의 물가 가로 자리 — 모래사장이 있는 수조만 */ shore?: (y: number, z?: number) => number; hall: Hall | null; obstacles: readonly Obstacle[]; /** 수면 높이(월드) */ water: number; floor: number };
+export type BearWorld = { wide: number; tall: number; deep: number; heightAt: (x: number, z: number) => number; /** 높이 y 의 물가 가로 자리 — 모래사장이 있는 수조만 */ shore?: (y: number, z?: number) => number; hall: Hall | null; obstacles: readonly Obstacle[]; /** 수면 높이(월드) */ water: number; floor: number; /** 확장 해변 오른쪽 끝(월드 x — 없으면 5·wide - 0.1) */ beachRight?: number };
 
 /** 선 자세에서 몸 가운데(모델 원점)부터 발바닥까지 — 몸길이 배. bear-build 가 지은 모델과 같은 값(polarbear.test 가 잰다) */
 export const BEAR_SOLE = 0.239;
@@ -52,7 +52,7 @@ function blur(v: number[], sd: number): number[] {
 }
 
 function build(L: number, w: BearWorld): Table {
-  const { wide, tall, deep, water, floor, shore, hall } = w, glass = 5 * wide - 0.1, front = 3 * deep - 0.1, beach = !!shore;
+  const { wide, tall, deep, water, floor, shore, hall } = w, glass = 5 * wide - 0.1, landRight = w.beachRight ? Math.max(glass, w.beachRight - 0.1) : glass, front = 3 * deep - 0.1, beach = !!shore;
   const swimY = water - BEAR_FLOAT * L, H = BEAR_SOLE * L;
   // 헤엄칠 수 있는 네모 — 왼쪽 유리 ~ 물가 둑(다리가 닿기 시작하는 곳 앞)
   const zb = Math.max(L * 0.3, front - L * 0.36), bank = shore ? Math.min(shore(swimY - L * 0.3, -zb * 0.5), shore(swimY - L * 0.3, 0)) : glass;
@@ -65,9 +65,9 @@ function build(L: number, w: BearWorld): Table {
   let pts: P2[], landFrom = -1, landTo = -1;
   if (beach) {
     // 뭍 — 모래가 마른 곳에서 크게 한 바퀴 돌아 나온다. 들어오는 줄(뒤쪽) · 나가는 줄(앞쪽)
-    const dryX = (z: number) => shore!(water + 0.02, z), rim = glass - L * 0.42, zIn = -Math.min(front - L * 0.34, zb), room = (z: number) => rim - dryX(z) - L * 0.1;
-    // 나가는 줄 — 뭍이 몸 하나 폭은 남는 가장 앞쪽
-    let zOut = zIn + L * 0.95; const zTop = Math.min(front - L * 0.4, zIn + L * 1.5); for (let z = zIn + L * 0.72; z <= zTop; z += L * 0.06) if (room(z) > L * 0.12) zOut = z;
+    const dryX = (z: number) => shore!(water + 0.02, z), rim = landRight - L * 0.42, zIn = -Math.min(front - L * 0.34, zb), room = (z: number) => rim - dryX(z) - L * 0.1;
+    // 나가는 줄 — 뭍이 몸 하나 폭은 남는 가장 앞쪽(확장 해변 앞 물가 턱 안쪽)
+    let zOut = zIn + L * 0.95; const zTop = Math.min(front - L * 0.4, zIn + L * 1.5, w.beachRight ? 1.55 * deep : front); for (let z = zIn + L * 0.72; z <= zTop; z += L * 0.06) if (room(z) > L * 0.12) zOut = z;
     const mid = (zIn + zOut) / 2, r = (zOut - zIn) / 2, farX = rim, edgeIn = bank + L * 0.1, edgeOut = Math.min(shore!(swimY - L * 0.3, zOut), rim - L * 0.3) + L * 0.1;
     const land: P2[] = [[edgeIn, zIn], [lerp(edgeIn, farX - r * 0.7, 0.55), zIn], [farX - r * 0.62, zIn + r * 0.1], [farX, mid - r * 0.12], [farX - r * 0.5, zOut - r * 0.08], [lerp(edgeOut, farX - r * 0.6, 0.45), zOut], [edgeOut, zOut]];
     pts = [...ring(3, 8 * laps), ...eight, [lerp(q(0.5, 0)[0], edgeIn, 0.55), lerp(q(0, -0.66)[1], zIn, 0.7)]];
@@ -75,10 +75,10 @@ function build(L: number, w: BearWorld): Table {
     pts.push([lerp(edgeOut, cx, 0.4), Math.min(zOut + L * 0.12, zb * 0.92)]);
   } else pts = [...ring(0, 8 * laps), ...eight];
   const step = L * 0.03, sp = spline(pts, step), n = sp.x.length, ds = (() => { let s = 0; for (let i = 0; i < n; i++) s += Math.hypot(sp.x[(i + 1) % n] - sp.x[i], sp.z[(i + 1) % n] - sp.z[i]); return s / n; })(), per = L / ds;
-  // 유리 안 — 머리 · 엉덩이까지
+  // 유리 안 — 머리 · 엉덩이까지(확장 해변에선 오른쪽만 landRight)
   let X = blur(sp.x, per * 0.12), Z = blur(sp.z, per * 0.12);
   const dirs = () => { const k = Math.max(1, Math.round(per * 0.12)), dx: number[] = [], dz: number[] = []; for (let i = 0; i < n; i++) { const u = X[(i + k) % n] - X[(i - k + n) % n], v = Z[(i + k) % n] - Z[(i - k + n) % n], l = Math.hypot(u, v) || 1; dx.push(u / l); dz.push(v / l); } return [dx, dz]; };
-  for (let it = 0; it < 12; it++) { const [dx, dz] = dirs(); X = blur(X.map((x, i) => { const m = glass - L * (0.5 * Math.abs(dx[i]) + 0.13 * Math.abs(dz[i])); return Math.max(-m, Math.min(m, x)); }), 2); Z = blur(Z.map((z, i) => { const m = front - L * (0.5 * Math.abs(dz[i]) + 0.13 * Math.abs(dx[i])); return Math.max(-m, Math.min(m, z)); }), 2); }
+  for (let it = 0; it < 12; it++) { const [dx, dz] = dirs(); X = blur(X.map((x, i) => { const pad = L * (0.5 * Math.abs(dx[i]) + 0.13 * Math.abs(dz[i])); return Math.max(-(glass - pad), Math.min(landRight - pad, x)); }), 2); Z = blur(Z.map((z, i) => { const m = front - L * (0.5 * Math.abs(dz[i]) + 0.13 * Math.abs(dx[i])); return Math.max(-m, Math.min(m, z)); }), 2); }
   const [DX, DZ] = dirs();
   const onLand = (i: number) => beach && sp.mark[i] >= landFrom + 0.2 && sp.mark[i] <= landTo + 0.6;
   // 잠수 — 헤엄 구간 가운데 두 곳. 깊이는 수조의 45% · 몸길이 1.2 안, 장식 · 터널 위로
@@ -86,7 +86,7 @@ function build(L: number, w: BearWorld): Table {
   const depth = Math.max(0, Math.min(0.95 * L, 0.42 * (water - floor), swimY - (top + L * 0.36))), dive = new Array<number>(n).fill(0);
   if (depth > L * 0.25) { const ramp = Math.round((2.9 * depth) / ds), hold = Math.round(0.8 * per),  endSwim = beach ? sp.mark.findIndex((m) => m >= landFrom - 1.2) : n; for (const c of [0.28, 0.72]) { const s0 = Math.round(c * endSwim); for (let k = 0; k < 2 * ramp + hold; k++) { const i = (s0 + k) % n; if (beach && s0 + k > endSwim) break; dive[i] = Math.max(dive[i], k < ramp ? ease(0, ramp, k) : k < ramp + hold ? 1 : 1 - ease(0, ramp, k - ramp - hold)); } } }
   // 높이 — 앞발 · 뒷발 밑을 따로
-  const sand = (x: number, z: number) => Math.max(w.heightAt(Math.max(-glass, Math.min(glass, x)), Math.max(-front, Math.min(front, z))), floor), Sf: number[] = [], Sh: number[] = [];
+  const sand = (x: number, z: number) => Math.max(w.heightAt(Math.max(-glass, Math.min(landRight, x)), Math.max(-front, Math.min(front, z))), floor), Sf: number[] = [], Sh: number[] = [];
   for (let i = 0; i < n; i++) { const F = swimY - depth * dive[i]; Sf.push(Math.max(F, sand(X[i] + DX[i] * L * FORE, Z[i] + DZ[i] * L * FORE) + H)); Sh.push(Math.max(F, sand(X[i] - DX[i] * L * HIND, Z[i] - DZ[i] * L * HIND) + H)); }
   // 둑을 올라설 때 앞몸이 먼저 들린다 — 앞은 조금 일찍, 뒤는 조금 늦게 고른다
   const sf = blur(Sf, per * 0.13), sh = blur(Sh, per * 0.13).map((v, i) => Math.max(v, sand(X[i] - DX[i] * L * HIND, Z[i] - DZ[i] * L * HIND) + H * 0.94));
@@ -129,7 +129,7 @@ function build(L: number, w: BearWorld): Table {
 const TABLES = new Map<string, { t: Table; obs: readonly Obstacle[] }>();
 /** 이 수조 · 몸길이의 한 바퀴 표 — 처음 볼 때 한 번 짓는다 */
 export function bearTable(L: number, w: BearWorld): Table {
-  const key = [L.toFixed(2), w.wide.toFixed(3), w.tall.toFixed(3), w.deep.toFixed(3), w.shore ? 1 : 0, w.hall?.kind ?? "-"].join("|"), hit = TABLES.get(key);
+  const key = [L.toFixed(2), w.wide.toFixed(3), w.tall.toFixed(3), w.deep.toFixed(3), w.shore ? 1 : 0, w.beachRight?.toFixed(2) ?? "-", w.hall?.kind ?? "-"].join("|"), hit = TABLES.get(key);
   if (hit && hit.obs === w.obstacles) return hit.t;
   if (TABLES.size > 12) TABLES.clear();
   const t = build(L, w); TABLES.set(key, { t, obs: w.obstacles }); return t;

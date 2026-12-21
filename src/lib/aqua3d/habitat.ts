@@ -38,7 +38,19 @@ export function substrateHeight(x: number, z: number, tier: number, beach: boole
   const base = Math.max(WORLD.floor+.005,WORLD.floor + .025 + bank + back + .012 * Math.sin(x * 3 + z) * Math.sin(z * 4)+seabedRelief(x,z,tier));
   if (!beach) return base;
   const p = beachProfile(x - beachShift(z), beachStart(beach));
-  return p > 0 ? base + (BEACH_TOP + .05 * Math.sin(z * 1.7 + x * 2.1) * p - base) * p : base;
+  let h = p > 0 ? base + (BEACH_TOP + .05 * Math.sin(z * 1.7 + x * 2.1) * p - base) * p : base;
+  // 바깥 확장 해변(x > 5)의 앞쪽 가장자리는 앞유리 단면(z = 3)에서 수직 지층 벽으로 잘리지 않게
+  // 완만한 해변 곡선으로 수면 아래(4.35)까지 내려가 얕은 바다 · 파도 거품과 자연스럽게 이어진다
+  if (x > 5) {
+    const outK = smooth(5.0, 5.65, x);
+    const frontRim = 1.82 + 0.12 * Math.sin((x - 5.0) * 1.15) - Math.max(0, x - 8.35) * 0.45;
+    if (z > frontRim) {
+      const f = smooth(frontRim, 2.95, z);
+      const slopeH = BEACH_TOP + (4.35 - BEACH_TOP) * f;
+      h = h + (Math.min(h, slopeH) - h) * outK;
+    }
+  }
+  return h;
 }
 /* 모래사장(2026-11-15) [사용자: "심해대 수족관 부터는 경사를 두어서 우측 끝으로 얕아지는 경사를 만들어 우측에 모래사장을 두자 그래서 거기에서 포유류들이 쉬게하자"]
  *  8단계(심해 대수족관)부터 바닥이 오른쪽으로 갈수록 올라와 수면 위로 나온 모래사장이 된다. 좌표는 수조 root 안(넓히기 전) — x 1.2 에서 시작해(터널 · 돔은 가운데 반지름 .9 안이라 안 겹친다)
@@ -59,6 +71,9 @@ export const BEACH_BANK = 0.45, BEACH_SHELF = 5.35;
 /** 해변은 뒤쪽 오른편 — 앞유리 쪽으로 올수록 물가가 오른쪽으로 물러나 앞유리 앞엔 물만 남는다. 앞에서 보면 물 너머로 오르는 모래사장이 보인다
  *  (2026-12-02 [사용자: "해변쪽좀 어떻게 개선할 수 없을까 ? 너무 좁아터진 느낌이야 애들이 다 엉키고"] — 건조 모래 평지를 넓히고 z 0.45 까지 유지해 개체들이 여유롭게 퍼진다) */
 export const BEACH_Z0 = 0.45, BEACH_ZK = 1.25;
+/** 해변 바깥 확장(2026-12-21 [사용자: "수조에 해변이 너무 비좁을 것 같아"]) — 물속 공간(-5 ~ shore)은 그대로 두고, 건조 모래사장을 수조 오른쪽 바깥 모래톱 쪽으로 넓힌다(3.2 → 8.4, 약 2.9배).
+ *  BEACH_RIGHT_X 는 동물 산책 · 쉼터의 오른쪽 끝(root 안), BEACH_MESH_X 는 평탄 모래 그물의 끝(그 너머는 seaside 모래톱이 바다로 낮아진다) */
+export const BEACH_RIGHT_X = 8.4, BEACH_MESH_X = 9.2;
 export const beachShift = (z: number) => Math.max(0, z - BEACH_Z0) * BEACH_ZK;
 const SHELF_SHARE = (BEACH_SHELF - WORLD.floor) / (BEACH_TOP - WORLD.floor);
 export function beachProfile(x: number, x0 = BEACH_X0): number {
@@ -284,7 +299,7 @@ float aquaSwash(float s,float t){float n=texture2D(aquaWaveMap,vec2(s*.031,.37))
 float u=smoothstep(0.,.30,a)*(1.-smoothstep(.34,.98,a)),v=smoothstep(0.,.30,b)*(1.-smoothstep(.34,.98,b));return .02+max(u*(.7+.3*m),v*.8)*(.20+.16*n);}`;
 export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: number) => number;
   /** 모래사장(8단계부터) — 높이 y(월드)의 물가 가로 위치(월드). 모래사장이 없으면 없다 */ shoreX?: (y: number, z?: number) => number;
-  /** 모래사장 위 쉼터 — 포유류가 눕는 자리(월드 x · 꼭대기 높이는 root 안 BEACH_TOP) */ beachRest?: { x: number; top: number }; /** 물이 찬 상자(root 안) — 장면이 늘린 크기로 바꿔 후처리(post.setSea)에 넘긴다. loss = 바닥에서 잃는 빛 */ sea: { top: number; shore: boolean; loss: readonly [number, number, number] }; /** 수조 밖 바다 · 하늘의 물빛(해변 단계) */ setSeaColors: (deep: T.Color, shallow: T.Color) => void; setWater: (cleanliness: number) => void; animate: (seconds: number) => void; dispose: () => void };
+  /** 모래사장 위 쉼터 — 포유류가 눕는 자리(월드 x · 꼭대기 높이는 root 안 BEACH_TOP · 오른쪽 끝 right) */ beachRest?: { x: number; top: number; right?: number }; /** 물이 찬 상자(root 안) — 장면이 늘린 크기로 바꿔 후처리(post.setSea)에 넘긴다. loss = 바닥에서 잃는 빛 */ sea: { top: number; shore: boolean; loss: readonly [number, number, number] }; /** 수조 밖 바다 · 하늘의 물빛(해변 단계) */ setSeaColors: (deep: T.Color, shallow: T.Color) => void; setWater: (cleanliness: number) => void; animate: (seconds: number) => void; dispose: () => void };
 /** 받아 둔 배경 그림(아직이면 null) — 11단계 돔의 앞 바다 벽이 같은 tank_9 를 한 번 더 받지 않고 빌려 쓴다(2026-11-11). 지우는 건 수조 몫 */
 export const habitatScenery = (h: Habitat | null): T.Texture | null => (h as (Habitat & { scenery?: () => T.Texture | null }) | null)?.scenery?.() ?? null;
 /** anisotropy: 모래를 비스듬히 볼 때 뭉개지지 않게(렌더러 최대값 — 4 를 넘기지 않는다) */
@@ -294,8 +309,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const tier = Math.min(artTier, 6), theme = HABITAT_THEMES[artTier - 1], beach = hasBeach(artTier);
   const root = new T.Group(); root.name = `aquascape-${tier}`;
   let disposed=false;
-  // 옆으로 늘리면 root 가 가로로 늘어난다 — 바깥에서 묻는 x 는 늘어난 좌표다
-  const bed=sampledBed((x,z)=>substrateHeight(x,z,tier,beach));
+  // 옆으로 늘리면 root 가 가로로 늘어난다 — 바깥에서 묻는 x 는 늘어난 좌표다. 해변 단계는 오른쪽 바깥(BEACH_MESH_X)까지 이어진다
+  const bed=beach?sampledBed((x,z)=>substrateHeight(x,z,tier,beach),136,64,-5,BEACH_MESH_X):sampledBed((x,z)=>substrateHeight(x,z,tier,beach));
   const time = { value: 0 }, heightAt = (x: number, z: number) => WORLD.floor + (bed.sample(x / root.scale.x, z / root.scale.z) - WORLD.floor) * root.scale.y;
   const sandTex = sandMap(512), woodMap = surfaceMap("wood");
   sandTex.map.repeat.set(3, 1.8); sandTex.bump.repeat.set(3, 1.8);
@@ -354,19 +369,20 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
           vec3 cs=aquaCaustic3(aquaDrop(vAquaW),aquaTime,dd*2.4)*aquaClarity*under*smoothstep(.1,.8,vAquaN.y);
           totalEmissiveRadiance+=diffuseColor.rgb*cs*vec3(1.75,1.78,1.62)*(1.15-.45*dd); }`);
   };
-  const terrain = new T.PlaneGeometry(10, 6, bed.nx, bed.nz); terrain.rotateX(-Math.PI / 2);
+  const terrain = new T.PlaneGeometry(beach ? BEACH_MESH_X + 5 : 10, 6, bed.nx, bed.nz); terrain.rotateX(-Math.PI / 2);
+  if (beach) terrain.translate((BEACH_MESH_X - 5) / 2, 0, 0);
   const pos = terrain.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, bed.values[i]);
   // 가파른 모래사장 경사에서 무늬가 세로로 늘어지지 않게 — 가로 무늬 좌표를 x 가 아니라 면을 따라 잰 길이로(평평한 곳은 예전과 같다)
   if (beach) { const uvA = terrain.attributes.uv, cols = bed.nx + 1;
     for (let r = 0; r < pos.count / cols; r++) { let len = 0; for (let c = 0; c < cols; c++) { const i = r * cols + c; if (c) { const j = i - 1; len += Math.hypot(pos.getX(i) - pos.getX(j), pos.getY(i) - pos.getY(j)); } uvA.setX(i, len / 10); } } }
   terrain.computeVertexNormals(); const floor = new T.Mesh(terrain, sand); floor.name = "contoured-substrate"; root.add(floor);
-  // 모래사장 앞면 — 높이 지도는 앞유리(z = 3)에서 끝나 솟은 경사 밑이 비어 보였다. 앞 · 오른쪽 끝을 모래 벽으로 막는다(같은 모래 재질)
+  // 모래사장 앞면 — 높이 지도는 앞유리(z = 3)에서 끝나 솟은 경사 밑이 비어 보였다. 수조 유리 구간(x <= 5)만 모래 벽으로 막는다
   if (beach) {
-    const n = 48, wall = (edge: (t: number) => [number, number]) => {
+    const n = 40, wall = (edge: (t: number) => [number, number]) => {
       const g = new T.BufferGeometry(), p: number[] = [], uv: number[] = [], idx: number[] = [];
       // 지층 무늬는 월드 길이 그대로(가로 · 세로 같은 배율) — 늘어지지 않는다
-      for (let i = 0; i <= n; i++) { const [x, z] = edge(i / n); const top = bed.sample(x, z); p.push(x, top, z, x, WORLD.floor - .02, z); uv.push(x * .3, (top - WORLD.floor) * .3, x * .3, -.006); if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      for (let i = 0; i <= n; i++) { const [x, z] = edge(i / n); const top = bed.sample(x, z), bot = WORLD.floor - .02; p.push(x, top, z, x, bot, z); uv.push(x * .3, (top - WORLD.floor) * .3, x * .3, (bot - WORLD.floor) * .3); if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
       g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new T.Mesh(g, strataMat); root.add(m); return m;
     };
@@ -422,8 +438,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     const reef = new T.Mesh(reefGeometry({ x0: beachStart(beach), shift: beachShift, shiftZ: BEACH_Z0, shiftK: BEACH_ZK, bank: BEACH_BANK, shelf: BEACH_SHELF, ground: (x, z) => substrateHeight(x, z, tier, beach), scale: [axes.x, axes.tall, axes.deep] }), reefMat);
     reef.name = "shore-reef"; reef.raycast = () => {}; root.add(reef);
   }
-  // 수조 밖 바다 · 하늘 · 모래톱(seaside.ts)
-  const seaside = beach ? makeSeaside({ bed: (x, z) => bed.sample(x, z), top: SURFACE_Y, sand, time, scale: [axes.x, axes.tall, axes.deep] }) : null;
+  // 수조 밖 바다 · 하늘 · 모래톱(seaside.ts) — 확장된 해변 끝(BEACH_MESH_X)에서 바다로 자연스럽게 이어진다
+  const seaside = beach ? makeSeaside({ bed: (x, z) => bed.sample(x, z), top: SURFACE_Y, sand, time, scale: [axes.x, axes.tall, axes.deep], beachRight: BEACH_MESH_X }) : null;
   if (seaside) root.add(...seaside.group.children);
   // 사진 무늬 — 받으면 갈아 끼운다(받기 전 · 실패하면 계산한 무늬 그대로)
   const ground: T.Texture[] = [];
@@ -467,8 +483,9 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   add(boxGeometry, frame, "bottom-plinth", [0, WORLD.floor - .34, 0], [10.14, .10, 6.12]);
   const sideGlass: T.BufferGeometry[] = [];
   for (const s of [-1, 1]) {
-    add(boxGeometry, seam, "glass-corner", [s * 5, .20, 3], [.035, 11.25, .055]);
-    add(boxGeometry, seam, "glass-rear-corner", [s * 5, .20, -3], [.035, 11.25, .055]);
+    const rightBeach = !!beach && s > 0;
+    add(boxGeometry, seam, "glass-corner", [s * 5, rightBeach ? .06 : .20, 3], [.035, rightBeach ? 10.94 : 11.25, .055]);
+    if (!rightBeach) add(boxGeometry, seam, "glass-rear-corner", [s * 5, .20, -3], [.035, 11.25, .055]);
     if (!beach) add(boxGeometry, frame, "top-side-rim", [s * 5, 5.82, 0], [.08, .10, 6.12]);
     sideGlass.push(bake(new T.PlaneGeometry(6, beach ? 10.86 : 11.15), [s * 5, beach ? .11 : .22, 0], [1, 1, 1], [0, Math.PI / 2, 0]));
     // Narrow reflected highlights, rather than an opaque tint across the fish.
@@ -605,6 +622,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     let x = (random(i * 4 + 5) - .5) * 9.6;
     const z = (random(i * 4 + 6) - .5) * 5.8;
     if(Math.abs(x)<1.3&&i%4) x=(i%2?1:-1)*(1.4+random(i+47)*3.2);
+    if (beach && x > 3.0 && i % 3 === 0) x = 3.0 + random(i * 4 + 11) * (BEACH_RIGHT_X - 3.0);
     const s = .012 + random(i * 4 + 7) ** 3 * (Math.abs(x)<1.3?.035:.10);
     // 자갈은 월드에서 둥글게(2026-12-05) — 수조가 커지며 가로로만 3배 넘게 늘어난 큰 돌이 모래 위에 흩어져 있었다. 해변 위엔 물가 · 뒤쪽에만 작게
     const onLand = beach && bed.sample(x, z) > SURFACE_Y - .25, g = onLand ? .75 : 1.35;
@@ -716,7 +734,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   if (!BUILTIN_PROPS) for (const o of [...root.children]) if (BUILTIN_PROP_NAMES.includes(o.name)) { root.remove(o); o.traverse((m) => { if (m instanceof T.Mesh || m instanceof T.Points) { m.geometry.dispose(); } }); }
   // 깊이에 따라 잃는 빛 — 큰 수조일수록 깊다. 붉은빛이 먼저 사라진다
   const depthK = Math.min(1.6, .28 + .28 * axes.tall), loss = [.92 * depthK, .40 * depthK, .20 * depthK] as const;
-  return { root, floor, heightAt, sea: { top: SURFACE_Y, shore: !!beach, loss }, setSeaColors(deep, shallow) { seaside?.setColors(deep, shallow); }, ...(beach ? { shoreX, beachRest: { x: 4.65, top: BEACH_TOP } } : {}), setWater(cleanliness) {
+  return { root, floor, heightAt, sea: { top: SURFACE_Y, shore: !!beach, loss }, setSeaColors(deep, shallow) { seaside?.setColors(deep, shallow); }, ...(beach ? { shoreX, beachRest: { x: 5.8, top: BEACH_TOP, right: BEACH_RIGHT_X } } : {}), setWater(cleanliness) {
     // 물이 갈리는 동안 프레임마다 불린다 — 색을 새로 만들지 않는다(2026-11-12)
     const murk=clamp((60-cleanliness)/100,0,.55);
     backdrop.uniforms.murk.value=murk;

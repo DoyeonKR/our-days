@@ -1,8 +1,8 @@
 /** 수조 한 프레임의 물고기 자리(2026-11-11) — scene.ts 의 draw 가 부르던 길 → 늘리기 → 겹침 밀기 → 모래에 앉히기를 한 함수로 뺐다.
  *  화면과 테스트(motion.test · aquamotion.test)가 같은 식을 쓰게 하려고(예전엔 테스트가 화면 식을 흉내 내다 깊이 · 높이 변환이 어긋난 채 통과했다).
  *  three 를 쓰지 않는다. 결과는 buffers 에 쓴다(할당 없음). 같은 입력 = 같은 자리(겹침 밀기 보정값만 프레임마다 이어진다). */
-import { FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
-import { anatomy, bendProfile } from "./anatomy.ts";
+import { BEACH_RIGHT_X, FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
+import { HUMAN_WALKERS, anatomy, bendProfile } from "./anatomy.ts";
 import { starCourse } from "./invertebrates.ts";
 import { bearCourse, bearNear, type BearWorld } from "./bearcourse.ts";
 import { WORLD, floorPose, resolveContacts, schoolCourse, separate, swimObstacles, tallY, type SeparateOptions } from "./world.ts";
@@ -31,7 +31,7 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   quad: boolean;
   /** 바위 위에서 쉰다(habits.haul — 해양 포유류) · 지금 쉬는 정도(0~1, 겹침 밀기를 그만큼 덜 받는다) */
   /** 기울기 상한(habits.level — 큰 고래). 없으면 0.7(35°) */ lvl: number;
-  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 떠서 쉴 때 배를 위로 굴리지 않고 엎드린다(habits.raft "prone" — 펭귄) */ prone: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
+  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 떠서 쉴 때 배를 위로 굴리지 않고 엎드린다(habits.raft "prone" — 펭귄) */ prone: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** 사람 · 갓파(HUMAN_WALKERS) — 정면 중심 랜덤 춤 · 산책 */ human: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
   /** 실제로 간 빠르기(부드럽게 거른 값, 월드/초)와 지난 자리 — 머리를 실제로 가는 쪽으로 돌린다(faceTravel) */
   fvx: number; fvy: number; fvz: number; fpx: number; fpy: number; fpz: number; fok: boolean; ceph: boolean; /** 지난 프레임에 그린 머리의 좌우(ohx) · 위아래(ohy) 각 — 큰 몸이 홱 돌지 않게 */ ohx: number; ohy: number; ohz: number; oh: boolean;
   /** 모래 위로 올린 높이(부드럽게 — 한 프레임에 확 들리지 않게) */ lift: number;
@@ -56,7 +56,7 @@ const swimStateOf = (m: StepFish): SwimState => {
     den: !!h.den || !!h.seat,
     seat: !!h.seat,
     quad: !!h.quad,
-    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, prone: h.raft === "prone", walk: !!h.walk, fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
+    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, prone: h.raft === "prone", walk: !!h.walk, human: HUMAN_WALKERS.test(m.family), fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
     lvl: h.level ?? 0.7,
   };
 };
@@ -151,7 +151,7 @@ let MASS = new Float32Array(64);
 const massAt = (n: number) => { if (MASS.length <= n) MASS = new Float32Array(Math.max(n + 1, MASS.length * 2)); return MASS; };
 let CPREV = new Float32Array(192);
 const contactPrev = (n: number) => { if (CPREV.length < n) CPREV = new Float32Array(Math.max(n, CPREV.length * 2)); return CPREV; };
-const CONTACT = { heading: new Float32Array(0) as ArrayLike<number>, mass: MASS as ArrayLike<number>, pinned: undefined as ArrayLike<number> | undefined, disc: undefined as ArrayLike<number> | undefined, scale: 1, deep: 1, top: 4.7, rocks: undefined as readonly Obstacle[] | undefined, tall: 1, ground: undefined as ((x: number, z: number) => number) | undefined };
+const CONTACT = { heading: new Float32Array(0) as ArrayLike<number>, mass: MASS as ArrayLike<number>, pinned: undefined as ArrayLike<number> | undefined, disc: undefined as ArrayLike<number> | undefined, scale: 1, deep: 1, top: 4.7, rocks: undefined as readonly Obstacle[] | undefined, tall: 1, ground: undefined as ((x: number, z: number) => number) | undefined, beachMaxX: undefined as number | undefined };
 const discAt = (n: number) => { if (DISC.length <= n) { const d = new Float32Array(DISC.length * 2); d.set(DISC); DISC = d; } return DISC; };
 // 길 옵션 — 프레임마다 · 물고기마다 새 객체를 안 만든다(2026-11-12)
 const OPTS = { obstacles: undefined as readonly Obstacle[] | undefined, feed: null as Feed | null, deep: 1, tall: 1, hall: null as Hall | null, leaderLength: 0 as number | undefined, out: undefined as Course | undefined };
@@ -270,7 +270,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   // 북극곰 가족 — 가장 큰 어른(어미)이 앞장서고 새끼 · 동반자가 호길이 간격으로 뒤따른다
   const bears = BEARS.length; if (bears > 1) BEARS.sort((p, o) => o.L - p.L || p.id - o.id);
   const bearLead = bears > 1 ? BEARS[0] : undefined;
-  if (bears) { BEAR_W.wide = wide; BEAR_W.tall = tall; BEAR_W.deep = deep; BEAR_W.heightAt = w.heightAt; BEAR_W.shore = b.shore; BEAR_W.hall = hall; BEAR_W.obstacles = swimObs; BEAR_W.water = tallY(FLOAT_Y, tall); }
+  if (bears) { BEAR_W.wide = wide; BEAR_W.tall = tall; BEAR_W.deep = deep; BEAR_W.heightAt = w.heightAt; BEAR_W.shore = b.shore; BEAR_W.hall = hall; BEAR_W.obstacles = swimObs; BEAR_W.water = tallY(FLOAT_Y, tall); BEAR_W.beachRight = b.beach?.maxX; }
   // 1) 이번 프레임 길 — 모두의 자리를 먼저 채운다
   for (const [id, m] of swimmers) {
     const sc = schools.get(id), c = m.course, prevTurn = c.turn;
@@ -285,7 +285,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       opts.leaderLength = leadLen; opts.out = c; opts.feed = m.visit ? null : w.feed; schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed, m.length, habitKey(m.family, m.key), wide, opts);
       // 해양 포유류 — 헤엄 길을 바위 · 모래사장 · 수면 쉼터와 섞는다(가족이면 어미와 같은 시각 · 이웃 자리)
       const sw = m.swim!;
-      if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, m.length, wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, fours: sw.fours, landStand: sw.landStand, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: leadLen }, c); }
+      if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, m.length, wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: leadLen }, c); }
     }
     // 위로 늘리기 — 바닥에 붙은 만큼(ground)은 모래 높이만 따르고 몸 높이(hug)는 안 늘린다(2026-11-11 — 6단계에서 바닥 물고기가 몸 높이의 1.5배 떠 있었다). 헤엄치는 물고기는 그대로 tallY
     const own = m.swim!.quad && !m.visit;
@@ -409,7 +409,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     const M = massAt(n);
     for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.quad ? 0 : st.haul && st.rest > 0.5 ? (b.beach && !st.float ? 0.45 : 0.15) : 1 - 0.6 * Math.min(1, b.pinned[k])) / (1 + (b.lengths[k] / 1.5) ** 2); }
     // ↑ 몸이 클수록 덜 밀린다(2026-11-19 — 무게는 몸길이의 세제곱이라 고래가 구피와 똑같이 밀려 옆으로 미끄러졌다; 제곱으로 누름)
-    CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt;
+    CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt; CONTACT.beachMaxX = b.beach ? (b.beach.maxX ?? BEACH_RIGHT_X * wide) : undefined;
     // __noContacts — 테스트가 밀어내기 없는 기준을 재는 스위치(contacts.test)
     if (!(globalThis as { __noContacts?: boolean }).__noContacts) {
       // 밀어낸 만큼을 겹침 밀기 보정값(offsets)에도 남긴다 — 다음 프레임이 원래 길에서 다시 시작하면 매 프레임 파고들었다 튕겨 나와 한 칸에 몸길이 반씩 튀었다
@@ -521,9 +521,9 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
       const al = hyp3(ax, ay, az), amx = amax * dt; if (al > amx) { const f = amx / al; ax *= f; ay *= f; az *= f; }
       st.bvx += ax; st.bvy += ay; st.bvz += az;
       bx += st.bvx * dt; by += st.bvy * dt; bz += st.bvz * dt;
-      // 몸 자리에서 다시 지킨다 — 목표가 이미 그 너머면(먹이 · 쉼터로 오르는 길) 목표까지는 허락한다
-      const mx = Math.max(5 * wide - 0.1 - L / 2, Math.abs(tx)), mz = Math.max(3 * deep - 0.1 - L / 2, Math.abs(tz));
-      bx = Math.max(-mx, Math.min(mx, bx)); bz = Math.max(-mz, Math.min(mz, bz));
+      // 몸 자리에서 다시 지킨다 — 목표가 이미 그 너머면(먹이 · 확장 해변) 그쪽만 허락한다
+      const mxL = Math.max(5 * wide - 0.1 - L / 2, -tx), mxR = Math.max(5 * wide - 0.1 - L / 2, tx), mz = Math.max(3 * deep - 0.1 - L / 2, Math.abs(tz));
+      bx = Math.max(-mxL, Math.min(mxR, bx)); bz = Math.max(-mz, Math.min(mz, bz));
       // 수면 — 쉼터(모래사장 · 바위 위)로 오르는 포유류가 아니면 물 위로 안 나간다(목표가 이미 그 위면 거기까지)
       if (!(st.haul && st.rest > 0)) { const top = Math.max(tallY(4.7, tall) - L * 0.2, ty); if (by > top) by = top; }
       // 물가 — 목표와 같은 식(쉬러 오르는 포유류는 쉬는 만큼 풀어 준다), 수영 개체(give=0)는 해변 뒤로 절대 못 넘어간다

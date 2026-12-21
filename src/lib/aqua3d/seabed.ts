@@ -9,11 +9,11 @@ export function seabedRelief(x:number,z:number,tier:number):number{
 
 /** The same diagonal triangles as THREE.PlaneGeometry. Analytic heights
  * between vertices float above / cut through the rendered sand on slopes. */
-export function sampledBed(height:(x:number,z:number)=>number,nx=96,nz=64){
- const values=new Float32Array((nx+1)*(nz+1));
- for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)values[j*(nx+1)+i]=height(-5+i*10/nx,-3+j*6/nz);
+export function sampledBed(height:(x:number,z:number)=>number,nx=96,nz=64,xMin=-5,xMax=5){
+ const span=xMax-xMin,values=new Float32Array((nx+1)*(nz+1));
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)values[j*(nx+1)+i]=height(xMin+i*span/nx,-3+j*6/nz);
  const sample=(x:number,z:number)=>{
-  const gx=Math.max(0,Math.min(nx,(x+5)/10*nx)),gz=Math.max(0,Math.min(nz,(z+3)/6*nz)),i=Math.min(nx-1,Math.floor(gx)),j=Math.min(nz-1,Math.floor(gz)),u=gx-i,v=gz-j,k=j*(nx+1)+i;
+  const gx=Math.max(0,Math.min(nx,(x-xMin)/span*nx)),gz=Math.max(0,Math.min(nz,(z+3)/6*nz)),i=Math.min(nx-1,Math.floor(gx)),j=Math.min(nz-1,Math.floor(gz)),u=gx-i,v=gz-j,k=j*(nx+1)+i;
   const a=values[k],b=values[k+nx+1],c=values[k+nx+2],d=values[k+1];
   return u+v<=1?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);
  };

@@ -51,6 +51,44 @@ test("갓파 모델 셋 다 다리 뼈가 있고, 땅 위에선 곧게 서서 �
   }
 });
 
-test("갓파 습성은 땅 위에서 걷는다(walk)", () => {
+test("갓파 습성은 땅 위에서 걷는다(walk) · SIDE_ON=0 으로 정면을 유지한다", async () => {
+  const { sideOnOf } = await import("./sideon.ts");
   assert.equal((habitOf("kappa") as { walk?: boolean }).walk, true);
+  assert.equal(sideOnOf("kappa"), 0, "갓파는 side-on 강제 회전을 쓰지 않는다");
 });
+
+test("갓파(2026-12-21) — 라이브 랜덤 춤(actSeed): 씨앗마다 다양한 춤/포즈 · 모래 파고듦 0 · 걷기 전환 부드러움", async () => {
+  const b = readFileSync("public/aqua/models/fish/kappa.glb");
+  const sigs = new Set<string>();
+  let minLiftDelta = 0, worstJump = 0;
+  for (const seed of [111, 222, 333, 444, 555, 666]) {
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
+    const holder = new T.Group(); holder.add(g.scene);
+    const anim = fishMotion(g.scene, "kappa", "kappa");
+    const arms = [g.scene.getObjectByName("fin_L")!, g.scene.getObjectByName("fin_R")!];
+    let baseY = 0;
+    for (let k = 0; k < 20; k++) {
+      anim(k / 30, 1, { dt: 1 / 30, amp: 0.12, effort: 0.12, speed: 0, upright: 1, hover: 1, ground: 1, actSeed: seed } as never);
+      baseY = g.scene.position.y;
+    }
+    const prev = arms.map((a) => a.quaternion.clone());
+    for (let k = 20; k < 30 * 20; k++) {
+      anim(k / 30, 1, { dt: 1 / 30, amp: 0.12, effort: 0.12, speed: 0, upright: 1, hover: 1, ground: 1, actSeed: seed } as never);
+      minLiftDelta = Math.min(minLiftDelta, g.scene.position.y - baseY);
+      if (k === 95) {
+        const q0 = 2 * Math.acos(Math.min(1, Math.abs(arms[0].quaternion.w)));
+        const q1 = 2 * Math.acos(Math.min(1, Math.abs(arms[1].quaternion.w)));
+        sigs.add(`${q0.toFixed(1)}:${q1.toFixed(1)}`);
+      }
+      arms.forEach((a, i) => prev[i].copy(a.quaternion));
+    }
+    for (let j = 0; j < 35; j++) {
+      anim((30 * 20 + j) / 30, 1, { dt: 1 / 30, amp: 0.12, effort: 0.12, speed: Math.min(0.3, j * 0.02), upright: 1, hover: 1, ground: 1, actSeed: seed } as never);
+      arms.forEach((a, i) => { worstJump = Math.max(worstJump, a.quaternion.angleTo(prev[i])); prev[i].copy(a.quaternion); });
+    }
+  }
+  assert.ok(sigs.size >= 4, `갓파 서로 다른 씨앗 6개에서 다양한 첫 춤/포즈 (${sigs.size}/6)`);
+  assert.ok(minLiftDelta >= -0.005, `갓파 랜덤 춤 중 모래 아래로 가라앉지 않음 (${minLiftDelta.toFixed(4)})`);
+  assert.ok(worstJump < 0.25, `갓파 랜덤 춤 → 걷기 전환 시 한 프레임 팔 변화 ${worstJump.toFixed(2)} rad`);
+});
+

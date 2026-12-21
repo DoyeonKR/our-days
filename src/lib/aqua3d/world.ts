@@ -478,6 +478,8 @@ export type ContactOptions = {
   rocks?: readonly Obstacle[]; tall?: number;
   /** 모래 높이(월드 x, z → y). 주면 머리 · 가운데 · 꼬리가 모래(바닥 · 모래사장 경사) 속에 못 들어간다 — 비탈의 바깥(법선) 쪽으로 민다(2026-11-19) */
   ground?: (x: number, z: number) => number;
+  /** 확장된 해변의 오른쪽 끝(월드 x — 수면 위 모래사장에 있는 동물만 이 끝까지 허용, 물속 물고기는 그대로 ±5·S) */
+  beachMaxX?: number;
 };
 /** 바위 하나를 둥근 언덕(가운데 높이 h, 반지름 r)으로 보고, 몸 위 점(px, py, pz)이 그 안이면 빠져나갈 가장 짧은 길 — 위로 올리기 또는 옆으로 밀기.
  *  out 에 [dx, dy, dz] 를 쓰고 깊이(0 이면 바깥)를 돌려준다 */
@@ -585,7 +587,8 @@ export function resolveContacts(pos: Float32Array, lengths: ArrayLike<number>, n
       if (o.skip && o.skip[k]) continue;
       if (o.mass && o.mass[k] <= 0) continue;
       const L = lengths[k], mx = 5 * S - L * 0.4, mz = 3 * D - L * 0.25;
-      if (mx > 0) pos[k * 3] = clamp(pos[k * 3], -mx, mx);
+      const rxMax = o.beachMaxX !== undefined && Y_START[k] > top ? Math.max(mx, o.beachMaxX - L * 0.4) : mx;
+      if (mx > 0) pos[k * 3] = clamp(pos[k * 3], -mx, rxMax);
       if (mz > 0) pos[k * 3 + 2] = clamp(pos[k * 3 + 2], -mz, mz);
       pos[k * 3 + 1] = clamp(pos[k * 3 + 1], WORLD.floor + L * 0.04, Math.max(top, Y_START[k]));
     }

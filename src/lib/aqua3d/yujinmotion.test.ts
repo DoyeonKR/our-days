@@ -124,3 +124,92 @@ test("서 있을 때 — 첫 춤 마디는 말춤(고삐 → 올가미 · 무릎
   assert.ok(lasso > 15, `오른손을 머리 위로 (${lasso})`);
   assert.ok(planted < .03, `디딘 발이 바닥 근처 (${planted.toFixed(3)})`);
 });
+
+test("유진(2026-12-21) — SIDE_ON=0 으로 정면을 유지하고, 넓은 해변을 랜덤하게 산책하며 멈출 때 주로 정면(+Z)을 보고 춘다", async () => {
+  const { sideOnOf } = await import("./sideon.ts");
+  const { haulBlend, BEACH_RIGHT_X } = await import("./habits.ts");
+  const { BEACH_TOP, substrateHeight } = await import("./habitat.ts");
+  const { tankAxes } = await import("./tiers.ts");
+  const { WORLD, tankTall, wideScale } = await import("./world.ts");
+  const { tankDeep } = await import("./tunnel.ts");
+  assert.equal(sideOnOf("yujin"), 0, "유진은 side-on 강제 회전을 쓰지 않는다");
+  const tier = 9, ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), W = wideScale(0) * ax.x, D = ax.deep, Tl = ax.tall;
+  const sand = (sx: number, sz: number) => substrateHeight(sx / W, sz, tier, true);
+  const rock = { x: 5.8 * W, z: -1.5 * D, r: 2, h: BEACH_TOP - WORLD.floor, kind: "beach" as const, maxX: BEACH_RIGHT_X * W };
+  const stopDirs: [number, number][] = [], stopPos: [number, number][] = [], seeds = new Set<number>();
+  let prevDir: [number, number] | null = null, maxHeadJump = 0, lastSeed = -1;
+  // 쉬는 구간이 여러 번 나오도록 420초 시뮬레이션(1/5초 간격)
+  for (let i = 0; i < 2100; i++) {
+    const t = i * 0.2;
+    const c = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
+    const R = haulBlend(77, t, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, c);
+    if (R >= 0.999) {
+      assert.ok(sand(c.x, c.z) > 5.3, `유진 해변 자리 아래 건조 모래 (${sand(c.x, c.z).toFixed(2)})`);
+      assert.ok(c.actSeed && c.actSeed > 0, "멈춘 구간마다 actSeed 발급");
+      // 월드 시선 방향 (fishstep 이 c.dz *= D 를 곱한 뒤 정규화)
+      const wx = c.dx, wz = c.dz * D, wl = Math.hypot(wx, wz) || 1, ux = wx / wl, uz = wz / wl;
+      if (prevDir) {
+        const dot = Math.max(-1, Math.min(1, ux * prevDir[0] + uz * prevDir[1]));
+        maxHeadJump = Math.max(maxHeadJump, Math.acos(dot));
+      }
+      prevDir = [ux, uz];
+      if (c.actSeed !== lastSeed) {
+        lastSeed = c.actSeed!;
+        seeds.add(lastSeed);
+      }
+      // 구간 끝무렵(멈춰 서서 춤추는 순간)을 샘플링
+      const cNext = { x: -3, y: 0, z: 0, dx: 1, dy: 0, dz: 0, effort: 1, turn: 0, amp: 1, pulse: 0, ground: 0, puff: -1, hover: 0 } as Parameters<typeof haulBlend>[6];
+      haulBlend(77, t + 0.1, 2.2, W, WORLD.floor, { rock, share: 0, deep: D, tall: Tl, walk: true, human: true, sand }, cNext);
+      if (Math.hypot(cNext.x - c.x, (cNext.z - c.z) * D) < 0.005) {
+        stopDirs.push([ux, uz]);
+        stopPos.push([c.x, c.z * D]);
+      }
+    } else prevDir = null;
+  }
+  assert.ok(seeds.size >= 8, `여러 번 다른 자리 · 씨앗 (${seeds.size})`);
+  const frontRatio = stopDirs.filter(([, uz]) => uz > 0.6).length / Math.max(1, stopDirs.length);
+  assert.ok(frontRatio > 0.65, `정면(+Z) 쪽 비율 ${(frontRatio * 100).toFixed(1)}%`);
+  const xs = stopPos.map((p) => p[0]), zs = stopPos.map((p) => p[1]);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 5.0, `넓은 해변 가로 활동 폭 ${(Math.max(...xs) - Math.min(...xs)).toFixed(2)}`);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 2.5, `넓은 해변 앞뒤 활동 폭 ${(Math.max(...zs) - Math.min(...zs)).toFixed(2)}`);
+  assert.ok(maxHeadJump < 0.45, `0.2초당 시선 튐 ${maxHeadJump.toFixed(2)} rad`);
+});
+
+test("유진(2026-12-21) — 라이브 랜덤 춤(actSeed): 씨앗마다 다른 동작 조합 · 발바닥 접지 유지 · 걷기 전환 부드러움", async () => {
+  const sigs = new Set<string>();
+  let worstPlant = 0, worstJump = 0;
+  for (const seed of [101, 202, 303, 404, 505, 606]) {
+    const { anim, get, holder } = await rig();
+    const W = (n: string) => get(n).getWorldPosition(new T.Vector3());
+    // 먼저 서 있는 기준 바닥 높이 측정(t = 0.5s, 춤 시작 전)
+    let ground = 0;
+    for (let k = 0; k < 20; k++) {
+      anim(k / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: 0, upright: 1, hover: 0, ground: 0, actSeed: seed } as never);
+      holder.updateMatrixWorld(true);
+      ground = Math.min(W("toe_L").y, W("toe_R").y);
+    }
+    const arms = [get("fin_L"), get("fin_R")], prev = arms.map((a) => a.quaternion.clone());
+    // 25초 동안 여러 랜덤 마디 관찰 + t=3s 지점 자세 지문 수집
+    for (let k = 20; k < 30 * 25; k++) {
+      anim(k / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: 0, upright: 1, hover: 0, ground: 0, actSeed: seed } as never);
+      holder.updateMatrixWorld(true);
+      const low = Math.min(W("toe_L").y, W("toe_R").y);
+      // 셔플/치어 점프(+0.05)는 위로 뜰 수 있으므로 땅 아래로 파고드는 오차만 엄격히 본다
+      if (low < ground) worstPlant = Math.max(worstPlant, ground - low);
+      if (k === 90) {
+        const aL = angle(get("fin_L")).toFixed(1), aR = angle(get("fin_R")).toFixed(1), kR = angle(get("knee_R")).toFixed(1);
+        sigs.add(`${aL}:${aR}:${kR}`);
+      }
+      arms.forEach((a, i) => prev[i].copy(a.quaternion));
+    }
+    // 춤 도중 걷기 시작해도 관절 튐 없음
+    for (let j = 0; j < 35; j++) {
+      anim((30 * 25 + j) / 30, 1, { dt: 1 / 30, amp: .8, effort: 1, speed: Math.min(.3, j * .02), upright: 1, hover: 0, ground: 0, actSeed: seed } as never);
+      arms.forEach((a, i) => { worstJump = Math.max(worstJump, a.quaternion.angleTo(prev[i])); prev[i].copy(a.quaternion); });
+    }
+  }
+  assert.ok(sigs.size >= 4, `서로 다른 씨앗 6개에서 다양한 첫 춤/포즈 (${sigs.size}/6)`);
+  assert.ok(worstPlant < 0.035, `모든 랜덤 춤에서 발이 모래 아래로 파고들지 않음 (${worstPlant.toFixed(3)})`);
+  assert.ok(worstJump < 0.25, `랜덤 춤 → 걷기 전환 시 한 프레임 팔 변화 ${worstJump.toFixed(2)} rad`);
+});
+
