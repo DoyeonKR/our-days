@@ -133,8 +133,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const course = (key: string | null) => { dest = key ? placeOf(key) ?? null : null; passed = new Set(); rings = dest ? ringsTo(s, zoneOf(dest), Math.floor(now / 600_000) + (dest.seed * 13), groundAt, boat).slice(0, RING_N) : []; life.course = courseLanes(rings, groundAt); };
   function setBoat(key: string) { const b = boatOf(key); if (b.key === boat.key) return; rig.remove(model.root); disposeTree(model.root); boat = b; model = makeBoat(key); rig.add(model.root); s = { ...s, fuel: boat.tank, vx: 0, vz: 0 }; spray.burst(s.x, 0.3, s.z, 40, 6, 0.9); spray.sparkle(s.x, 2, s.z, 26, 0xffe07a, 5); wake.clear(); first = true; if (dest) course(dest.key); }
   /** force — 대결을 신청하거나 받을 때: 빨라도 그 자리에 바로 멈춰 닻을 내린다(낚시터 안이어야 한다) */
-  function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; return true; }
-  function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; }
+  function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; place = p; mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; hudAt = last; on.hud(hud()); return true; }
+  function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; hudAt = last; on.hud(hud()); }
   if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); if (r.auto && r.dest) { auto = true; autoChk = { t: 0, d: Infinity, tries: 0 }; } if (r.sink && r.mode === "sail") { sinkT = r.sink.t; sinkRoll = r.sink.roll; } }
   const castYaw = () => s.heading + side * Math.PI / 2 + aim, castDist = () => 7 + 17 * round.score;
 
@@ -224,6 +224,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (round.phase === "landed") { spray.burst(bobAt.x, 0.1, bobAt.z, 50, 7, 0.6); show = 0; }
     if (round.phase === "lost") { spray.burst(bobAt.x, 0.1, bobAt.z, 18, 3.5, 0.45); }
     on.phase(round, was);
+    // 입질 · 챔질 · 놓침처럼 판 단계가 바뀐 순간 HUD 를 바로 넘긴다(예전엔 66ms 마다라 '지금 눌러요!' 가 늦게 뜨고 이미 놓친 뒤에도 남아 있었다)
+    hudAt = last; on.hud(hud());
   }
   const setRound = (r: Round) => { const was = round.phase; round = r; if (r.phase !== was) changed(was); };
 

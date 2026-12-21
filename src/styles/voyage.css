@@ -48,7 +48,8 @@
 .voy-toast { position: absolute; z-index: 7; left: 14px; right: 76px; top: calc(var(--game-safe-top, 0px) + 188px + var(--voy-drop, 0px)); width: fit-content; margin: 0 auto; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; text-align: center; pointer-events: none; animation: voy-rise .25s ease-out; }
 .voy-toast.is-big { font-size: 21px; font-weight: 900; padding: 12px 24px; color: #ffe98a; }
 .voy-hint { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 168px); transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-size: 15px; font-weight: 800; text-align: center; pointer-events: none; }
-.voy-hint.is-bite { background: #ff4f4f; font-size: 26px; padding: 12px 30px; bottom: 44%; animation: voy-bite .22s infinite alternate; }
+.voy-hint.is-bite { background: #ff4f4f; font-size: 26px; padding: 12px 30px; bottom: 44%; pointer-events: auto; cursor: pointer; touch-action: manipulation; box-shadow: 0 6px 22px rgba(255, 50, 50, .45); animation: voy-bite .22s infinite alternate; }
+.voy-hint.is-bite:active { scale: .94; }
 .voy-hint.is-surge { background: #d93636; font-size: 18px; } .voy-hint.is-jump { background: #17805c; font-size: 18px; } .voy-hint.is-surge-soon { background: #9a4a12; } .voy-hint.is-jump-soon { background: #14614c; }
 @keyframes voy-bite { to { scale: 1.08; } }
 .voy-dock { position: absolute; z-index: 5; left: 18px; right: 18px; bottom: calc(var(--game-safe-bottom, 0px) + 20px); display: flex; align-items: flex-end; justify-content: space-between; }

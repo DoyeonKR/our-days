@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SPOTS, rollCatch, startSpin, stepSpin, type CastSpin, type FishCatch } from "./fishing.ts";
-import { FLY_S, charge, idleRound, isKick, release, reelBand, stepReel, stepRound, strike, type Round } from "./voyageround.ts";
+import { BITE_MIN_MS, FLY_S, charge, idleRound, isKick, release, reelBand, stepReel, stepRound, strike, type Round } from "./voyageround.ts";
 
 /* 2026-12-19 [사용자: "낚시는 우리 심해낚시랑 비슷하게 릴 돌리는 방식으로 변경 … 던지기도 동글동글 스와이프해서 던졌던 방식으로"] —
  * 예전 시험(누르고 떼기 · 낚싯대 눕히기 · 힘 꼭대기에서 놓기)은 그 조작이 없어져 릴 돌리기 · 돌려 던지기 시험으로 바꿨다 */
@@ -45,4 +46,21 @@ test("돌려 던지기 — 그냥 누르면 바닥(0.4), 고르게 돌리다 휙
   assert.equal(plain.score, 0.4); assert.ok(!plain.kick); assert.ok(good.score > 0.85 && good.meters > plain.meters * 1.6, `${good.meters} > ${plain.meters}`);
   assert.ok(isKick(1, 3, 1.25) && !isKick(1, 1, 1.25) && !isKick(0.5, 3, 1));
   assert.notEqual(good.curve, 0, "돌린 쪽으로 휜다");
+});
+test("지금 눌러요! 입질 챔질 보장(2026-12-21) — 최소 700ms 입질 창 · 단계 전환 즉시 HUD 반영 · 포인터 풀림 복구 · 배너 직접 탭", () => {
+  const deepFish = rollCatch(SPOTS.find((s) => s.key === "galapagos")!, 1, 0.8, 19, { bait: 4 });
+  let r = cast(19);
+  for (let i = 0; i < 900 && r.phase !== "bite"; i++) r = stepRound(r, 1 / 30, { hold: false, lean: 0, catch: deepFish, line: 0 });
+  assert.equal(r.phase, "bite");
+  assert.ok(r.biteMs >= BITE_MIN_MS && BITE_MIN_MS >= 700, `입질 창 ${r.biteMs}ms`);
+  // 500ms 뒤에 눌러도(이전 420ms 창에선 놓쳤음) 확실히 걸린다
+  const hooked = strike(stepRound(r, 0.5, { hold: false, lean: 0, catch: deepFish, line: 0 }), deepFish, eff);
+  assert.equal(hooked.phase, "fight");
+  const sceneSrc = readFileSync(new URL("./voyage3d/scene.ts", import.meta.url), "utf8");
+  const gameSrc = readFileSync(new URL("../components/VoyageGame.tsx", import.meta.url), "utf8");
+  const cssSrc = readFileSync(new URL("../styles/voyage.css", import.meta.url), "utf8");
+  assert.match(sceneSrc, /on\.phase\(round, was\);\s*(?:\/\/[^\n]*\n\s*)?hudAt = last; on\.hud\(hud\(\)\);/, "입질 · 챔질 · 놓침 즉시 HUD 반영");
+  assert.match(gameSrc, /onLostPointerCapture: \(\) => \{ drag\.current = null; \}/, "포인터 캡처 풀림 시 drag 정리");
+  assert.match(gameSrc, /onPointerDown=\{phase === "bite" \? \(e\) => \{ e\.stopPropagation\(\); press\(\); \}/, "'지금 눌러요!' 배너 직접 탭");
+  assert.match(cssSrc, /\.voy-hint\.is-bite \{[^}]*pointer-events: auto;/, "'지금 눌러요!' 클릭/터치 허용");
 });

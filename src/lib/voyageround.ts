@@ -48,8 +48,11 @@ export const sceneTapStrikes = (phase: RoundPhase, movedPx: number, ms: number) 
 /** '다시 던지기'를 누른 뒤 이만큼은 던지기 단추를 안 받는다 — 두 번 누르면 바로 다음 던지기가 시작됐다(2026-12-21) */
 export const AGAIN_GUARD_MS = 400;
 /** 완벽한 챔질의 바닥(2026-12-21) — 입질 창의 45% 라 뒤 낚시터(창 600 ~ 700ms)에선 270 ~ 320ms 안에 눌러야 해, 폰 터치 지연 · 사람 반응(약 250ms)으로 거의 못 했다.
- *  바다 여행에선 380ms 보다 짧아지지 않는다(첫 낚시터는 원래 450ms 남짓이라 그대로). 늦음(입질 창 전체)은 그대로 */
+ *  바다 여행에선 380ms 보다 짧아지지 않는다(첫 낚시터는 원래 450ms 남짓이라 그대로). */
 export const PERFECT_MIN_MS = 380;
+/** 바다 여행 입질 창의 바닥(2026-12-21) — 3D 화면 · 폰 터치 지연에서 380 ~ 490ms(희귀어 · 심해 · 갈라파고스)는 보고 눌러도 이미 '늦었어요'였다.
+ *  완벽한 챔질 바닥(380ms) 뒤에도 챔질할 여유가 남도록 최소 700ms 를 준다(초반 낚시터 800 ~ 1000ms 는 그대로) */
+export const BITE_MIN_MS = 700;
 /** 스페이스로 던질 때의 튕김(2026-12-21) — 키를 누르고 있으면 저절로 고르게 돌고 놓을 때 튕김 만점(KEY_FLICK)이라, 키보드로는 늘 가장 멀리 · '퍼펙트'였다.
  *  바다 여행에선 만점의 70% — 튕김 덤(castBoost 는 70% 넘는 몫부터)이 없고 점수도 손가락 만점보다 낮다. 옛 낚시 화면은 그대로 */
 export const VOY_KEY_FLICK = 1.6 * 0.7;
@@ -79,7 +82,7 @@ export function stepRound(r: Round, dt: number, o: { hold: boolean; lean: number
     case "power": return { ...r, t };
     case "fly": return t >= FLY_S ? { ...r, phase: "wait", t: 0 } : { ...r, t };
     case "wait": {
-      if (t >= r.wait && o.catch) return { ...r, phase: "bite", t: 0, dip: 1, biteMs: hookWindowMs(fightLevel(o.catch), o.line) };
+      if (t >= r.wait && o.catch) return { ...r, phase: "bite", t: 0, dip: 1, biteMs: Math.max(BITE_MIN_MS, hookWindowMs(fightLevel(o.catch), o.line)) };
       const near = r.nibbles.some((n) => t >= n && t < n + 0.22); return { ...r, t, dip: near ? 0.35 : Math.max(0, r.dip - dt * 3), hits: near && r.dip < 0.2 ? r.hits + 1 : r.hits };
     }
     case "bite": return t * 1000 > r.biteMs ? lose(r, "late") : { ...r, t };
