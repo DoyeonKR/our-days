@@ -889,7 +889,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 2026-11-17 — 바위 · 모래사장(수면 위)에서 쉬는 포유류를 고르면 예전엔 4.6 까지만 봐서 그 아래 물속을 봤다
     // 2026-12-04 — 바닥의 작은 몸(게 · 박쥐물고기)은 보는 높이가 모래 위 0.8 에서 막혀 화면 아래 끝에 걸렸다. 몸이 작을수록 낮게 본다
     if(sel){focusGoal.copy(sel.root.position);const standUp=(sel.course.upright??0)*shownLength(sel)*.38;focusGoal.x=clamp(focusGoal.x,-4.7*wide,habitat?.beachRest?.right?habitat.beachRest.right*wide:4.7*wide);focusGoal.y=clamp(focusGoal.y+standUp,WORLD.floor+.42+.38*Math.min(1,shownLength(sel)/2.5),selBreach?(selBreach.plan.surface+selBreach.plan.peak)/2:Math.max(tallY(4.6,tall),Math.min(sel.root.position.y+.15+standUp,tallY(5.56,tall)+1.6*tall)));focusGoal.z=clamp(focusGoal.z,-zReach,zReach);focusLen=shownLength(sel);}
-    if(beachOn&&habitat?.beachRest){const bz=3*deep*BEACH_REST_FRONT*.42,sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),bz):3.2*wide,rx=(habitat.beachRest.right??habitat.beachRest.x)*wide;focusGoal.set((sx+rx)*.5,tallY(5.85,tall),bz);focusLen=Math.max(closeD*.64/3.4,(rx-sx)*.36);}
+    if(beachOn&&habitat?.beachRest){const bz=3*deep*BEACH_REST_FRONT*.42,sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),bz):3.2*wide,rx=(habitat.beachRest.right??habitat.beachRest.x)*wide;focusGoal.set((sx+rx)*.5,tallY(5.85,tall),bz);focusLen=closeD*.55/3.4;if(rx>sx)focusLen=Math.max(focusLen,(rx-sx)*.36);}
     beachK=dt>0?beachK+((beachOn?1:0)-beachK)*Math.min(1,dt*1.8):beachOn?1:0;
     focusLook.lerp(focusGoal,dt>0?Math.min(1,dt*3.5):1);
     {const up=(sel&&!state.editing&&sel.root.position.y>tallY(4.4,tall))||beachOn?1:0;aboveK=dt>0?aboveK+(up-aboveK)*Math.min(1,dt*1.8):up;}
