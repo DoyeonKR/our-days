@@ -5,12 +5,15 @@ import type { GlbLibrary } from "../aqua3d/glb.ts";
 import { bossLookOf } from "../aqua3d/bosslook.ts";
 import { groundAt, placeOf, zoneOf } from "../voyage.ts";
 import type { Spray } from "./fx.ts";
+import { loopCycle, loopRate } from "./sealoop.ts";
 
 export type BossOut = { place: string; key: string; name: string; family: string; species: string; len: number };
 type Wrapped = { root: T.Group; move: (time: number, effort: number) => void };
 const SEE = 300, GO = 360;
 /** 뛰어오르는 간격 · 한 번 뛰는 시간(초) */
 export const LEAP_EVERY = 8.5, LEAP_S = 1.9;
+/** 뛰는 한 바퀴 · 맴도는 빠르기 — 바다 시계 한 바퀴(2시간)에 정수 번(2026-12-21 — 그 순간 주인 물고기가 다른 자리로 튀었다). 10.4 → 10.4046초, 0.42 → 0.4198 */
+const CYC = loopCycle(LEAP_EVERY + LEAP_S), ORBIT = loopRate(0.42);
 
 /** 맴도는 가운데 — 배와 섬 사이의 물(얕으면 바다 쪽으로 물러난다). 낚시 중이면 낚시꾼이 보는 쪽(yaw) 앞 — 세로 화면은 좁아서 조금만 비켜도 안 보인다 */
 export function bossCentre(place: string, boat: { x: number; z: number; yaw: number } | null): { x: number; z: number } {
@@ -39,8 +42,8 @@ export class SeaBoss {
     const n = this.now, m = this.shade.material as T.MeshBasicMaterial; if (!n) return;
     // 자리 · 뛰는 때는 바다 시계(time = seaT)와 낚시터만으로 정한다 — 같은 낚시터의 두 사람이 같은 주인이 같은 때 뛰는 걸 본다(2026-12-19).
     // 찌가 나가 있거나 물고기를 든 동안(quiet)은 뛰는 차례를 건너뛴다(숨는다), 움직임 줄이기면 뛰지 않는다
-    this.at = bossCentre(n.b.place, null); void fishing; const cyc = LEAP_EVERY + LEAP_S, seed = (n.b.key.length * 7.3) % cyc; this.t = ((time + seed) % cyc + cyc) % cyc;
-    const L = n.b.len, a = time * (still ? 0 : 0.42), R = 6.5, u = (this.t - LEAP_EVERY) / LEAP_S, up = u >= 0 && u <= 1 && !still && !quiet, x = this.at.x + Math.cos(a) * R, z = this.at.z + Math.sin(a) * R, dir = a + Math.PI / 2, sea = y(x, z);
+    this.at = bossCentre(n.b.place, null); void fishing; const cyc = CYC, seed = (n.b.key.length * 7.3) % cyc; this.t = ((time + seed) % cyc + cyc) % cyc;
+    const L = n.b.len, a = time * (still ? 0 : ORBIT), R = 6.5, u = (this.t - LEAP_EVERY) / LEAP_S, up = u >= 0 && u <= 1 && !still && !quiet, x = this.at.x + Math.cos(a) * R, z = this.at.z + Math.sin(a) * R, dir = a + Math.PI / 2, sea = y(x, z);
     this.shade.visible = true; m.opacity += ((quiet ? 0 : up ? 0.16 : 0.42) - m.opacity) * Math.min(1, dt * 4); this.shade.position.set(x, sea + 0.05, z); this.shade.rotation.y = -dir; this.shade.scale.set(L * 0.52, 1, L * 0.17);
     if (!up && !quiet && Math.random() < dt * 1.6) this.ripple(x + Math.cos(dir) * L * 0.4, z + Math.sin(dir) * L * 0.4, L * 0.5);
     const b = n.body; if (!b) return; b.root.visible = up; if (!up) { this.prev = 0; return; }

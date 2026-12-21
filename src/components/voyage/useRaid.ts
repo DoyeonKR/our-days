@@ -23,7 +23,7 @@ type Saved = { res: FishResult | GearResult | null; note: string };
 export type OpenRaid = RaidSetup & { key: string; seen: number };
 const CLOSE_MS = 10_000;
 
-export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: string; couple: boolean; say: (t: string, big?: boolean) => void; /** 토벌이 저장됐다 — 왕관 물고기를 끌어올린다 */ onCaught: (boss: FishBoss, note: string) => void }) {
+export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: string; couple: boolean; say: (t: string, big?: boolean) => void; /** 토벌이 저장됐다 — 왕관 물고기를 끌어올린다. late 면 결과 창을 닫은 뒤에 들어간 저장이다(화면이 쉴 때 건넨다) */ onCaught: (boss: FishBoss, note: string, late?: boolean) => void }) {
   const [raid, setRaid] = useState<OpenRaid | null>(null), [opening, setOpening] = useState(false);
   const now = useRef<OpenRaid | null>(null), done = useRef<Raid | null>(null), saving = useRef<Promise<Saved> | null>(null), retry = useRef<(() => Promise<Saved>) | null>(null), lock = useRef(false), closing = useRef(false), alive = useRef(true);
   const put = useCallback((r: OpenRaid | null) => { now.current = r; setRaid(r); }, []);
@@ -68,7 +68,14 @@ export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: st
   /** 결과 창을 닫는다 — 판 끝에 건 저장을 기다린 뒤에 */
   const close = useCallback(() => {
     const cur = now.current, r = done.current; if (!cur || closing.current) return; if (!r) { put(null); return; } closing.current = true;
-    void withTimeout(saving.current ?? Promise.resolve(null), CLOSE_MS, (late) => { if (late) say(late.note); }).then(async (got) => {
+    /* 10초 안에 안 끝난 토벌 저장이 뒤늦게 들어가면 왕관 물고기를 건넨다(2026-12-21) — 예전엔 소식 한 줄뿐이라 토벌 하트만 받고 물고기는 사라졌다.
+     *  뒤늦게 온 것이 응답 없음(res null)이면 닫는 길처럼 한 번 더 저장해 본다 — 이미 들어갔으면 출현 번호(seen)가 바뀌어 bossWon 이 거절한다(두 번 받지 않는다) */
+    const again = retry.current;
+    const late = (l: Saved | null) => {
+      if (!l) return; if (r.end !== "kill") { say(l.note); return; }
+      void (!l.res && again ? again().catch(() => l) : Promise.resolve(l)).then((s) => { const b = bossOf(cur.key); if (!alive.current) return; say(s.note); if (b && s.res?.ok) onCaught(b, s.note, true); });
+    };
+    void withTimeout(saving.current ?? Promise.resolve(null), CLOSE_MS, late).then(async (got) => {
       let saved = got; if (r.end === "kill" && saved && !saved.res && retry.current) saved = await retry.current().catch(() => got);
       put(null); if (!alive.current) return;
       const b = bossOf(cur.key); if (r.end !== "kill" || !b || !saved?.res || !saved.res.ok) { say(saved?.note ?? `${cur.name} 결과를 저장하지 못했어요`); return; }

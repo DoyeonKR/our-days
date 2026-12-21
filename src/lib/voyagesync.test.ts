@@ -41,7 +41,7 @@ test("장면 · 셰이더가 바다 시계를 같이 쓴다 — 물결 · 거품
   assert.match(ocean, /float swell\(vec2 p\)\{ return \.5\+1\.05\*smoothstep\(250\.,1500\.,length\(p\)\); \}/);
   assert.match(ocean, /float a=uAmp\*swell\(w\.xz\)\*calm\(depthAt\(w\.xz\)\)/);
   assert.ok(swellBase(250, 0) === 0.5 && Math.abs(swellBase(1500, 0) - 1.55) < 1e-12);
-  assert.match(life, /this\.flowU\.uT\.value = seaT;/); assert.match(life, /Math\.sin\(seaT \* 0\.9 \+ f\.id\) \* 0\.03/);
+  assert.match(life, /this\.flowU\.uT\.value = seaT;/); assert.match(life, /Math\.sin\(seaT \* ROLL \+ f\.id\) \* 0\.03/); assert.match(life, /const ROLL = loopRate\(0\.9\)/);
   // 구름 — 칸 번호(바다 시계 ÷ 10초)로 정하고 섞는 정도도 시각으로
   assert.match(sky, /const e = Math\.floor\(sea \/ CLOUD_STEP\), u = sea \/ CLOUD_STEP - e;/); assert.match(sky, /this\.uniforms\.uMix\.value = u;/);
   assert.doesNotMatch(sky, /this\.clock \+= 4/);
@@ -150,7 +150,7 @@ test("날치 · 돌고래 · 주인 물고기도 두 화면이 같다 — 난수
   assert.equal(HOP_SLOT_S, 6);
   const life = src("./voyage3d/life.ts"), scene = src("./voyage3d/scene.ts"), boss = src("./voyage3d/bossfish.ts");
   const hop = life.slice(life.indexOf("// 날치 — 빠르게"), life.indexOf("let n = 0; for (const h of this.hop)")); assert.doesNotMatch(hop, /Math\.random/);
-  assert.match(scene, /const u = \(\(seaT \* 0\.55 \+ p\.off\) % 1\.7\) \/ 1\.7/, "돌고래가 뛰는 박자는 바다 시계");
+  assert.match(scene, /const u = \(\(seaT \* POD_R \+ p\.off\) % 1\.7\) \/ 1\.7/, "돌고래가 뛰는 박자는 바다 시계"); assert.match(scene, /const POD_R = loopRate\(0\.55, 1\.7\);/);
   assert.match(scene, /others\.seen\.filter\(\(o\) => o\.pod/, "남의 배에도 돌고래");
   assert.match(scene, /chief\.update\(dt, seaT, s,/); assert.match(boss, /this\.t = \(\(time \+ seed\) % cyc \+ cyc\) % cyc;/); assert.doesNotMatch(boss, /this\.t \+= dt/);
 });
@@ -180,4 +180,15 @@ test("릴 돌리기 · 돌려 던지기 — 바다 여행의 낚시가 심해 �
   assert.match(g, /<ReelDial game=\{reelGame\}/); assert.match(g, /traceMove\(tr, e\.clientX, e\.clientY/); assert.match(g, /traceRelease\(/);
   assert.match(r, /stepDeep\(r\.deep, dt, rps, r\.tune, back\)/); assert.match(r, /castScore\(o\.spin, o\.flick\)/);
   assert.match(src("../components/voyage/ReelDial.tsx"), /<DeepDial /);
+});
+
+test("릴 손 · presence 다시 싣기(2026-12-21) — 누른 채 판이 끝나도 손을 떼고, track 이 'timed out' · 'error' 로 끝나면 다시 싣는다", () => {
+  const scene = src("./voyage3d/scene.ts"), dial = src("../components/voyage/ReelDial.tsx"), cb = src("./couplebroadcast.ts");
+  // 힘겨루기에서 다른 단계로 넘어가면 hold 를 푼다(장면) · 다이얼이 누른 채 사라지면 hold(false)(화면)
+  assert.match(scene, /if \(was === "fight" && round\.phase !== "fight"\) hold = false;/);
+  assert.match(dial, /useEffect\(\(\) => \(\) => \{ if \(st\.current\.id !== -1\) \{ st\.current\.id = -1; game\(\)\?\.hold\(false\); \} \}, \[game\]\);/);
+  // track() 은 실패해도 던지지 않는다 — 결과 값을 보고, 실패면 보낸 값을 지우고 간격 뒤 다시
+  assert.match(cb, /\.track\(e\.meta\)\.then\(\(r\) => \{ if \(r !== "ok"\) failed\(\); \}, failed\)/);
+  assert.match(cb, /const failed = \(\) => \{ if \(e\.ch !== ch \|\| e\.sent !== json\) return; e\.sent = undefined; if \(!e\.trackTimer\) e\.trackTimer = setTimeout\(/);
+  assert.doesNotMatch(cb, /\.track\(e\.meta\)\.catch\(/);
 });

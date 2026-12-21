@@ -3,6 +3,7 @@
 import * as T from "three";
 import { LAYER, PHOTO_GLSL } from "./photo.ts";
 import { SKY_GLSL } from "./sky.ts";
+import { glslRate } from "./sealoop.ts";
 
 export const KIND = { paint: 0, wood: 1, metal: 2, rock: 3, plaster: 4, tile: 5, leaf: 6, cloth: 7, skin: 8, window: 9, hair: 10, rubber: 11 } as const;
 const PANES = new Set([0xffd58a, 0xffcf85, 0xffe2a0, 0xffe0a0, 0xfff0b8, 0x9fd4ea, 0xa9dcf0]), HSL = { h: 0, s: 0, l: 0 };
@@ -94,7 +95,7 @@ export function leafMat(soft: boolean): T.MeshStandardMaterial {
 #ifdef USE_INSTANCING
  ph+=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;
 #endif
- transformed.xz+=vec2(sin(uTime*1.6+ph),cos(uTime*1.25+ph*1.3))*.028*min(position.y,4.); }`); let f = swap(s.fragmentShader, "#include <color_fragment>", /* glsl */`
+ transformed.xz+=vec2(sin(uTime*${glslRate(1.6)}+ph),cos(uTime*${glslRate(1.25)}+ph*1.3))*.028*min(position.y,4.); }`); let f = swap(s.fragmentShader, "#include <color_fragment>", /* glsl */`
 #include <color_fragment>
 { vec4 l=texture2D(uLeaf,vM.xy); vec2 dx=dFdx(vM.xy)*1024.,dy=dFdy(vM.xy)*1024.; float lv=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=l.a*(1.+lv*.22);
 ${soft ? " a=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.); if(a<.02)discard; diffuseColor.a=a;" : " diffuseColor.a=a;"}

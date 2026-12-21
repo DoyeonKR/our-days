@@ -7,8 +7,12 @@ import { loadIsland, saveIsland, type IslandRow } from "@/lib/couple";
 import { islandSnapshot, refreshIsland, watchIslandStore } from "@/lib/islandstore";
 import type { IslandState } from "@/lib/island";
 import { runAct, type ActRes, type LostSave } from "@/lib/islandact";
+import { withTimeout } from "@/lib/logreview";
 
 type Res = ActRes;
+/** 읽기 · 저장 한 번의 상한(2026-12-21) — 응답이 멎은 요청이 줄(tail)을 영영 막아 그 뒤 저장이 모두 '저장 중'에 갇혔다.
+ *  넘기면 실패로 보고 runAct 가 그 표식을 남겨 다시 읽어 본다(늦게 들어갔어도 두 번 하지 않는다). 바다 화면만 쓴다 — 다른 화면의 저장은 그대로 */
+export const VOYAGE_SAVE_MS = 15_000;
 
 export function useIslandAct(coupleId: string | null, onFail: (why: string) => void) {
   const rowRef = useRef<IslandRow | null>(null);
@@ -44,7 +48,7 @@ export function useIslandAct(coupleId: string | null, onFail: (why: string) => v
     const run = (): Promise<R | null> => {
       let pend: LostSave<R>[] = [];
       if (key) { const got = pending.current.get(key) as LostSave<R>[] | undefined; if (got) pend = got; else pending.current.set(key, pend as LostSave<Res>[]); }
-      return runAct<R, IslandRow>({ cached: fresh(), load: () => loadIsland(coupleId), save: (v, st, mark) => saveIsland(coupleId, v, st, mark), newMark: () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, keep, fail: (why) => fail.current(why) }, make, pend);
+      return runAct<R, IslandRow>({ cached: fresh(), load: () => withTimeout(loadIsland(coupleId), VOYAGE_SAVE_MS), save: (v, st, mark) => withTimeout(saveIsland(coupleId, v, st, mark), VOYAGE_SAVE_MS), newMark: () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, keep, fail: (why) => fail.current(why) }, make, pend);
     };
     const p = tail.current.then(run, run);
     tail.current = p;

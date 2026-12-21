@@ -3,10 +3,13 @@
 /* 바다 낚시 대결의 소켓(2026-12-18) — 규칙은 lib/seaduel(순수), 신청 · 답은 useSea 의 같은 칸 채널, 겨루는 동안은 두 사람만의 채널.
  *  · 두 사람 채널의 presence 값은 이름표 하나({ t }) — 사용자 id 는 싣지 않는다.
  *  · 화면이 숨으면 그만둔 것으로 본다(무효 — 상대 화면엔 '상대가 나갔어요').
- *  · 승패는 이 기기에만 남긴다(`ourdays:sea:duel` — 이긴 · 진 · 비긴 수). 하트 · 점수 보상은 없다. */
+ *  · 승패는 이 기기에만 남긴다(`ourdays:sea:duel` — 이긴 · 진 · 비긴 수). 하트 · 점수 보상은 없다.
+ *    이름표 없는 말(옛 앱 · 흉내)을 받았거나 두 사람 채널에 남이 끼은 판(trust false)은 세지 않는다(2026-12-21 리뷰).
+ *  · 대결 시계는 seaNow(뒤로 가지 않는 시계) — 폰 시계가 뒤로 가면 기다림 · 셈이 멈췄다(2026-12-21 리뷰). */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { openBroadcast, type BroadcastLink } from "./couplebroadcast";
 import { Duel, type DuelPhase, type DuelState, type Motion } from "./seaduel";
+import { seaNow } from "./searoom";
 import { duelFishKnown } from "./seaphrases";
 
 const RECORD_KEY = "ourdays:sea:duel", ACCEPT_KEY = "ourdays:sea:duel-off", TICK_MS = 200;
@@ -40,7 +43,7 @@ export type SeaDuelOpts = {
 };
 
 export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
-  const [duel] = useState(() => new Duel(tag));
+  const [duel] = useState(() => new Duel(tag, Math.random, () => Date.now()));
   const [rev, setRev] = useState(0), [at, setAt] = useState(0), [accept, setAccept] = useState(duelAccepting);
   const opts = useRef({ send, near, motion, accept }); useEffect(() => { opts.current = { send, near, motion, accept }; });
   const link = useRef<BroadcastLink<unknown> | null>(null), sig = useRef(""), counted = useRef("");
@@ -49,12 +52,19 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
 
   const flush = useCallback(() => {
     for (const o of duel.out.splice(0)) {
-      if (fake.current) { const f = fake.current.d, now = Date.now(); if ("open" in o) { f.presence(true, now); duel.presence(true, now); } else if ("to" in o) { if (o.to === "room") f.room(o.msg, now, true, () => true); else f.duel(o.msg, now, duelFishKnown); } continue; }
+      if (fake.current) { const f = fake.current.d, now = seaNow(); if ("open" in o) { f.presence(true, now); duel.presence(true, now); } else if ("to" in o) { if (o.to === "room") f.room(o.msg, now, true, () => true); else f.duel(o.msg, now, duelFishKnown); } continue; }
       if ("open" in o) {
         link.current?.close();
         const l = openBroadcast<unknown>(`duel:${o.open}`, tag, {
-          message: (m) => duel.duel(m, Date.now(), duelFishKnown),
-          presence: (peers) => { const s = duel.state, peer = "peer" in s ? s.peer : ""; duel.presence(peers.some((p) => !!p && typeof p === "object" && (p as { t?: unknown }).t === peer), Date.now()); },
+          message: (m) => duel.duel(m, seaNow(), duelFishKnown),
+          presence: (peers) => {
+            const s = duel.state, peer = "peer" in s ? s.peer : ""; let theirs = 0, other = false;
+            for (const p of peers) { const t = p && typeof p === "object" ? (p as { t?: unknown }).t : undefined; if (t === peer) theirs++; else if (t !== tag) other = true; }
+            // 두 사람 채널에 남(다른 이름표)이 끼었다 — 겨루기는 이어 가되 승패 기록엔 세지 않는다(2026-12-21 리뷰).
+            // 같은 이름표가 둘인 건 세지 않는다 — 재연결 동안 옛 presence 가 잠깐 겹친다
+            if (other) duel.crowd();
+            duel.presence(theirs > 0, seaNow());
+          },
         });
         l.track({ t: tag }); link.current = l; continue;
       }
@@ -63,38 +73,38 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
     }
     // 끝난 대결은 한 번만 센다
     const s = duel.state;
-    if (s.k === "done" && s.result !== "void" && counted.current !== s.id) {
+    if (s.k === "done" && s.result !== "void" && s.trust !== false && counted.current !== s.id) {
       counted.current = s.id; const r = duelRecord(); r[s.result === "win" ? "w" : s.result === "lose" ? "l" : "d"]++;
       try { localStorage.setItem(RECORD_KEY, JSON.stringify(r)); } catch { /* 못 남겨도 결과 화면은 그대로 */ }
     }
-    const sc = duel.score(), left = duel.left(Date.now()), next = `${s.k}|${"id" in s ? s.id : ""}|${sc.mine.sum}|${sc.theirs.sum}|${left === null ? "" : Math.ceil(left)}|${duel.declined}`;
-    if (next !== sig.current) { sig.current = next; setRev((v) => v + 1); setAt(Date.now()); }
+    const sc = duel.score(), now = seaNow(), left = duel.left(now), next = `${s.k}|${"id" in s ? s.id : ""}|${sc.mine.sum}|${sc.theirs.sum}|${left === null ? "" : Math.ceil(left)}|${duel.declined}`;
+    if (next !== sig.current) { sig.current = next; setRev((v) => v + 1); setAt(now); }
   }, [duel, tag]);
 
   useEffect(() => {
-    if (!on) { duel.quit(Date.now()); duel.reset(); flush(); return; }
+    if (!on) { duel.quit(seaNow()); duel.reset(); flush(); return; }
     const timer = window.setInterval(() => {
-      const now = Date.now(); duel.tick(now); const m = opts.current.motion(); if (m) duel.motion(m, now);
+      const now = seaNow(); duel.tick(now); const m = opts.current.motion(); if (m) duel.motion(m, now);
       const fk = fake.current; if (fk) fakeStep(duel, fk, now);
       flush();
     }, TICK_MS);
-    const onVis = () => { if (document.hidden) { duel.quit(Date.now()); flush(); } };
+    const onVis = () => { if (document.hidden) { duel.quit(seaNow()); flush(); } };
     document.addEventListener("visibilitychange", onVis);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); duel.quit(Date.now()); flush(); link.current?.close(); link.current = null; };
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); duel.quit(seaNow()); flush(); link.current?.close(); link.current = null; };
   }, [on, duel, flush]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || typeof window === "undefined") return;
     const w = window as unknown as { __duelFake?: (tag: string) => void; __duelFakeAsk?: (tag: string) => void };
-    w.__duelFake = (t: string) => { fake.current = { d: new Duel(t), t0: Date.now(), n: 0 }; duel.ask(t, Date.now()); flush(); };
+    w.__duelFake = (t: string) => { fake.current = { d: new Duel(t), t0: seaNow(), n: 0 }; duel.ask(t, seaNow()); flush(); };
     // 가짜 상대가 나에게 신청한다(받은 신청 카드 보기)
-    w.__duelFakeAsk = (t: string) => { const d = new Duel(t); fake.current = { d, t0: Date.now(), n: 0 }; d.ask(tag, Date.now()); for (const o of d.out.splice(0)) if ("to" in o && o.to === "room") duel.room(o.msg, Date.now(), true, () => true); flush(); };
+    w.__duelFakeAsk = (t: string) => { const d = new Duel(t); fake.current = { d, t0: seaNow(), n: 0 }; d.ask(tag, seaNow()); for (const o of d.out.splice(0)) if ("to" in o && o.to === "room") duel.room(o.msg, seaNow(), true, () => true); flush(); };
     return () => { delete w.__duelFake; delete w.__duelFakeAsk; fake.current = null; };
   }, [duel, flush, tag]);
 
   /** useSea 가 넘겨 준 같은 칸의 신청 · 답 */
-  const onRoom = useCallback((m: unknown) => { duel.room(m, Date.now(), opts.current.accept, opts.current.near); flush(); }, [duel, flush]);
-  const now = () => Date.now();
+  const onRoom = useCallback((m: unknown) => { duel.room(m, seaNow(), opts.current.accept, opts.current.near); flush(); }, [duel, flush]);
+  const now = () => seaNow();
   return {
     /** 화면이 그리는 시각(바뀔 때마다 같이 온다 — 그리는 동안 시계를 읽지 않게) */
     duel, rev, at, onRoom, accept,

@@ -1,6 +1,8 @@
 /* 하늘과 빛 — 섬 시간(2시간에 하루)과 날씨로 색을 정한다. palette 는 순수 계산, 돔은 한 장짜리 셰이더(구름 · 별 · 해 · 달) */
 import * as T from "three";
 import { cloudNoise, pass, type Baker } from "./bake.ts";
+import { SEA_LOOP_S } from "../voyage.ts";
+import { glslRate } from "./sealoop.ts";
 
 type RGB = readonly [number, number, number];
 type Key = { h: number; top: number; mid: number; low: number; sun: number; light: number; amb: number; ground: number; deep: number; shoal: number; cloud: number; shade: number; li: number; ai: number; star: number };
@@ -67,6 +69,10 @@ void main(){ float az=(vUv.x-.5)*6.2831853,y=vUv.y*vUv.y; float r=sqrt(max(0.,1.
 /** 고르기 — 광선마다 준 흔들림(띠가 안 지게)이 확대되면 구름 가장자리에 점으로 보인다. 다 구운 그림을 둘레 아홉 칸과 섞어 편다 */
 const SMOOTH = /* glsl */`uniform sampler2D uRaw; uniform vec2 uPx; void main(){ vec4 c=vec4(0.); for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); c+=texture2D(uRaw,vUv+o*uPx*1.15)*(i==0?2.:1.)*(j==0?2.:1.)/16.; } gl_FragColor=c; }`;
 const COLS = 16, ROWS = 4, BAKE = COLS * ROWS, DONE = BAKE + 8, CLOUD_STEP = 10;
+/* 칸은 바다 시계 한 바퀴(SEA_LOOP_S)에 EPOCHS 개 — 719 다음은 0 이다(2026-12-21). 예전엔 0 을 '건너뜀'으로 봐서 2시간마다 모든 폰이 같은 순간 두 장을 한꺼번에 구웠다(멈칫) */
+const EPOCHS = Math.round(SEA_LOOP_S / CLOUD_STEP), nextEpoch = (e: number) => (e + 1) % EPOCHS;
+/** 따라잡기 한 장에 쓰는 일의 수(느린 기기는 반) — 72 조각을 18 ~ 36 장에 나눠 굽는다 */
+const CATCH = 4;
 export class CloudMap {
   readonly uniforms: { uCloudA: { value: T.Texture | null }; uCloudB: { value: T.Texture | null }; uMix: { value: number } } = { uCloudA: { value: null }, uCloudB: { value: null }, uMix: { value: 0 } };
   private t: T.WebGLRenderTarget[]; private raw: T.WebGLRenderTarget; private even: T.ShaderMaterial; private mat: T.ShaderMaterial; private i = 0; private noise: T.WebGL3DRenderTarget; private bake: Baker; private steps: number; private w: number; private h: number; private clock = 0; private ready = false;
@@ -86,14 +92,33 @@ export class CloudMap {
   /* 구름은 바다 시계(seaT)로 정한다(2026-12-18 — 모든 폰이 같은 하늘) — CLOUD_STEP 초마다 한 장(그 칸의 구름 = 칸 번호 × 4).
      A = 지금 칸 · B = 다음 칸을 시각으로 섞고, 그다음 칸(C)을 뒤에서 한 조각씩 굽는다. 예전엔 굽기를 한 바퀴 끝낼 때마다 넘어가 폰(프레임률)마다 하늘이 달랐다 */
   private epoch = -9;
+  /** 따라잡는 중인 칸(-1 = 아님)과 단계 — 0: 그 칸을 굽는다(옛 그림을 그대로 보여 준다) · 1: 다음 칸을 굽는다(그 칸만 보여 준다) */
+  private goal = -1; private stage = 0;
   private bakeAll(t: T.WebGLRenderTarget, e: number, p: Palette) { this.clock = e * 4; this.begin(p); for (let i = 0; i < DONE; i++) this.work(t, i); }
-  /** 처음 · 칸이 건너뛰었을 때 — 한 번에 다 굽는다 */
-  fill(p: Palette, e = 0) { const [a, b] = this.t; this.bakeAll(a, e, p); this.bakeAll(b, e + 1, p); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.epoch = e; this.ready = true; this.i = 0; this.clock = (e + 2) * 4; this.begin(p); }
+  /** 처음 한 번 — 한 번에 다 굽는다(아직 보여 줄 그림이 없다) */
+  fill(p: Palette, e = 0) { const [a, b] = this.t; this.bakeAll(a, e, p); this.bakeAll(b, nextEpoch(e), p); this.uniforms.uCloudA.value = a.texture; this.uniforms.uCloudB.value = b.texture; this.epoch = e; this.ready = true; this.goal = -1; this.i = 0; this.clock = nextEpoch(nextEpoch(e)) * 4; this.begin(p); }
+  /* 칸을 건너뛰었을 때(앱 복귀 · 멈춘 탭) — 예전엔 fill() 로 두 장을 한 그림 안에 구워 복귀마다 멈칫했다(2026-12-21).
+     옛 그림을 보여 주는 동안 새 칸을 몇 장에 나눠 굽고(0), 다 되면 그 칸만 보여 주며 다음 칸을 굽는다(1) */
+  private chase(p: Palette, e: number, every: number, u: number) {
+    if (this.goal < 0 || (this.stage === 0 ? e !== this.goal : e !== this.epoch)) { this.goal = e; this.stage = 0; this.i = 0; this.clock = e * 4; this.begin(p); }
+    const t = this.t[this.stage === 0 ? 2 : 1];
+    for (let n = every > 1 ? CATCH / 2 : CATCH; n > 0 && this.i < DONE; n--) this.work(t, this.i++);
+    if (this.stage === 1) this.uniforms.uMix.value = u;
+    if (this.i < DONE) return;
+    if (this.stage === 0) { const [a, b, c] = this.t; this.t = [c, a, b]; this.uniforms.uCloudA.value = c.texture; this.uniforms.uCloudB.value = c.texture; this.epoch = this.goal; this.stage = 1; this.i = 0; this.clock = nextEpoch(this.epoch) * 4; this.begin(p); return; }
+    this.uniforms.uCloudB.value = this.t[1].texture; this.goal = -1; this.i = 0; this.clock = nextEpoch(nextEpoch(this.epoch)) * 4; this.begin(p);
+  }
   /** 매 그림 한 조각씩(every = 몇 장에 한 번 굽나 — 느린 기기는 드물게, 칸이 끝나 가면 매 장). sea = 바다 시계(초) */
   step(p: Palette, frame: number, every: number, sea = 0) {
     const e = Math.floor(sea / CLOUD_STEP), u = sea / CLOUD_STEP - e;
-    if (!this.ready || (e !== this.epoch && e !== this.epoch + 1)) { this.fill(p, e); this.uniforms.uMix.value = u; return; }
-    if (e === this.epoch + 1) { while (this.i < DONE) this.work(this.t[2], this.i++); const [a, b, c] = this.t; this.t = [b, c, a]; this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.epoch = e; this.i = 0; this.clock = (e + 2) * 4; this.begin(p); }
+    if (!this.ready) { this.fill(p, e); this.uniforms.uMix.value = u; return; }
+    if (this.goal >= 0 || (e !== this.epoch && e !== nextEpoch(this.epoch))) { this.chase(p, e, every, u); return; }
+    if (e === nextEpoch(this.epoch)) {
+      const [a, b, c] = this.t; this.t = [b, c, a];
+      // 다음 칸(C)이 덜 됐으면(따라잡기가 칸 끝에 끝났을 때) 한 그림에 몰아 굽지 않고 따라잡기 1단계로 넘긴다 — 그 칸만 보여 주며 나머지를 나눠 굽는다(2026-12-21)
+      if (DONE - this.i > CATCH) { this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = b.texture; this.epoch = e; this.goal = e; this.stage = 1; this.chase(p, e, every, u); return; }
+      while (this.i < DONE) this.work(c, this.i++); this.uniforms.uCloudA.value = b.texture; this.uniforms.uCloudB.value = c.texture; this.epoch = e; this.i = 0; this.clock = nextEpoch(nextEpoch(e)) * 4; this.begin(p);
+    }
     this.uniforms.uMix.value = u;
     if (this.i < DONE && (frame % every === 0 || u > 0.6)) this.work(this.t[2], this.i++);
   }
@@ -110,7 +135,7 @@ void main(){ vec3 d=normalize(vD); float s=dot(d,uDir);
  vec3 c=d.y>0.?skyAll(d,3.):mix(uDeep*1.6+skyBase(vec3(d.x,.12,d.z))*.22,skyBase(vec3(d.x,.01,d.z)),exp(d.y*14.)); c=min(c,vec3(6.));
 #else
  vec3 c=skyBase(d); vec4 k=cloudAt(d,0.); vec2 gq=vec2(atan(d.z,d.x)*9.,sqrt(max(d.y,0.))*11.); float gn=texture2D(uGrain,gq*.16).g*.6+texture2D(uGrain,gq*.42).g*.4; float ka=clamp(k.a+(gn-.5)*2.2*k.a*(1.-k.a),0.,1.); k.rgb*=.92+.16*gn; k.rg*=ka/max(k.a,.02); k.a=ka; float a=k.a*smoothstep(0.,.035,d.y);
- if(uStar>.01&&d.y>0.){ vec2 g=vec2(atan(d.z,d.x)*80.,asin(d.y)*80.); vec2 i=floor(g); float r=h2(i); vec2 o=fract(g)-.5-vec2(h2(i+7.)-.5,h2(i+3.)-.5)*.7; float tw=.65+.35*sin(uTime*1.7+r*60.); float m=pow(h2(i+11.),5.)*1.4+.16; c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.72),h2(i+5.))*step(.9,r)*smoothstep(.075,.0,length(o))*tw*m*uStar*smoothstep(.02,.3,d.y); }
+ if(uStar>.01&&d.y>0.){ vec2 g=vec2(atan(d.z,d.x)*80.,asin(d.y)*80.); vec2 i=floor(g); float r=h2(i); vec2 o=fract(g)-.5-vec2(h2(i+7.)-.5,h2(i+3.)-.5)*.7; float tw=.65+.35*sin(uTime*${glslRate(1.7)}+r*60.); float m=pow(h2(i+11.),5.)*1.4+.16; c+=mix(vec3(.75,.85,1.),vec3(1.,.88,.72),h2(i+5.))*step(.9,r)*smoothstep(.075,.0,length(o))*tw*m*uStar*smoothstep(.02,.3,d.y); }
  float disc=smoothstep(.99990,.99996,s); c+=mix(uSun*9.,vec3(1.5,1.5,1.42),uNight)*disc; if(uNight>.5) c+=vec3(.35,.42,.55)*pow(max(s,0.),900.)*.35;
  vec3 cc=uCloud*k.r*k.r*4.+uShade*k.g; c=mix(c,mix(skyBase(d)*k.a,cc,k.b)/max(k.a,.001),a);
  c+=(h2(gl_FragCoord.xy*.013+uTime*.01)-.5)*.006;

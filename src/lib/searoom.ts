@@ -60,6 +60,37 @@ export function overflow(peers: readonly { t: string; a: number }[], me: string,
   return i >= cap;
 }
 
+/** 예산이 허락하는 가장 짧은 간격(ms) — 한 칸 n명이 이 간격으로 보내면 초당 n²/간격 = budget */
+export const budgetGap = (n: number, budget = BUDGET) => { const k = Math.max(1, n); return Math.ceil((k * k) / Math.max(1, budget) * 1000); };
+/* 예산 하한(2026-12-21 리뷰) — sea.json 은 2까지 받았는데 budget 이 낮으면 한 칸 8명의 보내는 간격이 32초까지 늘어
+   앞 예측(AHEAD_MAX_S) · presence 믿는 문턱(PRESENCE_TRUST_MS)보다 길어졌다(배가 멈칫 · 묵은 presence 자리를 받아들임).
+   가장 긴 간격을 SEND_MAX_MS 안에 두는 budget 만 받는다 */
+export const SEND_MAX_MS = 4000, BUDGET_MAX = 60;
+export const MIN_BUDGET = Math.ceil((SHARD_CAP * SHARD_CAP * 1000) / SEND_MAX_MS);
+/** sea.json 의 budget — 숫자가 아니면 기본값, 범위 밖이면 [MIN_BUDGET, BUDGET_MAX] 로 */
+export const budgetOf = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(MIN_BUDGET, Math.min(BUDGET_MAX, v)) : BUDGET);
+
+/* 낚시 몸짓 소식(k "a")도 칸 예산 안에서(2026-12-21 리뷰) — 예전엔 단계가 바뀔 때 · 0.4초 · 2초마다 사람 수와 상관없이 보내
+   낚시터에 8명이 낚으면 그것만으로 초당 28개(예산 16), 다 같이 힘겨루기면 140개였다. 한 사람은 위치 소식(항해) 아니면 몸짓(낚시)만
+   보내므로 몸짓 간격도 budgetGap 보다 짧지 않으면 칸 전체가 예산 안이다. 늦게 보낸 단계는 받는 쪽이 e(흐른 ms)로 따라잡는다 */
+export const ACT_EVERY_MS = 400, ACT_KEEP_MS = 2000;
+export function actDue(o: { changed: boolean; busy: boolean; fishing: boolean }, gap: number, n: number, budget = BUDGET): boolean {
+  const g = budgetGap(n, budget);
+  if (o.changed) return gap >= g;
+  if (o.busy && gap >= Math.max(ACT_EVERY_MS, g)) return true;
+  return o.fishing && gap >= Math.max(ACT_KEEP_MS, g);
+}
+
+/* 이 폰의 간격 시계(2026-12-21 리뷰) — 보내는 간격 · 기다림을 Date.now 로 재면 폰 시계가 뒤로 가는 순간(시간 맞추기 · 손으로 바꿈)
+   그만큼 아무것도 안 보냈다(1분 뒤로 가면 1분 동안 위치 0개). performance.now 위에 Date.now 를 '앞으로만' 따라간다 —
+   평소엔 Date.now 와 같고(화면 시각과 섞어도 된다), 잠자기처럼 앞으로 뛴 건 따라가고, 뒤로 간 건 따르지 않는다.
+   남에게 보내는 '보낸 때(w)'는 여전히 Date.now(받는 쪽 LagMeter 가 시계 차이를 지운다) */
+export function seaClock(perf: () => number = () => performance.now(), wall: () => number = () => Date.now()): () => number {
+  let off = -Infinity;
+  return () => { const p = perf(); off = Math.max(off, wall() - p); return p + off; };
+}
+export const seaNow = seaClock();
+
 /** 보내는 간격(ms) — 한 칸 n명이 n²/간격 개를 쓰므로 budget 을 넘지 않게 사람이 늘면 늦춘다 */
 export function sendEvery(n: number, budget = BUDGET): number {
   const k = Math.max(1, n);
@@ -170,7 +201,8 @@ export class Track {
     return s;
   }
 }
-export const PRESENCE_TRUST_MS = 4000;
+// 가장 긴 보내는 간격(SEND_MAX_MS 4초) + 지연 흔들림 1초 — 같으면(예전 4초) 한 칸 8명일 때 다음 위치 직전에 묵은 presence 자리를 받아들였다(2026-12-21 리뷰)
+export const PRESENCE_TRUST_MS = SEND_MAX_MS + 1000;
 /** 한 프레임에 갈 수 있는 거리 — 배 속도의 1.6배 + 여유 */
 export const stepCap = (v: number, dt: number) => (Math.max(2, v) * 1.6 + 4) * dt;
 

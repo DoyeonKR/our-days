@@ -68,9 +68,14 @@ export const TRACK_GAP_MS = 3000;
 function pushTrack(e: Entry): void {
   if (e.dead || !e.ch || !e.joined || !e.meta) return;
   const json = JSON.stringify(e.meta); if (json === e.sent) return;
-  const wait = (e.trackAt ?? 0) + TRACK_GAP_MS - Date.now();
+  // 간격은 performance.now 로 잰다(2026-12-21 리뷰) — Date.now 였을 땐 폰 시계가 뒤로 가면 그만큼 presence 를 못 실어 상대 목록에서 빠졌다
+  const wait = (e.trackAt ?? -Infinity) + TRACK_GAP_MS - performance.now();
   if (wait > 0) { if (!e.trackTimer) e.trackTimer = setTimeout(() => { e.trackTimer = null; pushTrack(e); }, wait); return; }
-  e.trackAt = Date.now(); e.sent = json; void e.ch.track(e.meta).catch(() => { if (e.sent === json) e.sent = undefined; });
+  e.trackAt = performance.now(); e.sent = json; const ch = e.ch;
+  // track() 은 실패해도 던지지 않고 'timed out' · 'error' 로 끝난다 — 예전엔 catch 만 봐서 실패한 값을 '보냈다'로 남겼고,
+  // 모습이 다시 바뀔 때까지 presence 가 비어 상대 목록에서 빠졌다(2026-12-21). 실패면 지우고 간격 뒤 다시 싣는다
+  const failed = () => { if (e.ch !== ch || e.sent !== json) return; e.sent = undefined; if (!e.trackTimer) e.trackTimer = setTimeout(() => { e.trackTimer = null; pushTrack(e); }, TRACK_GAP_MS); };
+  void ch.track(e.meta).then((r) => { if (r !== "ok") failed(); }, failed);
 }
 /** 이름마다 진행 중인 제거 — 항목이 지워진 뒤 곧바로 같은 이름으로 다시 붙어도(StrictMode · 화면 재진입) 옛 제거를 기다리게.
  *  안 기다리면 새 객체를 만든 뒤 옛 채널의 닫힘 처리가 '같은 이름'으로 목록을 걸러 새 채널까지 목록에서 지운다(realtime-js _remove) */

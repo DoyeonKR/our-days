@@ -2,6 +2,7 @@
 import * as T from "three";
 import { dress } from "./matter.ts";
 import { Kit, solid } from "./kit.ts";
+import { glslRate } from "./sealoop.ts";
 
 const N = 1600;
 /** 알갱이 한 통 — 물보라(0) · 연기(1) · 반짝임(2) */
@@ -19,7 +20,7 @@ export class Spray {
 
 }` })); this.points.frustumCulled = false; this.points.renderOrder = 20;
   }
-  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, kind: 0 | 1 | 2 = 0, color = 0xffffff) { const i = this.i = (this.i + 1) % N; this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.d.set([size, 1, kind, Math.random()], i * 4); C.setHex(color).toArray(this.c, i * 3); this.life[i] = this.max[i] = life; this.grav[i] = kind === 0 ? 9 : kind === 1 ? -0.4 : 0.6; }
+  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, kind: 0 | 1 | 2 = 0, color = 0xffffff) { const i = this.i = (this.i + 1) % N, j = i * 3, q = i * 4; /* 알갱이마다 배열을 만들지 않고 바로 쓴다(2026-12-21) */ this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz; this.d[q] = size; this.d[q + 1] = 1; this.d[q + 2] = kind; this.d[q + 3] = Math.random(); C.setHex(color).toArray(this.c, i * 3); this.life[i] = this.max[i] = life; this.grav[i] = kind === 0 ? 9 : kind === 1 ? -0.4 : 0.6; }
   /** 물보라 한 움큼 — 뿌연 물안개 하나에 낱알 물방울이 따라 튄다 */
   splash(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number) { this.emit(x, y, z, vx, vy, vz, size, life); for (let i = 0; i < 2; i++) this.emit(x, y, z, vx * (0.8 + Math.random() * 0.7), vy * (1 + Math.random() * 0.7) + 0.5, vz * (0.8 + Math.random() * 0.7), 0.025 + Math.random() * 0.045, life * 1.3); }
   burst(x: number, y: number, z: number, n: number, power: number, size = 0.5, color = 0xffffff) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = power * (0.35 + Math.random() * 0.75); this.emit(x + Math.cos(a) * 0.25, y, z + Math.sin(a) * 0.25, Math.cos(a) * s * 0.55, s * (0.75 + Math.random() * 0.6), Math.sin(a) * s * 0.55, i % 3 ? 0.03 + Math.random() * 0.06 : size * (0.5 + Math.random()), 0.45 + Math.random() * 0.6, 0, color); } }
@@ -33,8 +34,9 @@ const WAKE_U = [-1, -0.42, 0.42, 1] as const;
 /** 항적 — 꽁무니 자리를 이어 붙인 띠. 오래될수록 넓고 옅다 */
 export class Wake {
   mesh: T.Mesh; private n: number; private pts: { x: number; z: number; nx: number; nz: number; w: number; age: number; a: number }[] = []; private geo = new T.BufferGeometry(); private pos: Float32Array; private att: Float32Array; uniforms: { uTint: { value: T.Color }; uRipple: { value: T.Texture }; uTime: { value: number }; uGlow: { value: number } }; private last = { x: 1e9, z: 1e9 };
+  /** 지금 꽁무니 자리(띠의 첫 줄) — 매 프레임 새 객체 · 배열을 만들지 않게 하나를 고쳐 쓴다(2026-12-21) */ private head = { x: 0, z: 0, nx: 0, nz: 0, w: 0, age: 0, a: 0 };
   constructor(ripple: T.Texture, n = 90) { this.n = n; this.pos = new Float32Array(n * 4 * 3); this.att = new Float32Array(n * 4 * 3); const idx: number[] = []; for (let i = 0; i < n - 1; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } this.geo.setAttribute("position", new T.BufferAttribute(this.pos, 3)); this.geo.setAttribute("aA", new T.BufferAttribute(this.att, 3)); this.geo.setIndex(idx); this.uniforms = { uTint: { value: new T.Color(1, 1, 1) }, uRipple: { value: ripple }, uTime: { value: 0 }, uGlow: { value: 0 } };
-    this.mesh = new T.Mesh(this.geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: this.uniforms, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: `attribute vec3 aA; varying vec3 vA; varying vec2 vP; void main(){ vA=aA; vP=position.xz; vec4 q=modelViewMatrix*vec4(position,1.); q.xyz*=1.-.45/max(1.,length(q.xyz)); gl_Position=projectionMatrix*q; }`, fragmentShader: `varying vec3 vA; varying vec2 vP; uniform vec3 uTint; uniform sampler2D uRipple; uniform float uTime,uGlow; void main(){ vec4 f1=texture2D(uRipple,vP*.055),f2=texture2D(uRipple,vP*.21+uTime*.004); float x=abs(vA.x)+(f1.g-.5)*.3,old=vA.z; float net=f1.r*.45+f2.r*.5+f2.b*.2;
+    this.mesh = new T.Mesh(this.geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: this.uniforms, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, vertexShader: `attribute vec3 aA; varying vec3 vA; varying vec2 vP; void main(){ vA=aA; vP=position.xz; vec4 q=modelViewMatrix*vec4(position,1.); q.xyz*=1.-.45/max(1.,length(q.xyz)); gl_Position=projectionMatrix*q; }`, fragmentShader: `varying vec3 vA; varying vec2 vP; uniform vec3 uTint; uniform sampler2D uRipple; uniform float uTime,uGlow; void main(){ vec4 f1=texture2D(uRipple,vP*.055),f2=texture2D(uRipple,vP*.21+uTime*${glslRate(0.004, 1)}); float x=abs(vA.x)+(f1.g-.5)*.3,old=vA.z; float net=f1.r*.45+f2.r*.5+f2.b*.2;
  float w=smoothstep(.66,.08,x),k=w*pow(1.-old,1.35); float th=mix(1.1,.3,k)-(f1.a-.5)*.35; float core=smoothstep(th,th+.34,net)*(.45+.55*k);
  float e=smoothstep(.2,0.,abs(x-.8))*pow(1.-old,.9); float th2=mix(1.1,.5,e); float arm=smoothstep(th2,th2+.3,net)*e;
  float air=w*pow(1.-old,2.4)*.5; float fo=clamp(core+arm*.8,0.,1.)*vA.y; float a=clamp(fo+air*vA.y*(1.-fo),0.,1.)*smoothstep(1.,.9,abs(vA.x)); if(a<.01)discard; vec3 c=mix(uTint*vec3(.2,.5,.5),uTint*(.82+.25*f2.b),fo/max(a,.01)); gl_FragColor=vec4(mix(c,vec3(.04,.6,.75)*(.3+net),uGlow*.75),a*.92);
@@ -43,10 +45,10 @@ export class Wake {
 
 }` })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 10; }
   /** 순간 이동했을 때 */
-  clear() { this.pts = []; this.last = { x: 1e9, z: 1e9 }; }
+  clear() { this.pts = []; this.last.x = this.last.z = 1e9; }
   update(x: number, z: number, heading: number, beam: number, strength: number, dt: number, y: (x: number, z: number) => number) {
-    for (const p of this.pts) p.age += dt; const step = Math.max(0.5, beam * 0.3); if (Math.hypot(x - this.last.x, z - this.last.z) > step) { this.last = { x, z }; this.pts.unshift({ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }); if (this.pts.length > this.n - 1) this.pts.pop(); }
-    const list = [{ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }, ...this.pts]; for (let i = 0; i < this.n; i++) { const p = list[Math.min(i, list.length - 1)], k = Math.min(1, p.age / 6), w = p.w + p.age * (0.55 + beam * 0.12) * (0.4 + p.a), a = i >= list.length ? 0 : p.a * (1 - k) ** 1.3; for (let j = 0; j < 4; j++) { const u = WAKE_U[j], q = (i * 4 + j) * 3, px = p.x + p.nx * u * w, pz = p.z + p.nz * u * w; this.pos[q] = px; this.pos[q + 1] = y(px, pz) + 0.05; this.pos[q + 2] = pz; this.att[q] = u; this.att[q + 1] = a; this.att[q + 2] = k; } }
+    for (const p of this.pts) p.age += dt; const step = Math.max(0.5, beam * 0.3); if (Math.hypot(x - this.last.x, z - this.last.z) > step) { this.last.x = x; this.last.z = z; this.pts.unshift({ x, z, nx: -Math.sin(heading), nz: Math.cos(heading), w: beam * 0.42, age: 0, a: strength }); if (this.pts.length > this.n - 1) this.pts.pop(); }
+    const h = this.head, pts = this.pts, len = pts.length + 1; h.x = x; h.z = z; h.nx = -Math.sin(heading); h.nz = Math.cos(heading); h.w = beam * 0.42; h.a = strength; for (let i = 0; i < this.n; i++) { const m = Math.min(i, len - 1), p = m === 0 ? h : pts[m - 1], k = Math.min(1, p.age / 6), w = p.w + p.age * (0.55 + beam * 0.12) * (0.4 + p.a), a = i >= len ? 0 : p.a * (1 - k) ** 1.3; for (let j = 0; j < 4; j++) { const u = WAKE_U[j], q = (i * 4 + j) * 3, px = p.x + p.nx * u * w, pz = p.z + p.nz * u * w; this.pos[q] = px; this.pos[q + 1] = y(px, pz) + 0.05; this.pos[q + 2] = pz; this.att[q] = u; this.att[q + 1] = a; this.att[q + 2] = k; } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.aA.needsUpdate = true;
   }
   dispose() { this.geo.dispose(); (this.mesh.material as T.Material).dispose(); }

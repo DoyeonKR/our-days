@@ -4,7 +4,9 @@
  *  · 공개 채널이라 남이 흉내 낼 수 있다 — 글은 싣지 않고 번호 · 계열 key · 숫자만, 이름은 받는 쪽이 presence 에서 찾는다.
  *    하트 · 점수 보상이 없고(재미로만), 승패는 이 기기에만 남긴다.
  *  · 상대가 끊기거나(숨김 · 칸 이동 · 연결) 그만두면 무효 — 진 것으로 세지 않는다.
- *  · 시간은 각자 'go' 를 받은 때부터 센다(기기 시계를 맞추지 않는다). */
+ *  · 시간은 각자 'go' 를 받은 때부터 센다(기기 시계를 맞추지 않는다). 넘기는 now 는 뒤로 가지 않는 시계(searoom.seaNow)로 — 폰 시계가 뒤로 가면
+ *    기다림 · 셈이 멈췄다(2026-12-21 리뷰). 상대 몸짓의 시작 때(theirMotionAt)만 화면 시계(wall)로 적는다(화면이 Date.now 와 견준다).
+ *  · 두 사람 채널의 말엔 보낸 이름표 t 를 싣는다(2026-12-21 리뷰 — 아래 Duel.duel 의 '서명'). 옛 앱은 안 싣는다 — 받되 승패 기록에 세지 않는다. */
 
 /** 같은 낚시터 안에서 이만큼(m) 가까우면 신청할 수 있다 */
 export const DUEL_RANGE = 80;
@@ -49,10 +51,11 @@ export type DuelState =
   | { k: "count"; id: string; peer: string; host: boolean; from: number }
   | { k: "play"; id: string; peer: string; host: boolean; from: number }
   | { k: "end"; id: string; peer: string; at: number }
-  | { k: "done"; id: string; peer: string; result: "win" | "lose" | "draw" | "void"; why: DuelWhy; mine: Tally; theirs: Tally };
+  /** trust false — 이름표 없는 말(옛 앱 · 흉내)을 받았거나 두 사람 채널에 다른 사람이 끼었다. 결과는 보이되 승패 기록엔 안 센다(2026-12-21 리뷰) */
+  | { k: "done"; id: string; peer: string; result: "win" | "lose" | "draw" | "void"; why: DuelWhy; mine: Tally; theirs: Tally; trust?: false };
 
 /** 밖으로 보낼 것 — room: 같은 칸 채널, duel: 두 사람 채널, open/close: 두 사람 채널 열기 · 닫기 */
-export type DuelOut = { to: "room"; msg: RoomMsg } | { to: "duel"; msg: DuelMsg } | { open: string } | { close: true };
+export type DuelOut = { to: "room"; msg: RoomMsg } | { to: "duel"; msg: DuelMsg & { t?: string } } | { open: string } | { close: true };
 export type RoomMsg = { k: "d"; a: "ask" | "yes" | "no"; t: string; to: string; id: string };
 export type DuelMsg =
   | { k: "g" }
@@ -111,8 +114,13 @@ export class Duel {
   private sentMotion: Motion | null = null; private sentAt = 0; private yesAt = 0; private goAt = 0; private endSent = 0; private acked = false;
   /** 상대가 두 사람 채널에서 마지막으로 빠진 때(없으면 null) — 끝나기 전에 나갔는지 가른다 */
   private lostAt: number | null = null;
-  readonly me: string; private rnd: () => number;
-  constructor(me: string, rnd: () => number = Math.random) { this.me = me; this.rnd = rnd; }
+  /* 서명(2026-12-21 리뷰) — 두 사람 채널은 공개라 id 만 알면 누구나 끝 점수(e) · 물고기(c)를 흉내 내 승패를 바꿀 수 있었다.
+     signed: 상대가 이름표를 실어 보냈다(새 앱) — 그 뒤로 이름표 없는 말은 버린다. tainted: 이름표 없는 말을 받았거나 채널에 남이 끼었다 */
+  private signed = false; private tainted = false;
+  /** 시간이 다 돼 거둔 신청 — 늦게 온 '좋아요'에 '그만'을 다시 알린다 */
+  private gaveUp: { id: string; peer: string } | null = null;
+  readonly me: string; private rnd: () => number; private wall: (() => number) | null;
+  constructor(me: string, rnd: () => number = Math.random, wall?: () => number) { this.me = me; this.rnd = rnd; this.wall = wall ?? null; }
 
   /** 지금 이 사람에게 신청할 수 있나 — 쉬는 중이고, 방금 신청했던 사람이 아니면 */
   canAsk(peer: string, now: number) { return this.state.k === "idle" && peer !== this.me && now - (this.lastAsk.get(peer) ?? -Infinity) >= ASK_GAP_MS; }
@@ -131,9 +139,11 @@ export class Duel {
   /** 신청을 거두거나 겨루다 그만두기 — 무효 */
   quit(now: number) {
     const s = this.state;
-    if (s.k === "asking") { this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: s.peer, id: s.id } }); this.state = { k: "idle" }; return; } // 거둔 것을 상대에게도(예전엔 상대 화면에 신청이 15초 남았다)
+    if (s.k === "asking") { this.giveUp(s); return; } // 거둔 것을 상대에게도(예전엔 상대 화면에 신청이 15초 남았다)
     if (s.k === "asked") { this.answer(false, now); return; }
-    if (s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end") { this.out.push({ to: "duel", msg: { k: "x" } }); this.finish("void", "quit"); }
+    // 연결 중이면 같은 칸에도 '그만' — 두 사람 채널이 아직 안 붙어 x 가 닿지 않는다(2026-12-21 리뷰: 상대는 12초 연결을 기다렸다)
+    if (s.k === "linking") this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: s.peer, id: s.id } });
+    if (s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end") { this.say({ k: "x" }); this.finish("void", "quit"); }
   }
   /** 결과를 본 뒤 닫기 */
   reset() { if (this.state.k === "done") this.state = { k: "idle" }; }
@@ -146,16 +156,22 @@ export class Duel {
       // 서로 동시에 신청했으면 둘 다 받아들인 것으로 — 이름표가 작은 쪽이 시작 신호를 낸다(id 도 그쪽 것)
       // 상대 쪽엔 내 신청이 안 닿았을 수 있다 — 고른 id 로 바로 '좋아요'를 보낸다(상대가 아직 '신청 중'이면 이걸로 들어온다)
       if (s.k === "asking" && s.peer === m.t) { const host = this.me < m.t, id = host ? s.id : m.id; this.link(id, m.t, host, now); this.out.push({ to: "room", msg: { k: "d", a: "yes", t: this.me, to: m.t, id } }); return; }
+      // 이미 그 사람과 잇는 중 · 겨루는 중이면 늦게 온 신청은 그냥 둔다 — 동시 신청에서 '좋아요'가 신청보다 먼저 닿으면 같은 id 로 '그만'을 보내
+      // 상대(시작 신호를 내는 쪽)를 닫았다(2026-12-21 리뷰 — 연결 중 '그만'을 양쪽이 듣게 된 뒤로 생길 수 있는 길)
+      if ((s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end") && s.peer === m.t) return;
       if (s.k !== "idle" || !accept || !near(m.t)) { this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: m.t, id: m.id } }); return; }
       this.state = { k: "asked", id: m.id, peer: m.t, at: now }; return;
     }
     if (m.a === "no") {
       // 신청한 사람이 거뒀다 — 받은 신청 · 막 받아들여 연결하던 것을 닫는다
       if (s.k === "asked" && s.peer === m.t && s.id === m.id) { this.state = { k: "idle" }; return; }
-      if (s.k === "linking" && !s.host && s.peer === m.t && s.id === m.id) { this.finish("void", "left"); return; } // 상대가 거뒀다 — 내가 그만둔 것이 아니다
+      // 상대가 거뒀다 — 내가 그만둔 것이 아니다. 시작 신호를 내는 쪽도(2026-12-21 리뷰: 받은 쪽이 연결 중에 그만두면 12초를 기다렸다) — id 가 같을 때만
+      if (s.k === "linking" && s.peer === m.t && s.id === m.id) { this.finish("void", "left"); return; }
       if (s.k === "asking" && s.peer === m.t && s.id === m.id) { this.state = { k: "idle" }; this.declined = true; }
       return;
     }
+    // 이미 거둔 신청에 늦게 온 '좋아요' — 상대는 연결을 기다리고 있다. '그만'을 다시 알린다(먼젓번 '그만'이 버려졌을 수 있다)
+    if (s.k !== "asking" && this.gaveUp && this.gaveUp.id === m.id && this.gaveUp.peer === m.t) { this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: m.t, id: m.id } }); return; }
     if (s.k !== "asking" || s.peer !== m.t) return;
     if (s.id === m.id) { this.link(s.id, s.peer, true, now); return; }
     // 동시에 신청했는데 내 신청만 상대에게 안 닿았다 — 이름표가 작은 쪽(시작 신호를 내는 쪽)의 id 로 온 '좋아요'면 받아들인다
@@ -166,14 +182,21 @@ export class Duel {
 
   /** 두 사람 채널에 상대가 있나(presence) */
   presence(here: boolean, now: number) { if (this.peerOn && !here) this.lostAt = now; this.peerOn = here; if (here) { this.seen = now; this.lostAt = null; } }
+  /** 두 사람 채널에 상대 말고 다른 사람(또는 같은 이름표 둘)이 있다 — 이 판은 승패 기록에 세지 않는다 */
+  crowd() { const k = this.state.k; if (k === "linking" || k === "count" || k === "play" || k === "end") this.tainted = true; }
   /** 두 사람 채널에서 받은 것 */
   duel(raw: unknown, now: number, known: (family: string, species?: string) => boolean) {
     const m = readDuel(raw, known), s = this.state; if (!m) return;
     if (s.k !== "linking" && s.k !== "count" && s.k !== "play" && s.k !== "end") return;
+    // 서명 — 이름표가 있으면 상대 것이어야 한다. 상대가 한 번 실었으면 그 뒤 이름표 없는 말은 흉내로 보고 버린다.
+    // 이름표 없는 말만 오면 옛 앱이다 — 받되(옛 앱과도 겨룬다) 이 판은 승패 기록에 세지 않는다. ⚠ 이름표는 같은 칸 presence 에 보이는 값이라
+    // 마음먹고 흉내 내면 막지 못한다 — 막는 건 이름표 없는 끼어들기 · 다른 이름표뿐이다(완전히 막으려면 비공개 채널 · 키가 필요하다)
+    const t = (raw as { t?: unknown }).t;
+    if (t !== undefined) { if (t !== s.peer) return; this.signed = true; } else if (this.signed) return; else this.tainted = true;
     this.seen = now;
     if (m.k === "g") { if (s.k === "linking" && !s.host) this.state = { k: "count", id: s.id, peer: s.peer, host: false, from: now }; return; }
     if (m.k === "x") { this.finish("void", "left"); return; } // 상대가 그만뒀다 — 화면엔 '상대가 나갔어요'(내가 그만둔 것과 가른다)
-    if (m.k === "m") { const mo = toMotion(m); if (mo.phase !== this.theirMotion.phase) this.theirMotionAt = now; this.theirMotion = mo; return; }
+    if (m.k === "m") { const mo = toMotion(m); if (mo.phase !== this.theirMotion.phase) this.theirMotionAt = this.wall ? this.wall() : now; this.theirMotion = mo; return; }
     if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) this.theirs.set(m.i, { i: m.i, family: m.f, species: m.s, cm: m.cm }); return; }
     if (m.k === "e") {
       // 끝 점수 주고받기 — 받았으면 '받았다'를 실어 답하고, 상대도 내 것을 받았다고 하면(또는 떠나면 · 기다림이 끝나면) 닫는다.
@@ -191,23 +214,24 @@ export class Duel {
     if (!changed && !(mo.phase === "fight" || mo.phase === "power") && now - this.sentAt < MOTION_KEEP_MS) return;
     if (!changed && now - this.sentAt < MOTION_MS) return;
     this.sentMotion = mo; this.sentAt = now;
-    this.out.push({ to: "duel", msg: { k: "m", p: PHASES.indexOf(mo.phase), w: Math.round(clamp(mo.power, 0, 1) * 100), n: Math.round(clamp(mo.tension, 0, 1) * 100), h: mo.hold ? 1 : 0, l: Math.round(clamp(mo.lean, -1, 1) * 100) } });
+    this.say({ k: "m", p: PHASES.indexOf(mo.phase), w: Math.round(clamp(mo.power, 0, 1) * 100), n: Math.round(clamp(mo.tension, 0, 1) * 100), h: mo.hold ? 1 : 0, l: Math.round(clamp(mo.lean, -1, 1) * 100) });
   }
   /** 내가 끌어올렸다 — 겨루는 시간 안에 끌어올린 것만 센다. 세었으면 true */
   caught(c: { family: string; species?: string; cm: number }, now: number): boolean {
     const s = this.state; if (s.k !== "play" || now - s.from > DUEL_S * 1000 || !(c.cm > 0)) return false;
     const one: Catch = { i: this.mine.length, family: c.family, species: c.species, cm: Math.round(c.cm * 10) / 10 }; this.mine.push(one);
-    this.out.push({ to: "duel", msg: one.species ? { k: "c", i: one.i, f: one.family, s: one.species, cm: one.cm } : { k: "c", i: one.i, f: one.family, cm: one.cm } });
+    this.say(one.species ? { k: "c", i: one.i, f: one.family, s: one.species, cm: one.cm } : { k: "c", i: one.i, f: one.family, cm: one.cm });
     return true;
   }
 
   /** 시계 — 기다림 · 셈 · 끝 · 끊김을 본다 */
   tick(now: number) {
     const s = this.state;
-    if (s.k === "asking" && now - s.at > ASK_MS) { this.state = { k: "idle" }; this.declined = true; return; }
+    // 답이 없어 거둘 때도 상대에게 '그만'(2026-12-21 리뷰) — 15초 끝에 상대가 '좋아요'를 누르면 상대는 12초 연결을 기다리다 '연결 실패'였다
+    if (s.k === "asking" && now - s.at > ASK_MS) { this.giveUp(s); this.declined = true; return; }
     if (s.k === "asked" && now - s.at > ASK_MS) { this.answer(false, now); return; }
     if (s.k === "linking") {
-      if (s.host && this.peerOn) { this.out.push({ to: "duel", msg: { k: "g" } }); this.goAt = now; this.state = { k: "count", id: s.id, peer: s.peer, host: true, from: now }; return; }
+      if (s.host && this.peerOn) { this.say({ k: "g" }); this.goAt = now; this.state = { k: "count", id: s.id, peer: s.peer, host: true, from: now }; return; }
       // 받은 쪽은 상대가 두 사람 채널에 올 때까지 '좋아요'를 다시 보낸다(같은 칸 채널의 말은 버려질 수 있다)
       // 시작 신호를 내는 쪽도 — 동시에 신청해 내 신청만 버려졌으면 상대는 아직 '신청 중'이라 이 '좋아요'로 들어온다
       if (!this.peerOn && now - this.yesAt >= YES_AGAIN_MS) { this.yesAt = now; this.out.push({ to: "room", msg: { k: "d", a: "yes", t: this.me, to: s.peer, id: s.id } }); }
@@ -216,7 +240,7 @@ export class Duel {
     }
     if ((s.k === "count" || s.k === "play") && !this.peerOn && now - this.seen > DROP_MS) { this.finish("void", "left"); return; }
     // 시작 신호가 버려졌을 수 있다 — 셈 동안 1초마다 다시(받은 쪽은 이미 셈이면 무시한다)
-    if (s.k === "count" && s.host && now - this.goAt >= 1000) { this.goAt = now; this.out.push({ to: "duel", msg: { k: "g" } }); }
+    if (s.k === "count" && s.host && now - this.goAt >= 1000) { this.goAt = now; this.say({ k: "g" }); }
     if (s.k === "count" && now - s.from >= COUNT_S * 1000) { this.state = { k: "play", id: s.id, peer: s.peer, host: s.host, from: now }; return; }
     if (s.k === "play" && now - s.from >= DUEL_S * 1000) {
       this.sendEnd(now);
@@ -239,10 +263,16 @@ export class Duel {
   /** 두 사람 채널 이름 — 열려 있어야 할 때만 */
   topic(): string | null { const s = this.state; return s.k === "linking" || s.k === "count" || s.k === "play" || s.k === "end" ? duelTopic(s.id) : null; }
 
-  private sendEnd(now: number) { const t = tally(this.mine); this.endSent = now; this.out.push({ to: "duel", msg: this.theirEnd ? { k: "e", sum: t.sum, n: t.n, a: 1 } : { k: "e", sum: t.sum, n: t.n } }); }
+  private sendEnd(now: number) { const t = tally(this.mine); this.endSent = now; this.say(this.theirEnd ? { k: "e", sum: t.sum, n: t.n, a: 1 } : { k: "e", sum: t.sum, n: t.n }); }
+  /** 두 사람 채널로 — 내 이름표를 싣는다(옛 앱은 모르는 칸이라 읽지 않는다) */
+  private say(msg: DuelMsg) { this.out.push({ to: "duel", msg: { ...msg, t: this.me } }); }
+  private giveUp(s: Extract<DuelState, { k: "asking" }>) {
+    this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: s.peer, id: s.id } }); this.gaveUp = { id: s.id, peer: s.peer }; this.state = { k: "idle" };
+  }
   private link(id: string, peer: string, host: boolean, now: number) {
     this.mine = []; this.theirs.clear(); this.theirEnd = null; this.acked = false; this.peerOn = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
-    this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = now;
+    this.signed = false; this.tainted = false;
+    this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = this.wall ? this.wall() : now;
     this.state = { k: "linking", id, peer, host, at: now }; this.out.push({ open: id });
   }
   /** 끝 — 상대가 보낸 끝 점수보다 받은 물고기가 적으면(놓친 말) 끝 점수를 믿는다 */
@@ -256,6 +286,6 @@ export class Duel {
   private finish(result: "void", why: DuelWhy) { this.done(result, why, tally(this.mine), tally(this.theirs.values())); }
   private done(result: "win" | "lose" | "draw" | "void", why: DuelWhy, mine: Tally, theirs: Tally) {
     const s = this.state; if (s.k === "idle" || s.k === "done") return;
-    this.state = { k: "done", id: s.id, peer: s.peer, result, why, mine, theirs }; this.out.push({ close: true });
+    this.state = this.tainted ? { k: "done", id: s.id, peer: s.peer, result, why, mine, theirs, trust: false } : { k: "done", id: s.id, peer: s.peer, result, why, mine, theirs }; this.out.push({ close: true });
   }
 }

@@ -10,6 +10,7 @@ import type { BoatModel } from "./boats.ts";
 import type { SeaLife } from "./life.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { EmoteKey } from "../seaemotes.ts";
+import { loopRate } from "./sealoop.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
@@ -19,9 +20,14 @@ type Gear = { line: T.Line; bob: T.Mesh; cast: number };
 type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
-const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3();
+const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3(), TIP = new T.Vector3();
 /** 가라앉는 데 걸리는 시간 — scene.SINK_S 와 같다(scene 이 이 파일을 부르므로 거꾸로 부르지 않는다) */
 export const SINK_S = 4.2;
+/** 남의 배 프로펠러 · 바퀴 — 바다 시계로 돈다(한 바퀴에 정수 번 — 2시간마다 튀지 않게, 2026-12-21) */
+const SPIN = loopRate(2.4);
+/* 옷 열쇠는 옷 객체마다 한 번만 만든다(2026-12-21 — 예전엔 사람마다 매 프레임 JSON.stringify). useSea 는 옷이 바뀌면 새 객체로 갈아 끼운다 */
+const LOOK = new WeakMap<Outfit, string>();
+const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefined) { k = JSON.stringify(l); LOOK.set(l, k); } return k; };
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
@@ -66,7 +72,9 @@ export class Others {
   /** 대결 상대의 낚싯줄 · 찌 */
   private line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.75 }));
   private bob = new T.Mesh(new T.SphereGeometry(0.13, 12, 8), new T.MeshStandardMaterial({ color: 0xff5a3c, roughness: 0.5 }));
-  private cast = 12; private focusAt: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
+  /** 대결 상대 줄 · 찌(던진 거리까지) — 매 프레임 새 객체를 만들지 않게 하나를 둔다 */
+  private fg: Gear = { line: this.line, bob: this.bob, cast: 12 };
+  private fa = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; private focusAt: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
   constructor(life: SeaLife, mat: T.Material, warm: (o: T.Object3D) => void) {
     this.life = life; this.mat = mat; this.warm = warm;
     this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
@@ -113,14 +121,16 @@ export class Others {
       const m = s.boat, e0 = m.len * 0.36, bw = m.beam * 0.42, hx = Math.cos(p.h), hz = Math.sin(p.h), a0 = y(p.x + hx * e0, p.z + hz * e0), a1 = y(p.x - hx * e0, p.z - hz * e0), b0 = y(p.x - hz * bw, p.z + hx * bw), b1 = y(p.x + hz * bw, p.z - hx * bw), yc = y(p.x, p.z), big = m.len > 15;
       const trim = (o.b === "speed" ? 0.13 : o.b === "raft" ? 0.02 : 0.045) * Math.min(1, p.v / 20), wantP = Math.atan2(a0 - a1, e0 * 2) + trim, wantR = Math.atan2(b0 - b1, bw * 2) * 0.8;
       if (s.fresh) { s.pitch = wantP; s.roll = wantR; s.fresh = false; } s.pitch += (wantP - s.pitch) * (1 - Math.exp(-dt * (big ? 2.2 : 6))); s.roll += (wantR - s.roll) * (1 - Math.exp(-dt * (big ? 2 : 5)));
-      m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * 2.4;
+      m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * SPIN;
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
       const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, pod: !!o.pod?.() });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
-      const isFocus = o.t === cap.focus, want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? JSON.stringify(o.l) : "";
+      const isFocus = o.t === cap.focus, want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? lookKey(o.l) : "";
       if (s.hero && (!want || s.look !== key)) { m.root.remove(s.hero.root); s.hero.dispose(); s.hero = null; s.look = ""; }
       if (want && !s.hero && (!built || isFocus)) { built = true; s.hero = new Hero(o.l, this.mat); s.look = key; m.root.add(s.hero.root); }
+      // 줄 · 찌는 먼저 거두고 place() 가 낚는 중일 때만 다시 켠다 — 사람을 내리거나 대결 상대가 되면 남의 줄이 바다에 굳어 남았다(2026-12-21)
+      if (s.gear) s.gear.line.visible = s.gear.bob.visible = false;
       if (s.hero) {
         // 낚는 사람인가 — presence 값(o.s)이 늦거나 빠져도 대결 상대 · 낚시 몸짓 소식으로 안다(2026-12-19 대결 상대가 서 있기만 하던 것)
         heroes++; s.t += dt; const fish = o.s === "fish" || isFocus || !!o.fishing?.(), at3 = fish ? m.spot : m.helm;
@@ -128,7 +138,7 @@ export class Others {
         s.glad = Math.max(0, s.glad - dt); const act = fish ? (isFocus ? cap.act?.(o.t) ?? null : null) ?? o.act?.() ?? null : null;
         const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed", emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };
         s.hero.update(hs, dt, DOWN);
-        if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); else if (s.gear) s.gear.line.visible = s.gear.bob.visible = false;
+        if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); // 몸 · 찌의 흔들림은 바다 시계(t) — 두 화면이 같게. 2시간 넘김에 한 번 살짝 튀는 것은 받아들인다(2026-12-21)
       }
       // 이름표 — 멀어도 읽히게 거리만큼 키운다
       const k = Math.max(1.4, Math.min(16, d * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);
@@ -138,13 +148,13 @@ export class Others {
   /** 낚시하는 사람의 자리 · 던지는 쪽, 그리고 낚싯줄 · 찌 — 대결 상대는 화면 나누기용 자리도 남긴다. 줄 · 찌는 사람마다 따로(바다에서 낚시하는 사람 모두) */
   private place(s: Slot, h: Hero, act: OtherAct | null, t: number, yAt: Y, focus: boolean) {
     h.root.updateWorldMatrix(true, false); h.root.getWorldPosition(V); W.set(1, 0, 0).transformDirection(h.root.matrixWorld); W.y = 0; W.normalize();
-    const at = { x: V.x, y: V.y, z: V.z, dx: W.x, dz: W.z }; if (focus) this.focusAt = at;
-    const gear = focus ? { line: this.line, bob: this.bob, cast: this.cast } : (s.gear ??= this.makeGear()); if (!focus && s.gear) s.gear.line.visible = s.gear.bob.visible = false;
+    if (focus) { const f = this.fa; f.x = V.x; f.y = V.y; f.z = V.z; f.dx = W.x; f.dz = W.z; this.focusAt = f; }
+    const gear = focus ? this.fg : (s.gear ??= this.makeGear());
     const P = act?.phase; if (!P || P === "idle" || P === "landed" || P === "lost") return;
-    if (P === "power") { gear.cast = 6 + Math.max(0, Math.min(1, act.power)) * 16; if (focus) this.cast = gear.cast; return; }
-    const tip = h.root.localToWorld(V.copy(h.tip)), fly = P === "fly" ? Math.min(1, act.t / 0.9) : 1;
+    if (P === "power") { gear.cast = 6 + Math.max(0, Math.min(1, act.power)) * 16; return; }
+    const tip = h.root.localToWorld(TIP.copy(h.tip)), fly = P === "fly" ? Math.min(1, act.t / 0.9) : 1;
     let r = gear.cast * fly; if (P === "fight") r *= 0.55 + 0.45 * (1 - Math.min(1, act.tension));
-    const bx = at.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = at.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
+    const bx = V.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = V.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
     const sea = yAt(bx, bz), by = P === "fly" ? tip.y + Math.sin(fly * Math.PI) * 3 + fly * (sea - tip.y) : sea + 0.06 - dip;
     gear.bob.position.set(bx, by, bz); const g = gear.line.geometry.getAttribute("position") as T.BufferAttribute; g.setXYZ(0, tip.x, tip.y, tip.z); g.setXYZ(1, bx, by, bz); g.needsUpdate = true;
     gear.bob.visible = true; gear.line.visible = h.rod.visible; // 몸짓 중 대를 내려놓으면 줄도 거둔다

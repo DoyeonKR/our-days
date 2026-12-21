@@ -15,8 +15,11 @@ export type ReelGame = { round: () => Round; reel: (spin: number, back: number) 
 export const KEY_RPS = 1.35;
 const TWO_PI = Math.PI * 2;
 
-export default function ReelDial({ game, line, keyReel }: { game: () => ReelGame | null; line: string; /** 스페이스를 누르고 있나 */ keyReel: { current: boolean } }) {
+export default function ReelDial({ game, paused = false, line, keyReel }: { game: () => ReelGame | null; /** 덮는 창이 떠 장면이 멈췄나 */ paused?: boolean; line: string; /** 스페이스를 누르고 있나 */ keyReel: { current: boolean } }) {
   const dial = useRef<DeepDialHandle>(null), box = useRef<HTMLDivElement>(null);
+  /* 장면이 멈춘 동안(가게 · 함께 끌어올리기 창 등) 돌린 양을 넣지 않는다(2026-12-21) — 장면은 멈춰도 받은 양을 쌓아 두었다가 풀리는 첫 틱에 한꺼번에 감아,
+   *  몇 초 돌리면 장력이 단번에 넘쳐 줄이 끊겼다. 멈춘 동안의 손 · 키는 버리고 손가락 자리만 따라간다 */
+  const still = useRef(paused); useEffect(() => { still.current = paused; }, [paused]);
   const st = useRef({ id: -1, last: null as number | null, ang: 0, dir: 0, acc: 0, turned: 0, wasDive: false, wasWarn: false });
   const [v, setV] = useState({ spin: 0, lo: 1, hi: 2, warn: false, dive: false, rel: false, dir: 0, guide: true });
 
@@ -26,7 +29,7 @@ export default function ReelDial({ game, line, keyReel }: { game: () => ReelGame
       raf = requestAnimationFrame(loop);
       const g = game(), r = g?.round(); if (!g || !r || r.phase !== "fight") { prev = t; return; }
       const dt = prev ? Math.min(0.1, (t - prev) / 1000) : 0; prev = t;
-      if (keyReel.current && dt > 0) { const d = KEY_RPS * TWO_PI * dt; g.reel(d, 0); const s = st.current; s.ang += d * (s.dir || 1); dial.current?.turn(s.ang, s.dir || 1); s.turned += d; }
+      if (keyReel.current && dt > 0 && !still.current) { const d = KEY_RPS * TWO_PI * dt; g.reel(d, 0); const s = st.current; s.ang += d * (s.dir || 1); dial.current?.turn(s.ang, s.dir || 1); s.turned += d; }
       if (t - shown < 66) return; shown = t;
       const b = reelBand(r), de = r.deep, s = st.current, dive = (de?.diveLeft ?? 0) > 0, warn = !dive && (de?.warnLeft ?? 0) > 0;
       if (dive && !s.wasDive) haptic([35, 30, 35]); else if (warn && !s.wasWarn) haptic(15); s.wasDive = dive; s.wasWarn = warn;
@@ -37,6 +40,9 @@ export default function ReelDial({ game, line, keyReel }: { game: () => ReelGame
     return () => cancelAnimationFrame(raf);
   }, [game, keyReel]);
 
+  // 누른 채 사라지면(판이 끝남) 손을 뗀 것으로 — 안 그러면 장면이 '아직 잡고 있다'로 남는다
+  useEffect(() => () => { if (st.current.id !== -1) { st.current.id = -1; game()?.hold(false); } }, [game]);
+
   const at = (e: RPointerEvent<HTMLDivElement>) => { const b = box.current?.getBoundingClientRect(); if (!b) return null; const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2); return Math.hypot(dx, dy) < b.width * 0.08 ? null : Math.atan2(dy, dx); };
   const down = (e: RPointerEvent<HTMLDivElement>) => {
     e.stopPropagation(); if (st.current.id !== -1) return; e.currentTarget.setPointerCapture(e.pointerId);
@@ -44,6 +50,7 @@ export default function ReelDial({ game, line, keyReel }: { game: () => ReelGame
   };
   const move = (e: RPointerEvent<HTMLDivElement>) => {
     const s = st.current; if (e.pointerId !== s.id) return; const ang = at(e); if (ang === null) return; const g = game();
+    if (still.current) { if (s.last !== null) s.last = ang; return; } // 멈춘 동안 — 각도만 따라가 풀린 뒤 그 사이 돈 양이 한 번에 들어가지 않게
     if (s.last === null) { s.ang = ang + Math.PI / 2; dial.current?.turn(s.ang, 1); s.last = ang; return; } // 누른 뒤 첫 움직임 — 손잡이가 손가락 밑으로(돌린 양으로는 안 센다)
     let d = ang - s.last; if (d > Math.PI) d -= TWO_PI; if (d < -Math.PI) d += TWO_PI; s.last = ang;
     // 처음 한 바퀴를 돈 쪽이 감는 쪽 — 그 반대로 돌리면 줄을 푼다

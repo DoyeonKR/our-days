@@ -5,8 +5,11 @@ import { DEEP, PLACES, SURGE, WAVES, WORLD_R, placeHeight } from "../voyage.ts";
 import { TROUGH } from "./surge.ts";
 import { WIDE } from "./mirror.ts";
 import { CLOUD_GLSL, SKY_GLSL, skyUniforms, type CloudMap, type Palette } from "./sky.ts";
+import { glslRate } from "./sealoop.ts";
 
 const SPAN = (WORLD_R + 260) * 2;
+/** 바다 시계(uTime)에 곱하는 무늬 흐름(칸 = 1) · 박자(2π)를 한 바퀴에 정수 번으로(2026-12-21 — 2시간마다 물 결 · 거품이 한 번 튀었다) */
+const UV = (r: number) => glslRate(r, 1), RAD = (r: number) => glslRate(r);
 /** 깊이 그림 — 높이 -24 ~ 8 을 0 ~ 1 로. 섬 둘레만 계산한다(고품질은 2048 로 2.35m/픽셀 — 바위 · 부두 · 해변 경계가 훨씬 또렷) */
 export function bakeDepth(mapSize = 1024): T.DataTexture {
   const MAP = mapSize, d = new Uint8Array(MAP * MAP), px = SPAN / MAP, enc = (h: number) => Math.max(0, Math.min(255, Math.round((h + 24) / 32 * 255)));
@@ -41,14 +44,14 @@ vec3 layer(vec2 p,float len,vec2 cs,vec2 v){ vec2 q=vec2(p.x*cs.x+p.y*cs.y,-p.x*
 void hullFx(vec2 p,vec4 bt,vec4 hl,float lace,float fa,float fb,float far,vec3 fc,inout vec3 col){
   if(hl.z<.1)return;
   vec2 o=p-bt.xy; vec2 q=vec2(dot(o,hl.xy),dot(o,vec2(-hl.y,hl.x))); float rr=hl.w*.95; vec2 dd=abs(q)-vec2(hl.z-rr,hl.w-rr); float sd=length(max(dd,0.))+min(max(dd.x,dd.y),0.)-rr;
-  if(sd<6.){ float bow=smoothstep(0.,hl.z,q.x)*bt.z; float lap=.5+.5*sin(uTime*2.1+q.x*.9-q.y*.4+fa*5.); float band=smoothstep(-.3,.02,sd)*smoothstep(.28+lap*.3+bow*2.,.0,sd);
+  if(sd<6.){ float bow=smoothstep(0.,hl.z,q.x)*bt.z; float lap=.5+.5*sin(uTime*${RAD(2.1)}+q.x*.9-q.y*.4+fa*5.); float band=smoothstep(-.3,.02,sd)*smoothstep(.28+lap*.3+bow*2.,.0,sd);
     float hf=band*smoothstep(1.12-.3*band-bow*.35,1.45,lace+.18+lap*.18+fb*.2); col*=1.-.3*smoothstep(1.15,-.1,sd)*(1.-far); col=mix(col,fc,clamp(hf*(.72+bow*.32),0.,.88)*(1.-far)); }
   if(bt.z>.12){ float behind=hl.z*.6-q.x; if(behind>0.&&behind<hl.z*5.5+28.){ float spread=hl.w*.7+behind*.34; float arm=exp(-pow((abs(q.y)-spread)/(0.65+behind*.06),2.)); float core=exp(-pow(q.y/(hl.w*.8+behind*.12),2.))*smoothstep(hl.z*3.+14.,0.,behind)*.45; float wf=(arm*.72+core)*smoothstep(hl.z*5.5+28.,0.,behind)*smoothstep(0.5,3.5,behind)*bt.z*(1.-far*.8); col=mix(col,fc,clamp(wf*smoothstep(.28,.85,lace+.22),0.,.72)); } }
 }
 void main(){ vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=dist; float far=smoothstep(60.,700.,dist);
   float g0=depthAt(p); float shel=mix(.45,1.,smoothstep(-.5,-9.,g0)); float wind=(.55+.45*min(uAmp*(.5+1.05*smoothstep(250.,1500.,length(p))),1.6))*shel;
-  vec3 a=layer(p,97.,vec2(.94,.34),vec2(.010,.004)), b=layer(p,31.,vec2(.62,-.78),vec2(-.019,.011)), c=layer(p,9.3,vec2(.3,.954),vec2(.048,.021)), e=layer(p,2.7,vec2(-.81,.586),vec2(.11,-.07));
-  float gust=.62+.76*texture2D(uFoam,p*.0021+uTime*.0012).a; float nc=1.-smoothstep(30.,260.,dist),ne=1.-smoothstep(8.,70.,dist);
+  vec3 a=layer(p,97.,vec2(.94,.34),vec2(${UV(0.010)},${UV(0.004)})), b=layer(p,31.,vec2(.62,-.78),vec2(${UV(-0.019)},${UV(0.011)})), c=layer(p,9.3,vec2(.3,.954),vec2(${UV(0.048)},${UV(0.021)})), e=layer(p,2.7,vec2(-.81,.586),vec2(${UV(0.11)},${UV(-0.07)}));
+  float gust=.62+.76*texture2D(uFoam,p*.0021+uTime*${UV(0.0012)}).a; float nc=1.-smoothstep(30.,260.,dist),ne=1.-smoothstep(8.,70.,dist);
   vec2 sl=vG.xy*(1.-far*.4)+(a.yz*.052+b.yz*.072+c.yz*.085*nc*gust+e.yz*.075*ne*gust)*wind;
   if(uRain>.01){ sl+=layer(p,1.3,vec2(.5,.866),vec2(.7,.5)).yz*.09*uRain*ne; }
   float var=.0014+(.0072*(1.-nc)+.0056*(1.-ne))*gust*gust*wind*wind+.004*far+.006*uRain;
@@ -57,7 +60,7 @@ void main(){ vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=di
   // water colour: light scattered back from the column plus the bed and shallow caustics
   float sunK=uLi*max(uDir.y,.08); vec3 ab=exp(-D*vec3(.46,.115,.085)); vec3 bed=mix(uShoal,vec3(.62,.55,.4)*(uLight*.5+uMid*.4),.35);
   float caust=smoothstep(5.5,.35,D)*max(0.,1.-far*1.3)*(1.-uCover*.65);
-  if(caust>.01){ float cn=texture2D(uFoam,p*.16+sl*.08+vec2(uTime*.025,-.019*uTime)).r*texture2D(uFoam,p*.27-sl*.06+vec2(-.02*uTime,uTime*.03)).r; bed+=uLight*sunK*smoothstep(.25,.92,cn)*.32*caust; }
+  if(caust>.01){ float cn=texture2D(uFoam,p*.16+sl*.08+vec2(uTime*${UV(0.025)},${UV(-0.019)}*uTime)).r*texture2D(uFoam,p*.27-sl*.06+vec2(${UV(-0.02)}*uTime,uTime*${UV(0.03)})).r; bed+=uLight*sunK*smoothstep(.25,.92,cn)*.32*caust; }
   vec3 body=mix(uDeep,uShoal*.58,exp(-D*.16)); body=mix(body,bed*ab,exp(-D*.33)*.86);
   float crest=clamp(vG.z*.5+.5,0.,1.); float back=pow(max(dot(-V,normalize(vec3(uDir.x,.12,uDir.z))),0.),2.6); body+=uShoal*uLight*sunK*(crest*crest*(.045+.24*back)+max(0.,dot(sl,normalize(uDir.xz+1e-4)))*.12)*(1.-far*.7)*(1.-uCover*.5);
   // reflection
@@ -67,8 +70,8 @@ void main(){ vec2 p=vW.xz; vec3 V=cameraPosition-vW; float dist=length(V); V/=di
   // sun glitter: the share of tiny facets that point the sun at the eye
   vec3 H=normalize(uDir+V); vec2 hs=-H.xz/max(H.y,.05)-(-N.xz/N.y); float v2=var*1.5; float Dm=exp(-dot(hs,hs)/(2.*v2))/(6.2832*v2); float fh=.02+.98*pow(1.-max(dot(V,H),0.),5.); float gl=Dm*fh/(4.*max(nv,.14)); float tw=mix(1.,.35+1.5*smoothstep(.3,1.2,e.x*1.6+c.x*.5),ne*.8); col+=uSun*uLi*min(gl*tw,16.)*.092*(1.-uCover*uCover*1.1)*(1.-uNight*.35);
   // foam: wind caps, then two-layer swash lace running up and down the shore
-  vec4 f1=texture2D(uFoam,p*.047+vec2(uTime*.006,0.)+sl*.05), f2=texture2D(uFoam,p*.19-vec2(0.,uTime*.012)+sl*.1); float lace=f1.r*.6+f2.r*.5; float cap=smoothstep(1.0,1.82,vG.z*vA+(f1.a-.5)*.95+(a.x+b.x)*.12)*smoothstep(.48,.85,f1.g*.5+f2.r*.6+(gust-1.)*.28);
-  float run1=sin(D*1.85+uTime*.85+f1.a*7.), run2=sin(D*2.75-uTime*.55+f2.a*5.); float edge=smoothstep(3.8,.08,D); float shore=edge*smoothstep(.58-.26*edge,.94,lace+(run1*.16+run2*.1)*edge)+smoothstep(.42,.02,D)*.88*smoothstep(.16,.56,lace+.28); shore*=1.-.8*smoothstep(140.,560.,dist); float foam=clamp(cap*.85+shore,0.,1.); vec3 fc=(uLight*sunK*.64*(1.-uCover*.45)+uMid*.42+uLow*.16)*(.78+.3*f2.b); col=mix(col,fc,foam*.9*(1.-far*.45));
+  vec4 f1=texture2D(uFoam,p*.047+vec2(uTime*${UV(0.006)},0.)+sl*.05), f2=texture2D(uFoam,p*.19-vec2(0.,uTime*${UV(0.012)})+sl*.1); float lace=f1.r*.6+f2.r*.5; float cap=smoothstep(1.0,1.82,vG.z*vA+(f1.a-.5)*.95+(a.x+b.x)*.12)*smoothstep(.48,.85,f1.g*.5+f2.r*.6+(gust-1.)*.28);
+  float run1=sin(D*1.85+uTime*${RAD(0.85)}+f1.a*7.), run2=sin(D*2.75-uTime*${RAD(0.55)}+f2.a*5.); float edge=smoothstep(3.8,.08,D); float shore=edge*smoothstep(.58-.26*edge,.94,lace+(run1*.16+run2*.1)*edge)+smoothstep(.42,.02,D)*.88*smoothstep(.16,.56,lace+.28); shore*=1.-.8*smoothstep(140.,560.,dist); float foam=clamp(cap*.85+shore,0.,1.); vec3 fc=(uLight*sunK*.64*(1.-uCover*.45)+uMid*.42+uLow*.16)*(.78+.3*f2.b); col=mix(col,fc,foam*.9*(1.-far*.45));
   // hull contact foam + bow wave + Kelvin V-wake for player boat and up to 3 nearby ferries/players
   hullFx(p,uBoat,uHull,lace,f1.a,f2.b,far,fc,col);
   hullFx(p,uExtB[0],uExtH[0],lace,f1.a,f2.b,far,fc,col);
