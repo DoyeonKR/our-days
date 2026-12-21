@@ -4,6 +4,8 @@
  * 부서지면 그 자리에 평평한 거품 자국으로 눕고(바다 높이를 따라) 몇 초에 걸쳐 흩어진다. */
 import * as T from "three";
 import { SURGE } from "../voyage.ts";
+import { stage } from "./matter.ts";
+import { SKY_GLSL } from "./sky.ts";
 
 /** 단면 — [앞(+) 거리, 높이], 뒤 → 꼭대기 → 말린 입술 → 앞 얼굴 아래. 높이는 1 기준(SURGE.height 를 곱한다) */
 const PROFILE: readonly (readonly [number, number])[] = [
@@ -29,7 +31,7 @@ export class Surge {
   root: T.Mesh; private geo: T.BufferGeometry; private base: Float32Array; private nu = PROFILE.length;
   /** 부서져 누울 때의 단면 자리 — 말린 입술 칸들이 서로 겹쳐 곧은 띠가 되지 않게 단면 길이를 따라 고르게 편다 */
   private flatX: number[] = [];
-  uniforms = { uWaves: { value: null as T.Texture | null }, uFoamT: { value: null as T.Texture | null }, uScroll: { value: new T.Vector2() }, uSun: { value: 1 }, uWash: { value: 0 }, uFade: { value: 1 } };
+  uniforms = { uWaves: { value: null as T.Texture | null }, uFoamT: { value: null as T.Texture | null }, uScroll: { value: new T.Vector2() }, uLit: { value: 1 }, uWash: { value: 0 }, uFade: { value: 1 } };
   /** 파도가 오는 쪽(라디안) · 나아가는 방향 · 가운데 · 몸이 얼마나 솟았나(0~1) · 부서진 지(0 이면 아직) · 거품 자국이 된 지 */
   from = 0; private dir = new T.Vector2(); private at = new T.Vector2(); private rise = 0; private gone = 0; private wash = 0; private hit = false; private speed: number = SURGE.speed; active = false;
   constructor(low: boolean, waves: T.Texture, foam: T.Texture) {
@@ -50,17 +52,17 @@ export class Surge {
     }
     this.geo = new T.BufferGeometry(); this.geo.setAttribute("position", new T.BufferAttribute(pos, 3)); this.geo.setAttribute("color", new T.BufferAttribute(colr, 3)); this.geo.setAttribute("aSuv", new T.BufferAttribute(uv, 2)); this.geo.setAttribute("aSurf", new T.BufferAttribute(surf, 4)); this.geo.setAttribute("aEdge", new T.BufferAttribute(edge, 1)); this.geo.setIndex(idx); this.geo.computeVertexNormals(); this.base = pos.slice();
     this.uniforms.uWaves.value = waves; this.uniforms.uFoamT.value = foam;
-    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, side: T.DoubleSide, envMapIntensity: 1.15, transparent: true });
+    const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, side: T.DoubleSide, envMapIntensity: 1.15, transparent: true, fog: false });
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, this.uniforms);
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec4 aSurf; attribute float aEdge; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf; vEdge = aEdge;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uSun, uWash, uFade; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge; float sFo = 0.;")
+      Object.assign(sh.uniforms, stage.uniforms, this.uniforms);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aSuv; attribute vec4 aSurf; attribute float aEdge; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge; varying vec3 vWp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSuv = aSuv; vSurf = aSurf; vEdge = aEdge;").replace("#include <project_vertex>", "#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.)).xyz;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uWaves, uFoamT; uniform vec2 uScroll; uniform float uLit, uWash, uFade, uHaze, uFar; varying vec2 vSuv; varying vec4 vSurf; varying float vEdge; varying vec3 vWp; float sFo = 0.;\n" + SKY_GLSL)
         .replace("#include <color_fragment>", `#include <color_fragment>
   { vec4 f1 = texture2D(uFoamT, vSuv * 1.3 + uScroll * vec2(.2, .6)); vec4 f2 = texture2D(uFoamT, vec2(vSuv.x * 5.5, vSuv.y * 1.1) - uScroll * vec2(.1, 1.2));
     float want = clamp(vSurf.x * (1. - uWash * .5) + uWash * .3, 0., 1.) * mix(1., .6 + .4 * uFade, uWash); float net = f1.r * .65 + f2.r * .45 + f1.a * .25;
     sFo = smoothstep(1.12 - want, 1.24 - want * .55, net) * want;
     diffuseColor.rgb = mix(diffuseColor.rgb * (.92 + .16 * f2.b), vec3(.9, .95, .96) * (.9 + .1 * f1.g), sFo);
-    float melt = clamp(vSurf.w, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .075, .15) * (.5 + .5 * uSun), (1. - melt) * .85 * (1. - uWash)); float big = texture2D(uFoamT, vSuv * .23 + vec2(.31, .17)).r * .6 + texture2D(uFoamT, vSuv * .61 - vec2(.13, .42)).a * .4;
+    float melt = clamp(vSurf.w, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .075, .15) * (.5 + .5 * uLit), (1. - melt) * .85 * (1. - uWash)); float big = texture2D(uFoamT, vSuv * .23 + vec2(.31, .17)).r * .6 + texture2D(uFoamT, vSuv * .61 - vec2(.13, .42)).a * .4;
     float ragged = smoothstep(.12, .5, min(vEdge, vSurf.z) * 1.25 - .35 + big * .7);
     float graze = abs(dot(normalize(vNormal), normalize(vViewPosition)));
     float stand = smoothstep(0., .45, melt) * smoothstep(.08, .42, vEdge * 1.2 - .3 + big * .6) * smoothstep(.03, .24, graze + (big - .5) * .3);
@@ -74,7 +76,9 @@ export class Surge {
     float det = max(dot(tn, tn), dot(bn, bn)); float sc = det == 0. ? 0. : inversesqrt(det);
     normal = normalize(normal - (tn * g.x + bn * g.y) * sc); }`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-  { float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.); totalEmissiveRadiance += vec3(.07, .36, .33) * vSurf.y * (1. - sFo) * uSun * (.35 + .65 * rim) * (1. - uWash); }`);
+  { float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.); totalEmissiveRadiance += vec3(.07, .36, .33) * vSurf.y * (1. - sFo) * uLit * (.35 + .65 * rim) * (1. - uWash); }`)
+        .replace("#include <tonemapping_fragment>", `{ vec3 air = vWp - cameraPosition; float ad = length(air); float af = 1. - exp(-pow(ad / uHaze, 1.35)); af = max(af, smoothstep(.45, 1., ad / uFar) * .96); air /= max(ad, .001); gl_FragColor.rgb = mix(gl_FragColor.rgb, skyBase(normalize(vec3(air.x, max(air.y, .012), air.z))), clamp(af, 0., 1.)); }
+#include <tonemapping_fragment>`);
     };
     this.root = new T.Mesh(this.geo, mat);
     this.root.visible = false; this.root.frustumCulled = false; this.root.renderOrder = 2; this.root.name = "surge";
@@ -82,7 +86,7 @@ export class Surge {
   /** 배(x, z) 앞쪽 dist 에서 from 쪽으로부터 밀려오게 놓는다 */
   spawn(x: number, z: number, from: number) {
     this.from = from; this.dir.set(-Math.cos(from), -Math.sin(from)); this.at.set(x - this.dir.x * SURGE.dist, z - this.dir.y * SURGE.dist);
-    this.rise = 0; this.gone = 0; this.wash = 0; this.hit = false; this.speed = SURGE.speed; this.active = true; this.root.visible = true; this.root.rotation.set(0, -Math.atan2(this.dir.y, this.dir.x), 0);
+    this.rise = 0; this.gone = 0; this.wash = 0; this.hit = false; this.speed = SURGE.speed; this.active = true; this.root.visible = true; (this.root.material as T.MeshStandardMaterial).depthWrite = true; this.root.rotation.set(0, -Math.atan2(this.dir.y, this.dir.x), 0);
   }
   /** 물가 · 닻을 내린 곳에 닿았다 — 부서지며 잦아든다 */
   fade() { if (this.active && !this.gone) this.gone = 0.001; }
@@ -132,6 +136,7 @@ export class Surge {
     }
     p.needsUpdate = true; if (flat > 0.01 && flat < 0.99) this.geo.computeVertexNormals();
     this.root.position.set(this.at.x, 0, this.at.y);
+    (this.root.material as T.MeshStandardMaterial).depthWrite = flat < 0.35;
     this.uniforms.uScroll.value.set(t * 0.006, -t * 0.05); this.uniforms.uWash.value = sm(0.2, 1, flat); this.uniforms.uFade.value = 1 - sm(WASH_S * 0.35, WASH_S, this.wash);
   }
   dispose() { this.geo.dispose(); (this.root.material as T.Material).dispose(); }

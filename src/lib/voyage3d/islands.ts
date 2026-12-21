@@ -4,7 +4,8 @@ import { PLACES, fbm, noise2, placeHeight, type Biome, type Place } from "../voy
 import { Cards, PLANTS, broad, leaf, rngOf, type Plant } from "./foliage.ts";
 import { Kit, fade, hullGeo, solid } from "./kit.ts";
 import { prop } from "./props.ts";
-import { dress, groundMat as makeGround, leafMat, lit } from "./matter.ts";
+import { dress, glassMat, groundMat as makeGround, leafMat, lit } from "./matter.ts";
+import { loopRate } from "./sealoop.ts";
 
 const C = (h: number) => new T.Color(h);
 type Skin = { low: number; high: number; rock: number; dark: number; sand: number; top?: number; topAt?: number };
@@ -31,7 +32,8 @@ function ground(p: Place, mat: T.Material, fine: boolean, under: readonly Shade[
     c.copy(low).lerp(high, Math.max(0, Math.min(1, n * 1.5 - 0.25 + t * 0.25)));
     /* 검은 섬은 풀밭 둔덕이 잘아서, 같은 기준이면 꼭대기가 검은 줄무늬가 된다 */ const steep = Math.max(0, Math.min(1, (slope - (p.biome === "basalt" ? 0.62 + 0.75 * Math.max(0, Math.min(1, (t - 0.45) * 5)) : 0.62)) / 0.5)); q.copy(dark).lerp(rock, Math.max(0, Math.min(1, n * 1.5 - 0.2 + t * 0.35))); if (p.biome !== "ice") c.lerp(q, steep); else c.lerp(q, Math.min(1, steep * 0.9));
     if (p.biome === "gorge" && p.key === "hwacheon" && h > 9) c.lerp(C(0xf3f8fc), Math.min(1, (h - 9) / 7) * (1 - steep * 0.7));
-    const beach = Math.max(0, 1 - Math.abs(h - 0.5) / 1.1) * (1 - steep); c.lerp(sand, Math.min(1, beach * 1.2)); if (h < 0.25) c.lerp(q.copy(sand).multiplyScalar(0.62), Math.min(1, (0.25 - h) * 0.9)); if (h < 1.1 && steep > 0.3) c.multiplyScalar(0.72);
+    const bn = (n - 0.5) * 0.72 + (noise2((p.x + x) / 5.5, (p.z + z) / 5.5, p.seed + 91) - 0.5) * 0.42;
+    const beach = Math.max(0, 1 - Math.abs(h + bn - 0.52) / 1.15) * (1 - steep); c.lerp(sand, Math.min(1, beach * 1.2)); if (h < 0.25) c.lerp(q.copy(sand).multiplyScalar(0.62), Math.min(1, (0.25 - h) * 0.9)); if (h < 1.1 && steep > 0.3) c.multiplyScalar(0.72);
     { let ao = 1; for (const [ux, uz, ur, uk] of near.get(`${Math.floor(x / cell)},${Math.floor(z / cell)}`) ?? []) { const d = Math.hypot(x - ux, z - uz) / ur; if (d < 1) ao *= 1 - uk * (1 - d * d); } c.multiplyScalar(Math.max(0.34, ao)); }
     col.push(c.r, c.g, c.b);
   }
@@ -149,8 +151,20 @@ function pier(k: Lit, len: number) { for (let i = 0; i < len / 0.62; i++) k.soli
 function hanok(k: Lit, w: number, d: number, h: number, roof = 0x4a4f58) {
   k.solid.as("rock").box(w + 1.4, 0.8, d + 1.4, 0xb9ad9b, { p: [0, 0.1, 0] }).as("plaster").box(w, h, d, 0xe6dcc8, { p: [0, 0.5 + h / 2, 0] }).as("wood"); for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) k.solid.cyl(0.17, 0.17, h, 10, 0x8c3a2b, { p: [-w / 2 + i * w / 4, 0.5 + h / 2, s * (d / 2 + 0.1)] }); for (let i = 0; i < 4; i++) k.glow.box(w / 4 - 0.6, h * 0.55, 0.08, 0xffcf85, { p: [-w / 2 + (i + 0.5) * w / 4, 0.5 + h * 0.46, d / 2 + 0.06] });
   k.solid.as("paint").box(w + 0.3, 0.35, d + 0.3, 0x35705f, { p: [0, 0.5 + h, 0] });
-  const n = 16, m = 8, pos: number[] = [], idx: number[] = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = i / n * 2 - 1, v = j / m * 2 - 1, e = Math.abs(v), hip = Math.max(0, Math.abs(u) - 0.62) / 0.38, y = 0.6 + h + (1 - e) ** 1.35 * d * 0.42 * (1 - hip * hip * 0.75) + (Math.abs(u) ** 5 + e ** 4) * 0.36 * (Math.abs(u) ** 3 * 0.8 + 0.2); pos.push(u * (w / 2 + 1.25), y, v * (d / 2 + 1.3)); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; idx.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; idx.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2); }
-  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.toNonIndexed(); q.computeVertexNormals(); g.dispose(); k.solid.as("tile").add(q, roof, { along: 0 }).as("plaster").rod([-w * 0.36, 0.72 + h + d * 0.42, 0], [w * 0.36, 0.72 + h + d * 0.42, 0], 0.2, 0x3a3e46).as(null);
+  const n = 16, m = 8, th = 0.24, topP: number[] = [], botP: number[] = [], topI: number[] = [], botI: number[] = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const u = i / n * 2 - 1, v = j / m * 2 - 1, e = Math.abs(v), hip = Math.max(0, Math.abs(u) - 0.62) / 0.38, x = u * (w / 2 + 1.25), z = v * (d / 2 + 1.3), y = 0.6 + h + (1 - e) ** 1.35 * d * 0.42 * (1 - hip * hip * 0.75) + (Math.abs(u) ** 5 + e ** 4) * 0.36 * (Math.abs(u) ** 3 * 0.8 + 0.2); topP.push(x, y, z); botP.push(x, y - th, z); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; topI.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); botI.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2); }
+  const topG = new T.BufferGeometry(); topG.setAttribute("position", new T.Float32BufferAttribute(topP, 3)); topG.setIndex(topI); topG.computeVertexNormals();
+  const botG = new T.BufferGeometry(); botG.setAttribute("position", new T.Float32BufferAttribute(botP, 3)); botG.setIndex(botI); botG.computeVertexNormals();
+  const rimP: number[] = [], rimI: number[] = [];
+  const edge = (pts: number[], flip: boolean) => { const base = rimP.length / 3; for (const idx of pts) { rimP.push(topP[idx * 3], topP[idx * 3 + 1], topP[idx * 3 + 2], botP[idx * 3], botP[idx * 3 + 1], botP[idx * 3 + 2]); } for (let k = 0; k < pts.length - 1; k++) { const a = base + k * 2, b = a + 1, c = a + 2, d2 = a + 3; if (flip) rimI.push(a, b, c, b, d2, c); else rimI.push(a, c, b, b, c, d2); } };
+  edge(Array.from({ length: m + 1 }, (_, j) => j), true);
+  edge(Array.from({ length: m + 1 }, (_, j) => n * (m + 1) + j), false);
+  edge(Array.from({ length: n + 1 }, (_, i) => i * (m + 1)), false);
+  edge(Array.from({ length: n + 1 }, (_, i) => i * (m + 1) + m), true);
+  const rimG = new T.BufferGeometry(); rimG.setAttribute("position", new T.Float32BufferAttribute(rimP, 3)); rimG.setIndex(rimI); rimG.computeVertexNormals();
+  const darkRoof = new T.Color(roof).multiplyScalar(0.55).getHex();
+  k.solid.as("tile").add(topG, roof, { along: 0 }).add(botG, darkRoof, { along: 0 }).add(rimG, darkRoof, { along: 0 }).as("plaster").rod([-w * 0.36, 0.72 + h + d * 0.42, 0], [w * 0.36, 0.72 + h + d * 0.42, 0], 0.2, 0x3a3e46).as(null);
 }
 const tetra = (k: Lit, x: number, y: number, z: number, s: number, r: number) => { for (const [a, b, c] of [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]] as const) { const c0 = Math.cos(r), s0 = Math.sin(r); k.solid.as("plaster").rod([x, y, z], [x + (a * c0 - c * s0) * s, y + b * s, z + (a * s0 + c * c0) * s], 0.34 * s, 0xb9b4a8, 0.22 * s, 8).as(null); } };
 /** 방파제 — 낚시 자리 옆으로 굽은 돌둑, 끝에 등대 */
@@ -160,7 +174,7 @@ function breakwater(k: Lit, p: Place, side: 1 | -1, color: number) {
   const [ex, ez] = pts[12]; set(k, ex, 2, ez, 0); lighthouse(k, color); set(k, 0, 0, 0, 0); return { x: ex, y: 12, z: ez };
 }
 
-export type Isle = { place: Place; root: T.Group; lamp: { x: number; y: number; z: number } | null; trees: T.Object3D[] };
+export type Isle = { place: Place; root: T.Group; lamp: { x: number; y: number; z: number } | null; trees: T.Object3D[]; solid: T.Mesh | null };
 function build(p: Place, ctx: { groundMat: T.Material; mat: T.Material; glow: T.Material; glass: T.Material; leaves: T.Material; lib: Map<string, Plant[]>; fine: boolean }): Isle {
   const root = new T.Group(); root.position.set(p.x, 0, p.z); root.name = p.key; const under: Shade[] = [], k: Lit = { solid: new Kit(), glow: new Kit(), leaf: new Kit() }, rnd = rngOf(p.seed * 313), H = (x: number, z: number) => placeHeight(p, p.x + x, p.z + z), fx = Math.cos(p.face), fz = Math.sin(p.face); let lamp: Isle["lamp"] = null;
   const trees = plants(p, ctx.lib, ctx.mat, ctx.leaves, under); root.add(...trees);
@@ -197,18 +211,45 @@ function build(p: Place, ctx: { groundMat: T.Material; mat: T.Material; glow: T.
     for (let i = 0; i < 4; i++) { const a = p.face + (i < 2 ? -1 : 1) * (0.75 + i * 0.22), r = p.r + 22 + i * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, h = (p.biome === "cliff" ? 30 : 15) * (0.5 + rnd() * 0.6), w = 4 + rnd() * 4, sk = SKIN[p.biome]; const g = new T.CylinderGeometry(w * 0.42, w, h + 14, 18, 14), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const y = q.getY(j), band = 0.86 + 0.26 * noise2(Math.floor((y + 60) / 2.6) * 1.7, i * 3.1, 33), k2 = (0.72 + 0.6 * noise2(q.getX(j) * 0.35 + i * 9, y * 0.16 + q.getZ(j) * 0.35, 60 + i)) * band, lean = (y + (h + 14) / 2) * (noise2(i, 7, 5) - 0.5) * 0.18; q.setX(j, q.getX(j) * k2 + lean); q.setZ(j, q.getZ(j) * k2); } /* 켜켜이 쌓인 층(단마다 굵기가 다르다)과 살짝 기운 몸 — 매끈한 원통으로 보이지 않게 */ g.computeVertexNormals(); k.solid.as("rock").add(g, (v, n) => (n.y > 0.55 && v.y > h * 0.4 ? C(sk.low).multiply(new T.Color(0.7, 0.45, 0.6)) : C(sk.dark).lerp(C(sk.rock), Math.max(0, Math.min(1, noise2(v.x, v.y * 0.5, 4) + v.y / h * 0.3)))), { p: [x, h / 2 - 7, z] }).as(null); }
   }
   root.add(ground(p, ctx.groundMat, ctx.fine, under));
-  for (const [kit, mat] of [[k.solid, ctx.mat], [k.glow, ctx.glow], [k.leaf, ctx.leaves]] as const) if (!kit.empty()) { const m = kit.mesh(mat); m.receiveShadow = kit === k.solid; root.add(m); }
-  return { place: p, root, lamp, trees };
+  let solidMesh: T.Mesh | null = null;
+  for (const [kit, mat] of [[k.solid, ctx.mat], [k.glow, ctx.glow], [k.leaf, ctx.leaves]] as const) if (!kit.empty()) { const m = kit.mesh(mat); m.receiveShadow = kit === k.solid; if (kit === k.solid) solidMesh = m; root.add(m); }
+  return { place: p, root, lamp, trees, solid: solidMesh };
 }
 /** 덤불 · 갈대 · 바위를 그리는 거리(물가에서, m) — 작아서 이 밖에선 몇 점도 안 되는데 삼각형은 섬 소품의 3할이었다(2026-12-18 측정).
  *  섬 가운데가 아니라 물가에서 잰다 — 갈대밭 늪 · 바위섬은 물가 가까이 와도 가운데가 멀어 통째로 사라질 수 있다. 큰 나무는 예전처럼 가운데에서 760m */
 const REACH: Record<string, number> = { bush: 300, reed: 400, rock: 450 };
 /** 물에 비친 그림 — 작은 것은 물가 150m, 나무는 450m 안의 섬만 비친다(비친 그림은 화면의 0.45배라 그 밖에선 몇 점이다) */
 const MIRROR_REACH = { small: 150, tree: 450 };
+/** 등대 회전 빠르기 — 바다 시계(2시간) 한 바퀴에 정수 번(모든 폰이 같은 방향을 비춘다) */
+const BEAM_SPIN = loopRate(0.55);
 export function makeIslands(fine: boolean) {
-  const groundMat = makeGround(), mat = dress(solid(), "isle"), leaves = leafMat(fine), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), "isle-glow", lit(0)), glass = new T.MeshStandardMaterial({ color: 0xbfeaf0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide }), lib = new Map<string, Plant[]>();
+  const groundMat = makeGround(), mat = dress(solid(), "isle"), leaves = leafMat(fine), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0 }), "isle-glow", lit(0)), glass = glassMat({ color: 0xbfeaf0, opacity: 0.32 }, "isle-glass"), lib = new Map<string, Plant[]>();
   const root = new T.Group(), isles = PLACES.map((p) => build(p, { groundMat, mat, glow, glass, leaves, lib, fine })); for (const i of isles) root.add(i.root);
-  return { root, isles, setNight(n: number) { glow.emissiveIntensity = 0.12 + n * 2.1; }, /** near = 나무 · 풀을 그리는 거리 몫(느린 기기는 줄인다) */ cull(x: number, z: number, near = 1) { for (const i of isles) { const d = Math.hypot(i.place.x - x, i.place.z - z); i.root.visible = d < 1750; const shore = d - i.place.r; for (const t of i.trees) { const r = REACH[t.name]; t.visible = r ? shore < r * near : d < (t.name === "column" || t.name === "berg" ? 1100 : 760) * near; } } },
+  /* 등대 회전 광선 + 불빛 광휘 — 방파제 등대(isle.lamp)마다 밤 · 노을에 바다를 비춘다 */
+  const beamU = { uA: { value: 0 } }, haloU = { uA: { value: 0 } };
+  const beamGeo = new T.CylinderGeometry(0.42, 7.6, 46, 24, 1, true); beamGeo.translate(0, -23, 0); beamGeo.rotateZ(Math.PI / 2 - 0.055);
+  const beamMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: beamU,
+    vertexShader: `varying vec2 vU; varying vec3 vN,vV; void main(){ vU=uv; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vN,vV; uniform float uA; void main(){ float d=1.-vU.y; float edge=pow(abs(dot(normalize(vN),normalize(vV))),1.7); float a=pow(max(0.,1.-d),1.85)*smoothstep(0.,.06,d)*edge*uA*.34; gl_FragColor=vec4(1.,.82,.44,a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` });
+  const haloGeo = new T.SphereGeometry(1.55, 12, 8);
+  const haloMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, uniforms: haloU,
+    vertexShader: `varying vec3 vN,vV; void main(){ vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vN,vV; uniform float uA; void main(){ float f=pow(max(0.,dot(normalize(vN),normalize(vV))),2.6); gl_FragColor=vec4(1.,.86,.52,f*uA*.72);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` });
+  const beams: T.Group[] = [];
+  for (const i of isles) {
+    if (!i.lamp) continue;
+    const g = new T.Group(); g.position.set(i.lamp.x, i.lamp.y, i.lamp.z); g.visible = false;
+    const a = new T.Mesh(beamGeo, beamMat), b = new T.Mesh(beamGeo, beamMat), h = new T.Mesh(haloGeo, haloMat);
+    b.rotation.y = Math.PI; a.renderOrder = b.renderOrder = h.renderOrder = 16;
+    g.add(a, b, h); i.root.add(g); beams.push(g);
+  }
+  return { root, isles, setNight(n: number, seaT = 0, rain = 0) { glow.emissiveIntensity = 0.12 + n * 2.1; const k = Math.max(0, Math.min(1, (n - 0.16) / 0.54)); beamU.uA.value = k * (1 + rain * 0.45); haloU.uA.value = k; const on = k > 0.01; for (let j = 0; j < beams.length; j++) { const g = beams[j]; g.visible = on; if (on) g.rotation.y = seaT * BEAM_SPIN + j * 1.9; } }, /** near = 나무 · 풀을 그리는 거리 몫(느린 기기는 줄인다) */ cull(x: number, z: number, near = 1) { for (const i of isles) { const d = Math.hypot(i.place.x - x, i.place.z - z); i.root.visible = d < 1750; const shore = d - i.place.r; if (i.solid) i.solid.castShadow = fine && shore < 70; for (const t of i.trees) { const r = REACH[t.name]; t.visible = r ? shore < r * near : d < (t.name === "column" || t.name === "berg" ? 1100 : 760) * near; } } },
     /** 물에 비친 그림을 그리는 동안 먼 섬의 나무 · 풀을 잠깐 끈다(MIRROR_REACH). 끈 것을 돌려준다 — 그린 뒤 다시 켠다 */
     thin(x: number, z: number) { const off: T.Object3D[] = []; for (const i of isles) { if (!i.root.visible) continue; const shore = Math.hypot(i.place.x - x, i.place.z - z) - i.place.r; if (shore < MIRROR_REACH.small) continue; for (const t of i.trees) if (t.visible && (REACH[t.name] || shore > MIRROR_REACH.tree)) { t.visible = false; off.push(t); } } return off; } };
 }

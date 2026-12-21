@@ -56,8 +56,28 @@ const MATTER = /* glsl */`
 /** 재질을 입힌다. extra 는 그 재질만의 덧손질(밤 불빛 등) — id 가 다르면 다른 프로그램이다 */
 export function dress(mat: T.MeshStandardMaterial, id: string, extra?: (s: Shader) => void): T.MeshStandardMaterial {
   mat.fog = false; mat.customProgramCacheKey = () => `voy-${id}`;
-  mat.onBeforeCompile = (s) => { frame(s, `float mH=0.,mR=.8,mM=0.; vec2 mD=vec2(0.); ${BUMP}`); let f = swap(s.fragmentShader, "#include <color_fragment>", MATTER); f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); f = swap(f, "#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=mM;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(25.,170.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.7*smoothstep(60.,400.,length(vViewPosition)));"); extra?.(s); };
+  mat.onBeforeCompile = (s) => { frame(s, `float mH=0.,mR=.8,mM=0.; vec2 mD=vec2(0.); ${BUMP}`); let f = swap(s.fragmentShader, "#include <color_fragment>", MATTER); f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); f = swap(f, "#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=mM;"); f = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(25.,170.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.7*smoothstep(60.,400.,length(vViewPosition)));"); s.fragmentShader = swap(f, "#include <lights_fragment_end>", `#include <lights_fragment_end>
+{ float coat=step(vM.w,.5)*(1.-smoothstep(.26,.68,roughnessFactor))*(1.-uNight*.72); if(coat>.01){ vec3 ve=normalize(vWp-cameraPosition); vec3 wn=normalize(normal*mat3(viewMatrix)); float fr=pow(1.-clamp(dot(-ve,wn),0.,1.),4.2); vec3 rf=reflect(ve,wn); vec3 sc=skyBase(vec3(rf.x,max(rf.y,.02),rf.z)); float sp=pow(max(dot(rf,uDir),0.),48.)*(1.-uCover*.75); reflectedLight.indirectSpecular+=(sc*(.16+.72*fr)+uSun*sp*.42)*coat*(.24+.76*fr); } }`); extra?.(s); };
   return mat;
+}
+/** 투명 유리(보트 앞유리 · 크루즈 난간 · 온실 돔) — 각도에 따라 하늘을 비추고 섬 · 바다와 같은 공기 안개를 쓴다 */
+export function glassMat(opts: T.MeshStandardMaterialParameters, id: string): T.MeshStandardMaterial {
+  const m = new T.MeshStandardMaterial({ roughness: 0.04, metalness: 0.1, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false, ...opts });
+  m.customProgramCacheKey = () => `voy-${id}`;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, stage.uniforms);
+    s.vertexShader = swap(swap(s.vertexShader, "#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;"), "#include <project_vertex>", `#include <project_vertex>
+{ vec4 wp=vec4(transformed,1.); vec3 wn=objectNormal;
+#ifdef USE_INSTANCING
+ wp=instanceMatrix*wp; wn=mat3(instanceMatrix)*wn;
+#endif
+ vWp=(modelMatrix*wp).xyz; vWn=normalize(mat3(modelMatrix)*wn); }`);
+    let f = swap(s.fragmentShader, "#include <common>", `#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform float uHaze,uFar; ${SKY_GLSL}`);
+    f = swap(f, "#include <color_fragment>", `#include <color_fragment>
+{ vec3 ve=normalize(vWp-cameraPosition); vec3 wn=normalize(vWn); if(dot(wn,ve)>0.)wn=-wn; float fr=.08+.92*pow(1.-clamp(dot(-ve,wn),0.,1.),3.6); vec3 rf=reflect(ve,wn); vec3 sc=skyBase(vec3(rf.x,max(rf.y,.02),rf.z)); float sp=pow(max(dot(rf,uDir),0.),96.)*(1.-uNight*.85)*(1.-uCover*.7); diffuseColor.rgb=mix(diffuseColor.rgb*.55,sc*.9,fr*.82)+uSun*sp*1.35; diffuseColor.a=clamp(mix(diffuseColor.a,.9,fr*.82),0.,.96); }`);
+    s.fragmentShader = swap(f, "#include <tonemapping_fragment>", AIR);
+  };
+  return m;
 }
 /** 불빛 — 칠한 색으로 빛난다. warm 이면 밤에 노란 불빛 쪽으로 */
 export const lit = (warm: number) => (s: Shader) => { s.fragmentShader = swap(s.fragmentShader, "#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(vColor.rgb,vec3(1.,.62,.2),${warm.toFixed(2)})*(vM.w>8.5&&vM.w<9.5?uNight:1.);`); };
@@ -82,8 +102,9 @@ export function groundMat(): T.MeshStandardMaterial {
  { vec3 o=diffuseColor.rgb; float icy=smoothstep(-.02,.05,o.b-o.r)*smoothstep(.3,.6,o.g); float mac=texture2D(uMatter,vWp.xz*.0047+.61).g,mac2=texture2D(uMatter,vWp.xz*.013+.17).a;
   float meadow=grass*(1.-st)*(1.-icy); c*=mix(vec3(1.),mix(vec3(1.1,1.04,.78),vec3(.74,.88,.84),smoothstep(.3,.7,mac))*(.9+.2*mac2),meadow*.85);
   float bank=st*(1.-smoothstep(1.4,3.4,vWp.y))*(1.-grass)*(1.-icy); float lum=dot(c,vec3(.299,.587,.114)); vec3 stone=lum*vec3(.86,.84,.78)*(.62+.5*mac2); c=mix(c,stone,bank*.75);
-  float lip=st*smoothstep(.2,.9,grass+.4)*(1.-smoothstep(.0,.9,vWn.y)); c*=1.-.25*lip*(1.-icy); }
- float wet=1.-smoothstep(.15,1.35,vWp.y+(b.g-.5)*.5); c*=1.-.5*wet; mR=.95-.5*wet; diffuseColor.rgb=c; }`);
+  float lip=st*smoothstep(.2,.9,grass+.4)*(1.-smoothstep(.0,.9,vWn.y)); c*=1.-.25*lip*(1.-icy);
+  float shore=1.-smoothstep(.35,2.4,vWp.y+(mac-.5)*1.1+(a.a-.5)*.6); float wrack=smoothstep(.42,.74,b.a)*shore*(1.-st)*(1.-icy); c*=mix(1.,.78+.3*mac2,wrack*.65); }
+ float wet=1.-smoothstep(.12,1.45,vWp.y+(b.g-.5)*.65+(a.a-.5)*.45); c*=1.-.52*wet; mR=.95-.56*wet; diffuseColor.rgb=c; }`);
     f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.6*smoothstep(150.,700.,length(vViewPosition)));"); };
   return m;
 }
@@ -99,7 +120,7 @@ export function leafMat(soft: boolean): T.MeshStandardMaterial {
 #include <color_fragment>
 { vec4 l=texture2D(uLeaf,vM.xy); vec2 dx=dFdx(vM.xy)*1024.,dy=dFdy(vM.xy)*1024.; float lv=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=l.a*(1.+lv*.22);
 ${soft ? " a=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.); if(a<.02)discard; diffuseColor.a=a;" : " diffuseColor.a=a;"}
- mS=l.r; diffuseColor.rgb*=(.42+1.05*l.r)*vM.z; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.1,.6),l.g*.55); }`);
+ mS=l.r; diffuseColor.rgb*=(.42+1.06*l.r)*mix(.66,1.12,clamp(vM.z,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.1,.6),l.g*.55); }`);
     f = swap(f, "#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);"); s.fragmentShader = swap(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*vec3(.92,1.,.42)*(1.-uNight)*(1.-uCover*.68)*(.09+.68*pow(max(dot(e,uDir),0.),2.6))*mS*vM.z; }"); };
   return m;
 }

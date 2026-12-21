@@ -22,7 +22,7 @@ export class Cards {
     return this.quad([c.clone().sub(x).sub(y), c.clone().add(x).sub(y), c.clone().add(x).add(y), c.clone().sub(x).add(y)], from, tile, light);
   }
   /** 덩어리 하나를 카드 n 장으로 감싼다 — 납작한 덩어리는 r 의 y 를 줄인다 */
-  puff(c: T.Vector3, r: T.Vector3, n: number, size: number, tile: TileKey, rnd: () => number, from = c) { for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.75, a = i * 2.39996 + rnd() * 0.5, s = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(a) * s, y, Math.sin(a) * s), k = 0.74 + rnd() * 0.3; this.face(c.clone().add(d.clone().multiply(r).multiplyScalar(k)), d.clone().add(V((rnd() - 0.5) * 1.1, (rnd() - 0.3) * 0.9, (rnd() - 0.5) * 1.1)), size * (0.85 + rnd() * 0.35), rnd() * 6.28, from, tile, 0.5 + 0.34 * (y * 0.5 + 0.5) + rnd() * 0.22); } return this; }
+  puff(c: T.Vector3, r: T.Vector3, n: number, size: number, tile: TileKey, rnd: () => number, from = c) { for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.75, a = i * 2.39996 + rnd() * 0.5, s = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(a) * s, y, Math.sin(a) * s), k = 0.74 + rnd() * 0.3; this.face(c.clone().add(d.clone().multiply(r).multiplyScalar(k)), d.clone().add(V((rnd() - 0.5) * 1.1, (rnd() - 0.3) * 0.9, (rnd() - 0.5) * 1.1)), size * (0.85 + rnd() * 0.35), rnd() * 6.28, from, tile, 0.45 + 0.41 * (y * 0.5 + 0.5) + rnd() * 0.22); } return this; }
   build() { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(this.P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.N, 3)); g.setAttribute("aM", new T.Float32BufferAttribute(this.M, 4)); return g; }
 }
 /** 잎 색 — 위를 보는 쪽이 밝고 누렇다 */

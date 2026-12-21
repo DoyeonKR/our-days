@@ -4,7 +4,7 @@ import { boatOf } from "../voyage.ts";
 import { Kit, clad, hullDeck, hullGeo, solid, type HullSpec, type Tint } from "./kit.ts";
 import { anchor, below, block, boatlet, bulwark, buoy, cleat, decal, coil, crates, deckY, door, fence, fender, floor, hatch, house, hullSide, ladder, loft, mark, navs, net, outboard, PANE, port, puff, radome, rails, roof, ROPE, row, rubRail, RUBBER, search, sheerLine, skin, STEEL, sweep, tube, tyre, weather, wheel, whip, winch, type B, type Band, type P3 } from "./boatparts.ts";
 import { prop } from "./props.ts";
-import { dress, lit } from "./matter.ts";
+import { dress, glassMat, lit } from "./matter.ts";
 
 export type HelmPose = "pole" | "row" | "wheel";
 export type BoatModel = {
@@ -157,7 +157,7 @@ type Mats = { solid: T.Material; cloth: (c: number) => T.Material };
 /** far 는 오가는 배 — 멀리서 안 보이는 잔부품(고리 · 못 · 짧은 봉)을 뺀다. 밤에 보이는 등과 전구는 남긴다 */
 export function makeBoat(key: string, far = false): BoatModel {
   coarse = far ? COARSE : 0;
-  const spec = boatOf(key), mat = dress(solid({ side: T.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 }), "boat", lit(0)), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.05 }), "boat-glow", lit(0.82)), glass = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.42, roughness: 0.05, side: T.DoubleSide, depthWrite: false });
+  const spec = boatOf(key), mat = dress(solid({ side: T.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 }), "boat", lit(0)), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.05 }), "boat-glow", lit(0.82)), glass = glassMat({ vertexColors: true, opacity: 0.42 }, "boat-glass");
   // 밤엔 배에 켠 등이 제 몸을 비춘다 — 색은 살리고 위쪽일수록 밝게
   const d = MAKE[spec.key]({ solid: mat, cloth: (c) => dress(new T.MeshStandardMaterial({ color: c, side: T.DoubleSide }), "sail", sheer) }), root = new T.Group(); root.name = `boat-${spec.key}`;
   for (const [kit, m, shadow] of [[d.b.solid, mat, true], [d.b.glow, glow, false], [d.b.glass, glass, false]] as const) if (!kit.empty()) { const x = kit.mesh(m); x.castShadow = shadow; x.receiveShadow = shadow; root.add(x); }
