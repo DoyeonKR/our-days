@@ -27,7 +27,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
   const [peerFeed, setPeerFeed] = useState<{ k: number; text: string } | null>(null);
   const [mineFeed, setMineFeed] = useState<{ k: number; text: string } | null>(null);
   const seen = useRef({ id: "", mn: 0, tn: 0, cnt: 0, go: false, doneId: "" });
-  const id = "id" in s ? s.id : "";
+  const id = "id" in s ? s.id : "", sResult = s.k === "done" ? s.result : "";
 
   useEffect(() => {
     if (seen.current.id !== id) {
@@ -44,7 +44,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
       seen.current.mn = lat.mine.i + 1;
       setMineFeed({ k: lat.mine.i + 1, text: `+${fmtCm(lat.mine.cm)}` });
     }
-    const why = api.takeDeclineWhy();
+    const why = duel.takeDeclineWhy();
     if (why === "timeout") say("상대가 답하지 않아 신청을 거뒀어요");
     else if (why === "no") say("상대가 지금은 대결하지 않아요");
 
@@ -53,11 +53,11 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
       if (n > 0 && seen.current.cnt !== n) { seen.current.cnt = n; haptic(14); }
     }
     if (s.k === "play" && goFlash && !seen.current.go) { seen.current.go = true; haptic([25, 35, 60]); }
-    if (s.k === "done" && seen.current.doneId !== s.id) {
-      seen.current.doneId = s.id;
-      haptic(s.result === "win" ? [40, 40, 40, 40, 140] : s.result === "draw" ? [25, 35, 25] : 50);
+    if (s.k === "done" && seen.current.doneId !== id) {
+      seen.current.doneId = id;
+      haptic(sResult === "win" ? [40, 40, 40, 40, 140] : sResult === "draw" ? [25, 35, 25] : 50);
     }
-  });
+  }, [api.rev, id, s.k, sResult, duel, say, left, goFlash]);
 
   useEffect(() => {
     if (!peerFeed) return;

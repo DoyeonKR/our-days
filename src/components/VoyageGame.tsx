@@ -279,7 +279,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   // 함께 끌어올리기 — 상대를 돕는 창이 떠 있는 동안은 덮는 창과 똑같이 바다를 멈추고 내 조작을 막는다(대결 중엔 끼어들지 않는다)
   const masked = shop || asking || pond || bossSheet || !!fishList || R.opening || !!R.raid || !!letter, idle = seen.mode === "sail" || seen.phase === "idle" || seen.phase === "lost" || (seen.phase === "landed" && !!result);
   const C = useCoop({ coupleId, who, ready: ready && idle && !masked && !sheet && !coach && !busy && !glDown && !noGl && !dueling && !duelDone && !isNewcomer(st!, who), rootRef: shell, say }), covered = masked || C.helping;
-  useEffect(() => { coopRef.current = { ask: (dist) => { if (!duelingRef.current) C.ask(dist); }, lost: C.lost }; }, [C.ask, C.lost]);
+  useEffect(() => { coopRef.current = { ask: (dist) => { if (!duelingRef.current) C.ask(dist); }, lost: C.lost }; });
   useEffect(() => { const k = lateCrown.current; if (!k || seen.mode !== "fish" || seen.phase !== "idle" || covered || busy || fish || !game.current) return; lateCrown.current = null; queueMicrotask(() => caught(k.b, k.note)); }, [crownTick, seen.mode, seen.phase, covered, busy, fish, caught, gen]);
   useEffect(() => { if (C.helping) game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
   const mate = st && C.partner.present ? JSON.stringify(mateLook(st, who)) : "", crewAct = C.act, calm = idle || seen.phase === "landed";
