@@ -13,15 +13,18 @@ const game = code("../components/VoyageGame.tsx"), dial = code("../components/vo
 
 /* 힘겨루기 한 판 — 초록 칸 가운데 빠르기로 감고, 장력이 높거나 물고기가 파고들면 멈춘다. at 초에 queued(라디안)가 한 프레임에 들어간다(멈춘 장면이 풀리는 첫 틱) */
 const fish = { difficulty: 3, push: 0 } as unknown as Parameters<typeof strike>[1];
+/* 능력치 30(2026-12-21) — 초록 칸 장력을 누그러뜨린 뒤(BOAT_CALM)로 능력치 60 은 쌓인 5초 양을 한 틱에 받아도 안 끊겨 이 시험이 결함을 못 재현했다.
+ *  보통 장비(30)로는 옛 동작이 여전히 모두 끊기고 고친 동작은 모두 끌어올린다 — 기준(120 · 60 미만 · 그대로)은 그대로 */
+const GEAR = 30;
 function fight(seed: number, at: number, queued: number): string {
-  let r: Round = strike({ ...idleRound(), phase: "bite", t: 0.05, biteMs: 800, seed }, fish, { power: 60, line: 60 }, 1);
+  let r: Round = strike({ ...idleRound(), phase: "bite", t: 0.05, biteMs: 800, seed }, fish, { power: GEAR, line: GEAR }, 1);
   const dt = 1 / 60;
   for (let i = 0; i < 60 * 30; i++) {
     if (r.phase !== "fight") return r.phase === "lost" ? `lost:${r.why ?? ""}` : r.phase;
     const b = reelBand(r), rps = (b.lo + b.hi) / 2, de = r.deep!;
     let spin = (de.diveLeft > 0 || de.tension > 0.6 ? 0 : rps) * 2 * Math.PI * dt;
     if (Math.abs(i * dt - at) < dt / 2) spin += queued;
-    r = stepRound(r, dt, { hold: true, lean: 0, catch: fish, line: 60, spin, back: 0 });
+    r = stepRound(r, dt, { hold: true, lean: 0, catch: fish, line: GEAR, spin, back: 0 });
   }
   return "timeout";
 }
@@ -112,7 +115,8 @@ test("#6 던지기 단추 — 던지기를 시작한 손가락만 자취 · 놓�
   assert.match(game, /if \(castPtr\.current !== -1 && e\.currentTarget\.hasPointerCapture\(castPtr\.current\)\) return;/, "잡고 있는 손가락이 있을 때만 막는다 — 놓친 손가락에 영영 묶이지 않게");
   assert.match(game, /if \(game\.current\?\.round\(\)\.phase !== "power"\) return; castPtr\.current = e\.pointerId; e\.currentTarget\.setPointerCapture\(e\.pointerId\);/);
   assert.match(game, /if \(e\.pointerId === castPtr\.current && tr && !keySpin\.current\) traceMove\(tr, e\.clientX, e\.clientY/);
-  assert.match(game, /onPointerUp=\{castUp\} onPointerCancel=\{castUp\} onLostPointerCapture=\{castUp\}/);
+  // 2026-12-21 — 시스템이 손가락을 가져가면(pointercancel) 던지지 않고 처음으로(castCancel — voyageux1221.test). 놓기 · 잃은 잡기는 그대로 castUp
+  assert.match(game, /onPointerUp=\{castUp\} onPointerCancel=\{castCancel\} onLostPointerCapture=\{castUp\}/);
   assert.match(game, /const castUp = \(e: RPointerEvent<HTMLButtonElement>\) => \{ if \(e\.pointerId !== castPtr\.current\) return; castPtr\.current = -1; lift\(\); \};/);
 });
 

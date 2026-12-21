@@ -12,7 +12,8 @@ import type { SeaDuelApi } from "@/lib/useSeaDuel";
 const WHY: Record<string, string> = { left: "상대가 나갔어요 · 이번 판은 기록하지 않아요", quit: "대결을 그만뒀어요 · 이번 판은 기록하지 않아요", link: "상대와 연결되지 않았어요 · 이번 판은 기록하지 않아요" };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export default function SeaDuel({ api, nameOf, say }: { api: SeaDuelApi; nameOf: (tag: string) => string; say: (text: string, big?: boolean) => void }) {
+/** busy — 내 판이 도는 중(던짐 · 기다림 · 입질 · 힘겨루기). 받은 신청을 화면 가운데가 아니라 위에 작게 띄운다 — 힘겨루기를 가렸다(2026-12-21) */
+export default function SeaDuel({ api, nameOf, say, busy = false }: { api: SeaDuelApi; nameOf: (tag: string) => string; say: (text: string, big?: boolean) => void; busy?: boolean }) {
   const { duel } = api, s = duel.state, now = api.at, left = duel.left(now), sc = duel.score(), peer = "peer" in s ? nameOf(s.peer) : "";
   // 상대가 낚으면 한 줄 · 거절당하면 한 줄
   const seen = useRef({ id: "", n: 0 }), id = "id" in s ? s.id : "";
@@ -26,7 +27,7 @@ export default function SeaDuel({ api, nameOf, say }: { api: SeaDuelApi; nameOf:
   if (s.k === "idle") return null;
 
   if (s.k === "asking") return <div className="voy-duel-ask" role="status"><span>{peer}님에게 대결을 신청했어요</span><small>{Math.ceil(ASK_MS / 1000)}초 안에 답이 없으면 거둬요</small><ActionButton onClick={api.quit}>거두기</ActionButton></div>;
-  if (s.k === "asked") return <div className="voy-duel-invite" role="alertdialog" aria-label="낚시 대결 신청">
+  if (s.k === "asked") return <div className={`voy-duel-invite ${busy ? "is-compact" : ""}`} role="alertdialog" aria-label="낚시 대결 신청">
     <strong>{peer}님이 낚시 대결을 신청했어요</strong>
     <p>{DUEL_S}초 동안 낚은 물고기 크기를 더해 겨뤄요. 화면이 반으로 나뉘어 서로의 낚시가 보여요. 하트는 걸지 않아요</p>
     <div className="voy-row"><ActionButton onClick={() => api.answer(false)}>다음에</ActionButton><ActionButton main onClick={() => api.answer(true)}>좋아요</ActionButton></div>

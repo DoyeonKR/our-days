@@ -17,8 +17,9 @@ test("대결 중 — 결과 카드엔 닻 올리기가 없고, 아래 줄 닻 �
 });
 
 test("바다 낚시의 물고기는 옛 낚시와 같은 표 — 같은 뽑기 · 같은 행운 · 같은 미끼 단계", () => {
-  const args = /rollCatch\(spot, eff\.luck, [^,]+, seed, \{ bait: baitIndex\((?:useBait|bait)\.key\), method[^}]*junk: true, when: moment[^}]*eventDone: eventDone\(st\) \}\)/;
-  assert.match(V, args); assert.match(OLD, args);
+  // 2026-12-21 — depthM(바다 여행 심해 2000m)이 끼었다: 심해 탐사선 부품이 바다 여행에서 안 걸리던 것(voyageux1221.test)
+  const args = /rollCatch\(spot, eff\.luck, [^,]+, seed, \{ bait: baitIndex\((?:useBait|bait)\.key\), method[^}]*junk: true, (?:depthM: seaDepthM\(spot\.key\), )?when: moment[^}]*eventDone: eventDone\(st\) \}\)/;
+  assert.match(V, args); assert.match(OLD, args); assert.match(V, /depthM: seaDepthM\(spot\.key\)/, "바다 여행만 낚시터 깊이를 넣는다(옛 화면은 심해 낚시의 깊이를 따로 넘긴다)");
   for (const s of [V, OLD]) assert.match(s, /withMasteryLuck\(gearStats\(st, fs?, /);
   // 방식은 같은 계열 표를 쓰고 무게(다 큰 모습 · 귀한 몫)만 다르다 — 찌로도 같은 물고기가 나온다
   const brook = SPOTS[0], when = { time: "day", wx: "clear" } as const;

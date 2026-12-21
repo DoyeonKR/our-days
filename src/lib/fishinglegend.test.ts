@@ -48,8 +48,9 @@ test("용궁사 · 거진항은 영웅급이 기본 — 시작 미끼(떡밥)로
 });
 
 test("깊은 낚시터 물고기는 값이 더 나간다 — 뒤 낚시터일수록 한 마리 값이 높다", () => {
-  assert.equal(spotValue("ocean"), 1);
-  assert.ok(spotValue("palace") > 1 && spotValue("starsea") > spotValue("palace") && spotValue("abyss") > spotValue("starsea"));
+  // 울릉도는 2026-12-21 1 → 1.12(문섬보다 1분에 덜 벌던 것 — fishingvoyagebal.test). 궁궐부터는 여전히 그보다 비싸다
+  assert.equal(spotValue("ocean"), 1.12);
+  assert.ok(spotValue("palace") > spotValue("ocean") && spotValue("starsea") > spotValue("palace") && spotValue("abyss") > spotValue("starsea"));
   const c = { difficulty: 3, at: "abyss" };
   assert.ok(catchValue(c) > catchValue({ ...c, at: "ocean" }));
 });

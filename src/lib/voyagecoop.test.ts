@@ -23,7 +23,7 @@ test("부르는 때 — 힘겨루기 끝자락에 한 번. 건졌다고 접지 �
   const o = { linked: true, partnerReady: true, method: "float", boss: false, dist: 0.2, coop: { k: "idle" } as const, asked: false }; assert.ok(wantHelp(o)); assert.ok(!wantHelp({ ...o, asked: true })); assert.ok(!wantHelp({ ...o, dist: 0.6 })); assert.ok(!wantHelp({ ...o, partnerReady: false }));
   assert.match(game, /if \(r\.phase === "fight" && r\.fight\) coopRef\.current\?\.ask\(r\.fight\.dist\)/);
   const landed = game.match(/if \(r\.phase === "landed"\) \{[^\n]*/)?.[0] ?? ""; assert.ok(landed); assert.doesNotMatch(landed, /coop|C\./, "배 위에서는 상대의 결과가 대개 건진 뒤에 온다");
-  assert.match(game, /if \(r\.phase === "lost"\) \{ coopRef\.current\?\.lost\(\)/); assert.match(game, /p = chance; C\.keep\(\);/, "확률을 먼저 잡고 접는다"); assert.match(coop, /const keep = \(\) => \{ setKept\(helped\);/, "저장이 실패해 다시 눌러도 보너스가 남는다");
+  assert.match(game, /if \(r\.phase === "lost"\) \{ coopRef\.current\?\.lost\(\)/); assert.match(game, /p = chance, me = C\.helped \? \{ \.\.\.by, helped: true \} : by; C\.keep\(\);/, "확률 · 받쳐 준 몫(2026-12-21 경험치 +1/4)을 먼저 잡고 접는다"); assert.match(coop, /const keep = \(\) => \{ setKept\(helped\);/, "저장이 실패해 다시 눌러도 보너스가 남는다");
   assert.match(game, /const again = \(\) => \{[^\n]*C\.clear\(\)/); assert.match(game, /r\.phase !== "power"[^\n]*return; C\.clear\(\)/, "새로 던지면 묵은 판 번호를 비운다");
 });
 test("돕는 쪽 — 바다가 멈추고 내 조작이 막히며, 저장은 하지 않는다. 내 판 · 덮는 창이 있으면 부탁을 받지 않는다", () => {

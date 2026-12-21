@@ -19,7 +19,7 @@
 import { ACTIVE_SHRIMP, withShrimp } from "./shrimp.ts";
 import { ACTIVE_IMUGI } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES, GALAPAGOS_POOL } from "./galapagos.ts";
-import { EVENT_FISH, EVENT_SEED, isEventFamily } from "./eventfish.ts";
+import { EVENT_FISH, EVENT_SEED, eventOf, isEventFamily } from "./eventfish.ts";
 import type { IslandState } from "./island.ts";
 import type { SpecialCard } from "./fishplus.ts";
 import { josa } from "./josa.ts";
@@ -961,7 +961,9 @@ export const fightQuality = (f: Pick<Fight, "good" | "t">) => (f.t <= 0 ? 0 : Ma
 /** 판매가 — 흔한 치어도 미끼값(지렁이 한 번 6하트)의 두 배 넘게 받는다 [사용자: "그냥 팔아도 적정량의 하트는 받을 수 있도록"] */
 export const coinValue = saleValue;
 /** 내 기록을 넘긴 크기의 혜택 — 하트와 경험치 1.5배 [사용자: "같은 물고기 잡더라도 최대 크기라고 그거에대한 베네핏도"] */
-export const recordCoins = (difficulty: number) => Math.max(20, coinValue(difficulty) * 2);
+export const recordCoins = (difficulty: number, family?: string) => Math.max(20, gradeValue(difficulty, family) * 2);
+/** 등급 값 — 이벤트 물고기는 정한 값(유진 30, 2026-12-21). 크기 기록 하트 · 수조 · 그물에 남기는 값이 같은 값을 본다 */
+export function gradeValue(difficulty: number, family?: string) { return eventOf(family)?.sale ?? coinValue(difficulty); }
 export const xpValue = (difficulty: number) => Math.round(10 * 1.5 ** difficulty);
 
 /** 포획 확률 — 포획 능력치가 등급을 얼마나 넘느냐 + 힘겨루기 솜씨 + 정확한 챔질 + 방식. 5~95%.
@@ -991,7 +993,10 @@ export type FishResult = { ok: true; state: IslandState; outcome: "stored" | "sl
   /** 오늘의 의뢰를 채웠다(fishrequest.ts) — 하트는 state.coins 에 이미 더했다 */
   request?: RequestHit } | { ok: false; reason: string };
 /** 누가 낚았나 — 크기 기록 · 원정 기여. 빠지면 '나'(혼자 하는 섬 · 옛 호출) */
-export type CatchWho = { who: string; couple: boolean };
+/** helped — 함께 끌어올리기에서 상대가 뜰채로 받쳤다(2026-12-21 [사용자 선택: "1분 쉬고 · 도우면 경험치"]). 낚시 레벨 · 경험치는 섬에 하나(둘이 같이 쓴다)라
+ *  돕는 사람 몫은 낚는 사람의 저장이 같이 넣는다 — 그 물고기 경험치의 1/4(COOP_HELP_XP). 돕는 쪽은 여전히 아무것도 저장하지 않는다(그래서 두 번 받을 길이 없다) */
+export type CatchWho = { who: string; couple: boolean; helped?: boolean };
+export const COOP_HELP_XP = 0.25;
 const NOBODY: CatchWho = { who: "me", couple: false };
 
 /** 이 낚시터에서 한 마리 평균 무게 — 원정 목표를 정하는 값(치어가 대부분이다) */
@@ -1014,13 +1019,13 @@ export function expedFor(f: Pick<FishingState, "level" | "exped">, today: string
   return newExpedition(week, f.level, couple, spotAvgKg(spot));
 }
 
-function gain(f0: FishingState, xpGain: number, wantCoins: number, today: string, artKey?: string, grade = -1, c?: FishCatch, by: CatchWho = NOBODY) {
-  const f = fishDay(f0, today);
+function gain(f0: FishingState, xp0: number, wantCoins: number, today: string, artKey?: string, grade = -1, c?: FishCatch, by: CatchWho = NOBODY) {
+  const f = fishDay(f0, today), xpGain = by.helped ? Math.round(xp0 * (1 + COOP_HELP_XP)) : xp0;
   const coins = Math.max(0, wantCoins);
   // 크기 기록은 모습별로 센다(치어끼리 · 다 큰 놈끼리) — 치어가 다 큰 기록을 넘을 수는 없으니 계열로 묶으면 혜택이 처음 몇 번으로 끝난다. 주인은 길이가 정해져 있어 기록이 아니다.
   let sizes = f.sizes, sizeNote: SizeNote = null;
   if (c?.cm && !c.boss && !c.junk) ({ book: sizes, note: sizeNote } = noteSize(sizes, catchArt(c), by.who, c.cm));
-  const sizeCoins = sizeNote && c ? recordCoins(c.difficulty) : 0;
+  const sizeCoins = sizeNote && c ? recordCoins(c.difficulty, c.family) : 0;
   const { level, xp, points, levelUp } = addXp(f, sizeNote ? Math.round(xpGain * 1.5) : xpGain);
   const seen = artKey && !f.seen.includes(artKey) ? [...f.seen, artKey] : f.seen;
   let exped = f.exped, expedDone: ExpedKey[] = [], expedCoins = sizeCoins;
@@ -1074,7 +1079,7 @@ export function tryStore(st: IslandState, c: FishCatch, chance: number, roll: nu
   const g = gain(fishingOf(st), xpValue(c.difficulty), win ? 0 : Math.round(catchValue(c) / 2), today, catchArt(c), gradeNo(c.grade), c, by);
   if (!win) return mastered(withGrown({ ok: true, state: { ...st, coins: st.coins + g.coins + g.expedCoins, fishing: g.f }, outcome: "slipped", coins: g.coins, levelUp: g.levelUp, ...newsOf(g) }, by.who, now), c, today);
   // 이야기의 첫 줄(2026-11-13) — 어느 낚시터에서 누가 잡았나. 혼자 하는 섬은 사람이 하나라 '누가'를 안 남긴다
-  const added = addFish(st, c.family, c.stage, c.species, now, bossOf(c.boss)?.name, c.cm, coinValue(c.difficulty), { ...(c.at ? { spot: c.at } : {}), ...(by.couple ? { by: by.who } : {}) });
+  const added = addFish(st, c.family, c.stage, c.species, now, bossOf(c.boss)?.name, c.cm, gradeValue(c.difficulty, c.family), { ...(c.at ? { spot: c.at } : {}), ...(by.couple ? { by: by.who } : {}) });
   return mastered(withGrown({ ok: true, state: { ...added, coins: added.coins + g.expedCoins, fishing: { ...g.f, stored: g.f.stored + 1, dayStored: g.f.dayStored + 1 } }, outcome: "stored", coins: 0, levelUp: g.levelUp, ...newsOf(g) }, by.who, now), c, today);
 }
 
@@ -1085,7 +1090,7 @@ export function tryNet(st: IslandState, c: FishCatch, chance: number, roll: numb
   const win = roll < chance;
   const g = gain(fishingOf(st), xpValue(c.difficulty), win ? 0 : Math.round(catchValue(c) / 2), today, catchArt(c), gradeNo(c.grade), c, by);
   if (!win) return mastered(withGrown({ ok: true, state: { ...st, coins: st.coins + g.coins + g.expedCoins, fishing: g.f }, outcome: "slipped", coins: g.coins, levelUp: g.levelUp, ...newsOf(g) }, by.who, now), c, today);
-  const kept = keepInNet(st, { family: c.family, stage: c.stage, ...(c.species ? { species: c.species } : {}), difficulty: c.difficulty, value: coinValue(c.difficulty), ...(c.cm ? { cm: c.cm } : {}), ...(c.boss ? { crown: bossOf(c.boss)?.name } : {}), ...(c.at ? { spot: c.at } : {}), ...(by.couple ? { by: by.who } : {}) }, now);
+  const kept = keepInNet(st, { family: c.family, stage: c.stage, ...(c.species ? { species: c.species } : {}), difficulty: c.difficulty, value: gradeValue(c.difficulty, c.family), ...(c.cm ? { cm: c.cm } : {}), ...(c.boss ? { crown: bossOf(c.boss)?.name } : {}), ...(c.at ? { spot: c.at } : {}), ...(by.couple ? { by: by.who } : {}) }, now);
   if (!kept.ok) return { ok: false, reason: kept.reason };
   return mastered(withGrown({ ok: true, state: { ...kept.state, coins: kept.state.coins + g.expedCoins, fishing: g.f }, outcome: "netted", coins: 0, levelUp: g.levelUp, ...newsOf(g) }, by.who, now), c, today);
 }
@@ -1161,11 +1166,13 @@ export function claimFishGoal(st: IslandState, id: string, today: string): GearR
  *  2026-12-07 — 나중에 더한 두 곳이 앞 낚시터보다 덜 벌었다(행운 25 · 가장 싼 미끼 한 번당: 세종기지 Lv29 28 < 용궁사 Lv25 72, 갈라파고스 Lv40 48 < 심해 Lv36 97).
  *  세종기지 · 갈라파고스 물고기는 싸고 흔한 종이 많아서다 → 세종 2.7 · 갈라파고스 2.3 으로 레벨 순서대로 늘게(econbalance.test) */
 // yongyeon(이무기의 못, 2026-12-08) — 던질 때마다 영웅 이상이라 값을 낮춘다: 커플 하루 6번이 하루 순수입의 5% 안(imugi.test)
-export const SPOT_VALUE: Readonly<Record<string, number>> = { palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3, yongyeon: 0.36 };
+// 2026-12-21 [사용자: "밸런스까지 전부"] — 앞쪽 낚시터는 새로 열린 곳이 앞 곳보다 덜 벌었다(레벨에 맞게 능력치를 찍은 사람 흉내 · 1분에: 청계천 80 · 우포늪 72 · 소양호 69 ·
+//  화천천 70 · 남한강 69 · 울릉도 139 < 문섬 148). 낚시터마다 물고기 구성이 달라서다 → 새로 열린 곳이 앞 곳보다 3~4% 더 벌게(fishingvoyagebal.test)
+export const SPOT_VALUE: Readonly<Record<string, number>> = { dumulmeori: 1.05, pond: 1.2, soyang: 1.33, seomjin: 1.11, bonghwa: 1.32, jungle: 1.36, hwacheon: 1.5, harbor: 1.18, sanriver: 1.62, ocean: 1.12, palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3, yongyeon: 0.36 };
 export const spotValue = (at: string | undefined) => (at ? SPOT_VALUE[at] ?? 1 : 1);
 /** 한 마리의 값 — 등급 · 단계 값 × 낚시터 값 */
-export const catchValue = (c: Pick<FishCatch, "difficulty" | "at" | "deep">) => coinValue(c.difficulty) * spotValue(c.at) * (c.deep ? DEEP_VALUE : 1);
-export const sellPrice = (st: Pick<IslandState, "fishPlus">, c: Pick<FishCatch, "difficulty" | "at" | "deep">) => Math.round(catchValue(c) * (1 + masterySaleBonus(st, c.at)));
+export const catchValue = (c: Pick<FishCatch, "difficulty" | "at" | "deep"> & { family?: string }) => eventOf(c.family)?.sale ?? coinValue(c.difficulty) * spotValue(c.at) * (c.deep ? DEEP_VALUE : 1);
+export const sellPrice = (st: Pick<IslandState, "fishPlus">, c: Pick<FishCatch, "difficulty" | "at" | "deep"> & { family?: string }) => Math.round(catchValue(c) * (1 + masterySaleBonus(st, c.at)));
 /** 수조에 안 담고 팔기 — 하트 전부 */
 export function sellCatch(st: IslandState, c: FishCatch, today: string, by: CatchWho = NOBODY): FishResult {
   if (c.junk) return { ok: false, reason: "쓰레기는 팔 수 없어요" };

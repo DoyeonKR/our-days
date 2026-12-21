@@ -2,7 +2,7 @@
 
 /* 낚시 가게(2026-12-17) [사용자: "추천 순서대로 다 진행하고 배포까지 해줘"] — 옛 낚시 화면이 닫히며 들어갈 길이 없어진 것들의 새 자리.
  * 장비(능력치 · 낚싯대 · 뜰채 · 강화 · 꾸미기 · 미끼 만들기) · 목표(의뢰 · 오늘 · 원정 · 낚시 목표 · 주인) · 수집(대회 · 기록 · 편지 · 보물 · 숙련도) · 랭킹.
- * 칸은 전부 옛 낚시의 것을 그대로 쓴다(규칙 · 값이 갈라지지 않게). 바다 여행은 찌낚시 하나라 여기서 효과가 없는 것(봉돌 · 심해 릴 · 낚싯대 색)은 팔지 않는다.
+ * 칸은 전부 옛 낚시의 것을 그대로 쓴다(규칙 · 값이 갈라지지 않게). 바다 여행은 찌낚시 하나라 여기서 효과가 없는 것(봉돌 · 낚싯대 색)과 심해 릴은 팔지 않는다 — 이미 산 릴은 힘겨루기 감기에 든다(voyageround.reelBoost, 장비 탭에 보인다).
  * 저장은 부르는 쪽의 act(줄 서기 · 저장 표식)로만, 저장이 끝날 때까지 단추를 잠근다 — 두 번 눌러 두 단계가 사지지 않게. */
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,7 +14,8 @@ import FishRank from "@/components/FishRank";
 import { FishAbility, FishGear, FishStats } from "@/components/FishingPanels";
 import { GameHead } from "@/components/GameHead";
 import { sendPoke } from "@/lib/couple";
-import { buyBait, buyNet, buyRod, claimFishGoal, expedFor, fishingOf, spendPoint, type FishResult, type GearResult } from "@/lib/fishing";
+import { REELS, buyBait, buyNet, buyRod, claimFishGoal, expedFor, fishingOf, reelOf, spendPoint, type FishResult, type GearResult } from "@/lib/fishing";
+import { reelBoost } from "@/lib/voyageround";
 import { claimableGoals } from "@/lib/fishinggoals";
 import { todayRequests } from "@/lib/fishrequest";
 import { gearStats } from "@/lib/fishlooks";
@@ -62,6 +63,7 @@ export default function Tackle({ st, who, coupleId, myName, act, note, onClose, 
         {tab === "gear" && <>
           {fs.points > 0 && ability}
           <FishGear fs={fs} coins={st.coins} busy={busy} today={today} onBuyRod={() => void save(buyRod)} onBuyNet={() => void save(buyNet)} onBuyBait={(key) => void save((s) => buyBait(s, key, kstDate(gameNow())))} />
+          {reelOf(st) > 0 && <p className="aqua-note">릴 {reelOf(st)}단계({REELS[reelOf(st)].name}) · 감기 +{Math.round(reelBoost(reelOf(st)) * 100)}% — 예전 심해 낚시에서 산 릴이 힘겨루기에 그대로 들어요. 바다 여행 가게에선 팔지 않아요</p>}
           {fs.points <= 0 && ability}
           <FishLooks {...props} kinds={["bobber", "line"]} />
           <FishCraft {...props} />

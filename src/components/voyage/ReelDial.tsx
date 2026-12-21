@@ -7,7 +7,7 @@
  *  · 키보드(스페이스를 누르고 있기)는 초록 칸 안쪽 빠르기(1.35바퀴)로 감는다. */
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
-import { reelBand, type Round } from "@/lib/voyageround";
+import { reelBand, tense, type Round } from "@/lib/voyageround";
 import { haptic } from "@/lib/haptic";
 
 export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void };
@@ -20,8 +20,8 @@ export default function ReelDial({ game, paused = false, line, keyReel }: { game
   /* 장면이 멈춘 동안(가게 · 함께 끌어올리기 창 등) 돌린 양을 넣지 않는다(2026-12-21) — 장면은 멈춰도 받은 양을 쌓아 두었다가 풀리는 첫 틱에 한꺼번에 감아,
    *  몇 초 돌리면 장력이 단번에 넘쳐 줄이 끊겼다. 멈춘 동안의 손 · 키는 버리고 손가락 자리만 따라간다 */
   const still = useRef(paused); useEffect(() => { still.current = paused; }, [paused]);
-  const st = useRef({ id: -1, last: null as number | null, ang: 0, dir: 0, acc: 0, turned: 0, wasDive: false, wasWarn: false });
-  const [v, setV] = useState({ spin: 0, lo: 1, hi: 2, warn: false, dive: false, rel: false, dir: 0, guide: true });
+  const st = useRef({ id: -1, last: null as number | null, ang: 0, dir: 0, acc: 0, turned: 0, wasDive: false, wasWarn: false, hot: false });
+  const [v, setV] = useState({ spin: 0, lo: 1, hi: 2, warn: false, dive: false, rel: false, dir: 0, guide: true, hot: false });
 
   useEffect(() => {
     let raf = 0, shown = 0, prev = 0;
@@ -32,9 +32,9 @@ export default function ReelDial({ game, paused = false, line, keyReel }: { game
       if (keyReel.current && dt > 0 && !still.current) { const d = KEY_RPS * TWO_PI * dt; g.reel(d, 0); const s = st.current; s.ang += d * (s.dir || 1); dial.current?.turn(s.ang, s.dir || 1); s.turned += d; }
       if (t - shown < 66) return; shown = t;
       const b = reelBand(r), de = r.deep, s = st.current, dive = (de?.diveLeft ?? 0) > 0, warn = !dive && (de?.warnLeft ?? 0) > 0;
-      if (dive && !s.wasDive) haptic([35, 30, 35]); else if (warn && !s.wasWarn) haptic(15); s.wasDive = dive; s.wasWarn = warn;
-      const n = { spin: r.reel.spin < 0.03 ? 0 : Math.round(r.reel.spin * 20) / 20, lo: Math.round(b.lo * 20) / 20, hi: Math.round(b.hi * 20) / 20, warn, dive, rel: r.reel.back > 0.18, dir: s.dir, guide: s.turned < TWO_PI };
-      setV((o) => (o.spin === n.spin && o.lo === n.lo && o.hi === n.hi && o.warn === n.warn && o.dive === n.dive && o.rel === n.rel && o.dir === n.dir && o.guide === n.guide ? o : n));
+      if (dive && !s.wasDive) haptic([35, 30, 35]); else if (warn && !s.wasWarn) haptic(15); s.wasDive = dive; s.wasWarn = warn; s.hot = tense(s.hot, de?.tension ?? 0);
+      const n = { spin: r.reel.spin < 0.03 ? 0 : Math.round(r.reel.spin * 20) / 20, lo: Math.round(b.lo * 20) / 20, hi: Math.round(b.hi * 20) / 20, warn, dive, rel: r.reel.back > 0.18, dir: s.dir, guide: s.turned < TWO_PI, hot: s.hot };
+      setV((o) => (o.spin === n.spin && o.lo === n.lo && o.hi === n.hi && o.warn === n.warn && o.dive === n.dive && o.rel === n.rel && o.dir === n.dir && o.guide === n.guide && o.hot === n.hot ? o : n));
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -61,8 +61,8 @@ export default function ReelDial({ game, paused = false, line, keyReel }: { game
   const up = (e: RPointerEvent<HTMLDivElement>) => { if (e.pointerId !== st.current.id) return; st.current.id = -1; st.current.last = null; game()?.hold(false); };
 
   return (
-    <div ref={box} className="voy-reel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} role="slider" aria-label="릴 — 둘레를 돌려 감아요" aria-valuenow={v.spin}>
-      <DeepDial handle={dial} spin={v.spin} lo={v.lo} hi={v.hi} warn={v.warn} dive={v.dive} guide={v.guide} line={line} reelDir={v.dir} release={v.rel} />
+    <div ref={box} className="voy-reel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} role="slider" aria-label="릴 — 둘레를 돌려 감아요" aria-valuenow={v.spin} aria-valuemin={0} aria-valuemax={4} aria-valuetext={`${v.spin === 0 ? "멈춤" : v.spin < v.lo ? "느려요" : v.spin > v.hi ? "빨라요" : "초록 빠르기"}${v.hot ? " · 장력 높아요" : ""}`}>
+      <DeepDial handle={dial} spin={v.spin} lo={v.lo} hi={v.hi} warn={v.warn} dive={v.dive} guide={v.guide} line={line} reelDir={v.dir} release={v.rel} hot={v.hot} />
     </div>
   );
 }

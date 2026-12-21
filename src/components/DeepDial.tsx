@@ -64,7 +64,7 @@ const STRIPES = Array.from({ length: 6 }, (_, i) => {
 }).join("");
 const HOLES = [45, 135, 225, 315].map((d) => polar(d, 15));
 
-export default function DeepDial({ spin, lo, hi, warn, dive, guide, line, handle, reelDir = 0, release = false }: {
+export default function DeepDial({ spin, lo, hi, warn, dive, guide, line, handle, reelDir = 0, release = false, hot = false }: {
   /** 지금 빠르기(초당 바퀴) */
   spin: number;
   /** 좋은 빠르기 칸(초당 바퀴) */
@@ -83,6 +83,8 @@ export default function DeepDial({ spin, lo, hi, warn, dive, guide, line, handle
   reelDir?: number;
   /** 반대로 돌려 줄을 푸는 중(드랙) */
   release?: boolean;
+  /** 장력이 높다(바다 여행, 2026-12-21) — 꼬리표로 천천히 · 쉬기를 말한다 */
+  hot?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const rot = useRef<SVGGElement>(null);
@@ -101,7 +103,7 @@ export default function DeepDial({ spin, lo, hi, warn, dive, guide, line, handle
   const inBand = spin >= lo && spin <= hi && spin > 0;
   const state = `${dive ? "is-dive" : warn ? "is-warn" : ""}${release ? " is-release" : ""}`;
   // 손가락 위쪽에 짧은 글 — 폰에선 화면 아래 안내보다 다이얼 둘레를 본다(2026-11-14 [사용자: "키보드에 맞추지말고 모바일에 맞춰"])
-  const tag = release ? "줄 푸는 중" : dive ? "멈추거나 반대로 풀기" : warn ? "곧 파고들어요" : "";
+  const tag = release ? "줄 푸는 중" : dive ? "멈추거나 반대로 풀기" : warn ? "곧 파고들어요" : hot ? "장력 높아요 · 천천히" : "";
   const speedState = inBand ? "is-in" : spin > hi ? "is-fast" : "is-slow";
   const span = (Math.max(0, Math.min(DIAL_MAX_RPS, hi) - Math.max(0, lo)) / DIAL_MAX_RPS) * 75;
   const off = -(Math.max(0, lo) / DIAL_MAX_RPS) * 75;

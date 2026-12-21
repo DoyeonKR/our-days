@@ -104,7 +104,7 @@ export const BOATS: readonly Boat[] = [
   { key: "raft", name: "통나무 뗏목", level: 1, price: 0, speed: 9, accel: 3.2, turn: 1.05, grip: 1.1, hull: 0.12, boost: 1.45, tank: 3, radar: 90, sail: 0.35, len: 4.6, line: "노를 저어 나가는 첫 배" },
   { key: "rowboat", name: "나룻배", level: 4, price: 800, speed: 12, accel: 4.2, turn: 1.2, grip: 1.5, hull: 0.22, boost: 1.45, tank: 3.4, radar: 120, sail: 0.2, len: 5.6, line: "가볍고 잘 도는 나무배" },
   { key: "tongtong", name: "통통배", level: 8, price: 3000, speed: 15.5, accel: 4.8, turn: 1.05, grip: 1.7, hull: 0.38, boost: 1.4, tank: 4, radar: 160, sail: 0, len: 7.6, line: "통통통, 작은 엔진이 달렸어요" },
-  { key: "fisher", name: "연안 낚싯배", level: 14, price: 9000, speed: 19, accel: 5.6, turn: 0.95, grip: 1.8, hull: 0.55, boost: 1.4, tank: 4.6, radar: 230, sail: 0, len: 10.5, line: "어군탐지기가 달린 진짜 낚싯배" },
+  { key: "fisher", name: "연안 낚싯배", level: 14, price: 9000, speed: 19, accel: 5.6, turn: 0.95, grip: 1.8, hull: 0.55, boost: 1.4, tank: 4.6, radar: 230, sail: 0, len: 10.5, line: "레이더가 멀리까지 보이는 진짜 낚싯배" /* 2026-12-21 — '어군탐지기'는 없는 기능이었다(지도에 물고기 떼가 안 나온다) */ },
   { key: "yacht", name: "바람 요트", level: 20, price: 20000, speed: 22, accel: 5, turn: 0.9, grip: 2, hull: 0.6, boost: 1.4, tank: 5.5, radar: 250, sail: 1, len: 12.5, line: "순풍을 타면 가장 멀리 미끄러져요" },
   { key: "speed", name: "쾌속정", level: 27, price: 38000, speed: 31, accel: 11, turn: 1.25, grip: 1.25, hull: 0.5, boost: 1.5, tank: 5, radar: 260, sail: 0, len: 9.5, line: "파도를 박차고 날아올라요" },
   { key: "explorer", name: "심해 탐사선", level: 34, price: 62000, speed: 29, accel: 6.4, turn: 0.72, grip: 2.2, hull: 0.9, boost: 1.35, tank: 7, radar: 460, sail: 0, len: 19, line: "폭풍에도 끄떡없고 레이더가 가장 멀리 봐요" },
