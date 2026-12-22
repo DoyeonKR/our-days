@@ -24,6 +24,8 @@ export function setVoyageLook(look: VoyageLook) {
   try { window.localStorage.setItem(LOOK_KEY, String(look)); } catch { /* 못 남기면 그대로 */ }
   try { const { pathname, search, hash } = window.location, next = dropLook(search); if (next !== search) window.history.replaceState(window.history.state, "", pathname + next + hash); } catch { /* 주소를 못 바꿔도 이번 화면은 바뀐다 */ }
 }
+/** 새 화면을 끈다 — 그래픽이 멈춰 스스로 예전 화면으로 돌아갈 때. 장면을 지을 때 읽는 값(ref)과 기억한 값을 함께 내린다 */
+export function lookOff(ref: { current: boolean }) { ref.current = false; setVoyageLook(1); }
 
 const WINDS = ["북", "북동", "동", "남동", "남", "남서", "서", "북서"] as const;
 /** 뱃머리 각(라디안 · 0 이 동쪽 · 시계 방향으로 남쪽)을 나침반 방위로 — 북이 0도. 예: "북동 45°" */

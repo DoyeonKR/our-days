@@ -23,3 +23,11 @@ test("나침반 방위 — 뱃머리 0(동)은 90도, 북(-z)은 0도. 음수 ·
 test("스위치로 바꾸면 주소의 look 값만 뺀다 — 다른 값은 그대로", () => {
   assert.equal(dropLook("?look=2"), ""); assert.equal(dropLook("?a=1&look=2&b=3"), "?a=1&b=3"); assert.equal(dropLook("?a=1"), "?a=1"); assert.equal(dropLook(""), ""); assert.equal(dropLook("?outlook=2"), "?outlook=2");
 });
+
+test("새 화면에서 그래픽이 멈추면 스스로 예전 화면으로 돌아온다 — 폰 앱엔 주소창이 없다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/VoyageGame.tsx", import.meta.url), "utf8");
+  assert.match(src, /if \(lookRef\.current && rebuilt\.current\.length >= 1\) \{ lookOff\(lookRef\); setLook2\(false\);/, "두 번째로 끊기면 끈다");
+  assert.match(src, /if \(lookRef\.current\) \{ lookOff\(lookRef\); queueMicrotask\(\(\) => \{ setLook2\(false\); setGen\(/, "못 지으면 예전 화면으로 다시 짓는다");
+  assert.ok(src.indexOf("if (lookRef.current) { lookOff(lookRef); queueMicrotask") < src.indexOf("queueMicrotask(() => setNoGl(true))"), "'열 수 없어요'보다 먼저");
+});

@@ -58,7 +58,7 @@ import { BARE, type Body, type Outfit } from "@/lib/voyagewear";
 import { seaNick, seaNow } from "@/lib/searoom";
 import { BUBBLE_MS, CHEER, CHEER_MS, CLAP, EMOTES, PHRASES, KICK_BRAG, bragOf, emoteArtOf, emoteFish, raidersAt, recordBragOf, type BragSend, type EmoteFish } from "@/lib/seaphrases";
 import { seaTag, seaWanted, setSeaWanted, useSea, type SeaHeard, type SeaPeer } from "@/lib/useSea";
-import { bearingText, setVoyageLook, voyageLook } from "@/lib/voyagelook";
+import { bearingText, lookOff, setVoyageLook, voyageLook } from "@/lib/voyagelook";
 import { AGAIN_GUARD_MS, LOST_LINE, VOY_KEY_FLICK, seaDepthM, charge, idleRound, isPerfectKick, release, sceneTapStrikes, strike, tense, type RoundPhase } from "@/lib/voyageround";
 
 /* 덮는 창은 열 때 받는다 — 낚시만 하고 닫는 사람에게 싣지 않는다 */
@@ -218,7 +218,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     alive.current = true; let lostAt = 0, waiting = 0; const now = gameNow(), island = fresh()?.state; if (!island) return; const v = voyageFor(island, whoRef.current), day = kstDate(now), had = cratesTaken(v, day); sceneDay.current = day; boatNow.current = v.boat;
     let g: VoyageHandle; const back = resume.current; resume.current = null;
     /* 연결이 끊겼다 — 돌아와도 구워 둔 그림이 비어 배가 까맣고 구름 · 물결이 없다. 화면이 보이면 지금 자리 그대로 새로 짓는다(수조와 같은 방법) */
-    const rebuild = () => { window.clearTimeout(waiting); if (!lostAt || document.hidden) return; waiting = window.setTimeout(() => { if (!lostAt || document.hidden) return; const t = Date.now(); rebuilt.current = rebuilt.current.filter((x) => t - x < REBUILD_WINDOW_MS); if (rebuilt.current.length >= REBUILD_MAX) { setGlDown("stuck"); return; } rebuilt.current.push(t); setGen((n) => n + 1); }, REBUILD_WAIT_MS); };
+    const rebuild = () => { window.clearTimeout(waiting); if (!lostAt || document.hidden) return; waiting = window.setTimeout(() => { if (!lostAt || document.hidden) return; const t = Date.now(); rebuilt.current = rebuilt.current.filter((x) => t - x < REBUILD_WINDOW_MS); if (lookRef.current && rebuilt.current.length >= 1) { lookOff(lookRef); setLook2(false); say("그래픽이 끊겨서 예전 화면으로 돌아왔어요 · 지도에서 다시 켤 수 있어요", true); } /* 새 화면에서 두 번째로 끊기면 예전 화면으로 — 폰에는 주소창이 없어 스스로 돌아와야 한다 */ if (rebuilt.current.length >= REBUILD_MAX) { setGlDown("stuck"); return; } rebuilt.current.push(t); setGen((n) => n + 1); }, REBUILD_WAIT_MS); };
     try {
       g = createVoyage(node, { resume: back, boat: v.boat, at: v.at, look: outfitOf(island, whoRef.current), found: v.found, crates: had.length >= CRATES_A_DAY ? [] : cratesOf(day).filter((c) => !had.includes(c.id) && !(got.current.day === day && got.current.ids.has(c.id))), now: devNow, wx: () => devWx() ?? gameWxAt(gameNow()), quality: voyageQuality(rebuilt.current.length), fx: lookRef.current, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches }, {
         hud: onHud,
@@ -249,6 +249,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     } catch {
       // 짓다가 멈췄으면 붙여 둔 캔버스와 그 그래픽 연결을 걷는다 — 안 그러면 '열 수 없어요' 밑에 살아 있는 연결이 남았다(2026-12-18 리뷰)
       for (const c of node.querySelectorAll("canvas.voy-canvas")) { try { (c as HTMLCanvasElement).getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* 이미 끊겼다 */ } c.remove(); }
+      if (lookRef.current) { lookOff(lookRef); queueMicrotask(() => { setLook2(false); setGen((n) => n + 1); say("새 화면을 열 수 없어 예전 화면으로 열었어요", true); }); return; } // 새 화면으로 못 지었으면 예전 화면으로 한 번 더 짓는다
       queueMicrotask(() => setNoGl(true)); return;
     }
     if (back) { const c = fishRef.current; if (c && back.mode === "fish" && back.round.phase !== "idle") g.target(prey(c), lineRef.current); } else if (v.found.every((k) => k === HOME_KEY)) g.course(FIRST_STOP); // 처음 나온 사람에겐 첫 낚시터까지 물길을 놓아 준다
