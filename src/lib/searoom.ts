@@ -16,6 +16,15 @@ import { bossOf } from "./fishingworld.ts";
 
 /** 채널 이름 앞머리 — 커플 채널(fish-coop:<uuid>)과 겹치지 않는다 */
 export const SEA_TOPIC = "sea";
+/* 바다 전체가 한 방(2026-12-22) — [사용자: "방 개념이 아니고 그냥 1개의 서버에 사람들 들어오면 무조건 그 1방에만 들어오는 구조로"].
+   예전엔 낚시터마다 · 먼바다 600m 칸마다 방이 따로였고, 낚시터 방끼리 겹쳐(방 반지름 = 섬 + 290m, 이웃 낚시터까지 400 ~ 600m)
+   옆 낚시터에서 배를 몰고 온 사람은 떠나온 방에 남고 그 자리에서 앱을 연 사람은 그 낚시터 방에 들어갔다 — 같은 낚시 자리에 나란히
+   있어도 서로 '이 바다 1명' 이었다(낚시터 18곳 중 11곳). 이제 어디에 있든 모두 이 방 하나에 들어간다.
+   아래 roomOf · stayIn · nextRoom 은 더는 쓰지 않는다(규칙과 시험만 남겨 둔다).
+   한 방의 사람 상한(SHARD_CAP)은 그대로다 — 그보다 많이 오면 늦게 온 사람부터 옆 칸으로 넘긴다(서버가 1초에 받는 소식 수 한도 때문) */
+export const SEA_ROOM = "all";
+/** 말 · 몸짓이 들리는 거리(m) — 한 방이 되어 바다 건너편 사람의 말까지 뜨지 않게. 배가 그려지는 거리(others.BOAT_RANGE)와 같다. 자랑은 온 바다에 들린다 */
+export const HEAR_RANGE = 800;
 /** 먼바다 격자 한 칸(m) */
 export const GRID = 600;
 /** 경계를 이만큼 넘어야 방을 옮긴다 — 경계에서 들락날락하지 않게 */
@@ -62,11 +71,11 @@ export function seaChip(meet: boolean, state: "off" | "wait" | "on", conn: SeaCo
   if (state === "on" && (conn === "ok" || n > 0)) return { long: `이 바다 ${n + 1}명`, short: `${n + 1}명` };
   return state === "on" && conn === "slow" ? { long: "연결 안 됨", short: "!" } : { long: "연결 중", short: "…" };
 }
-/** 사람 목록이 비었을 때의 안내 — place 는 지금 방의 낚시터 이름(먼바다 칸이면 빈 글) */
-export function seaAlone(conn: SeaConn, place: string): string {
+/** 사람 목록이 비었을 때의 안내 */
+export function seaAlone(conn: SeaConn): string {
   if (conn === "slow") return "바다에 연결되지 않고 있어요. 인터넷을 확인하고 바다를 닫았다 다시 열어 주세요";
   if (conn === "wait") return "바다에 연결하는 중이에요";
-  return `지금 ${place || "이 먼바다"}엔 다른 사람이 없어요. 같은 낚시터에 있어야 서로 보여요`;
+  return "지금 바다에 다른 사람이 없어요. 누가 들어오면 어디에 있든 여기 목록에 보여요";
 }
 /** 만나기 창의 연결 정보 한 줄 — 폰 화면 한 장으로 어디서 막혔는지 알게(방 이름 · 받은 명단 수 · 그중 읽은 수 · 막힌 자리 · 익명 번호 앞 네 자 — 이름표 '낚시꾼 xxxx' 에 이미 보이는 만큼만).
  *  raw < 0 은 명단을 아직 한 번도 못 받았다는 뜻. 사용자 id · 닉네임은 싣지 않는다 */
