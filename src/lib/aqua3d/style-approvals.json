@@ -1272,7 +1272,7 @@
     },
     "sunfish": {
       "sourceHash": "407825497c95c00b0c64db409a411edf8029c3db352b7f8993776e8dfa328fa6",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/fishframe/toothfish-sunfish-before-after.jpg"
     },
     "fry_marlin": {
       "sourceHash": "6637567c476704bf5dce962cef7d5dff2bc750e4fe54b82b5050a82ebbdc39e4",
@@ -1832,11 +1832,11 @@
     },
     "juv_toothfish": {
       "sourceHash": "baf0e0fd9829c41712b7ed835d0ed12daca0cc0b02334e20ff49102b732903b1",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sheets2-1213.webp"
+      "sheet": "design/aqua3d-review/fishframe/toothfish-sunfish-before-after.jpg"
     },
     "toothfish": {
       "sourceHash": "fc7bf731ef9b95b456825028d87f4e3bbc56aeeffca2568892ccbdbaabf7deda",
-      "sheet": "design/aqua3d-review/galapagos/sculpt/review-sheets2-1213.webp"
+      "sheet": "design/aqua3d-review/fishframe/toothfish-sunfish-before-after.jpg"
     },
     "fry_icefish": {
       "sourceHash": "17997ef1d6d643b86fe38bb672e3f81cd763d39816b4325ea68cc8e4c2814b4e",

@@ -16,7 +16,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
 const rigOf = (key: string) => RIGS[key] ?? RIGS[key.replace(/^(fry|juv)_/, "")];
 /** 물고기 틀(design/FISH-FRAMEWORK.md, 2026-12-16)로 지은 모델 — 색 · 굴곡 · 광택 그림 세 장을 담는다. 한 장씩의 크기 상한(512)은 다른 모델과 같다. 파일은 130KB 안쪽(slim.mjs). */
-const MAPPED = new Set(["bluefin_tuna", "great_white", "megamouth", "juv_sunfish"]);
+const MAPPED = new Set(["bluefin_tuna", "great_white", "megamouth", "juv_sunfish", "toothfish", "juv_toothfish", "sunfish"]);
 const DEPLOY = ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"];
 const files = (["fish", "decor"] as const).flatMap((kind) => readdirSync(`public/aqua/models/${kind}`).filter((f) => f.endsWith(".glb")).map((f) => ({ kind, key: f.slice(0, -4), path: `public/aqua/models/${kind}/${f}` })));
 

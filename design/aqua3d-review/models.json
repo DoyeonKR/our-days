@@ -30671,8 +30671,8 @@
       "family": "sunfish",
       "form": "adult",
       "file": "public/aqua/models/fish/sunfish.glb",
-      "triangles": 2924,
-      "bytes": 60532,
+      "triangles": 5916,
+      "bytes": 129348,
       "bones": [
         "spine_0",
         "spine_1",
@@ -30707,10 +30707,10 @@
       "sourceSHA256": "407825497c95c00b0c64db409a411edf8029c3db352b7f8993776e8dfa328fa6",
       "approval": "user_approved_2026-11-13",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs",
       "wholeBodyPlate": false,
       "regions": [
         {
@@ -30756,10 +30756,10 @@
       "activation": "not enabled",
       "validation": {
         "errors": 0,
-        "warnings": 0,
+        "warnings": 1,
         "infos": 1
       },
-      "sha256": "e55a1815ec2ed0cd98823c91ac8eda76dfd4a3b03485c1f243f99a78008343b7",
+      "sha256": "737a3f5943cfa56bbfc88eb5cb2b7971676833a7a4d7290d65ee57d6a84e352c",
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
     "fry_marlin": {
@@ -42276,8 +42276,8 @@
       "family": "toothfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_toothfish.glb",
-      "triangles": 3058,
-      "bytes": 77780,
+      "triangles": 6188,
+      "bytes": 120372,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42292,15 +42292,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "baf0e0fd9829c41712b7ed835d0ed12daca0cc0b02334e20ff49102b732903b1",
-      "sha256": "affb73955f24391edb86a8ecad18b9e4a37054436963b23343b7e931edab3c1a",
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "sha256": "11c7ddf8b2fcc589ffdbe8f33b96467112a880cb450f1d66fdc9da369baca993",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42317,7 +42317,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -42328,8 +42328,8 @@
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
       "validation": {
         "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "warnings": 1,
+        "infos": 1
       }
     },
     "toothfish": {
@@ -42337,8 +42337,8 @@
       "family": "toothfish",
       "form": "adult",
       "file": "public/aqua/models/fish/toothfish.glb",
-      "triangles": 3132,
-      "bytes": 80988,
+      "triangles": 6188,
+      "bytes": 123516,
       "bones": [
         "spine_0",
         "spine_1",
@@ -42353,15 +42353,15 @@
       ],
       "anatomyKind": "polar",
       "textureSize": [
-        768,
-        768
+        512,
+        512
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "fc7bf731ef9b95b456825028d87f4e3bbc56aeeffca2568892ccbdbaabf7deda",
-      "sha256": "0b46560f9240314586ad4f44276409954430acb990aa4226d5376e47f364e2e4",
-      "geometryAuthoring": "design/aqua3d-review/cardfish/build.mjs",
+      "sha256": "6a8bbacc50b44654f5655a73334a5ea8a27dc2b07f46cd4da0204c8a928b0f46",
+      "geometryAuthoring": "design/aqua3d-review/fishframe/build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -42378,7 +42378,7 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 768,
+          "textureSize": 512,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -42389,8 +42389,8 @@
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md)",
       "validation": {
         "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "warnings": 1,
+        "infos": 1
       }
     },
     "fry_icefish": {
