@@ -109,6 +109,8 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const seaMap = useRef(new Map<string, SeaPeer>());
   const host = useRef<HTMLDivElement>(null), game = useRef<VoyageHandle | null>(null), hud = useRef<Hud | null>(null);
   const [seen, setSeen] = useState<Seen>(FIRST), seenKey = useRef(""), seenHot = useRef(false);
+  /* 릴 안내는 판마다 처음 5초만 — 줄다리기 내내 주인공 · 물고기를 가렸다(2026-12-22). 경고 뒤에 다시 뜨지 않게 판 단위로 센다 */
+  const [reelTip, setReelTip] = useState(true); useEffect(() => { if (seen.phase !== "fight") return; const id = window.setTimeout(() => setReelTip(false), 5000); return () => { window.clearTimeout(id); setReelTip(true); }; }, [seen.phase]);
   const [sheet, setSheet] = useState<Sheet>(null), [mapAt, setMapAt] = useState({ x: 0, z: 0, heading: 0 });
   const [coach, setCoach] = useState(() => !coachSeen("voyage_v1")), [fishCoach, setFishCoach] = useState(() => !coachSeen("voyage_fish_v1"));
   const [bait, setBait] = useState<string | null>(null), [fish, setFish] = useState<FishCatch | null>(null), [result, setResult] = useState<FishResult | null>(null), [busy, setBusy] = useState(false), [lostWhy, setLostWhy] = useState<string | null>(null), [quality, setQuality] = useState(0), [perfect, setPerfect] = useState(false);
@@ -474,12 +476,12 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     : <button type="button" className="voy-chip is-soft is-duel-hint" onClick={() => open("sea")}>낚시터에서 <span className="voy-duel-n">{nd.n}</span>님과 대결</button>;
   const raiders = meet && sea.state === "on" ? raidersAt(sea.list, seen.place) : 0; /* 이 낚시터에서 주인과 싸우는 다른 사람 */
   const phase = seen.phase, sailing = seen.mode === "sail", dest = seen.dest ? placeOf(seen.dest) : null, here = seen.place ? placeOf(seen.place) : null, B = boatOf(tryBoat ?? voyage?.boat), own = !!voyage?.boats.includes(B.key), why = st ? boatBlock(st, B.key) : null, taken = voyage ? cratesTaken(voyage, today).length : 0;
-  const hint = duelK === "count" ? "" : phase === "idle" ? blocked ?? "던지기를 누른 채 빙글빙글 돌리다 휙 튕기며 놓아요" : phase === "power" ? (seen.full ? "지금 위로 휙! 놓아요" : "빙글빙글 고르게 돌려요 · 가득 차면 휙 튕기며 놓기") : phase === "fly" ? "" : phase === "wait" ? "찌가 쑥 잠길 때까지 기다려요" : phase === "bite" ? "지금 눌러요!" : phase === "fight" ? (seen.warn ? "" /* 파고들기 예고 · 파고들기는 다이얼 위 꼬리표가 말한다 */ : seen.hot ? "장력이 높아요 · 천천히 돌리거나 잠깐 멈춰요" : "릴을 돌려 감아요 · 초록 빠르기로 · 장력이 빨개지면 쉬어요") : "";
+  const hint = duelK === "count" ? "" : phase === "idle" ? blocked ?? "던지기를 누른 채 빙글빙글 돌리다 휙 튕기며 놓아요" : phase === "power" ? (seen.full ? "지금 위로 휙! 놓아요" : "빙글빙글 고르게 돌려요 · 가득 차면 휙 튕기며 놓기") : phase === "fly" ? "" : phase === "wait" ? "찌가 쑥 잠길 때까지 기다려요" : phase === "bite" ? "지금 눌러요!" : phase === "fight" ? (seen.warn ? "" /* 파고들기 예고 · 파고들기는 다이얼 위 꼬리표가 말한다 */ : seen.hot ? "" /* 장력 경고도 다이얼 위 꼬리표가 말한다 — 여기서 또 띄우면 두 말풍선이 겹쳤다 */ : reelTip ? "초록 빠르기로 감아요 · 빨개지면 쉬어요" /* 한 줄 — 두 줄이면 주인공 몸통을 덮는다 */ : "") : "";
 
   /* 새 화면 — 항해 중 5초 동안 화면을 안 누르면 곁단추를 흐리게(누르면 바로 돌아온다). 낚시 중엔 하지 않는다 */
   useEffect(() => { const n = shell.current; if (!look2 || !n || !sailing) return; let id = 0; const wake = () => { n.classList.remove("is-calm"); window.clearTimeout(id); id = window.setTimeout(() => n.classList.add("is-calm"), 5000); }; wake(); n.addEventListener("pointerdown", wake, true); return () => { window.clearTimeout(id); n.removeEventListener("pointerdown", wake, true); n.classList.remove("is-calm"); }; }, [look2, sailing]);
   return (
-    <div ref={shell} className={`aqua-shell voy-shell fixed inset-0 z-[90] ${C.helping ? "is-helping" : ""} ${dueling && !sailing ? "is-duel" : ""} ${look2 ? "is-look2" : ""}`}>
+    <div ref={shell} className={`aqua-shell voy-shell fixed inset-0 z-[90] ${C.helping ? "is-helping" : ""} ${dueling && !sailing ? "is-duel" : ""} ${look2 ? "is-look2" : ""} ${seen.mode === "fish" && (seen.phase === "fly" || seen.phase === "wait" || seen.phase === "bite" || seen.phase === "fight") ? "is-lineout" : ""}`}>
       <div ref={host} className="voy-stage" {...sceneOn} aria-label={sailing ? "바다 — 끌면 둘러봐요" : "낚시 — 누르면 낚싯대를 써요"} role="application" />
       {look2 && <div className="voy-scrim" aria-hidden />}
       <div className="voy-rush" ref={bind("rush")} aria-hidden />

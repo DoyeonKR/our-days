@@ -98,7 +98,7 @@ export class Hero {
     // 낚싯대 · 팔
     const R = at(RS, -0.005, SHOULDER.y + lift, this.wide), L = at(LS, -0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish && E < 0.4;
     const dir = DIR.set(Math.cos(s.pitch) * Math.cos(s.yaw), Math.sin(s.pitch), Math.cos(s.pitch) * Math.sin(s.yaw)), base = at(BASE, 0.27 - 0.12 * Math.max(0, s.pitch - 1), 0.08 + 0.16 * Math.max(0, s.pitch - 1), 0.07);
-    if (holdFish > 0.02) { base.lerp(TMP.set(-0.1, 1.0, 0.34), holdFish); dir.lerp(TMP.set(-0.35, 0.92, 0.18), holdFish).normalize(); }
+    if (holdFish > 0.02) { /* 잡은 물고기를 두 손으로 드는 동안 낚싯대는 오른쪽 겨드랑이에 끼워 등 뒤로 넘긴다 — 예전엔 아무도 안 잡은 채 몸 옆 허공에 서 있었다(2026-12-22) */ base.lerp(TMP.set(0.05, 1.2 - s.crouch, 0.19), holdFish); dir.lerp(TMP.set(-0.7, 0.66, 0.27), holdFish).normalize(); }
     this.rod.position.copy(base); this.rod.quaternion.setFromUnitVectors(B.set(1, 0, 0), dir); // 손잡이 축은 +X
     const hr = HR.copy(base), hl = HL.copy(base).addScaledVector(dir, 0.16); hl.y -= 0.04;
     if (model) { at(base, 0.1, 0.02, 0.33); this.rod.position.copy(base); hr.copy(base); at(hl, 0.03, -0.115, -0.275 + Math.sin(t * 1.1) * 0.006); }
@@ -132,7 +132,7 @@ export class Hero {
     const happy = holdFish > 0.5 || !!o.glad || E > 0.3; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
     // 대 휘기 — 끝으로 갈수록 줄 쪽으로
     const P = this.rodGeo.attributes.position as T.BufferAttribute, N = 18, rr = 6, len = 2.35, local = B.copy(pull).applyQuaternion(Q.copy(this.rod.quaternion).invert()).normalize(), f = Math.max(-1, Math.min(1.35, s.bend)), jitter = fish && o.phase === "fight" ? Math.sin(t * 31) * 0.02 * o.tension : 0;
-    let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0135 * (1 - u) + 0.0032; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }
+    let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0145 * (1 - u) + 0.0042; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }
     P.needsUpdate = true; this.rodGeo.computeVertexNormals(); this.rod.updateMatrix(); this.tip.applyMatrix4(this.rod.matrix);
   }
   /* 스프라이트(물고기 그림)는 three 의 모든 Sprite 가 같은 판 하나를 쓴다 — 그걸 지우면 다른 사람 · 이름표 · 말풍선 판이 다음 그림에 다시 올라갔다(2026-12-21) */
