@@ -30,7 +30,7 @@ function bend(l: Limb, a: T.Vector3, b: T.Vector3, pole: T.Vector3) {
   const c = Math.max(-1, Math.min(1, (l.l1 ** 2 + d ** 2 - l.l2 ** 2) / (2 * l.l1 * Math.max(d, 1e-4)))), h = l.l1 * Math.sqrt(1 - c * c); K.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); const e = A.copy(a).addScaledVector(D, l.l1 * c).addScaledVector(K, h);
   l.up.position.copy(a); l.up.quaternion.setFromUnitVectors(DOWN, B.copy(e).sub(a).normalize()); const end = K.copy(a).addScaledVector(D, d); l.low.position.copy(e); l.low.quaternion.setFromUnitVectors(DOWN, B.copy(end).sub(e).normalize()); l.end.position.copy(end);
 }
-export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean;
+export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; /** 낚아 올리는 중(줄다리기를 이겨 건질 때) — 처음 0.6초는 낚싯대를 치켜들어 물고기를 뽑아 올린다 */ haul?: boolean; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean;
   /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean; /** 물고기 들기 — 든 물고기 그림 열쇠(/aqua/fish/<열쇠>.webp) */ card?: string } | null };
 /** 사람에게 쓰는 재질 하나 — 옷을 갈아입어도 다시 만들지 않는다(셰이더를 새로 굽느라 멈칫하지 않게) */
 export const heroSkin = () => dress(solid(), "hero", (s) => {
@@ -76,7 +76,7 @@ export class Hero {
       case "wait": pitch = 0.5 + breathe * 2; headP = 0.1; break;
       case "bite": pitch = 0.36; torso = 0.13; headP = 0.15; crouch = 0.05; bow = 0.5; rate = 16; break;
       case "fight": { const pump = o.hold ? 0.13 * Math.sin(t * 5.2) : 0; pitch = 0.92 + pump - (o.surge ? 0.3 : 0); yaw = o.lean * 0.75; torso = -0.14 - 0.24 * o.tension + (o.surge ? 0.12 : 0); twist = o.lean * 0.4; crouch = 0.1 + 0.07 * o.tension; hipX = -0.07 - 0.07 * o.tension; bow = 0.35 + 0.95 * o.tension; rate = 11; break; }
-      case "landed": show = 1; pitch = 1.3; torso = -0.05; crouch = 0; rate = 7; break;
+      case "landed": if (o.haul && o.t < 0.6) { /* 뽑아 올리기 — 낚싯대를 치켜들고 몸을 젖힌다. 손은 아직 낚싯대에 */ pitch = 1.5; torso = -0.2; twist = -0.1; crouch = 0.04; bow = 0.75 * Math.max(0, 1 - o.t / 0.6); rate = 15; break; } show = 1; pitch = 1.3; torso = -0.05; crouch = 0; rate = 7; break;
       case "lost": pitch = 0.75; torso = 0.16; headP = 0.32; crouch = 0.03; rate = 5; break;
       default: pitch = 0.78 + breathe * 2; headP = 0.04;
     } else { torso = o.pose === "row" ? 0 : 0.06 + Math.min(0.16, o.speed * 0.006) + (o.boost ? 0.1 : 0); twist = o.steer * 0.15; }

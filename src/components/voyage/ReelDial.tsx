@@ -15,7 +15,7 @@ export type ReelGame = { round: () => Round; reel: (spin: number, back: number) 
 export const KEY_RPS = 1.35;
 const TWO_PI = Math.PI * 2;
 
-export default function ReelDial({ game, paused = false, line, keyReel }: { game: () => ReelGame | null; /** 덮는 창이 떠 장면이 멈췄나 */ paused?: boolean; line: string; /** 스페이스를 누르고 있나 */ keyReel: { current: boolean } }) {
+export default function ReelDial({ game, paused = false, line, keyReel, tip = "" }: { /** 다이얼 꼬리표에 띄울 처음 안내(경고가 없을 때만) */ tip?: string; game: () => ReelGame | null; /** 덮는 창이 떠 장면이 멈췄나 */ paused?: boolean; line: string; /** 스페이스를 누르고 있나 */ keyReel: { current: boolean } }) {
   const dial = useRef<DeepDialHandle>(null), box = useRef<HTMLDivElement>(null);
   /* 장면이 멈춘 동안(가게 · 함께 끌어올리기 창 등) 돌린 양을 넣지 않는다(2026-12-21) — 장면은 멈춰도 받은 양을 쌓아 두었다가 풀리는 첫 틱에 한꺼번에 감아,
    *  몇 초 돌리면 장력이 단번에 넘쳐 줄이 끊겼다. 멈춘 동안의 손 · 키는 버리고 손가락 자리만 따라간다 */
@@ -62,7 +62,7 @@ export default function ReelDial({ game, paused = false, line, keyReel }: { game
 
   return (
     <div ref={box} className="voy-reel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} role="slider" aria-label="릴 — 둘레를 돌려 감아요" aria-valuenow={v.spin} aria-valuemin={0} aria-valuemax={4} aria-valuetext={`${v.spin === 0 ? "멈춤" : v.spin < v.lo ? "느려요" : v.spin > v.hi ? "빨라요" : "초록 빠르기"}${v.hot ? " · 장력 높아요" : ""}`}>
-      <DeepDial handle={dial} spin={v.spin} lo={v.lo} hi={v.hi} warn={v.warn} dive={v.dive} guide={v.guide} line={line} reelDir={v.dir} release={v.rel} hot={v.hot} />
+      <DeepDial handle={dial} spin={v.spin} lo={v.lo} hi={v.hi} warn={v.warn} dive={v.dive} guide={v.guide} line={line} reelDir={v.dir} release={v.rel} hot={v.hot} tip={tip} />
     </div>
   );
 }
