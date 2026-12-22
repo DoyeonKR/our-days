@@ -21,6 +21,9 @@ type Gear = { line: T.Line; bob: T.Mesh; cast: number };
 type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
+/** 품질 단계(0 좋음 ~ 3 낮음)마다 그리는 남의 배 · 사람 수. 사람은 낮은 단계에서도 가장 가까운 몇은 그린다(2026-12-22) —
+ *  예전엔 2단계부터 0명이라, 느려진 폰에선 이름표 달린 빈 배만 떠 있어 '같이 접속해도 사람이 안 보였다'. 배는 그대로(3단계 3척) */
+export const otherCap = (level: number): { boats: number; heroes: number } => ({ boats: level > 2 ? 3 : 8, heroes: level > 2 ? 2 : level > 1 ? 3 : 6 });
 const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3(), TIP = new T.Vector3();
 /** 가라앉는 데 걸리는 시간 — scene.SINK_S 와 같다(scene 이 이 파일을 부르므로 거꾸로 부르지 않는다) */
 export const SINK_S = 4.2;

@@ -375,3 +375,17 @@
 .voy-shell.is-look2.is-calm :is(.voy-side, .voy-chips > .voy-chip:not(.is-duel, .is-duel-hint, .is-on)) { opacity: .38; }
 @media (prefers-reduced-motion: reduce) { .voy-shell.is-look2 :is(.voy-side, .voy-chips > .voy-chip) { transition: none; } }
 .voy-shell.is-helping > :is(.voy-rose, .voy-scrim) { visibility: hidden; }
+/* 주인과의 릴 겨루기(2026-12-22) — 예전엔 옛 낚시 화면의 판(.boss-raid, games.css)을 바다 위에 덮어 띄웠다. 이제 물고기처럼 릴로 겨루고, 위에 주인 체력 한 줄만 얹는다.
+   한 줄(이름 · 막대 · 남은 초)로 얇게 — 낚시터 이름 칸 자리(왼쪽 위)를 쓰고 그 칸은 겨루는 동안 숨긴다. 오른쪽은 지도 동그라미 몫을 비운다. ReelDial 이 이 줄 아랫선을 화면 올림의 위 한계로 알려 준다 */
+.voy-boss { position: absolute; z-index: 4; left: 12px; right: 132px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); max-width: 420px; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 5px 12px; border-radius: 14px; background: var(--glass); border: 1px solid rgba(255, 224, 122, .55); color: #fff; font-size: 13px; font-weight: 800; pointer-events: none; animation: voy-pop .22s ease-out both; }
+.voy-boss strong { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 46%; color: #ffe07a; } .voy-boss strong svg { flex: none; } .voy-boss strong span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* 긴 이름(일곱 자)은 줄여 쓴다 — 줄지 않게 두면 막대 · 숫자가 줄 밖으로 밀렸다 */
+.voy-boss > i { position: relative; flex: 1; min-width: 40px; height: 9px; border-radius: 9px; background: rgba(0, 16, 32, .55); overflow: hidden; }
+.voy-boss > i b { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, #ff7a59, #ffc94a); transition: width .18s linear; }
+.voy-boss > i u { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .5); } .voy-boss > i em { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px rgba(255, 255, 255, .9); }
+.voy-boss small { flex: none; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.voy-boss.is-landing { right: 12px; justify-content: center; margin: 0 auto; }
+.voy-shell:has(> .voy-boss) > .voy-dest.is-here { opacity: 0; pointer-events: none; }
+.voy-shell.is-helping > .voy-boss { visibility: hidden; }
+/* 좁은 폰(가로 360 미만) — 오른쪽 알림 자리(132px)를 빼면 176px 뿐이라 이름 · 막대 · 숫자가 줄 밖으로 넘쳤다(2026-12-22). 왕관을 빼고 틈 · 글씨를 줄인다 */
+@media (max-width: 359px) { .voy-boss { gap: 6px; padding: 5px 9px; } .voy-boss strong { max-width: 34%; } .voy-boss strong svg { display: none; } .voy-boss > i { min-width: 28px; } .voy-boss small { font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .voy-boss { animation: none; } .voy-boss > i b { transition: none; } }

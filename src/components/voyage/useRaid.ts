@@ -21,11 +21,13 @@ import { seasonAdd } from "@/lib/season";
 type Act = <R extends FishResult | GearResult>(make: (st: IslandState) => R) => Promise<R | null>;
 type Saved = { res: FishResult | GearResult | null; note: string };
 export type OpenRaid = RaidSetup & { key: string; seen: number };
+/** 끝난 판에서 정산이 읽는 것 — 예전 판(Raid)도, 릴 겨루기(lib/bossreel 의 bossReelRaid)도 이 모양이다 */
+export type RaidDone = Pick<Raid, "dealt" | "tune" | "t" | "end"> & { away?: boolean };
 const CLOSE_MS = 10_000;
 
 export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: string; couple: boolean; say: (t: string, big?: boolean) => void; /** 토벌이 저장됐다 — 왕관 물고기를 끌어올린다. late 면 결과 창을 닫은 뒤에 들어간 저장이다(화면이 쉴 때 건넨다) */ onCaught: (boss: FishBoss, note: string, late?: boolean) => void }) {
   const [raid, setRaid] = useState<OpenRaid | null>(null), [opening, setOpening] = useState(false);
-  const now = useRef<OpenRaid | null>(null), done = useRef<Raid | null>(null), saving = useRef<Promise<Saved> | null>(null), retry = useRef<(() => Promise<Saved>) | null>(null), lock = useRef(false), closing = useRef(false), alive = useRef(true);
+  const now = useRef<OpenRaid | null>(null), done = useRef<RaidDone | null>(null), saving = useRef<Promise<Saved> | null>(null), retry = useRef<(() => Promise<Saved>) | null>(null), lock = useRef(false), closing = useRef(false), alive = useRef(true);
   const put = useCallback((r: OpenRaid | null) => { now.current = r; setRaid(r); }, []);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const today = () => kstDate(gameNow());
@@ -34,7 +36,7 @@ export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: st
     let pay = 0, extra = "";
     return act((s): FishResult | GearResult => {
       const rec = bossRecOf(s, b.key), won = bossWon(s, b.key, who, today(), seen, kill), first = won.ok && won.state !== s, after = first ? (rec?.caught ?? 0) + 1 : rec?.caught ?? 0, mult = won.ok ? paidMult(won.state, b.key, after) : 1;
-      pay = tierReward(bossReward(b, Math.max(0, after - 1)), mult); extra = mult !== 1 ? ` · 레이드 ${raidTierOfMult(mult).name} ×${mult}` : "";
+      pay = tierReward(bossReward(b, Math.max(0, after - 1)), mult); extra = mult !== 1 ? ` · 겨루기 ${raidTierOfMult(mult).name} ×${mult}` : ""; // 바다의 주인 판은 릴 겨루기다(2026-12-22) — 옛 낚시 화면(FishingGame)은 제 문구를 따로 쓴다
       const last = won.ok ? bossRecOf(won.state, b.key)?.last : undefined;
       if (last && couple) { const me = last.dmg[who] ?? 0, you = Object.entries(last.dmg).filter(([k]) => k !== who).reduce((a, [, v]) => a + v, 0); if (you > 0) extra += ` · 둘이 함께(나 ${Math.round(me * 100)}% · 상대 ${Math.round(you * 100)}%)`; }
       return first && won.ok ? { ...won, state: seasonAdd(won.state, gameNow(), { boss: 1 }) } : won;
@@ -54,7 +56,7 @@ export function useRaid({ act, who, couple, say, onCaught }: { act: Act; who: st
   }, [act, couple, put, who]);
 
   /** 판이 끝났다 — 한 번만 온다. 바로 저장한다 */
-  const end = useCallback((r: Raid) => {
+  const end = useCallback((r: RaidDone) => {
     const cur = now.current; if (!cur || done.current) return; done.current = r; const day = today();
     if (r.end === "kill") { const b = bossOf(cur.key), pace = raidKillPace(r); if (b) { retry.current = () => saveWin(b, cur.seen, pace === null ? undefined : { id: cur.seed, score: pace }); saving.current = retry.current(); } return; }
     const dealt = Math.max(0, cur.chunk * raidScore(r)); // 못 깎은 판도 적는다 — 토벌 보상은 점수의 평균이다

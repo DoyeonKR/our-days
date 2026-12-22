@@ -91,6 +91,84 @@ export const glbCacheState = () => [...entries].map(([id, e]) => ({ id, refs: e.
 /** 시험용 — 쓰지 않는 모델을 바로 지운다(시간을 기다리지 않는다) */
 export const flushGlbCache = () => sweep(Date.now(), true);
 
+/** 각진 공으로 보이던 돌 모델(2026-12-22 — 용암석은 큰 평면 스무 개 남짓으로 깎인 공이라 수조 바닥에서 장난감 주사위처럼 보였다). 받은 뒤 한 번 다듬는다 */
+export const ROUGH_ROCK: ReadonlySet<string> = new Set(["lava_rock"]);
+/** 돌 표면(조각 셰이더) — 구멍 많은 화산석. 무늬 그림 대신 자리로 계산한 잡음으로 색 · 굴곡을 낸다(그림은 거의 한 가지 어두운 색이라 물속에서 검은 공으로 보였다).
+ *  ASCII 만 쓴다. lavaH 는 높이 — 색을 정한 뒤 법선을 그 기울기만큼 눕힌다 */
+export const LAVA_NOISE = `varying vec3 vLavaP;float lavaH=0.;
+float lavaN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1.,57.,113.));
+  vec4 a=fract(sin(vec4(0.,57.,113.,170.)+n)*43758.5453),b=fract(sin(vec4(1.,58.,114.,171.)+n)*43758.5453);
+  vec4 c=mix(a,b,f.x);vec2 d=mix(c.xz,c.yw,f.y);return mix(d.x,d.y,f.z);}
+`;
+export const LAVA_COLOR = `#include <color_fragment>
+  { vec3 q=vLavaP;float big=lavaN(q*2.3)*.6+lavaN(q*5.1+7.)*.4,mid=lavaN(q*11.+3.);
+    float pit=smoothstep(.62,.80,lavaN(q*27.+11.))*smoothstep(.25,.6,mid),grit=lavaN(q*41.);
+    lavaH=big*.9+mid*.35-pit*.55+grit*.08;
+    vec3 base=mix(vec3(.105,.085,.078),vec3(.30,.19,.14),smoothstep(.35,.75,big));
+    base=mix(base,vec3(.36,.33,.30),smoothstep(.55,.9,mid)*.45);
+    diffuseColor.rgb=base*(.72+.5*grit)*(1.-.62*pit)*1.6; }`;
+export const LAVA_NORMAL = `#include <normal_fragment_maps>
+  { vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);vec3 r1=cross(py,normal),r2=cross(normal,px);float det=dot(px,r1);
+    vec3 gr=sign(det)*(dFdx(lavaH)*r1+dFdy(lavaH)*r2);normal=normalize(abs(det)*normal-.10*gr); }`;
+/** 돌 재질 — inv 는 모델 좌표를 돌 반지름 1 로 줄이는 값(잡음의 굵기가 돌 크기를 따라간다). 뒤에 덧씌우는 색 · 물빛 셰이더와 같은 자리를 include 째 남겨 순서에 상관없이 함께 돈다 */
+export function lavaSurface(material: T.Material, inv: number): void {
+  if (!(material instanceof T.MeshStandardMaterial) || material.userData.aquaLava) return;
+  material.userData.aquaLava = true; material.roughness = 0.93; material.metalness = 0;
+  const previous = material.onBeforeCompile, previousKey = material.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    shader.vertexShader = `varying vec3 vLavaP;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\nvLavaP=position*${inv.toExponential(6)};`);
+    shader.fragmentShader = `${LAVA_NOISE}${shader.fragmentShader}`.replace("#include <color_fragment>", LAVA_COLOR).replace("#include <normal_fragment_maps>", LAVA_NORMAL);
+  };
+  material.customProgramCacheKey = () => `${previousKey.call(material)}|lava-rock-v1`;
+  material.needsUpdate = true;
+}
+/** 돌 다듬기 — 평면의 모서리를 이웃 평균으로 둥글리고(크기는 그대로), 굵은 · 잔 울퉁불퉁을 얹은 뒤 법선을 다시 낸다. 같은 자리의 꼭짓점은 함께 움직여 이음매가 벌어지지 않는다.
+ *  꼭짓점 수 · 무늬 좌표는 그대로다(그리기 · 메모리 그대로). 울퉁불퉁은 자리로만 정해져 늘 같은 모양이다 */
+export function weatherRock(root: T.Object3D): void {
+  const hash = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x: number, y: number, z: number) => { // 격자 값 잡음(0 ~ 1) — 세 방향으로 부드럽게 섞는다
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), f = (t: number) => t * t * (3 - 2 * t), u = f(x - xi), v = f(y - yi), w = f(z - zi);
+    const at = (a: number, b: number, c: number) => hash(xi + a, yi + b, zi + c), mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    return mix(mix(mix(at(0, 0, 0), at(1, 0, 0), u), mix(at(0, 1, 0), at(1, 1, 0), u), v), mix(mix(at(0, 0, 1), at(1, 0, 1), u), mix(at(0, 1, 1), at(1, 1, 1), u), v), w);
+  };
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const g = o.geometry as T.BufferGeometry, p = g.attributes.position as T.BufferAttribute | undefined, idx = g.index; if (!p || p.count < 12) return;
+    g.computeBoundingBox(); const box = g.boundingBox!.clone(), size = box.getSize(new T.Vector3()), R = Math.max(size.x, size.y, size.z) / 2, c = box.getCenter(new T.Vector3()), q = 1 / Math.max(1e-9, R * 2e-4);
+    // 같은 자리의 꼭짓점을 하나로 본다
+    const ids = new Map<string, number>(), of = new Int32Array(p.count), P: number[] = [];
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${Math.round(x * q)},${Math.round(y * q)},${Math.round(z * q)}`; let id = ids.get(k); if (id === undefined) { id = P.length / 3; ids.set(k, id); P.push(x, y, z); } of[i] = id; }
+    const n = P.length / 3, near: Set<number>[] = Array.from({ length: n }, () => new Set<number>()), tris = (idx ? idx.count : p.count) / 3, tri = (t: number, k: number) => of[idx ? idx.getX(t * 3 + k) : t * 3 + k];
+    for (let t = 0; t < tris; t++) { const a = tri(t, 0), b = tri(t, 1), d = tri(t, 2); if (a !== b) { near[a].add(b); near[b].add(a); } if (b !== d) { near[b].add(d); near[d].add(b); } if (a !== d) { near[a].add(d); near[d].add(a); } }
+    // 둥글리기 — 이웃 평균 쪽으로 절반씩 여섯 번. 바닥(맨 아래 4%)은 높이를 그대로 둬 뜨지 않는다
+    let cur = Float64Array.from(P); const floor = box.min.y + size.y * 0.04;
+    for (let it = 0; it < 6; it++) {
+      const nx = new Float64Array(cur.length);
+      for (let i = 0; i < n; i++) { let sx = 0, sy = 0, sz = 0; const m = near[i].size; for (const j of near[i]) { sx += cur[j * 3]; sy += cur[j * 3 + 1]; sz += cur[j * 3 + 2]; }
+        const k = m ? 0.5 : 0; nx[i * 3] = cur[i * 3] + ((m ? sx / m : 0) - cur[i * 3]) * k; nx[i * 3 + 1] = P[i * 3 + 1] <= floor ? cur[i * 3 + 1] : cur[i * 3 + 1] + ((m ? sy / m : 0) - cur[i * 3 + 1]) * k; nx[i * 3 + 2] = cur[i * 3 + 2] + ((m ? sz / m : 0) - cur[i * 3 + 2]) * k; }
+      cur = nx;
+    }
+    // 둥글리면 줄어든다 — 가운데에서 본 크기를 되돌리고, 굵은 덩어리(±13%) · 잔 요철(±3.5%)을 가운데 방향으로 얹는다
+    let r0 = 0, r1 = 0; for (let i = 0; i < n; i++) { r0 += Math.hypot(P[i * 3] - c.x, P[i * 3 + 1] - c.y, P[i * 3 + 2] - c.z); r1 += Math.hypot(cur[i * 3] - c.x, cur[i * 3 + 1] - c.y, cur[i * 3 + 2] - c.z); }
+    const grow = r1 > 0 ? r0 / r1 : 1;
+    for (let i = 0; i < n; i++) {
+      const dx = cur[i * 3] - c.x, dy = cur[i * 3 + 1] - c.y, dz = cur[i * 3 + 2] - c.z, l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l;
+      const k = grow * (1 + (noise(ux * 2.1 + 3.3, uy * 2.1 + 1.7, uz * 2.1 + 5.9) - 0.5) * 0.26 + (noise(ux * 6.3 + 9.1, uy * 6.3 + 4.2, uz * 6.3 + 0.6) - 0.5) * 0.07);
+      cur[i * 3] = c.x + dx * k; cur[i * 3 + 2] = c.z + dz * k; cur[i * 3 + 1] = Math.max(box.min.y, P[i * 3 + 1] <= floor ? cur[i * 3 + 1] : c.y + dy * k);
+    }
+    for (let i = 0; i < p.count; i++) { const id = of[i]; p.setXYZ(i, cur[id * 3], cur[id * 3 + 1], cur[id * 3 + 2]); }
+    p.needsUpdate = true;
+    // 법선 — 자리마다 면 법선을 넓이로 달아 모은다(무늬 이음매도 매끈하게)
+    const sum = new Float64Array(n * 3), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3();
+    for (let t = 0; t < tris; t++) { const a = tri(t, 0), b = tri(t, 1), d = tri(t, 2); A.set(cur[a * 3], cur[a * 3 + 1], cur[a * 3 + 2]); B.set(cur[b * 3], cur[b * 3 + 1], cur[b * 3 + 2]); C.set(cur[d * 3], cur[d * 3 + 1], cur[d * 3 + 2]); B.sub(A).cross(C.sub(A)); for (const v of [a, b, d]) { sum[v * 3] += B.x; sum[v * 3 + 1] += B.y; sum[v * 3 + 2] += B.z; } }
+    const out = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const id = of[i], l = Math.hypot(sum[id * 3], sum[id * 3 + 1], sum[id * 3 + 2]); if (l > 0) { out[i * 3] = sum[id * 3] / l; out[i * 3 + 1] = sum[id * 3 + 1] / l; out[i * 3 + 2] = sum[id * 3 + 2] / l; } else out[i * 3 + 1] = 1; }
+    g.setAttribute("normal", new T.BufferAttribute(out, 3)); g.computeBoundingBox(); g.computeBoundingSphere();
+    const after = g.boundingBox!.getSize(new T.Vector3()), inv = 2 / Math.max(1e-9, after.x, after.y, after.z);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) lavaSurface(m, inv);
+  });
+}
 /** 수조 · 미리보기 하나가 쥔 몫. load 한 만큼 release 하고, 닫을 때 dispose 가 남은 몫을 모두 놓는다 */
 export class GlbLibrary {
   private held = new Map<string, number>();
@@ -107,7 +185,7 @@ export class GlbLibrary {
         waterLitTree(scene, kind !== "decor");
         if (kind === "fish") prepareFishSource(scene, key);
         else if (kind === "boss") prepareFishSource(scene, "");
-        else { prepareDecorSource(scene); prepareDecorBounds(scene); }
+        else { prepareDecorSource(scene); if (ROUGH_ROCK.has(key)) weatherRock(scene); prepareDecorBounds(scene); }
         entry.scene = scene;
         return scene;
       }).catch(() => null); // 못 받으면 임시 모델로 남는다

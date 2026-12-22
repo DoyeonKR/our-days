@@ -21,6 +21,7 @@ import { CloseButton } from "@/components/AppButtons";
 import { FishArt } from "@/components/AquaArt";
 import { BOSS_DUO, bossArt, bossDuo, type BossHit } from "@/lib/fishingworld";
 import { BOSS_CALL_DAY_CAP, BOSS_CALL_MAX } from "@/lib/bosscall";
+import { BOSS_REEL_S } from "@/lib/bossreel";
 import type { RaidTier } from "@/lib/bossmark";
 import { BOSSES, BOSS_RETURN_DAYS, EXPED_NAME, artName, EXPED_TOGETHER, MOON_FISH, TIMED_FISH, bossHp, bossReward, bossTriesLeft, expedAllBonus, expedText, expedValue, familyName, fmtCm, gameWxNext, gameTimeNext, TIME_NAME, WX_NAME, speciesGrade, speciesName, timedLabel, timedMatches, type BossRecord, type ExpedKey, type Expedition, type FishBoss, type FishMoment } from "@/lib/fishingworld";
 import { FISHING_IMAGE_KEYS } from "@/lib/fishingimages";
@@ -349,9 +350,11 @@ function SheetShell({ title, onClose, children }: { title: string; onClose: () =
 }
 
 /** 주인 — 도전을 켜면 다음 판이 주인과의 싸움이다 */
-export function BossSheet({ boss, rec, today, who, why, tries, couple, all, level, called = 0, tier, onClose, onStart }: { boss: FishBoss; rec: BossRecord | undefined; today: string; who: string; why: string | null; tries: number; couple: boolean; all: Readonly<Record<string, BossRecord>>; level: number;
+export function BossSheet({ boss, rec, today, who, why, tries, couple, all, level, called = 0, tier, reel = false, onClose, onStart }: { boss: FishBoss; rec: BossRecord | undefined; today: string; who: string; why: string | null; tries: number; couple: boolean; all: Readonly<Record<string, BossRecord>>; level: number;
   /** 보내 준 물고기가 이번 쉬는 동안 당긴 시간(2026-11-18, lib/bosscall) · 이번 출현의 레이드 점수 단계(lib/bossmark) */
-  called?: number; tier?: RaidTier; onClose: () => void; onStart: () => void }) {
+  called?: number; tier?: RaidTier;
+  /** 바다 여행 — 주인도 물고기처럼 릴로 겨룬다(lib/bossreel). 옛 낚시 화면은 화살표 막기 판 그대로 */
+  reel?: boolean; onClose: () => void; onStart: () => void }) {
   const hp = bossHp(rec, today), left = bossTriesLeft(rec, who, today), phase = bossPhase(hp);
   const beaten = bossesBeaten(all);
   return (
@@ -361,14 +364,19 @@ export function BossSheet({ boss, rec, today, who, why, tries, couple, all, leve
       <p className="aqua-note">{speciesName(boss.species)} · {speciesGrade(boss.species) ?? GRADES[0]} · 길이 {fmtCm(boss.cm)}</p>
       <i className="fish-goal-bar is-boss is-ticked mt-2" aria-hidden><b style={{ width: `${hp * 100}%` }} /><u style={{ left: "33%" }} /><u style={{ left: "66%" }} /></i>
       <p className="aqua-note">체력 {pctOf(hp)}{phase > 0 ? <b className="fish-boss-mood"> · {BOSS_PHASE_NAME[phase]}</b> : null} · 오늘 도전 {left}/{tries}번 남음 · 줄이 끊겨도 깎은 만큼 남아요{couple ? " · 둘이 함께 깎아요" : ""}</p>
+      {reel ? <>
+        <p className="aqua-note">주인과 겨루기 — 물고기처럼 릴로 끌어와요. 초록 빠르기로 감고, 파고들면 멈추고, 장력이 빨가면 쉬어요. {BOSS_REEL_S}초 · 끌어온 만큼 체력을 깎아요</p>
+        <p className="aqua-note">눈금(3분의 2 · 3분의 1) 밑으로 밀리면 화가 나서 더 세게 버텨요 · 줄이 끊기면 그 판은 거기까지예요{couple ? " · 상대가 오늘 깎았으면 주인이 한동안 파고들지 못해요" : ""}</p>
+      </> : <>
       <p className="aqua-note">주인 레이드 — 화살표 쪽으로 밀어서 막고, 막으면 비틀거리는 동안 마구 두드려요. 30초 · 줄 3개</p>
       <p className="aqua-note">눈금(3분의 2 · 3분의 1) 밑으로 밀리면 화가 나서 더 빨리 덮치고 방향을 바꾸는 속임수도 써요{couple ? " · 상대가 오늘 깎았으면 비틀거리는 주인으로 시작해요" : ""}</p>
+      </>}
       {(rec?.caught ?? 0) > 0 && <p className="aqua-note">지금까지 {rec!.caught}번 잡았어요</p>}
       {couple && <BossRaid rec={rec} who={who} today={today} />}
       <p className="aqua-note">다 깎으면 끌어올려요 · 잡으면 왕관을 쓰고 수조에 들어와요 · 보상 <Coin /> {bossReward(boss, rec?.caught ?? 0).toLocaleString()} · {BOSS_RETURN_DAYS}일 뒤 다시 나타나요</p>
-      {bossReward(boss, rec?.caught ?? 0) > 0 && <p className="aqua-note">보상은 이번 출현의 레이드 점수 평균으로 ×0.8 ~ ×1.25{tier && tier.key !== "none" ? <b> · 지금 {tier.name} ×{tier.mult}</b> : null}</p>}
+      {bossReward(boss, rec?.caught ?? 0) > 0 && <p className="aqua-note">보상은 이번 출현의 {reel ? "겨루기" : "레이드"} 점수 평균으로 ×0.8 ~ ×1.25{tier && tier.key !== "none" ? <b> · 지금 {tier.name} ×{tier.mult}</b> : null}</p>}
       <p className="aqua-note">수조에서 다 키운 이 낚시터 물고기를 바다로 보내 주면 쉬는 주인에게 시간이 모여요 — 24시간마다 하루 일찍(등급마다 1 ~ 6시간 · 하루 {BOSS_CALL_DAY_CAP}시간 · 한 번 쉴 때 {BOSS_CALL_MAX}시간까지){called > 0 ? <b> · 이번에 {called}시간 모았어요({Math.floor(called / 24)}일 당김 · 다음 하루까지 {called >= BOSS_CALL_MAX ? "상한" : `${called % 24}/24`})</b> : null}</p>
-      {why ? <p className="aqua-msg">{why}</p> : <ActionButton main wide className="mt-3" onClick={onStart}>주인 레이드 시작 · 오늘 {left}번 남음</ActionButton>}
+      {why ? <p className="aqua-msg">{why}</p> : <ActionButton main wide className="mt-3" onClick={onStart}>{reel ? "주인과 겨루기 시작" : "주인 레이드 시작"} · 오늘 {left}번 남음</ActionButton>}
       <h3 className="fish-sheet-title">모든 주인 · {beaten}/{BOSSES.length}</h3>
       <ul className="fish-timed fish-boss-list">
         {BOSSES.map((b) => {

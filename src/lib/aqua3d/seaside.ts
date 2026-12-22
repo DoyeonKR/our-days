@@ -45,9 +45,18 @@ gl_FragColor=vec4(c,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
-export const CUT_FRAG = `varying vec3 vP;uniform vec3 deep;uniform vec3 shallow;uniform vec3 room;uniform float top;uniform float bottom;uniform float uRight;
+export const CUT_VERT = "attribute float aBed;varying vec3 vP;varying float vBed;void main(){vP=position;vBed=aBed;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}";
+export const CUT_FRAG = `varying vec3 vP;varying float vBed;uniform vec3 deep;uniform vec3 shallow;uniform vec3 room;uniform vec3 sandC;uniform sampler2D tWave;uniform vec2 uScale;uniform float top;uniform float bottom;uniform float uRight;
 void main(){float d=clamp((top-vP.y)/(top-bottom),0.,1.);vec3 c=mix(shallow*.55,deep,smoothstep(0.,.45,d))*(1.-.6*d);float side=vP.x>0.?smoothstep(uRight,uRight+5.,vP.x):smoothstep(5.,9.5,-vP.x);
-c=mix(c,room,max(side,smoothstep(.55,1.,d)));gl_FragColor=vec4(c,1.);
+vec2 w=vP.xy*uScale;float n=texture2D(tWave,w*vec2(.021,.05)).b,fine=texture2D(tWave,w*vec2(.19,.43)+.37).b;
+float below=(vBed+(n-.5)*.05-vP.y)*uScale.y;float ground=smoothstep(-.02,.05,below);
+float band=.5+.5*sin((w.y+n*2.6+w.x*.05)*2.3);float lay=mix(.36,.50,smoothstep(.25,.75,band))*(.84+.32*fine);
+vec3 base=sandC*vec3(.98,.86,.66);vec3 soil=base*lay*mix(vec3(.70,.74,.78),vec3(1.),smoothstep(0.,1.2,below))*(1.-.38*smoothstep(1.,14.,below));
+soil=mix(soil,base*.95,exp(-below*below*30.)*.5);
+c+=shallow*.16*exp(-pow((top-vP.y)*uScale.y*5.,2.))*(1.-ground);
+c=mix(c,soil,ground);
+float far=vP.x>0.?smoothstep(6.,10.5,vP.x)*smoothstep(.5,5.,below):0.;
+c=mix(c,room,max(side,max(smoothstep(.30,.85,d),far)*ground+smoothstep(.55,1.,d)*(1.-ground)));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -76,7 +85,7 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   // ② 바다 — 물가 가까이는 촘촘하게, 멀리는 성기게. 수조 물 상자(-5..5, -3..3)만 비운다(그 안은 후처리가 그린다 · 오른쪽 확장 해변의 앞쪽 얕은 물엔 거품이 이어진다)
   const span = (a: number, b: number, step: number) => { const n = Math.max(1, Math.round((b - a) / step)); return Array.from({ length: n }, (_, i) => a + (b - a) * i / n); };
   const spitEnd = beachRight + 4.5;
-  const xs = [-70, -34, -17, -9, -7, ...span(-5, 1.4, 1.6), ...span(1.4, 5, 0.3), ...(beachRight > 5 ? span(5, beachRight, 0.3) : []), ...span(beachRight, spitEnd, 0.3), spitEnd, spitEnd + 3, spitEnd + 10, 38, 70], zs = [-90, -42, -20, -12, ...span(-9, -3, 0.35), ...span(-3, 3, 0.35), 3, 5, 9, 20, 60];
+  const xs = [-70, -34, -17, -9, -7, ...span(-5, 1.4, 1.6), ...span(1.4, 5, 0.3), ...(beachRight > 5 ? [5, 5.08, ...span(5.3, beachRight, 0.3)] : []), ...span(beachRight, spitEnd, 0.3), spitEnd, spitEnd + 3, spitEnd + 10, 38, 70], zs = [-90, -42, -20, -12, ...span(-9, -3, 0.35), ...span(-3, 2.1, 0.34), ...span(2.1, 3, 0.1), 3, 5, 9, 20, 60];
   const p: number[] = [], dep: number[] = [], front: number[] = [], idx: number[] = [];
   for (const z of zs) for (const x of xs) { p.push(x, top, z); dep.push((top - outside(x, z)) * sy); front.push(0); }
   const W = xs.length;
@@ -109,11 +118,15 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   group.add(spit);
 
   // ④ 바다 단면 — 앞유리와 나란히(확장 해변 앞 가장자리는 수면 아래로 잠겨 바다 단면 뒤로 매끈히 숨는다)
-  const cutMat = new T.ShaderMaterial({ fog: false, side: T.DoubleSide, uniforms: { deep: seaMat.uniforms.deep, shallow: seaMat.uniforms.shallow, room: { value: room }, top: { value: top }, bottom: { value: WORLD.floor - 0.4 }, uRight: { value: beachRight } },
-    vertexShader: "varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: CUT_FRAG });
-  const cp: number[] = [], ci: number[] = [];
-  for (const s of [-1, 1]) { const b = cp.length / 3; for (const [x, y] of [[5.02, WORLD.floor - 0.4], [40, WORLD.floor - 0.4], [5.02, top], [40, top]]) cp.push(s * x, y, 3.005); ci.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
-  const cg = new T.BufferGeometry(); cg.setAttribute("position", new T.Float32BufferAttribute(cp, 3)); cg.setIndex(ci);
+  //  2026-12-22 — 물빛 한 장이라 해변을 위에서 보면 모래 앞에 회청색 벽이 선 것처럼 보였다. 잘린 자리의 모래 높이(aBed)를 기둥마다 실어 그 아래는 모래층, 위만 물로 그린다(그리기 1번 그대로)
+  const sandC = (sand as T.MeshStandardMaterial).color ?? new T.Color(0xd8c49a);
+  const cutMat = new T.ShaderMaterial({ fog: false, side: T.DoubleSide, uniforms: { deep: seaMat.uniforms.deep, shallow: seaMat.uniforms.shallow, room: { value: room }, sandC: { value: sandC }, tWave: { value: wave }, uScale: { value: new T.Vector2(sx, sy) }, top: { value: top }, bottom: { value: WORLD.floor - 0.4 }, uRight: { value: beachRight } },
+    vertexShader: CUT_VERT, fragmentShader: CUT_FRAG });
+  const cp: number[] = [], cb: number[] = [], ci: number[] = [];
+  const cols = [...span(5.02, 6.2, 0.07), ...span(6.2, beachRight + 6, 0.3), beachRight + 6, 26, 40];
+  for (const s of [-1, 1]) { const b = cp.length / 3;
+    cols.forEach((x, i) => { const h = Math.min(top, outside(s * x, 3)); cp.push(s * x, WORLD.floor - 0.4, 3.005, s * x, top, 3.005); cb.push(h, h); if (i < cols.length - 1) { const k = b + i * 2; ci.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }); }
+  const cg = new T.BufferGeometry(); cg.setAttribute("position", new T.Float32BufferAttribute(cp, 3)); cg.setAttribute("aBed", new T.Float32BufferAttribute(cb, 1)); cg.setIndex(ci);
   const cut = new T.Mesh(cg, cutMat); cut.name = "sea-section"; cut.raycast = () => {}; cut.frustumCulled = false;
   group.add(cut);
 

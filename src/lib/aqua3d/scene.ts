@@ -817,8 +817,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const gk=holiday&&habitat?holiday.key:"";
     if(glow&&glowKey!==gk){glow.dispose();glow=null;glowKey="";}
     if(!glow&&gk&&holiday){glow=makeDecorGlow([holiday.decor.glow??holiday.decor.tint,holiday.decor.tint]);glowKey=gk;scene.add(glow.points);}
-    if(glow){const spots:[number,number,number,number][]=[];for(const d of decorations.values()){const s=d.root.scale.x;spots.push([d.root.position.x,d.root.position.y+.9*s,d.root.position.z,5*s]);}glow.setSpots(spots);}
-    if(evFx.includes("frost")){waterTopC.lerp(ICE,.45);waterTheme.lerp(ICE,.16);}
+    if(glow){const spots:[number,number,number,number][]=[];for(const d of decorations.values()){const s=d.root.scale.x,dry=d.root.position.y>WATER_LIGHT.aquaTop.value-.05?.55:1;spots.push([d.root.position.x,d.root.position.y+.9*s,d.root.position.z,5*s*dry]);}glow.setSpots(spots);}
+    // 2026-12-22 — 깊은 물빛까지 얼음빛(.16)을 섞어 겨울 내내 바다 · 단면이 회청색 판으로 보였다. 얼음빛은 수면 쪽에만 두고 깊은 물은 제 빛을 지킨다
+    if(evFx.includes("frost")){waterTopC.lerp(ICE,.30);waterTheme.lerp(ICE,.05);}
     // 물을 갈았다(물 값이 오른다) — 여기선 목표만 두고 draw 가 2~3초에 걸쳐 따라간다. 처음 · 수조가 바뀜 · 더러워지는 쪽 · 움직임 줄이기 · 멈춘 그리기는 바로
     const wGoal=clamp(next.aquarium.water,0,100);
     if(waterShown<0||rescaled||reduced.matches||!active||wGoal<=waterShown)waterShown=wGoal;
@@ -884,7 +885,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const goal=sel||beachOn?1:0;
     // 깊은 수조(10 · 11단계 깊이 2.4배)는 물고기가 앞뒤 ±6.6 까지 간다 — ±2.4 로 자르면 뒤쪽 물고기 대신 빈 물을 따라갔다. 수조 앞뒤 끝(3·깊이)에서 조금 안쪽까지
     const zReach=3*deep-.6;
-    focusK=dt>0?focusK+(goal-focusK)*Math.min(1,dt*2.2):goal;
+    focusK=dt>0?focusK+(goal-focusK)*Math.min(1,dt*2.2):goal;habitat?.setNear(focusK);
     const selBreach=sel?breaches.get(sel.root.userData.id):undefined;
     // 2026-11-17 — 바위 · 모래사장(수면 위)에서 쉬는 포유류를 고르면 예전엔 4.6 까지만 봐서 그 아래 물속을 봤다
     // 2026-12-04 — 바닥의 작은 몸(게 · 박쥐물고기)은 보는 높이가 모래 위 0.8 에서 막혀 화면 아래 끝에 걸렸다. 몸이 작을수록 낮게 본다
@@ -1280,6 +1281,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 개발 전용 — 물의 상태: 가장 센 물살 · 그 자리의 물살 · 헤치는 몸 수 · 계산 시간(ms 가운데값 · 상위 5%)
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaWater?:(x?:number,y?:number,z?:number)=>unknown}).__aquaWater=(x=0,y=0,z=0)=>{const f=water.flow();if(!f)return null;let m=0;for(let q=0;q<f.u.length;q++)m=Math.max(m,Math.hypot(f.u[q],f.v[q],f.w[q]));const o=[0,0,0];f.wake(x,y,z,o);const ms=[...((host as HTMLElement&{__aquaWaterMs?:number[]}).__aquaWaterMs??[])].sort((a,b)=>a-b);return{max:m,wake:[...o],push:OCEAN.aquaPushA.value.filter(v=>v.w>0).map(v=>v.toArray().map(n=>+n.toFixed(2))),ms:[ms[ms.length>>1],ms[Math.floor(ms.length*.95)]]};};
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaRelief?:(v:number)=>void}).__aquaRelief=v=>{SKIN_RELIEF.value=v;};
+  // 개발 전용: 장면 · 그리기 수를 들여다본다(host.__aquaScene()) — 어떤 덩어리가 무엇을 그리는지 끄고 켜서 가린다. 배포 빌드엔 없다
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaScene?:()=>unknown}).__aquaScene=()=>({scene,camera,renderer});
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaEye?:(eye?:number[],look?:number[])=>void}).__aquaEye=(eye,look)=>{devEye=eye&&look?[eye,look]:null;};
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaStep?:(s:number)=>void}).__aquaStep=(sec:number)=>{if(swaps.length)flushSwaps();for(let t=0;t<sec;t+=1/30){elapsed+=1/30;draw(1/30);}};
   /** 점 입자(거품) 크기 — 그리는 버퍼 높이의 절반 */

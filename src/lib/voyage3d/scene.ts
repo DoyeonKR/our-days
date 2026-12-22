@@ -20,7 +20,7 @@ import { disposeTree } from "./kit.ts";
 import { SeaLife } from "./life.ts";
 import { Beacon } from "./beacon.ts";
 import { Surge } from "./surge.ts";
-import { Others, SINK_S, type OtherAct, type OtherSrc } from "./others.ts";
+import { Others, SINK_S, otherCap, type OtherAct, type OtherSrc } from "./others.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { makeOcean } from "./ocean.ts";
 import { Baker, foamTile, leafTile, matterTile, waveTile } from "./bake.ts";
@@ -337,7 +337,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     chief.update(dt, seaT, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { boats: level > 2 ? 3 : 8, heroes: level > 1 ? 0 : 6, hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced });
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced });
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     const spots: { x: number; y: number; z: number; r: number }[] = [{ x: s.x + Math.cos(s.heading) * 14, y: 9 + boat.len * 0.2, z: s.z + Math.sin(s.heading) * 14, r: 16 + boat.len * 0.3 }]; for (const p of PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 420) { const sc = schoolAt(p, now); if (sc) { spots.push({ x: sc.x, y: 5, z: sc.z, r: 9 }, { x: sc.x, y: 6, z: sc.z, r: 7 }); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sc.r * 0.8; spray.burst(sc.x + Math.cos(a) * r, 0, sc.z + Math.sin(a) * r, 5, 2.6, 0.4); } } else spots.push({ x: p.x, y: 18 + p.tall * 0.5, z: p.z, r: p.r * 0.7 }); } gulls.update(t, spots); gulls.mesh.visible = pal.night < 0.8 && wx !== "rain";
     // 돌고래 — 고리를 넷 이상 이으면 옆에서 같이 뛴다

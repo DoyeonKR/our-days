@@ -52,7 +52,7 @@ test("레벨 미달 낚시터 · 경계 밖 상대 차단 + 카운트다운 중 
   assert.match(game, /function duelAnchor\(\): boolean \{ const g = game\.current, h = hud\.current; if \(!g \|\| !h \|\| lockedRef\.current\) return false;/);
   assert.match(game, /duelRef\.current\.duel\.state\.k === "count"\) return;/);
   assert.match(game, /if \(duelK !== "count"\) return;[\s\S]*?again\(\)/);
-  assert.match(game, /coopRef\.current = \{ ask: \(dist\) => \{ if \(!duelingRef\.current\) C\.ask\(dist\); \}/);
+  assert.match(game, /coopRef\.current = \{ ask: \(dist\) => \{ if \(!duelingRef\.current && !bossLive\.current\) C\.ask\(dist\); \}/);
   assert.match(game, /!dueling && !duelDone && !isNewcomer\(st!, who\)/);
   assert.doesNotMatch(game, /둘 다 닻을 내리고/);
 });

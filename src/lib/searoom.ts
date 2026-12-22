@@ -50,6 +50,30 @@ export function stayIn(room: string, x: number, z: number, slack = SLACK): boole
 }
 /** 다음 방 — 머물 수 있으면 그대로 */
 export const nextRoom = (cur: string | null, x: number, z: number): string => (cur && stayIn(cur, x, z) ? cur : roomOf(x, z));
+/* 접속 표시(2026-12-22) — 예전 사람 수 칩은 서버 스위치만 읽히면 '이 바다 1명' 이었다. 방에 아직 못 들어갔어도 · 내 자리를 못 실었어도
+   1명이라 '혼자 있다'와 '연결이 안 됐다'를 가를 수 없었다(두 폰이 같이 접속해도 서로 1명). 내 자리가 방 명단에 실린 걸 확인한 뒤에만 사람 수를 말한다 */
+export type SeaConn = "wait" | "ok" | "slow";
+/** 이만큼 기다려도 내 자리가 방 명단에 안 실리면 '연결 안 됨' */
+export const LINK_SLOW_MS = 20_000;
+/** 사람 수 칩의 글 — n 은 나를 뺀 사람 수. 남이 보이면 내 자리 확인을 기다리지 않고 수를 말한다 */
+export function seaChip(meet: boolean, state: "off" | "wait" | "on", conn: SeaConn, n: number): { long: string; short: string } {
+  if (!meet) return { long: "혼자 항해", short: "끔" };
+  if (state === "off") return { long: "만나기 쉬는 중", short: "쉼" };
+  if (state === "on" && (conn === "ok" || n > 0)) return { long: `이 바다 ${n + 1}명`, short: `${n + 1}명` };
+  return state === "on" && conn === "slow" ? { long: "연결 안 됨", short: "!" } : { long: "연결 중", short: "…" };
+}
+/** 사람 목록이 비었을 때의 안내 — place 는 지금 방의 낚시터 이름(먼바다 칸이면 빈 글) */
+export function seaAlone(conn: SeaConn, place: string): string {
+  if (conn === "slow") return "바다에 연결되지 않고 있어요. 인터넷을 확인하고 바다를 닫았다 다시 열어 주세요";
+  if (conn === "wait") return "바다에 연결하는 중이에요";
+  return `지금 ${place || "이 먼바다"}엔 다른 사람이 없어요. 같은 낚시터에 있어야 서로 보여요`;
+}
+/** 만나기 창의 연결 정보 한 줄 — 폰 화면 한 장으로 어디서 막혔는지 알게(방 이름 · 받은 명단 수 · 그중 읽은 수 · 막힌 자리 · 익명 번호 앞 네 자 — 이름표 '낚시꾼 xxxx' 에 이미 보이는 만큼만).
+ *  raw < 0 은 명단을 아직 한 번도 못 받았다는 뜻. 사용자 id · 닉네임은 싣지 않는다 */
+export function seaDiag(d: { topic: string; raw: number; ok: number; self: boolean; mine: boolean; tag: string }): string {
+  const step = !d.self ? "내 배를 아직 못 읽음" : !d.topic ? "방에 안 들어감" : d.raw < 0 ? "명단을 아직 못 받음" : !d.mine ? "내 자리가 명단에 없음" : "내 자리 실림";
+  return `${d.topic || "방 없음"} · 명단 ${d.raw < 0 ? "-" : d.raw} · 읽음 ${d.raw < 0 ? "-" : d.ok} · ${step} · 번호 ${d.tag.slice(0, 4)}`;
+}
 export const topicOf = (room: string, shard: number) => (shard > 0 ? `${SEA_TOPIC}:${room}:${shard}` : `${SEA_TOPIC}:${room}`);
 
 /** 칸이 넘쳤나 — 들어온 차례(a, 같으면 번호)로 줄 세워 cap 번째부터는 다음 칸으로. 모두가 같은 규칙으로 고르니 한꺼번에 들어와도 한쪽만 옮긴다 */

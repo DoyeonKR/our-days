@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { asset } from "./base";
 import { getSupabase } from "./supabase";
 import { openBroadcast, type BroadcastLink } from "./couplebroadcast";
-import { BUDGET, PRESENCE_TRUST_MS, SHARD_CAP, SHARD_MAX, SendGate, Track, actDue, budgetOf, isTag, newTag, nextRoom, overflow, packAct, packPos, readAct, readMeta, readSink, readSurge, seaNow, topicOf, unpackPos, writeMeta, type Pos, type SeaAct, type SeaMeta } from "./searoom";
+import { BUDGET, LINK_SLOW_MS, PRESENCE_TRUST_MS, SHARD_CAP, SHARD_MAX, SendGate, Track, actDue, budgetOf, isTag, newTag, nextRoom, overflow, packAct, packPos, readAct, readMeta, readSink, readSurge, seaDiag, seaNow, topicOf, unpackPos, writeMeta, type Pos, type SeaAct, type SeaConn, type SeaMeta } from "./searoom";
 import { SINK_S, type OtherAct } from "./voyage3d/others";
 import type { Outfit } from "./voyagewear";
 import { BOSSES, cmRange } from "./fishingworld";
@@ -73,12 +73,14 @@ export const PEER_GRACE_MS = 10_000;
 
 export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /** 같은 칸 사람의 큰 파도 */ onSurge?: (s: SeaSurge) => void; on: boolean; nick: string; self: SeaSelf; /** 받은 사람 — 장면이 프레임마다 읽는다 */ peers: RefObject<Map<string, SeaPeer>>; onHear?: (h: SeaHeard) => void; /** 같은 칸에서 받은 대결 신청 · 답(lib/seaduel 이 모양을 본다) */ onDuel?: (m: unknown) => void }) {
   const [list, setList] = useState<readonly SeaPeer[]>([]), [state, setState] = useState<"off" | "wait" | "on">("off"), [duelOn, setDuelOn] = useState(false);
+  /** 내 자리가 방 명단에 실렸나 · 지금 방(낚시터 key 또는 먼바다 칸) — 사람 수 칩이 '혼자'와 '연결 안 됨'을 가르게(2026-12-22) */
+  const [conn, setConn] = useState<SeaConn>("wait"), [where, setWhere] = useState(""), [diag, setDiag] = useState("");
   const selfRef = useRef(self), nickRef = useRef(nick), hearRef = useRef(onHear), duelRef = useRef(onDuel), surgeRef = useRef(onSurge);
   useEffect(() => { selfRef.current = self; nickRef.current = nick; hearRef.current = onHear; duelRef.current = onDuel; surgeRef.current = onSurge; });
   /** 말하기 · 자랑하기 — 같은 칸에만. 말은 3초에 한 번(못 보내면 false) */
   const api = useRef<{ say: (i: number) => "sent" | "wait" | "off"; /** 몸짓 번호(seaphrases.EMOTES) — 말과 따로 3초에 한 번 */ emote: (i: number, fish?: EmoteFish | null) => "sent" | "wait" | "off"; brag: (b: BragSend) => boolean; /** 큰 파도가 왔다 · 가라앉기 시작했다 — 같은 칸 사람들이 같은 순간부터 그린다 */ share: (e: { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1 }) => boolean; /** 대결 신청 · 답을 같은 칸에 */ duel: (m: object) => boolean; /** 지금 칸에서 대결할 수 있는 사람(presence 에 있는 이름표) */ here: (t: string) => boolean }>({ say: () => "off", emote: () => "off", brag: () => false, duel: () => false, here: () => false, share: () => false });
   useEffect(() => {
-    if (!on) { peers.current.clear(); setList([]); setState("off"); setDuelOn(false); return; }
+    if (!on) { peers.current.clear(); setList([]); setState("off"); setDuelOn(false); setConn("wait"); setWhere(""); setDiag(""); return; }
     let dead = false, link: BroadcastLink<unknown> | null = null, room: string | null = null, shard = 0, budget = BUDGET, timer = 0, flagOn = false;
     /** 이 칸에 들어온 때 — 칸 차례(overflow)는 앱을 켠 때가 아니라 칸에 온 때로 센다(오래 켜 둔 사람이 들어오며 먼저 있던 사람을 밀어내지 않게) */
     const gate = new SendGate(); let actSent = { ph: "idle" as string, at: 0 }, podSent = false; let joined = Date.now(), moving = false, trackKey = "", trackAt = 0, trackPos: Pos | null = null, all: SeaMeta[] = [];
@@ -99,6 +101,12 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
       share: (e) => { if (!link || !map.size) return false; const m = e.k === "g" ? { k: "g", t: tag, x: Math.round(e.x * 10) / 10, z: Math.round(e.z * 10) / 10, f: Math.round(e.f * 1000) / 1000, w: Date.now(), e: 0 } : { k: "k", t: tag, r: e.r, w: Date.now(), e: 0 }; const ok = link.send(m); if (ok) seaStats.sent++; return ok; },
     };
     const publish = () => setList([...map.values()]);
+    /** 접속 표시 — 방에 들어가려는 때(linkAt)부터 LINK_SLOW_MS 안에 내 자리가 명단에 안 실리면 slow */
+    let connNow: SeaConn = "wait", linkAt = seaNow(); const setC = (c: SeaConn) => { if (c !== connNow) { connNow = c; setConn(c); } note(); };
+    /** 연결 정보 한 줄(searoom.seaDiag) — 바뀔 때만 올린다. dRaw < 0 은 이 방의 명단을 아직 못 받았다 */
+    let dTopic = "", dRaw = -1, dOk = 0, dSelf = true, dLast = "";
+    function note() { const s = seaDiag({ topic: dTopic, raw: dRaw, ok: dOk, self: dSelf, mine: connNow === "ok", tag }); if (s !== dLast) { dLast = s; setDiag(s); } }
+    const waitLink = () => { linkAt = seaNow(); setC("wait"); };
     const stillHere = (p: SeaPeer, now: number) => !p.lost || now - p.heard < PRESENCE_TRUST_MS;
     /* 막 떠난 칸 링크(2026-12-21 리뷰) — useSea 의 숨김 처리 · 정리가 대결 훅보다 먼저 돌아 대결의 '그만둠'(room no)이 닫힌 링크에 막혔다.
        한 박자(setTimeout 0) 늦게 닫아 같은 순간의 대결 말까지 나가게 한다. 다시 들어갈 땐 먼저 닫는다(같은 이름이면 공유 listener 를 지우지 않게) */
@@ -109,7 +117,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
     let probe: BroadcastLink<unknown> | null = null, probeAt = 0, probeTimer = 0;
     const dropProbe = () => { window.clearTimeout(probeTimer); const p = probe; probe = null; p?.close(); };
     const leave = () => {
-      dropProbe(); const l = link; link = null; room = null; shard = 0; trackKey = ""; all = [];
+      dropProbe(); const l = link; link = null; room = null; shard = 0; trackKey = ""; all = []; dTopic = ""; dRaw = -1; dOk = 0; waitLink(); setWhere("");
       if (l) { dropParting(); parting = l; window.setTimeout(() => { if (parting === l) dropParting(); }, 0); }
       if (map.size) { map.clear(); publish(); }
     };
@@ -159,13 +167,16 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
         for (const [k, p] of map) if (!seen.has(k) && !p.lost) p.lost = now;
         sweep(now);
         publish();
+        // 내 자리가 명단에 실렸다 — 이제 남도 나를 본다. 실렸다가 빠지면(서버가 거둠 · 재연결) 다시 기다린다
+        dRaw = raw.length; dOk = all.length;
+        if (all.some((p) => p.t === tag)) setC("ok"); else if (connNow === "ok") waitLink(); else note();
         // 칸이 넘쳤으면 늦게 온 사람부터 다음 칸으로
         if (all.some((p) => p.t === tag) && overflow(all, tag) && shard + 1 < SHARD_MAX) { shard++; join(); }
       },
     };
     const join = () => {
       if (!room) return; dropProbe(); dropParting(); probeAt = seaNow(); const old = link; trackKey = ""; all = []; // 칸을 옮긴 직후엔 엿보지 않는다(넘쳐 올라온 칸에서 바로 되돌아가 보지 않게)
-      joined = Date.now(); link = openBroadcast<unknown>(topicOf(room, shard), tag, listener); seaStats.room = topicOf(room, shard);
+      joined = Date.now(); link = openBroadcast<unknown>(topicOf(room, shard), tag, listener); seaStats.room = topicOf(room, shard); dTopic = seaStats.room; dRaw = -1; dOk = 0; waitLink(); setWhere(room);
       old?.close(); if (map.size) { map.clear(); publish(); }
       tick();
     };
@@ -189,7 +200,8 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
     function tick() {
       if (dead || !flagOn) return; sweep(Date.now());
       if (document.hidden) { if (link) leave(); return; }
-      const me = selfRef.current(); if (!me) return;
+      if (connNow === "wait" && seaNow() - linkAt > LINK_SLOW_MS) setC("slow");
+      const me = selfRef.current(); if (!!me !== dSelf) { dSelf = !!me; note(); } if (!me) return;
       const r = nextRoom(room, me.pos.x, me.pos.z);
       if (r !== room || !link) { room = r; shard = 0; join(); return; }
       // now 는 남에게 싣는 '보낸 때(w)'(Date.now), mono 는 이 폰의 간격 시계 — 폰 시계가 뒤로 가도 보내기가 멈추지 않게(2026-12-21 리뷰)
@@ -217,7 +229,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
       else if (!go && moving) { const p0 = { ...me.pos, v: 0 }; if (link.send({ k: "p", t: tag, p: packPos(p0), w: now, r: 0, c: 0 })) { seaStats.sent++; gate.sent(p0, 0, mono); podSent = false; } }
       moving = go;
     }
-    const onVis = () => { if (document.hidden) leave(); else tick(); };
+    const onVis = () => { if (document.hidden) leave(); else { if (connNow !== "ok") waitLink(); tick(); } };
     setState("wait");
     // 서버가 없는 로컬 모드 · 연결 설정이 없는 빌드는 만날 곳이 없다 — '이 바다 1명' 대신 쉬는 중으로
     // 스위치를 못 읽었으면(연결 · 서버 탓) 끈 채로 두지 않는다 — 연결이 돌아올 때 · 15 · 30 · 60초 … 5분마다 다시 읽는다(2026-12-18 리뷰)
@@ -249,10 +261,10 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge }: { /**
         const m: SeaMeta = { t, n: `가짜 ${i + 1}`, l: { ...look, body: i % 2 ? "f" : "m" }, b: boats[i % boats.length], s: i % 3 === 2 ? "fish" : "sail", a: 0, p, ...(w && i % 3 === 2 ? { w } : {}) };
         map.set(t, makePeer(m, new Track(p, t0)));
       }
-      publish(); setState("on"); setDuelOn(true);
+      publish(); setState("on"); setDuelOn(true); setC("ok");
       fakeT = window.setInterval(() => { const s = (Date.now() - t0) / 1000; const one = map.get(`zz${String(Math.floor(Math.random() * n)).padStart(6, "0")}`); if (one && Math.random() < 0.4) { const em = EMOTES[Math.floor(Math.random() * EMOTES.length)]; hearRef.current?.({ t: one.t, n: one.n, kind: "emote", short: em.name, line: em.name, e: em.key, a: em.key === "fish" ? "juv_goldfish" : undefined }); } else if (one) { const i = Math.floor(Math.random() * PHRASES.length), b = Math.random() < 0.35 ? bragText(FAKE_BRAGS[Math.floor(Math.random() * FAKE_BRAGS.length)]) : null; hearRef.current?.({ t: one.t, n: one.n, kind: b ? "brag" : "say", short: b?.short ?? PHRASES[i], line: b?.line ?? PHRASES[i] }); } for (let i = 0; i < n; i++) { const pe = map.get(`zz${String(i).padStart(6, "0")}`); if (pe && pe.s === "sail") { const p = at(i, s); pe.track.push(p, Date.now()); pe.meta.p = p; } } }, 3000);
     }
-    return () => { dead = true; window.clearInterval(timer); window.clearInterval(fakeT); window.clearTimeout(flagTimer); window.removeEventListener("online", boot); document.removeEventListener("visibilitychange", onVis); leave(); api.current = { say: () => "off", emote: () => "off", brag: () => false, duel: (m) => !!parting && parting.send(m), here: () => false, share: () => false }; setState("off"); setDuelOn(false); };
+    return () => { dead = true; window.clearInterval(timer); window.clearInterval(fakeT); window.clearTimeout(flagTimer); window.removeEventListener("online", boot); document.removeEventListener("visibilitychange", onVis); leave(); api.current = { say: () => "off", emote: () => "off", brag: () => false, duel: (m) => !!parting && parting.send(m), here: () => false, share: () => false }; setState("off"); setDuelOn(false); setConn("wait"); setWhere(""); setDiag(""); };
   }, [on, peers]);
-  return { list, state, api, duelOn };
+  return { list, state, api, duelOn, conn, where, diag };
 }

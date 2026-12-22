@@ -117,7 +117,8 @@ export function makeSurfaceFx(kind: SurfaceFx, box: SurfaceBox, skip?: (x: numbe
   return { points, kind, dispose() { points.removeFromParent(); geometry.dispose(); material.dispose(); } };
 }
 
-/* ── 명절 장식 빛 — 놓인 장식마다 부드러운 빛무리 하나 + 반짝임 ── */
+/* ── 명절 장식 빛 — 놓인 장식마다 부드러운 빛무리 하나 + 반짝임 ──
+ *  2026-12-22 — 넓은 빛(.9)이 점 가장자리까지 남아 장식마다 반투명 원반이 떠 보였다(해변 낮빛에선 분홍 얼룩). 가운데 작은 불빛 + 옅은 번짐으로 줄이고 가장자리는 0 으로 스민다 */
 export const GLOW_MAX = 32;
 export const GLOW_VERT = `uniform float aquaTime;uniform float aquaPointScale;attribute float aSize;attribute float aSeed;varying float vA;varying float vSeed;
 void main(){float t=aquaTime;vSeed=aSeed;vA=.8+.2*sin(t*1.4+aSeed*20.);
@@ -125,7 +126,7 @@ vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
 gl_PointSize=aSize>0.?max(2.,aSize*aquaPointScale/max(.1,-mv.z)):0.;}`;
 export const GLOW_FRAG = `uniform vec3 uColorA;uniform vec3 uColorB;varying float vA;varying float vSeed;
 void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;if(r>1.)discard;
-float halo=exp(-r*r*2.4)*.9+exp(-r*r*18.)*.6;float pick=step(.5,fract(vSeed*3.7));vec3 col=mix(uColorA,uColorB,pick);
+float halo=(exp(-r*r*6.)*.30+exp(-r*r*42.)*.55)*(1.-smoothstep(.5,1.,r));float pick=step(.5,fract(vSeed*3.7));vec3 col=mix(uColorA,uColorB,pick);
 gl_FragColor=vec4(col,halo*clamp(vA,.6,1.));}`;
 export type DecorGlow = { points: T.Points; setSpots: (spots: readonly (readonly [number, number, number, number])[]) => void; dispose: () => void };
 /** colors — 명절 빛깔 둘(행사 표의 tint · glow) */

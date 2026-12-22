@@ -302,7 +302,7 @@ export const BOSS_RETURN_DAYS = 7;
 /** 쉬는 날마다 되찾는 체력 — 너무 오래 비우면 조금 회복하지만 처음으로 돌아가지는 않는다 */
 const BOSS_REGEN_PER_DAY = 0.04;
 /** 체력이 이 밑으로는 줄이 끊겨도 안 내려간다 — 마지막은 끌어올려야 한다 */
-const BOSS_MIN_HP = 0.03;
+export const BOSS_MIN_HP = 0.03;
 
 export type BossRecord = { hp: number; at: string; tries: Record<string, { day: string; n: number }>; caught: number; until: string; bestBy?: string;
   /** 커플 레이드(2026-11-10) — 이번에 나타난 뒤 사람마다 깎은 체력(합이 1 을 넘지 않는다) · 최근 기록 8줄 · 지난 토벌의 몫. 전부 옵셔널(옛 저장분 그대로) */
