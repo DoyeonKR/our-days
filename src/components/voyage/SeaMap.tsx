@@ -61,7 +61,7 @@ const LABELS: ReadonlyMap<string, Side> = (() => {
   return out;
 })();
 
-export default function SeaMap({ at, level, found, crowns, dest, spots, onPick }: { /** 오늘 겨룰 수 있는 주인이 나와 있는 곳 */ crowns?: ReadonlySet<string>; at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
+export default function SeaMap({ at, level, found, crowns, dest, spots, onPick, people, follow, onPerson }: { /** 바다의 다른 사람들(2026-12-22) — 분홍 핀. 누르면 따라간다 */ people?: readonly { t: string; n: string; x: number; z: number }[]; follow?: string | null; onPerson?: (t: string) => void; /** 오늘 겨룰 수 있는 주인이 나와 있는 곳 */ crowns?: ReadonlySet<string>; at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current, g = c?.getContext("2d"); if (!c || !g) return;
@@ -74,6 +74,9 @@ export default function SeaMap({ at, level, found, crowns, dest, spots, onPick }
   return (
     <div className="voy-map">
       <canvas ref={ref} width={760} height={760} aria-hidden />
+      {/* 사람 핀은 낚시터 핀보다 먼저(아래에) 둔다 — 낚시터에서 낚는 사람의 핀이 그 낚시터 핀을 덮어, 낚시터를 눌러도 따라가기가 됐다(2026-12-22). 겹친 사람은 목록에서 따라간다 */}
+      {people?.map((p) => { const [x, y] = spread(p.x, p.z); return (
+        <button key={p.t} type="button" onClick={() => onPerson?.(p.t)} className={`voy-pin is-person ${x > 0.7 ? "is-left" : "is-right"} ${follow === p.t ? "is-on" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.n}님${follow === p.t ? ", 따라가는 중 — 누르면 멈춰요" : ", 누르면 따라가요"}`} aria-pressed={follow === p.t}><i aria-hidden /><span>{p.n}</span></button>); })}
       {PLACES.map((p) => { const need = spots.get(p.key) ?? 1, locked = need > level, seen = found.has(p.key), [x, y] = spread(p.x, p.z); return (
         <button key={p.key} type="button" onClick={() => onPick(p.key)} className={`voy-pin is-${LABELS.get(p.key)} ${dest === p.key ? "is-dest" : ""} ${locked ? "is-locked" : ""} ${seen ? "is-seen" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.name}${locked ? `, 낚시는 레벨 ${need}부터` : ""}${crowns?.has(p.key) ? ", 주인이 나와 있어요" : ""}${seen ? "" : ", 아직 안 가 봤어요"}`}>
           <i aria-hidden /><span style={/down|up/.test(LABELS.get(p.key) ?? "") ? { marginLeft: nudge(x * 290, labelW(p)) } : undefined}>{shortName(p)}{locked && <small>Lv.{need}</small>}</span>{crowns?.has(p.key) && <em><CrownIcon /></em>}

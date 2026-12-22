@@ -389,3 +389,35 @@
 /* 좁은 폰(가로 360 미만) — 오른쪽 알림 자리(132px)를 빼면 176px 뿐이라 이름 · 막대 · 숫자가 줄 밖으로 넘쳤다(2026-12-22). 왕관을 빼고 틈 · 글씨를 줄인다 */
 @media (max-width: 359px) { .voy-boss { gap: 6px; padding: 5px 9px; } .voy-boss strong { max-width: 34%; } .voy-boss strong svg { display: none; } .voy-boss > i { min-width: 28px; } .voy-boss small { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .voy-boss { animation: none; } .voy-boss > i b { transition: none; } }
+/* 바다 어디서든 사람 보기 · 따라가기(2026-12-22) — 큰 지도의 사람 핀(분홍, 낚시터 핀 아래 — 낚시터를 누르는 것을 막지 않는다) · 사람 목록의 단추 줄 · 따라가는 중 칸 · 새 버전 안내 */
+.voy-pin.is-person i { background: #ff9ec7; border-color: #fff; } .voy-pin.is-person span { color: #ffd6e8; }
+.voy-pin.is-person.is-on i { scale: 1.45; box-shadow: 0 0 0 4px rgba(255, 158, 199, .35); }
+.voy-people-acts { display: flex; gap: 6px; } .voy-people-acts:empty { display: none; }
+.voy-dest.is-follow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voy-sea-new { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 224, 122, .14); border: 1px solid rgba(255, 224, 122, .4); } .voy-sea-new p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.4; } .voy-sea-new .aqua-btn { flex: none; min-height: 40px; padding: 0 14px; }
+/* 채팅 · 오른쪽 단추 줄의 자리(2026-12-23) [사용자: "배에서 채팅도 칠 수 있게 … 질주 버튼이랑 겹치는 거 없게 구조 잡아"]
+   - '인사' 단추는 다른 사람이 있을 때만 오른쪽 줄 여섯째로 생겨, 세로가 짧은 폰(높이 812 이하)에서 질주 단추를 덮었다. 채팅은 위 칩 줄(사람 수 칩 옆)로 옮겼다 — 사람과 관련된 것은 위 왼쪽, 배 · 가게는 오른쪽, 조종은 아래.
+   - 오른쪽 줄은 아래 끝을 질주 단추(항해) · 아래 단추 줄(낚시) 위로 묶는다. 자리가 모자라면 겹치는 대신 왼쪽에 둘째 줄을 만든다(오른쪽 위부터 채운다). 빈 칸은 눌림을 받지 않는다 */
+@media (min-height: 720px) and (orientation: portrait) {
+  .voy-side, .voy-shell.is-look2 .voy-side { bottom: calc(var(--game-safe-bottom, 0px) + 134px); grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 57px); grid-auto-columns: max-content; align-content: start; direction: rtl; pointer-events: none; }
+  .voy-side button, .voy-shell.is-look2 .voy-side button { height: 57px; min-height: 0; direction: ltr; pointer-events: auto; }
+}
+.voy-chip.is-chat { position: relative; } .voy-chip.is-chat svg { width: 16px; height: 16px; } .voy-shell.is-look2 .voy-chip.is-chat { background: var(--glass); border-color: var(--edge); padding: 0 11px; }
+.voy-chip.is-chat > i { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ff5a67; border: 2px solid #0b3048; }
+.voy-chatlog { grid-column: 1 / -1; display: grid; gap: 4px; max-height: 132px; overflow-y: auto; margin: 0; padding: 8px 10px; list-style: none; border-radius: 14px; background: rgba(0, 0, 0, .22); font-size: 14px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.voy-chatlog li { overflow-wrap: anywhere; } .voy-chatlog b { margin-right: 6px; color: #ffd6e8; font-weight: 800; } .voy-chatlog .is-me b { color: #ffe07a; } .voy-chatlog .is-empty { opacity: .7; }
+.voy-chatbar { grid-column: 1 / -1; display: flex; gap: 8px; }
+.voy-chatbar input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255, 255, 255, .1); color: #fff; font-size: 16px; -webkit-user-select: text; user-select: text; }
+.voy-chatbar input::placeholder { color: rgba(255, 255, 255, .55); } .voy-chatbar .aqua-btn { flex: none; min-height: 48px; padding: 0 16px; }
+/* 폭 400 이하: 채팅 칩은 그림만 — 글까지 두면 대결 칩이 다음 줄로 밀려(폭 375 에서 8px 모자랐다) 칩 줄이 한 줄 늘고, 그만큼 화면의 모든 단추가 38px 내려갔다 */
+@media (max-width: 400px) { .voy-chip.is-chat { font-size: 0; gap: 0; } }
+/* 낮은 세로 화면(높이 719 이하 — 예전엔 640 이하): 단추가 가로 한 줄이다. 세로 줄이 옆줄로 넘어가면 둘째 줄이 가운데의 닻 단추(윗선 = 아래에서 222px)와 만난다 —
+   안전 영역 59/34 · 칩 줄 셋일 때 높이 718 까지 그렇다. 그래서 그 아래 높이는 모두 가로 한 줄로 두고, 칩 줄이 길어져도 닻 단추 위에서 멈춘다 */
+@media (max-height: 719px) and (orientation: portrait) { .voy-side, .voy-shell.is-look2 .voy-side { grid-auto-flow: column; top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 287px)); } }
+/* 눕힌 화면: 새 화면의 자리 규칙(오른쪽 20 · 위 204)이 눕힌 화면 규칙을 덮어, 단추 줄이 질주 단추 위에 걸쳤다 — 작은 지도 왼쪽 옆 한 줄로 되돌린다(낚시 중엔 작은 지도가 없어 오른쪽 끝) */
+@media (max-height: 480px) and (orientation: landscape) { .voy-shell.is-look2 .voy-side { right: 136px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); } .voy-shell.is-look2 .voy-side.is-fish { right: 20px; } }
+.voy-say > .voy-chat-note { grid-column: 1 / -1; margin: -2px 2px 0; color: #ffe07a; }
+/* 낚시 중: 아래 단추 줄 위에 안내 글 상자(.voy-hint)가 있다 — 오른쪽 단추 줄은 그 위에서 멈춘다(상자 윗선 = 아래에서 210px, 두 줄이면 조금 더) */
+@media (min-height: 720px) and (orientation: portrait) { .voy-side.is-fish, .voy-shell.is-look2 .voy-side.is-fish { bottom: calc(var(--game-safe-bottom, 0px) + 240px); } }
+/* 낮은 세로 화면 · 낚시 중: 안내 글 상자가 두 줄이면 윗선이 아래에서 234px 다 — 가로 한 줄은 그 위에서 멈춘다(폭 320 에서 4px 겹쳤다) */
+@media (max-height: 719px) and (orientation: portrait) { .voy-side.is-fish, .voy-shell.is-look2 .voy-side.is-fish { top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 302px)); } }

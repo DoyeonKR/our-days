@@ -12,6 +12,7 @@ import type { SeaLife } from "./life.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { loopRate } from "./sealoop.ts";
+import { farSpot, farText } from "../seafollow.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
@@ -35,7 +36,7 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean };
+export type OtherCap = { boats: number; heroes: number; hide: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -99,7 +100,9 @@ export class Others {
   /** 그 사람 배의 자리(세상 좌표) — 축포를 띄울 곳. 그리지 않는 사람이면 null */
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
   /** 확인용 — 지금 그리는 배 · 사람 수 */
-  shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes }; }
+  shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes, far: this.far.size }; }
+  /** 배를 그리지 않는 사람(800m 밖 · 칸이 모자라 밀린 사람)의 이름표 — tag → 지금 적힌 글 */
+  private far = new Map<string, { label: T.Sprite; text: string }>();
 
   update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: OtherCap) {
     this.root.visible = this.labels.visible = !cap.hide;
@@ -110,6 +113,7 @@ export class Others {
     this.focusAt = null; this.line.visible = this.bob.visible = false; this.seen = [];
     const keep = new Set(near.map((e) => e.o.t));
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
+    this.farTags(all, keep, me, y, cap.hide || !!cap.focus || !!cap.quiet);
     if (cap.hide) return;
     let built = false, heroes = 0;
     for (const { o, p, d } of near) {
@@ -167,11 +171,23 @@ export class Others {
     const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), this.line.material), bob = new T.Mesh(this.bob.geometry, this.bob.material);
     line.frustumCulled = false; line.visible = bob.visible = false; this.root.add(line, bob); return { line, bob, cast: 12 };
   }
+  /** 바다 어디에 있든 보이게(2026-12-22) — 배를 그리지 않는 사람은 그 사람 쪽에 '이름 · 거리' 이름표를 세운다. 멀면 그 방향 FAR_TAG_AT 에(그 거리의 배는 점보다 작다).
+      섬 · 내 배에 가리지 않게 깊이를 보지 않는다. 옷 갈아입기 · 대결 중엔 거둔다 */
+  private farTags(all: readonly { o: OtherSrc; p: { x: number; z: number }; d: number }[], keep: ReadonlySet<string>, me: { x: number; z: number }, y: Y, off: boolean) {
+    const want = new Map<string, { text: string; x: number; z: number; d: number }>();
+    if (!off) for (const e of all) { if (keep.has(e.o.t) || e.o.sink?.()?.gone) continue; const at = farSpot(me, e.p); want.set(e.o.t, { text: farText(e.o.n, e.d), x: at.x, z: at.z, d: at.d }); }
+    for (const [tag, f] of this.far) if (!want.has(tag)) { this.labels.remove(f.label); dropTag(f.label); this.far.delete(tag); }
+    for (const [tag, w] of want) {
+      let f = this.far.get(tag);
+      if (!f || f.text !== w.text) { if (f) { this.labels.remove(f.label); dropTag(f.label); } const label = nameTag(w.text); label.material.depthTest = false; f = { label, text: w.text }; this.far.set(tag, f); this.labels.add(label); }
+      const k = Math.max(1.4, w.d * 0.032); f.label.scale.set(k * 4, k, 1); f.label.position.set(w.x, y(w.x, w.z) + 5 + k * 0.9, w.z);
+    }
+  }
   private drop(tag: string, s: Slot) {
     if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
     if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
     if (s.gear) { this.root.remove(s.gear.line, s.gear.bob); s.gear.line.geometry.dispose(); }
     s.boat.root.visible = true; this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
   }
-  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
+  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); for (const f of this.far.values()) { this.labels.remove(f.label); dropTag(f.label); } this.far.clear(); this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
 }

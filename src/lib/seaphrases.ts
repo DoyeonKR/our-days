@@ -24,6 +24,17 @@ export type BragSend = BigBrag | { k: "b"; f: string; st: 0 | 1 | 2; s?: string;
 export const SMALL_BRAG_MS = 30_000;
 export const KICK_BRAG: BragSend = { k: "b", p: 1 };
 export const isSmallBrag = (b: BragSend) => "p" in b || "c" in b;
+/* 직접 쓴 한마디(2026-12-23) [사용자: "배에서 채팅도 칠 수 있게 해"] — 정해진 말(PHRASES)과 달리 글자를 그대로 보낸다.
+   보내는 쪽 · 받는 쪽이 같은 규칙으로 다듬는다: 줄바꿈 · 제어 문자 · 방향을 뒤집는 글자는 빈칸으로, 빈칸은 하나로, CHAT_MAX 글자까지.
+   받은 글은 화면에 글자로만 쓴다(React 글 · 캔버스 글) — 꾸밈 글(HTML)로 읽는 곳이 없다 */
+export const CHAT_MAX = 40;
+export function cleanChat(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = [...v.replace(/[\p{Cc}\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, CHAT_MAX).join("").trim();
+  return s || null;
+}
+/** 말풍선에 쓸 짧은 글 — 말풍선은 좁아서 긴 글을 넣으면 글자가 눌린다. 전체 글은 화면 알림과 채팅 창에 */
+export const chatShort = (s: string): string => { const a = [...s]; return a.length > 14 ? `${a.slice(0, 13).join("")}…` : s; };
 export const phraseOf = (i: unknown): string | null => (Number.isInteger(i) && (i as number) >= 0 && (i as number) < PHRASES.length ? PHRASES[i as number] : null);
 
 /** 끌어올린 것 → 보낼 자랑(자랑할 게 아니면 null) */

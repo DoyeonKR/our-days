@@ -5,8 +5,9 @@ import { asset } from "../base.ts";
 import { FISH_GLB, GlbLibrary, fishMotion, measure } from "../aqua3d/glb.ts";
 import { RENDER_RATIO_MAX, MIN_FRAME_MS, createPacer, ratioFloor } from "../aqua3d/framepace.ts";
 import { gameHourOf, type FishWx } from "../fishingworld.ts";
-import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellK, swellBase, seaClock, SEA_LOOP_S, autoHelm, autoTarget, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
+import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, seaRoute, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellK, swellBase, seaClock, SEA_LOOP_S, autoHelm, autoTarget, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
 import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
+import { FOLLOW_NEAR, FOLLOW_STUCK_S, followNext, followPoint, followStale, followStuck, roomy } from "../seafollow.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
 import { Crew, crewSpot, type CrewAct } from "./crew.ts";
@@ -32,7 +33,7 @@ import { CloudMap, makePalette, makeSky, setPalette } from "./sky.ts";
 import { loopRate } from "./sealoop.ts";
 
 export type Hud = { mode: "sail" | "fish"; x: number; z: number; heading: number; speed: number; top: number; fuel: number; combo: number; comboLeft: number; air: number; rush: number; drift: number; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; destDist: number; destAngle: number; round: Round; aim: number; wind: { angle: number; power: number }; hour: number; crates: { x: number; z: number }[]; bottle: { x: number; z: number } | null; shoals: { x: number; z: number }[]; fps: number; ratio: number; ready: boolean };
-export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
+export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off" | "lost") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
 export type SurgeEvent = { kind: "come"; side: "left" | "right" | "ahead" | "behind"; safe: boolean } | { kind: "ride" | "shrug" | "sink" | "back" };
 /** 가라앉는 데 걸리는 시간(초) — 끝나면 출발점에서 다시 나온다 */
 export { SINK_S };
@@ -99,6 +100,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
 
   let s: Sail = startSail(startPose(start.at), boat), helm: Helm = { steer: 0, gas: 0, boost: false }, mode: "sail" | "fish" = "sail", round = idleRound(), hold = false, lean = 0, aim = 0, side: 1 | -1 = 1, turnTo: number | null = null, target: Catchable | null = null, line0 = 0, show = 0;
   let auto = false, autoEnd: { x: number; z: number } | null = null, autoBoost = false, autoChk = { t: 0, d: Infinity, tries: 0 };
+  /* 사람 따라가기(2026-12-22) — at() 은 그 사람의 지금 자리(바다를 떠났으면 null). way 는 섬을 돌아가는 길의 점들, planned 는 길을 짤 때 그 사람이 있던 자리 */
+  let chase: { at: () => { x: number; z: number } | null; way: { x: number; z: number }[]; i: number; planned: { x: number; z: number }; t: number; chk: { t: number; x: number; z: number; tries: number } } | null = null;
   let dest: Place | null = null, rings: Ring[] = [], passed = new Set<number>(), t = 0, last = 0, raf = 0, hudAt = 0, gone = false, contextLost = false, frames = 0, fps = 60, fpsAt = 0, view = { w: 1, h: 1 }, orbit = { yaw: 0, pitch: 0, idle: 9 }, shake = 0, fov = 58, first = true, furl = 0, show3 = 0, showing = false, dressing: Focus | null = null, turn = 0, turned = 9, streamAt = -99, rush = 0, look0 = 0, bobK = 1, camLift = 0, camShift = 0, camSide = 1, camTurn = 0, camReach = 7, arc = 0, arcCut = 0, lineHot = 0, hoist = false, lostWas: Round["phase"] = "idle", lostShade = false, lostU = 0, hudFloor = 0, hudCeil = 0, hudX0 = 0, hudX1 = 0, railOff = 0, chaseK = 0;
   const crates = new Map(start.crates.map((c) => [c.id, c])), found = new Set(start.found), camPos = new T.Vector3(), camLook = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3(), pj = new T.Vector3(), seatW = new T.Vector3(), bobAt = new T.Vector3(), lostAt = new T.Vector3(), fishAt = new T.Vector3(), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), one = new T.Vector3(1, 1, 1), col = new T.Color(), tilt = { pitch: 0, roll: 0 };
   /* 바다 시계(seaT) — 물결 · 거품 · 하늘 · 오가는 배가 서버 시각으로 정해져 모든 폰이 같은 바다를 본다(voyage.seaClock). 장면 타이머(t)와 따로 둔다 —
@@ -146,7 +149,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const course = (key: string | null) => { dest = key ? placeOf(key) ?? null : null; passed = new Set(); rings = dest ? ringsTo(s, zoneOf(dest), Math.floor(now / 600_000) + (dest.seed * 13), groundAt, boat).slice(0, RING_N) : []; life.course = courseLanes(rings, groundAt); };
   function setBoat(key: string) { const b = boatOf(key); if (b.key === boat.key) return; rig.remove(model.root); disposeTree(model.root); boat = b; model = makeBoat(key); rig.add(model.root); s = { ...s, fuel: boat.tank, vx: 0, vz: 0 }; spray.burst(s.x, 0.3, s.z, 40, 6, 0.9); spray.sparkle(s.x, 2, s.z, 26, 0xffe07a, 5); wake.clear(); first = true; if (dest) course(dest.key); }
   /** force — 대결을 신청하거나 받을 때: 빨라도 그 자리에 바로 멈춰 닻을 내린다(낚시터 안이어야 한다) */
-  function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; place = p; mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; hudAt = last; on.hud(hud()); return true; }
+  function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; place = p; mode = "fish"; if (chase) autoStop("off"); /* 닻을 내리면 따라가기는 끝난다 — 낚시를 마치고 닻을 올렸을 때 혼자 떠나지 않게 */ setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; hudAt = last; on.hud(hud()); return true; }
   function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; hudAt = last; on.hud(hud()); }
   if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); if (r.auto && r.dest) { auto = true; autoChk = { t: 0, d: Infinity, tries: 0 }; } if (r.sink && r.mode === "sail") { sinkT = r.sink.t; sinkRoll = r.sink.roll; } }
   const castYaw = () => s.heading + side * Math.PI / 2 + aim, castDist = () => 7 + 17 * round.score;
@@ -186,9 +189,24 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   /* 자동 항해 — 지도에서 고른 곳까지 고리를 차례로 지나 간다(voyage.autoHelm). 손으로 키 · 가속을 잡으면 꺼진다. 큰 파도가 오면 뱃머리를 파도 쪽으로 돌린다.
      몇 초 동안 나아가지 못하면 지금 자리에서 길을 다시 짜고, 그래도 막히면 끈다 */
-  function autoStop(why: "arrive" | "stuck" | "off") { if (!auto) return; auto = false; autoEnd = null; helm = { steer: 0, gas: 0, boost: false }; on.auto?.(why); }
+  function autoStop(why: "arrive" | "stuck" | "off" | "lost") { if (!auto) return; auto = false; autoEnd = null; chase = null; helm = { steer: 0, gas: 0, boost: false }; on.auto?.(why); }
+  /* 따라가기 — 상대 배 앞(FOLLOW_GAP)까지 섬을 돌아 간다. 상대가 길을 짤 때의 자리에서 멀어지면 다시 짜고, 다 오면 멈춰서 기다린다(상대가 다시 떠나면 다시 간다).
+     막힘은 내 배가 움직였는지로 본다 — 다가간 거리로 보면 달아나는 상대를 막힌 것으로 잘못 본다. 손으로 키를 잡거나 닻을 내리면 꺼진다(자동 항해와 같다) */
+  const chasePlan = (p: { x: number; z: number }) => { if (!chase) return; chase.way = seaRoute(s, followPoint(s, p), roomy(groundAt, Math.max(8, boat.len * 0.55))).slice(1); chase.i = 0; chase.planned = { x: p.x, z: p.z }; chase.t = 0; };
+  function chaseStep(dt: number) {
+    const c = chase; if (!c) return; const p = c.at(); if (!p) { autoStop("lost"); return; }
+    c.t += dt; const left = Math.hypot(p.x - s.x, p.z - s.z), face = surge.standing ? surge.from : null;
+    if (followStale(c.planned, p, left, c.t)) chasePlan(p);
+    c.i = followNext(c.way, c.i, s);
+    if (left <= FOLLOW_NEAR && face == null) helm = { steer: 0, gas: 0, boost: false };
+    else helm = { ...autoHelm(s, c.way[c.i] ?? followPoint(s, p), c.i >= c.way.length - 1, boat, face), boost: autoBoost && left > 140 };
+    c.chk.t += dt; if (c.chk.t < FOLLOW_STUCK_S) return; const moved = Math.hypot(s.x - c.chk.x, s.z - c.chk.z); c.chk = { ...c.chk, t: 0, x: s.x, z: s.z };
+    if (!followStuck(left, moved, face != null)) { c.chk.tries = 0; return; }
+    if (c.chk.tries++ < 1) { chasePlan(p); return; } autoStop("stuck");
+  }
   function autoStep(dt: number) {
-    if (dressing || showing) return; if (mode !== "sail") { autoStop("off"); return; }
+    if (dressing || showing) { if (chase) helm = { steer: 0, gas: 0, boost: false }; return; } if (mode !== "sail") { autoStop("off"); return; }
+    if (chase) { chaseStep(dt); return; }
     const z = dest ? zoneOf(dest) : autoEnd; if (!z) { autoStop("off"); return; }
     const { aim, end } = autoTarget(dest ? rings : [], passed, z), face = surge.standing ? surge.from : null;
     helm = { ...autoHelm(s, aim, end, boat, face), boost: autoBoost };
@@ -337,7 +355,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     chief.update(dt, seaT, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced });
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     const spots: { x: number; y: number; z: number; r: number }[] = [{ x: s.x + Math.cos(s.heading) * 14, y: 9 + boat.len * 0.2, z: s.z + Math.sin(s.heading) * 14, r: 16 + boat.len * 0.3 }]; for (const p of PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 420) { const sc = schoolAt(p, now); if (sc) { spots.push({ x: sc.x, y: 5, z: sc.z, r: 9 }, { x: sc.x, y: 6, z: sc.z, r: 7 }); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sc.r * 0.8; spray.burst(sc.x + Math.cos(a) * r, 0, sc.z + Math.sin(a) * r, 5, 2.6, 0.4); } } else spots.push({ x: p.x, y: 18 + p.tall * 0.5, z: p.z, r: p.r * 0.7 }); } gulls.update(t, spots); gulls.mesh.visible = pal.night < 0.8 && wx !== "rain";
     // 돌고래 — 고리를 넷 이상 이으면 옆에서 같이 뛴다
@@ -453,9 +471,13 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const ro = new ResizeObserver(() => { dirty = true; }); ro.observe(host); resize(); const onLost = (ev: Event) => { ev.preventDefault(); contextLost = true; on.lost(); }, onBack = () => { contextLost = false; on.restored(); }; renderer.domElement.addEventListener("webglcontextlost", onLost); renderer.domElement.addEventListener("webglcontextrestored", onBack);
   wxk = swellK(wx); raf = requestAnimationFrame((at) => { last = at; fpsAt = at; frame(at + 16.7); });
   return {
-    helm: (h: Partial<Helm>) => { if (auto) { if ("steer" in h || "gas" in h) autoStop("off"); else { autoBoost = !!h.boost; return; } } helm = { ...helm, ...h }; },
+    /* 따라가는 중엔 키를 놓는 것(0, 0 — 지도 · 만나기 창을 열 때 화면이 보낸다)으로는 끄지 않는다. 그 사람이 어디쯤인지 창을 열어 보다가 꺼지면 안 된다. 실제로 키 · 가속을 잡으면 꺼진다 */
+    helm: (h: Partial<Helm>) => { if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off"); else { autoBoost = !!h.boost; return; } } helm = { ...helm, ...h }; },
     /** 자동 항해 켜기 · 끄기 — 가는 곳(course)이 있어야 켜진다 */
-    autoSail: (on: boolean) => { if (!on) { autoStop("off"); return false; } if (!dest || mode !== "sail" || sinkT >= 0) return false; auto = true; autoEnd = null; autoBoost = false; autoChk = { t: 0, d: Math.hypot(zoneOf(dest).x - s.x, zoneOf(dest).z - s.z), tries: 0 }; return true; },
+    /** 사람 따라가기 — at 은 그 사람의 지금 자리를 주는 함수(null 을 주면 끈다). 항해 중일 때만 켜진다. 목적지 물길은 거둔다 */
+    follow: (at: (() => { x: number; z: number } | null) | null) => { if (!at) { if (chase) autoStop("off"); return false; } const p = at(); if (!p || mode !== "sail" || sinkT >= 0) return false; if (chase) chase = null; course(null); auto = true; autoEnd = null; autoBoost = false; chase = { at, way: [], i: 0, planned: p, t: 0, chk: { t: 0, x: s.x, z: s.z, tries: 0 } }; chasePlan(p); return true; },
+    following: () => !!chase,
+    autoSail: (on: boolean) => { if (!on) { autoStop("off"); return false; } if (!dest || mode !== "sail" || sinkT >= 0) return false; chase = null; auto = true; autoEnd = null; autoBoost = false; autoChk = { t: 0, d: Math.hypot(zoneOf(dest).x - s.x, zoneOf(dest).z - s.z), tries: 0 }; return true; },
     autoOn: () => auto,
     /** 같은 바다 사람의 큰 파도 — 가까우면 같은 파도를 같이 맞는다(내 파도 차례는 미룬다) */
     joinSurge: (x: number, z: number, from: number, age: number) => { if (mode !== "sail" || surge.active || sinkT >= 0 || dressing || Math.hypot(x - s.x, z - s.z) > 240) return false; surge.spawn(x, z, from); if (age > 0) surge.step(Math.min(age, 3), s.x + 9999, s.z + 9999, s.x + 9999, s.z + 9999, () => {}); surgeIn = Math.max(surgeIn, surgeWait(false, Math.random())); return true; }, look: (dx: number, dy: number) => { if (dressing) { turn += dx * 0.011; turned = 0; return; } if (mode === "fish" && (round.phase === "idle" || round.phase === "power")) { aim = Math.max(-1.15, Math.min(1.15, aim + dx * 0.0045)); return; } orbit.yaw += dx * 0.006; orbit.pitch = Math.max(-0.65, Math.min(1.6, orbit.pitch + dy * 0.005)); orbit.idle = 0; },

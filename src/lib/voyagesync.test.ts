@@ -123,7 +123,8 @@ test("자동 항해 — 손으로 몰면 꺼지고, 큰 파도엔 뱃머리를 �
   assert.deepEqual(autoTarget([{ x: 1, z: 2, a: 0 }, { x: 3, z: 4, a: 0 }], new Set([0]), { x: 9, z: 9 }), { aim: { x: 3, z: 4, a: 0 }, end: false });
   assert.deepEqual(autoTarget([{ x: 1, z: 2, a: 0 }], new Set([0]), { x: 9, z: 9 }), { aim: { x: 9, z: 9 }, end: true });
   const scene = src("./voyage3d/scene.ts"), game = src("../components/VoyageGame.tsx");
-  assert.match(scene, /helm: \(h: Partial<Helm>\) => \{ if \(auto\) \{ if \("steer" in h \|\| "gas" in h\) autoStop\("off"\);/);
+  // 다시 고정(2026-12-22) — 손으로 몰면 꺼지는 것은 그대로다. 사람을 따라가는 중(chase)에 키를 놓는 것(0, 0 — 창을 열 때 화면이 보낸다)만 예외로 뒀다(seafollow.test.ts)
+  assert.ok(scene.includes('helm: (h: Partial<Helm>) => { if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off");'));
   assert.match(scene, /if \(mode !== "sail"\) \{ autoStop\("off"\); return; \}/);
   assert.match(scene, /face = surge\.standing \? surge\.from : null/);
   assert.match(scene, /dest: dest\?\.key \?\? null, \.\.\.\(auto \? \{ auto: true \} : \{\}\)/, "그래픽을 새로 지어도 자동 항해가 이어진다");

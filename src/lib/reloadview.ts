@@ -5,6 +5,11 @@
  * 다음 부팅에서 표식이 있을 때 **한 번만** 그 탭을 되살린다(평소 새로고침 · 새 창은 늘 홈 — 예전 그대로).
  * 알림 · 링크(?go=)로 갈 곳이 있으면 그쪽이 이긴다. */
 
+/* 바다 화면 ↔ UpdateChip(2026-12-22) — 바다를 켜 둔 동안엔 새 버전이 저절로 적용되지 않는다(판을 끊지 않으려고 게임 창에선 새로고침을 막는다).
+   그런데 바다에서 사람을 만나려면 두 기기가 같은 버전이어야 해서, 배포 뒤에도 바다를 켜 둔 폰은 서로 못 만났다.
+   UPDATE_CHECK: 바다를 여는 순간 "지금 확인해 달라"(아직 판이 없으니 바로 새로고침해도 된다) · UPDATE_READY: "새 버전이 있는데 아직 못 바꿨다"(바다 화면이 안내를 띄운다) */
+export const UPDATE_CHECK = "ourdays:update-check", UPDATE_READY = "ourdays:update-ready";
+
 const VIEW_KEY = "ourdays:view";
 const FLAG_KEY = "ourdays:update-reload";
 
