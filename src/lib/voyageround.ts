@@ -16,6 +16,8 @@ export const FLY_S = 1.15;
 export const charge = (r: Round): Round => (r.phase === "idle" ? { ...idleRound(), phase: "power" } : r);
 /** 바나나킥 — 예전 낚시의 한마디와 같은 기준(castRating). 시즌 미션 '바나나킥'이 이걸로 찬다 */
 export const isKick = (score: number, turns: number, boost: number) => castRating(score, turns, boost).includes("바나나킥");
+/** 퍼펙트 바나나킥 — 같은 바다 사람에게 자랑하는 던지기(seaphrases.KICK_BRAG) */
+export const isPerfectKick = (score: number, turns: number, boost: number) => isKick(score, turns, boost) && castRating(score, turns, boost).startsWith("퍼펙트");
 /** 놓았다 — 이때 물고기를 뽑는다(부르는 쪽이 score 로 rollCatch). spin = 튕김 앞의 돌리기 상태 · flick = 튕긴 빠르기(px/ms) */
 export function release(r: Round, o: { rod: number; power: number; aim: number; seed: number; waitScale: number; spin: CastSpin; flick: number }): Round {
   if (r.phase !== "power") return r;

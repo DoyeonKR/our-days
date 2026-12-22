@@ -106,7 +106,7 @@ test("상대가 사라지면 무효 — 진 것으로 세지 않는다", () => {
   const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 }; a.presence(true, 0);
   a.presence(false, 1000); a.tick(1000 + DROP_MS + 1);
   assert.equal(st(a).k, "done"); if (done(a)) { assert.equal(done(a)!.result, "void"); assert.equal(done(a)!.why, "left"); }
-  const b = new Duel(B); b.state = { k: "linking", id: "abcdefghij", peer: A, host: false, at: 0 }; b.tick(LINK_MS + 1);
+  const b = new Duel(B); b.state = { k: "linking", id: "abcdefghij", peer: A, host: false, at: 0 }; b.tick(LINK_MS + 1); b.tick(LINK_MS * 2 + 2); // 2026-12-22 — 12초 끝에 채널을 한 번 새로 열고 12초 더 기다린다
   assert.equal(st(b).k, "done"); if (done(b)) assert.equal(done(b)!.why, "link");
   const c = new Duel(A); c.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 }; c.presence(true, 0); c.duel({ k: "x" }, 10, known);
   if (done(c)) assert.equal(done(c)!.result, "void"); else assert.fail("x 를 받으면 끝");
@@ -333,4 +333,31 @@ test("끝나기 1초 전에 그만두면 두 쪽 다 무효 — 끝을 다 채�
   now = (st(b) as { from: number }).from + DUEL_S * 1000 - 1000; b.quit(now); n.step(now);
   assert.equal(done(b)?.result, "void"); assert.equal(done(b)?.why, "quit");
   assert.equal(done(a)?.result, "void"); assert.equal(done(a)?.why, "left");
+});
+
+test("시작 신호를 모두 잃어도 받은 쪽은 핑 답으로 셈 · 겨루기에 들어간다 — '연결 실패'가 아니다(2026-12-22)", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const a = new Duel(A), b = new Duel(B), n = lagNet(a, b, { base: 80, jit: 120, seed, mute: (m, from) => from === a && m.k === "g" });
+    a.ask(B, n.now(a)); n.flush(a); n.run(12000, () => { if (st(b).k === "asked") { b.answer(true, n.now(b)); n.flush(b); } });
+    assert.equal(st(a).k, "play"); assert.equal(st(b).k, "play", `${seed}: 받은 쪽도 겨루는 중`);
+    assert.ok(Math.abs(n.real(a, playFrom(a)) - n.real(b, playFrom(b))) < 150, `${seed}: 시작 어긋남`);
+  }
+});
+
+test("12초 안에 두 사람 채널이 안 붙으면 한 번 새로 열고 12초 더 기다린다(2026-12-22)", () => {
+  const a = new Duel(A); a.ask(B, 0); a.room({ k: "d", a: "yes", t: B, to: A, id: (st(a) as { id: string }).id }, 100, true, () => true);
+  assert.equal(st(a).k, "linking"); a.out.splice(0);
+  a.tick(100 + LINK_MS + 1); assert.equal(st(a).k, "linking", "첫 12초 끝 — 아직 연결 중");
+  assert.ok(a.out.some((o) => "open" in o), "채널을 새로 연다");
+  a.tick(100 + LINK_MS * 2 - 100); assert.equal(st(a).k, "linking");
+  a.tick(100 + LINK_MS * 2 + 2); assert.equal(done(a)?.why, "link");
+});
+
+test("겨루기 시작 전에 바늘에 건 물고기는 세지 않는다 · 시작 뒤에 건 것만(2026-12-22)", () => {
+  const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 10_000 };
+  assert.equal(a.caught({ family: "carp", cm: 40 }, 12_000, 9_000), false, "시작 1초 전에 걸었다");
+  assert.equal(a.score().mine.n, 0);
+  assert.equal(a.caught({ family: "carp", cm: 30 }, 13_000, 10_500), true, "시작 뒤에 걸었다");
+  assert.equal(a.caught({ family: "carp", cm: 20 }, 14_000), true, "건 때를 모르면(옛 길) 센다");
+  assert.equal(a.score().mine.n, 2);
 });

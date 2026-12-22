@@ -12,6 +12,7 @@
 import { PLACES, WORLD_R, BOATS, type Place } from "./voyage.ts";
 import { BARE, outfitFrom, type Outfit } from "./voyagewear.ts";
 import { normalizeNick } from "./merge.ts";
+import { bossOf } from "./fishingworld.ts";
 
 /** 채널 이름 앞머리 — 커플 채널(fish-coop:<uuid>)과 겹치지 않는다 */
 export const SEA_TOPIC = "sea";
@@ -226,7 +227,7 @@ export function readSurge(o: Record<string, unknown>): { x: number; z: number; f
 export const readSink = (o: Record<string, unknown>): { r: 1 | -1; e: number } | null => (o.r === 1 || o.r === -1 ? { r: o.r, e: ageMs(o.e) } : null);
 
 /** 남에게 보이는 내 모습(presence 값) — 300바이트 안팎 */
-export type SeaMeta = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; a: number; p: Pos };
+export type SeaMeta = { t: string; n: string; l: Outfit; b: string; s: "sail" | "fish"; a: number; p: Pos; /** 싸우는 중인 주인 key — 아니면 없다 */ w?: string };
 const TAG_RE = /^[a-z0-9]{8}$/;
 const BOAT_KEYS = new Set(BOATS.map((b) => b.key));
 /** 이름표 — 정한 닉네임이 없거나 못 쓰는 글자면 '낚시꾼 + 번호 앞 네 자리' */
@@ -249,10 +250,11 @@ export function readMeta(v: unknown): SeaMeta | null {
     s: o.s === "fish" ? "fish" : "sail",
     a: typeof o.a === "number" && Number.isFinite(o.a) ? o.a : 0,
     p,
+    ...(typeof o.w === "string" && bossOf(o.w) ? { w: o.w } : {}),
   };
 }
 /** 보낼 presence 값 — 위치는 압축해서 싣는다 */
-export const writeMeta = (m: SeaMeta) => ({ t: m.t, n: m.n, l: m.l, b: m.b, s: m.s, a: m.a, p: packPos(m.p) });
+export const writeMeta = (m: SeaMeta) => ({ t: m.t, n: m.n, l: m.l, b: m.b, s: m.s, a: m.a, p: packPos(m.p), ...(m.w ? { w: m.w } : {}) });
 
 /** 이 기기의 익명 번호 — 소문자 · 숫자 8자. 사용자 id 와 이어지지 않는 무작위 값 */
 export function newTag(rnd: () => number = Math.random): string {

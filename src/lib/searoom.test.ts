@@ -247,3 +247,62 @@ test("화면 맞추기 — 지연 · 시계 차이 · 꺾기 · 회전 끝에도
   assert.equal(quickEvery(2), QUICK_MIN_MS); assert.equal(quickEvery(8), sendEvery(8));
   const sea = src("./useSea.ts"); assert.match(sea, /gate\.due\(/); assert.match(sea, /track\.hear\(pos, Date\.now\(\), ox\.w, ox\.r\)/);
 });
+
+// 남은 자랑 두 가지 · 주인과 싸우는 중(2026-12-22)
+import { KICK_BRAG, SMALL_BRAG_MS, isSmallBrag, raidersAt, recordBragOf } from "./seaphrases.ts";
+import { FISH_BASE_CM } from "./aquarium.ts";
+import { cmRange, fmtCm, rollCm } from "./fishingworld.ts";
+import { isKick, isPerfectKick } from "./voyageround.ts";
+
+const wire = (v: unknown) => JSON.parse(JSON.stringify(v));
+
+test("cmRange — rollCm 이 내는 길이는 모두 그 안이고 양 끝에 닿는다", () => {
+  for (const f of FAMILIES) for (const st of [0, 1, 2] as const) {
+    const [lo, hi] = cmRange(f.key, st); assert.ok(FISH_BASE_CM[f.key] === undefined || lo <= hi);
+    for (const r1 of [0, 0.02, 0.3, 0.999999]) for (const r2 of [0, 0.5, 0.999999]) { const cm = rollCm(f.key, st, 100, 1, r1, r2, 0.02); assert.ok(cm >= lo && cm <= hi, `${f.key} ${st} ${cm} [${lo}, ${hi}]`); }
+    assert.equal(rollCm(f.key, st, 0, 0, 0, 1), hi);
+  }
+});
+
+test("크기 기록 자랑 — 기록일 때만, 영웅 이상은 끌어올릴 때 이미 했으니 두 번 안 한다", () => {
+  const g = FAMILIES.find((f) => f.key === "guppy")!, cm = cmRange("guppy", 0)[1], fry = { family: "guppy", stage: 0, grade: "흔함", cm };
+  const b = recordBragOf(fry, "mine")!; assert.deepEqual(b, { k: "b", f: "guppy", st: 0, c: cm });
+  const t = bragText(wire(b))!; assert.ok(t.short.includes(fmtCm(cm)) && t.line.includes("새 기록"));
+  const sp = g.finals[0], big = recordBragOf({ ...fry, stage: 2, species: sp.key, cm: cmRange("guppy", 2)[0] }, "top");
+  if (GRADES.indexOf(sp.grade) < BRAG_FROM) assert.ok(bragText(wire(big))!.line.includes(sp.name));
+  assert.equal(recordBragOf(fry, null), null, "기록이 아니다");
+  for (const x of [{ junk: "can" }, { special: {} }, { boss: BOSSES[0].key }, { cm: undefined }]) assert.equal(recordBragOf({ ...fry, ...x }, "mine"), null, JSON.stringify(x));
+  const rich = FAMILIES.flatMap((f) => f.finals.map((x) => ({ f, x }))).find(({ x }) => GRADES.indexOf(x.grade) >= BRAG_FROM)!;
+  assert.equal(recordBragOf({ family: rich.f.key, stage: 2, species: rich.x.key, grade: rich.x.grade, cm: 50 }, "top"), null, "이미 자랑했다");
+});
+
+test("받은 크기 기록 · 바나나킥 — 표에 없는 물고기 · 나올 수 없는 크기 · 이상한 값은 버린다", () => {
+  const [lo, hi] = cmRange("guppy", 0), ok = { k: "b", f: "guppy", st: 0, c: hi };
+  assert.ok(bragText(ok)); assert.ok(bragText({ ...ok, c: lo }));
+  for (const x of [{ c: hi + 0.1 }, { c: lo - 0.1 }, { c: "3" }, { c: NaN }, { c: null }, { f: "no_such" }, { st: 3 }, { st: undefined }, { st: 2, s: "bluefin_tuna" }]) assert.equal(bragText({ ...ok, ...x }), null, JSON.stringify(x));
+  assert.equal(bragText(wire(KICK_BRAG))!.short, "퍼펙트 바나나킥!");
+  for (const p of [0, 2, "1", true, null]) assert.equal(bragText({ k: "b", p }), null);
+});
+
+test("새 자랑은 옛 앱이 버리는 모양이다 — 등급(g) · 주인(b)이 없다", () => {
+  for (const b of [KICK_BRAG, recordBragOf({ family: "guppy", stage: 0, grade: "흔함", cm: cmRange("guppy", 0)[1] }, "mine")!]) { assert.ok(!("g" in b) && !("b" in b)); assert.ok(isSmallBrag(b)); }
+  assert.ok(!isSmallBrag({ k: "b", f: "bluefin", g: 5 })); assert.ok(!isSmallBrag({ k: "b", f: "guppy", b: BOSSES[0].key }));
+  assert.ok(SMALL_BRAG_MS >= 10_000);
+  assert.match(src("./useSea.ts"), /small && now - \(kick \? kickAt : sizeAt\) < SMALL_BRAG_MS/);
+});
+
+test("퍼펙트 바나나킥만 자랑한다 — 보통 · 슈퍼 바나나킥은 아니다", () => {
+  assert.ok(isPerfectKick(1, 3, 1.25)); assert.ok(isKick(1, 3, 1.1) && !isPerfectKick(1, 3, 1.1)); assert.ok(isKick(0.9, 3, 1) && !isPerfectKick(0.9, 3, 1)); assert.ok(!isPerfectKick(1, 0, 1.25));
+});
+
+test("주인과 싸우는 중 — presence 의 주인 key 는 우리 표에 있을 때만, 그 낚시터 · 지금 있는 사람만 센다", () => {
+  const m: SeaMeta = { t: newTag(), n: "가", l: { ...BARE.m }, b: "raft", s: "fish", a: 1, p: { x: 1, z: 2, h: 0, v: 0 } }, boss = BOSSES[0], other = BOSSES.find((b) => b.spot !== boss.spot)!;
+  assert.equal(readMeta(wire(writeMeta({ ...m, w: boss.key })))!.w, boss.key);
+  assert.ok(!("w" in writeMeta(m)) && !("w" in readMeta(wire(writeMeta(m)))!), "안 싸우면 칸이 없다");
+  for (const w of ["nobody", 3, null, {}]) assert.equal(readMeta({ ...writeMeta(m), w })!.w, undefined);
+  const p = (w?: string, lost?: number) => ({ meta: { w }, lost });
+  assert.equal(raidersAt([p(boss.key), p(boss.key), p(), p(other.key), p(boss.key, 5)], boss.spot), 2);
+  assert.equal(raidersAt([p(boss.key)], null), 0);
+  // 싸움을 열고 닫을 때 presence 를 다시 싣는다(모습 열쇠에 들어 있다)
+  assert.match(src("./useSea.ts"), /JSON\.stringify\(me\.look\)\}\|\$\{me\.raid \?\? ""\}/);
+});

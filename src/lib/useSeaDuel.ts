@@ -124,7 +124,7 @@ export function useSeaDuel({ on, tag, send, near, motion }: SeaDuelOpts) {
     quit: () => { duel.quit(now()); flush(); },
     reset: () => { duel.reset(); flush(); },
     /** 끌어올렸다 — 겨루는 중이면 세고 true */
-    caught: (c: { family: string; species?: string; cm?: number }) => { const ok = typeof c.cm === "number" && duel.caught({ family: c.family, species: c.species, cm: c.cm }, now()); if (ok) flush(); return ok; },
+    caught: (c: { family: string; species?: string; cm?: number }, hookedAt?: number) => { const ok = typeof c.cm === "number" && duel.caught({ family: c.family, species: c.species, cm: c.cm }, now(), hookedAt); if (ok) flush(); return ok; },
     takeDeclined: () => duel.takeDeclined(),
     takeDeclineWhy: () => duel.takeDeclineWhy(),
     canAskLeft: (t: string) => duel.canAskLeft(t, now()),

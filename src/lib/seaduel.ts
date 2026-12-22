@@ -138,6 +138,7 @@ export class Duel {
   theirMotion: Motion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; theirMotionAt = 0;
   private mine: Catch[] = []; private theirs = new Map<number, Catch>(); private theirEnd: { sum: number; n: number } | null = null;
   private seen = 0; private peerOn = false; private lastAsk = new Map<string, number>(); private heardAsk = new Map<string, number>();
+  private relinked = false;
   private sentMotion: Motion | null = null; private sentAt = 0; private yesAt = 0; private goAt = 0; private endSent = 0; private acked = false;
   /** 상대가 두 사람 채널에서 마지막으로 빠진 때(없으면 null) — 끝나기 전에 나갔는지 가른다 */
   private lostAt: number | null = null;
@@ -248,6 +249,8 @@ export class Duel {
     if (m.k === "q") {
       const r = now - m.q; if (!(r >= 0 && r <= RTT_MAX_MS)) return;
       const better = r <= this.rtt; if (better) this.rtt = r;
+      // 시작 신호가 모두 버려져 아직 '연결 중'인데 상대는 이미 셈 · 겨루기다 — 핑 답의 흐른 시간으로 들어간다(2026-12-22 — 예전엔 시작 신호를 1초마다 3번 다 잃으면 12초 뒤 '연결 실패')
+      if (m.e >= 0 && s.k === "linking" && !s.host) { this.state = { k: "count", id: s.id, peer: s.peer, host: false, from: now }; this.base = now; this.baseBy = "none"; this.setBase(now - m.e - r / 2, "ping"); return; }
       // 받은 쪽만 기준을 고친다 — 왕복이 가장 짧았던 답을 믿는다(지연이 한쪽으로 쏠렸을 때의 오차가 가장 작다)
       if (better && m.e >= 0 && "host" in s && !s.host && (s.k === "count" || s.k === "play")) this.setBase(now - m.e - r / 2, "ping");
       return;
@@ -289,9 +292,11 @@ export class Duel {
     if (typeof mo.t === "number" && Number.isFinite(mo.t)) m.e = Math.round(clamp(mo.t * 1000, 0, 600000));
     this.say(m);
   }
-  /** 내가 끌어올렸다 — 겨루는 시간 안에 끌어올린 것만 센다. 세었으면 true */
-  caught(c: { family: string; species?: string; cm: number }, now: number): boolean {
+  /** 내가 끌어올렸다 — 겨루는 시간 안에 끌어올린 것만 센다. 세었으면 true.
+   *  hookedAt(같은 시계) — 바늘에 건 때. 겨루기 시작 전에 건 물고기는 세지 않는다(2026-12-22 — 대결을 받을 때 이미 힘겨루기 중이던 물고기가 들어갔다) */
+  caught(c: { family: string; species?: string; cm: number }, now: number, hookedAt?: number): boolean {
     const s = this.state; if (s.k !== "play" || now - s.from > DUEL_S * 1000 || !(c.cm > 0)) return false;
+    if (typeof hookedAt === "number" && hookedAt < s.from) return false;
     const one: Catch = { i: this.mine.length, family: c.family, species: c.species, cm: Math.round(c.cm * 10) / 10 }; this.mine.push(one);
     this.say(one.species ? { k: "c", i: one.i, f: one.family, s: one.species, cm: one.cm } : { k: "c", i: one.i, f: one.family, cm: one.cm });
     return true;
@@ -309,7 +314,10 @@ export class Duel {
       // 받은 쪽은 상대가 두 사람 채널에 올 때까지 '좋아요'를 다시 보낸다(같은 칸 채널의 말은 버려질 수 있다)
       // 시작 신호를 내는 쪽도 — 동시에 신청해 내 신청만 버려졌으면 상대는 아직 '신청 중'이라 이 '좋아요'로 들어온다
       if (!this.peerOn && now - this.yesAt >= YES_AGAIN_MS) { this.yesAt = now; this.out.push({ to: "room", msg: { k: "d", a: "yes", t: this.me, to: s.peer, id: s.id } }); }
-      if (now - s.at > LINK_MS) this.finish("void", "link");
+      // 받은 쪽은 상대가 채널에 있으면 핑도 — 답에 셈이 시작된 지 얼마인지가 실려 온다(시작 신호를 다 잃어도 들어간다)
+      if (!s.host && this.peerOn && now - this.pingAt >= PING_FAST_MS) { this.pingAt = now; this.say({ k: "p", q: Math.round(now) }); }
+      // 12초 안에 못 붙으면 두 사람 채널을 한 번 새로 열고 12초 더 기다린다(2026-12-22 — 채널 가입이 한 번 실패하면 그대로 '연결 실패'였다)
+      if (now - s.at > LINK_MS) { if (this.relinked) { this.finish("void", "link"); return; } this.relinked = true; this.state = { ...s, at: now }; this.out.push({ open: s.id }); }
       return;
     }
     if ((s.k === "count" || s.k === "play") && !this.peerOn && now - this.seen > DROP_MS) { this.finish("void", "left"); return; }
@@ -365,7 +373,7 @@ export class Duel {
     this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: s.peer, id: s.id } }); this.gaveUp = { id: s.id, peer: s.peer }; this.state = { k: "idle" };
   }
   private link(id: string, peer: string, host: boolean, now: number) {
-    this.mine = []; this.theirs.clear(); this.theirEnd = null; this.acked = false; this.peerOn = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
+    this.mine = []; this.theirs.clear(); this.theirEnd = null; this.acked = false; this.peerOn = false; this.relinked = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
     this.signed = false; this.tainted = false; this.base = now; this.rtt = Infinity; this.baseBy = "none"; this.pingAt = -Infinity; this.motionGuess = true;
     this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = this.wall ? this.wall() : now;
     this.state = { k: "linking", id, peer, host, at: now }; this.out.push({ open: id });

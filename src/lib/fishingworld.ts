@@ -19,6 +19,11 @@ export function rollCm(family: string, stage: 0 | 1 | 2, luck: number, cast: num
   const k = trophy ? 1.3 + r2 * 0.4 : 0.75 + (r2 + r1) * 0.25;
   return Math.max(0.5, Math.round(base * k * 10) / 10);
 }
+/** rollCm 이 낼 수 있는 가장 작은 · 큰 길이 — 같은 바다 사람이 보낸 크기 기록(seaphrases.bragText)을 거를 때 쓴다. 배수는 rollCm 과 같이 바꾼다 */
+export function cmRange(family: string, stage: 0 | 1 | 2): readonly [number, number] {
+  const base = (FISH_BASE_CM[family] ?? 20) * FISH_STAGE_SIZE[stage], r = (k: number) => Math.max(0.5, Math.round(base * k * 10) / 10);
+  return [r(0.75), r(1.3 + 0.4)]; // 1.7 로 적으면 반올림이 0.1cm 어긋난다
+}
 /** 무게(kg) — 길이에서 파생. 그래서 따로 저장하지 않는다. */
 export const kgOf = (cm: number) => 0.00012 * cm ** 2.4;
 export const fmtCm = (cm: number) => (cm >= 100 ? `${(cm / 100).toFixed(cm >= 1000 ? 1 : 2)}m` : `${cm.toFixed(1)}cm`);

@@ -267,10 +267,10 @@
 /* 알림 한 줄(.voy-toast)이 두 줄이 돼도 겹치지 않게 — 알림 자리 + 80px(낮은 화면의 길 안내는 + 90px — 알림이 아래로 밀려 있다). 알림 자리 규칙(기본 · 길 안내 · 대결 · 낮은 화면)과 짝이다 */
 .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 380px + var(--voy-drop, 0px)); }
 .voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 214px); }
-/* 낮은 세로 화면: 낚시 안내(340px~)와 조이스틱 · 질주(420px~) 사이가 좁아 알림 바로 아래에 붙인다 — 알림이 두 줄이면 살짝 닿을 수 있다 */
-@media (max-height: 640px) and (orientation: portrait) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 292px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 384px + var(--voy-drop, 0px)); } }
-/* 가로: 낚시 중엔 알림(8px) · 낚시 안내(62px) 아래, 항해 중엔 길 안내(4px)와 알림(132px) 사이 — 가게 · 배 단추(212px~)를 피한다 */
-@media (max-height: 480px) and (orientation: landscape) { .voy-cheer { top: calc(var(--game-safe-top, 0px) + 104px + var(--voy-drop, 0px)); } .voy-shell:has(.voy-nav) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 72px + var(--voy-drop, 0px)); } }
+/* 낮은 화면(세로 640 이하 · 가로): 가운데는 닻 내리기 · 낚시 안내 · 지도 단추 줄이 차지해 단추를 덮었다(2026-12-22) → 왼쪽 자리 이름 칸(.voy-dest) 바로 아래 빈 곳. 대결 화면은 위 자리 그대로 */
+@media (max-height: 640px) { .voy-shell:not(.is-duel) .voy-cheer { left: 12px; transform: none; top: calc(var(--game-safe-top, 0px) + 130px + var(--voy-drop, 0px)); max-width: 184px; padding: 8px 16px; } .voy-shell:not(.is-duel) .voy-cheer:active { transform: scale(.96); } }
+/* 물길 고리 셈(.voy-combo)이 그 자리에 있으면 가로는 셈 오른쪽. 세로는 비킬 곳이 조이스틱 · 닻 단추뿐이라, 보기만 하는 셈을 잠깐 가린다 */
+@media (max-height: 640px) and (orientation: landscape) { .voy-shell:not(.is-duel):has(.voy-combo) .voy-cheer { left: 104px; } }
 @media (prefers-reduced-motion: reduce) { .voy-cheer { animation: none; } }
 
 /* 수조가 찼을 때 보낼 물고기 고르기(2026-12-18) — 잡은 카드 위에 뜬다 */
