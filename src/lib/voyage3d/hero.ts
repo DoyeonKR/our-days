@@ -1,6 +1,7 @@
 /* 내 캐릭터 — 관절은 두 마디 팔다리(손 · 발 자리를 정하면 팔꿈치 · 무릎이 따라온다). 앞 +X, 발바닥 y 0.
  * 자세는 낚시 한 판의 단계(voyageround)와 배 모는 방법에서 나온다. 낚싯대는 힘에 따라 휘고 줄은 실제 찌까지 이어진다. */
 import * as T from "three";
+import { untoned } from "./post.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
@@ -50,7 +51,7 @@ export class Hero {
   /** 지금(또는 막 끝난) 몸짓과 그 시각 — 끝난 뒤에도 잠깐 이어 그려 팔이 제자리로 천천히 돌아온다 */
   private emK: EmoteKey = "wave"; private emT = 0; private emStill = false; private emCard = "";
   /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
-  private card = new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, depthWrite: false }));
+  private card = untoned(new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, depthWrite: false })));
   private mouth: T.Mesh; private smile: T.Mesh; private eyes: T.Mesh; private lids: T.Mesh;
   /** 어깨 관절이 벌어진 정도 */
   private wide: number;

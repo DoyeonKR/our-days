@@ -324,3 +324,45 @@
 }
 /* 시트(20)를 연 동안만 알림을 그 위로(2026-12-21) — 산 미끼가 안 됐다는 말이 시트 밑에 깔려 안 보였다. 늘 올리면 바꿔 담기 목록(9) · 대결 신청(8)을 덮는다 */
 .voy-shell:has(.voy-sheet) .voy-toast { z-index: 21; }
+
+/* ── 새 항해 화면(is-look2) — 스위치를 켠 기기만. 상자를 걷어 내고 글자를 바다 위에 바로 얹는다. 위아래 옅은 그늘이 글자를 받친다(2026-12-22) ── */
+.voy-scrim { position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(4, 16, 28, .5), rgba(4, 16, 28, 0) 19%), linear-gradient(to top, rgba(4, 16, 28, .55), rgba(4, 16, 28, 0) 27%); }
+.voy-shell.is-look2 { --glass: rgba(6, 22, 36, .4); --edge: rgba(255, 255, 255, .26); }
+.voy-shell.is-look2 .voy-chip:not(.is-duel) { min-height: 32px; padding: 0 7px; background: none; border-color: transparent; text-shadow: 0 1px 6px rgba(0, 16, 32, .85); }
+.voy-shell.is-look2 .voy-chip.is-sea.is-on, .voy-shell.is-look2 .voy-chip.is-duel-hint, .voy-shell.is-look2 .voy-chip.is-duo { background: var(--glass); border-color: var(--edge); padding: 0 11px; }
+.voy-shell.is-look2 > .voy-dest { left: 16px; min-height: 0; padding: 1px 0 3px 11px; background: none; border: 0; border-left: 3px solid #ffe07a; border-radius: 0; font-size: 19px; line-height: 1.25; letter-spacing: -.01em; text-shadow: 0 1px 8px rgba(0, 16, 32, .85); }
+.voy-shell.is-look2 > .voy-dest small { font-size: 12.5px; font-weight: 600; opacity: .92; }
+.voy-shell.is-look2 .voy-mini { right: 20px; top: calc(var(--game-safe-top, 0px) + 70px + var(--voy-drop, 0px)); width: 92px; height: 92px; border: 1.5px solid rgba(255, 255, 255, .75); box-shadow: 0 8px 24px rgba(0, 10, 20, .45); }
+/* 나침반 고리 — 작은 지도는 뱃머리가 위다. 고리가 돌아 북쪽을 가리키고, 아래에 방위를 글로 적는다 */
+.voy-rose { position: absolute; z-index: 4; right: 10px; top: calc(var(--game-safe-top, 0px) + 60px + var(--voy-drop, 0px)); width: 112px; height: 112px; pointer-events: none; }
+.voy-rose > i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: repeating-conic-gradient(from -1deg, rgba(255, 255, 255, .7) 0 2deg, transparent 2deg 30deg); mask: radial-gradient(circle, transparent 0 51px, #000 51.5px 55px, transparent 55.5px); -webkit-mask: radial-gradient(circle, transparent 0 51px, #000 51.5px 55px, transparent 55.5px); }
+.voy-rose > b { position: absolute; inset: 0; display: block; }
+.voy-rose > b > em { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); font-style: normal; min-width: 18px; height: 18px; border-radius: 9px; background: #ff5a67; color: #fff; font-size: 11px; line-height: 18px; font-weight: 900; text-align: center; box-shadow: 0 2px 6px rgba(0, 10, 20, .5); }
+.voy-rose > span { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgba(0, 16, 32, .85); }
+.voy-shell.is-look2 .voy-side { right: 20px; top: calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)); gap: 9px; justify-items: center; }
+.voy-shell.is-look2 .voy-side button { width: 50px; min-height: 50px; padding: 5px 0 4px; border-radius: 18px; font-size: 11px; font-weight: 700; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.voy-shell.is-look2 .voy-side button svg { width: 21px; height: 21px; }
+.voy-shell.is-look2 .voy-meter { left: calc(50% + 19px); bottom: calc(var(--game-safe-bottom, 0px) + 20px); grid-template-columns: auto auto; align-items: baseline; column-gap: 5px; }
+.voy-shell.is-look2 .voy-meter strong { font-size: 42px; letter-spacing: -.03em; }
+.voy-shell.is-look2 .voy-meter span { font-size: 12px; opacity: .88; }
+.voy-shell.is-look2 .voy-wind { grid-column: 1 / -1; justify-self: center; width: 16px; height: 16px; margin-top: 2px; }
+.voy-shell.is-look2 .voy-stick { background: radial-gradient(circle, rgba(255, 255, 255, .03), rgba(4, 16, 28, .3)); border: 1.5px solid rgba(255, 255, 255, .34); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.voy-shell.is-look2 .voy-stick > b { background: rgba(255, 255, 255, .9); }
+.voy-shell.is-look2 .voy-boost { width: 86px; height: 86px; border: 1.5px solid rgba(255, 190, 120, .95); background: rgba(40, 18, 8, .42); color: #ffe3c2; font-size: 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: inset 0 0 22px rgba(255, 140, 60, .32), 0 6px 18px rgba(0, 10, 20, .35); }
+.voy-shell.is-look2 .voy-boost svg { fill: #ffb261; }
+.voy-shell.is-look2 .voy-boost i { width: 50px; height: 5px; background: rgba(255, 255, 255, .2); }
+.voy-shell.is-look2 .voy-anchor { min-height: 50px; padding: 0 22px; background: rgba(255, 255, 255, .95); color: #0b2a3f; font-size: 16px; box-shadow: 0 10px 30px rgba(0, 10, 20, .45); }
+.voy-shell.is-look2 .voy-anchor svg { color: #d69200; }
+.voy-shell.is-look2 .voy-port button { min-height: 50px; background: rgba(255, 255, 255, .95); color: #0b2a3f; box-shadow: 0 10px 30px rgba(0, 10, 20, .45); }
+.voy-shell.is-look2 .voy-slow { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--edge); }
+.voy-shell.is-look2 .voy-nav > i { width: 64px; height: 64px; background: radial-gradient(circle, rgba(6, 22, 36, .5) 0 62%, rgba(6, 22, 36, .2) 63%); border-width: 1.5px; }
+.voy-shell.is-look2 .voy-nav svg { width: 44px; height: 44px; }
+.voy-shell.is-look2 .voy-nav > b { font-size: 17px; }
+/* 넓은 화면은 닻 단추를 배 아래로 내린다 — 배를 가리지 않는다(좁은 화면은 키 · 질주 단추와 겹쳐 그대로 둔다) */
+@media (min-width: 640px) { .voy-shell.is-look2 :is(.voy-anchor, .voy-port, .voy-slow) { bottom: calc(var(--game-safe-bottom, 0px) + 104px); } }
+/* 손을 떼고 달리는 동안은 곁단추를 흐리게 — 화면을 누르면 바로 돌아온다 */
+/* 윗줄은 낱낱이 흐린다 — 대결 신청 · 만나는 중 알림 칩은 흐려지면 안 된다(줄째 흐리면 되돌릴 수 없다) */
+.voy-shell.is-look2 :is(.voy-side, .voy-chips > .voy-chip) { transition: opacity .6s ease; }
+.voy-shell.is-look2.is-calm :is(.voy-side, .voy-chips > .voy-chip:not(.is-duel, .is-duel-hint, .is-on)) { opacity: .38; }
+@media (prefers-reduced-motion: reduce) { .voy-shell.is-look2 :is(.voy-side, .voy-chips > .voy-chip) { transition: none; } }
+.voy-shell.is-helping > :is(.voy-rose, .voy-scrim) { visibility: hidden; }

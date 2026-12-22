@@ -1,6 +1,7 @@
 /* 옷걸이 — 옷장 칸에 걸 작은 그림. 실제로 입은 몸을 화면 한쪽에 한 장 그려 베끼고, 바로 이어 그리는 바다가 덮는다(같은 rAF 안이라 안 보인다).
  * 그래서 새 캔버스도, 새 셰이더도 없다 — 조명 갈래 수를 바다 장면과 맞춰 둔 것도 그 때문이다. */
 import * as T from "three";
+import { seesAll } from "./post.ts";
 import type { Outfit, Slot } from "../voyagewear.ts";
 import { Hero } from "./hero.ts";
 
@@ -9,7 +10,7 @@ export type Shelf = Slot | "look" | "skin";
 const FRAME: Record<Shelf, readonly [number, number, number, number]> = { look: [0.97, 2.08, -0.4, 0], skin: [1.64, 0.36, -0.4, 0], hair: [1.65, 0.46, -0.6, 0], hat: [1.69, 0.5, -0.5, 0], face: [1.645, 0.27, -0.35, 0], top: [1.2, 0.86, -0.35, 0], vest: [1.2, 0.86, -0.35, 0], bottom: [0.56, 1.14, -0.4, 0], shoes: [0.21, 0.58, -0.75, 0], back: [1.22, 1.02, 2.35, 0], rod: [1.1, 0.5, -0.5, 0.3] };
 const PX = 132;
 export class Peg {
-  private scene = new T.Scene(); private cam = new T.PerspectiveCamera(16, 1, 0.5, 30); private spin = new T.Group(); private queue: { o: Outfit; s: Shelf; done: (url: string) => void }[] = []; private pad: HTMLCanvasElement | null = null;
+  private scene = new T.Scene(); private cam = seesAll(new T.PerspectiveCamera(16, 1, 0.5, 30)); private spin = new T.Group(); private queue: { o: Outfit; s: Shelf; done: (url: string) => void }[] = []; private pad: HTMLCanvasElement | null = null;
   constructor(shadow: boolean) {
     const key = new T.DirectionalLight(0xfff2e0, 2.6), fill = new T.HemisphereLight(0xdfefff, 0x9a8a78, 0.55); key.position.set(3, 8, 2.4); key.target.position.set(0, 4, 0); key.castShadow = shadow; key.shadow.mapSize.set(256, 256); key.shadow.normalBias = 0.03; const c = key.shadow.camera; c.left = c.bottom = -1.4; c.right = c.top = 1.4; c.far = 12;
     this.scene.background = new T.Color(0x2c5a74); this.spin.position.y = 3; this.scene.add(key, key.target, fill, new T.PointLight(0, 0, 1), this.spin);

@@ -8,7 +8,7 @@ export class Baker {
   private scene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad: T.Mesh;
   constructor(renderer: T.WebGLRenderer) { this.renderer = renderer; const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.quad = new T.Mesh(g); this.quad.frustumCulled = false; this.scene.add(this.quad); }
   /** 그릴 곳 · 그릴 것 · (3차원이면) 몇 번째 장 */
-  draw(target: T.WebGLRenderTarget, mat: T.Material, layer = 0) {
+  draw(target: T.WebGLRenderTarget | null, mat: T.Material, layer = 0) {
     const r = this.renderer, was = r.getRenderTarget(), auto = r.autoClear; this.quad.material = mat; r.autoClear = false; r.setRenderTarget(target, layer); r.render(this.scene, this.cam); r.setRenderTarget(was); r.autoClear = auto;
   }
   dispose() { this.quad.geometry.dispose(); }

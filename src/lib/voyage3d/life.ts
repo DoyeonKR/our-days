@@ -1,6 +1,7 @@
 /* 바다의 살아 있는 것 — 물살 띠 · 오가는 배 · 고래 · 날치. 낚시를 안 해도 몰고 다닐 거리가 되게 한다.
  * 물살과 배의 자리는 규칙(voyage)이 정하고 여기는 그린다. 고래 · 날치는 보이는 것뿐이라 그때그때 뿌린다. */
 import * as T from "three";
+import { untoned } from "./post.ts";
 import { LANE_N, LANE_W, WHALE_LIFE_S, boatOf, ferriesAt, groundAt, lanesOf, whalesNear, type Ferry, type Lane, type Whale } from "../voyage.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import type { Spray } from "./fx.ts";
@@ -31,7 +32,7 @@ export class SeaLife {
 #include <colorspace_fragment>
 
 }` });
-    for (let i = 0; i < LANES_SEEN; i++) { const g = new T.BufferGeometry(), idx: number[] = []; g.setAttribute("position", new T.BufferAttribute(new Float32Array(LANE_N * ACROSS * 3), 3)); g.setAttribute("aA", new T.BufferAttribute(new Float32Array(LANE_N * ACROSS * 3), 3)); for (let k = 0; k < LANE_N - 1; k++) for (let j = 0; j < ACROSS - 1; j++) { const a = k * ACROSS + j; idx.push(a, a + ACROSS, a + 1, a + 1, a + ACROSS, a + ACROSS + 1); } g.setIndex(idx); const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false; this.root.add(mesh); this.strips.push({ mesh, lane: null }); }
+    for (let i = 0; i < LANES_SEEN; i++) { const g = new T.BufferGeometry(), idx: number[] = []; g.setAttribute("position", new T.BufferAttribute(new Float32Array(LANE_N * ACROSS * 3), 3)); g.setAttribute("aA", new T.BufferAttribute(new Float32Array(LANE_N * ACROSS * 3), 3)); for (let k = 0; k < LANE_N - 1; k++) for (let j = 0; j < ACROSS - 1; j++) { const a = k * ACROSS + j; idx.push(a, a + ACROSS, a + 1, a + 1, a + ACROSS, a + ACROSS + 1); } g.setIndex(idx); const mesh = untoned(new T.Mesh(g, mat)); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false; this.root.add(mesh); this.strips.push({ mesh, lane: null }); }
     // 날치 — 유선형 몸 · 부챗살 날개 · 갈라진 꼬리. 배 바로 옆을 스치니 가까이서 봐도 물고기여야 한다
     const tri = (...v: number[]) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; }, back = (p: T.Vector3) => (p.y > 0.035 ? 0x2c6fb0 : p.y > -0.01 ? 0x8cc4e6 : 0xf8fcff);
     const k = new Kit().lathe([[0, -0.5], [0.028, -0.4], [0.07, -0.2], [0.1, 0.04], [0.092, 0.22], [0.055, 0.36], [0, 0.43]], 12, back, { r: [0, 0, -Math.PI / 2], s: [1, 1, 0.82] }).add(tri(-0.44, 0.02, 0, -0.66, 0.17, 0, -0.55, 0.01, 0, -0.44, -0.02, 0, -0.55, -0.01, 0, -0.74, -0.2, 0), 0x3b7fb8).add(tri(-0.1, 0.08, 0, -0.3, 0.17, 0, -0.32, 0.05, 0), 0x3b7fb8);

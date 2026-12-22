@@ -2,6 +2,7 @@
  *  · 안개를 받지 않는다(멀리서도 방향이 보이게). 가까이 오면(고리 안) 흐려져 사라진다.
  *  · 그리는 것 셋(기둥 · 심 · 고리)뿐이고 재질은 처음 한 번 만든다. */
 import * as T from "three";
+import { untoned } from "./post.ts";
 
 const H = 190;
 
@@ -26,7 +27,7 @@ export class Beacon {
     const inner = new T.CylinderGeometry(0.8, 1.1, H, 12, 1, true); inner.translate(0, H / 2, 0);
     const ring = new T.RingGeometry(0.92, 1, 72); ring.rotateX(-Math.PI / 2);
     this.geos.push(outer, inner, ring);
-    const a = new T.Mesh(outer, this.glow), b = new T.Mesh(inner, this.core); this.ring = new T.Mesh(ring, this.ringMat);
+    const a = untoned(new T.Mesh(outer, this.glow)), b = untoned(new T.Mesh(inner, this.core)); this.ring = untoned(new T.Mesh(ring, this.ringMat));
     for (const m of [a, b, this.ring]) { m.renderOrder = 8; m.frustumCulled = false; this.root.add(m); }
     this.root.visible = false;
   }

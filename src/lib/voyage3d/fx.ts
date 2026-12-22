@@ -1,5 +1,6 @@
 /* 물보라 · 항적 · 갈매기 · 비 — 전부 한 장면에 몇 번의 그리기로 끝나는 것들 */
 import * as T from "three";
+import { untoned } from "./post.ts";
 import { dress } from "./matter.ts";
 import { Kit, solid } from "./kit.ts";
 import { glslRate } from "./sealoop.ts";
@@ -72,7 +73,7 @@ export function makeRain(n = 700) {
 }
 /** 물길 고리 · 떠다니는 상자의 모양 */
 export function makeProps(ringN: number, crateN: number) {
-  const ring = new T.TorusGeometry(3.6, 0.2, 10, 40), rm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, toneMapped: false }), rings = new T.InstancedMesh(ring, rm, ringN); rings.frustumCulled = false; rings.renderOrder = 12;
+  const ring = new T.TorusGeometry(3.6, 0.2, 10, 40), rm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, toneMapped: false }), rings = untoned(new T.InstancedMesh(ring, rm, ringN)); rings.frustumCulled = false; rings.renderOrder = 12;
   const k = new Kit().slab(1.3, 1.05, 1.05, 0.06, 0xc98d4e); for (const x of [-0.5, 0, 0.5]) k.box(0.12, 1.12, 1.12, 0x8f5f34, { p: [x, 0, 0] }); k.box(0.34, 0.34, 1.16, 0xffd36b).ring(0.95, 0.16, 0xff7a4d, { p: [0, -0.22, 0], r: [Math.PI / 2, 0, 0] }, 20).rod([0.3, 0.5, 0], [0.3, 1.7, 0], 0.03, 0xffffff).box(0.5, 0.3, 0.03, 0xff5f5f, { p: [0.55, 1.52, 0] }); const cm = dress(solid(), "prop"), crates = new T.InstancedMesh(k.build(), cm, crateN); crates.frustumCulled = false;
   return { rings, crates, dispose() { ring.dispose(); rm.dispose(); crates.geometry.dispose(); cm.dispose(); rings.dispose(); crates.dispose(); } };
 }

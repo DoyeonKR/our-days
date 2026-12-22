@@ -1,12 +1,13 @@
 /* 물에 비친 모습 — 물 아래에서 올려다본 그림을 작게 한 장 더 그려 바다가 읽는다. 섬 · 배 · 사람만 담고 하늘은 바다가 직접 계산한다 */
 import * as T from "three";
+import { seesAll } from "./post.ts";
 /** 프레임마다 새로 만들지 않는 값(2026-12-18 리뷰) — 넓히는 투영 칸 · 물낯 위 방향 */
 const WIDE_AT = [0, 5, 8, 9] as const, UP_N = new T.Vector3(0, 1, 0);
 
 /** 반사 그림이 화면보다 넓은 몫(작을수록 넓다) — 바다의 읽는 자리와 짝 */
 export const WIDE = 0.86;
 export class Mirror {
-  private rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); private cam = new T.PerspectiveCamera(); private F = new T.Matrix4().makeScale(-1, 1, 1); private V = new T.Matrix4(); private up = new T.Matrix4().makeScale(1, -1, 1); private pl = new T.Plane(); private c = new T.Vector4(); private q = new T.Vector4(); private clear = new T.Color();
+  private rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); private cam = seesAll(new T.PerspectiveCamera()); private F = new T.Matrix4().makeScale(-1, 1, 1); private V = new T.Matrix4(); private up = new T.Matrix4().makeScale(1, -1, 1); private pl = new T.Plane(); private c = new T.Vector4(); private q = new T.Vector4(); private clear = new T.Color();
   size(v: T.Vector2) { this.rt.setSize(Math.max(4, Math.round(v.x * 0.45)), Math.max(4, Math.round(v.y * 0.45))); }
   /** 비친 모습용 셰이더도 미리 — 비치는 판은 그림 칸이 달라(반정밀 · 톤 매핑 없음) 화면용과 따로 짜인다 */
   warm(r: T.WebGLRenderer, scene: T.Scene, o: T.Object3D) { const was = r.getRenderTarget(); r.setRenderTarget(this.rt); r.compile(o, this.cam, scene); r.setRenderTarget(was); }

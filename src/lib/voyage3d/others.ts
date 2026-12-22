@@ -3,6 +3,7 @@
  *  · 사람은 내 캐릭터와 같은 재질(heroSkin)이라 새 셰이더가 없다. 몸은 한 프레임에 하나만 짓는다(멈칫 방지).
  *  · 가까운 boats 척만, 그중 300m 안의 heroes 명만 사람을 태운다. 남의 배와는 부딪히지 않는다(그림일 뿐). */
 import * as T from "three";
+import { untoned } from "./post.ts";
 import type { Outfit } from "../voyagewear.ts";
 import type { Pos } from "../searoom.ts";
 import { Hero, type HeroState } from "./hero.ts";
@@ -44,7 +45,7 @@ function bubbleTag(text: string, big: boolean): T.Sprite {
     g.fillStyle = "#16283a"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 192, 44, 330);
   }
   const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-  const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const s = untoned(new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false })));
   s.renderOrder = 21; return s;
 }
 /** 이름표 그림 — 둥근 판에 닉네임 */
@@ -57,7 +58,7 @@ function nameTag(text: string): T.Sprite {
     g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 33, 220);
   }
   const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-  const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const s = untoned(new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false })));
   s.renderOrder = 20; return s;
 }
 function dropTag(s: T.Sprite) { s.material.map?.dispose(); s.material.dispose(); }
