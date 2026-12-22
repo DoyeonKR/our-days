@@ -10,7 +10,7 @@ import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
 import { reelBand, tense, type Round } from "@/lib/voyageround";
 import { haptic } from "@/lib/haptic";
 
-export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void };
+export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void; /** 주인공을 세울 칸(아래 · 위, 창 기준 px)을 장면에 알린다 */ keep?: (floor: number, ceil: number, edge?: number, x0?: number, x1?: number) => void };
 /** 키보드로 감을 때의 빠르기(초당 바퀴) — 심해 화면과 같은 값 */
 export const KEY_RPS = 1.35;
 const TWO_PI = Math.PI * 2;
@@ -39,6 +39,15 @@ export default function ReelDial({ game, paused = false, line, keyReel, tip = ""
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [game, keyReel]);
+
+  /* 다이얼 꼬리표 윗선과 낚시터 이름 칸 아랫선을 장면에 알린다(2026-12-22 4차) — 장면이 주인공 발을 꼬리표 위에 세운다. 꼬리표는 다이얼 높이의 14% 위에 뜬다(games.css 의 .fish-dial-tag).
+   *  폰마다 아래 안전 영역 · 다이얼 크기가 달라 고정 값으로는 못 맞춘다. 다이얼이 사라지면 0 으로 되돌린다 */
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const tell = () => { const b = el.getBoundingClientRect(), shell = el.closest(".voy-shell"), duel = !!shell?.classList.contains("is-duel"), top = shell?.querySelector(duel ? ".voy-duel-board" : ".voy-dest.is-here")?.getBoundingClientRect(); game()?.keep?.(b.top - b.height * 0.14 - 4, top ? top.bottom : 0, top && !duel ? top.right : 0, duel ? b.left : 0, duel ? b.right : 0); }; /* 대결은 점수판 아랫선이 위 한계 — 화면 폭을 다 덮어 찌가 옆으로 비킬 데가 없다 */
+    tell(); const ro = new ResizeObserver(tell); ro.observe(el); window.addEventListener("resize", tell); const again = window.setInterval(tell, 700); /* 이름 칸은 글이 바뀌면 높이가 달라진다 — 가끔 다시 잰다 */
+    return () => { ro.disconnect(); window.removeEventListener("resize", tell); window.clearInterval(again); game()?.keep?.(0, 0); };
+  }, [game]);
 
   // 누른 채 사라지면(판이 끝남) 손을 뗀 것으로 — 안 그러면 장면이 '아직 잡고 있다'로 남는다
   useEffect(() => () => { if (st.current.id !== -1) { st.current.id = -1; game()?.hold(false); } }, [game]);

@@ -68,8 +68,8 @@
 .voy-far::before, .voy-tension::before { content: attr(data-label); position: absolute; left: 10px; z-index: 1; font-size: 11px; line-height: 1; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); pointer-events: none; }
 .voy-tension::before { top: 50%; transform: translateY(-50%); } .voy-far::before { top: -16px; left: 0; }
 .voy-lean { position: relative; justify-self: center; width: 130px; height: 24px; border-radius: 99px; background: var(--glass); display: grid; place-items: center; } .voy-lean > * { position: absolute; width: 16px; height: 16px; border-radius: 50%; } .voy-lean span { background: #7fd6ff; } .voy-lean b { width: 22px; height: 22px; border: 4px solid #fff; } .voy-lean b[data-ok="1"] { border-color: #5df0a0; }
-.voy-card { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(var(--game-safe-bottom, 0px) + 14px); max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .93); border: 1px solid var(--edge); display: grid; gap: 10px; animation: voy-card .4s .75s both cubic-bezier(.2, 1.2, .3, 1); } .voy-card.is-lost { animation-delay: .25s; text-align: center; font-weight: 700; }
-/* visibility 도 같이 — 0.75초 기다리는 동안 안 보이는 카드의 단추(팔기 · 담기)가 눌렸다(2026-12-21). hidden 은 누를 수 없고, 움직이기 시작하면 바로 보인다 */
+.voy-card { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(var(--game-safe-bottom, 0px) + 14px); max-width: 420px; margin: 0 auto; padding: 14px; border-radius: 22px; background: rgba(8, 38, 60, .93); border: 1px solid var(--edge); display: grid; gap: 10px; animation: voy-card .4s .95s both cubic-bezier(.2, 1.2, .3, 1); /* 0.95초 — 물고기가 손에 닿는 0.9초 뒤에 올라온다(0.75초엔 날아오는 중에 떠서 눈이 갈렸다) */ } .voy-card.is-lost { animation-delay: .25s; text-align: center; font-weight: 700; }
+/* visibility 도 같이 — 올라오기를 기다리는 동안 안 보이는 카드의 단추(팔기 · 담기)가 눌렸다(2026-12-21). hidden 은 누를 수 없고, 움직이기 시작하면 바로 보인다 */
 @keyframes voy-card { from { opacity: 0; translate: 0 40px; visibility: hidden; } }
 .voy-catch { display: flex; align-items: center; gap: 12px; } .voy-catch > div { display: grid; justify-items: start; gap: 2px; } .voy-catch strong { font-size: 19px; font-weight: 900; } .voy-catch small { opacity: .86; } .voy-junk { width: 64px; height: 64px; display: grid; place-items: center; } .voy-junk > * { width: 56px; height: 56px; }
 .voy-news { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; } .voy-news li { padding: 4px 11px; border-radius: 99px; background: rgba(255, 233, 138, .16); border: 1px solid rgba(255, 233, 138, .45); font-size: 13px; font-weight: 800; }
@@ -293,7 +293,7 @@
 .voy-reel .fish-dial { position: relative; left: auto; top: auto; width: 100%; transform: none; }
 .voy-shell .voy-reel .fish-dial svg { width: 100%; height: 100%; }
 .voy-shell.is-duel .voy-reel { left: 25%; width: min(42vw, 190px); }
-.voy-shell.is-duel .voy-reel .fish-dial-tag { font-size: 12px; line-height: 20px; padding: 0 8px; max-width: calc(50vw - 12px); overflow: hidden; text-overflow: ellipsis; }
+.voy-shell.is-duel .voy-reel .fish-dial-tag { font-size: clamp(11px, 3.4vw, 12px) /* 폭 320 에서 가장 긴 안내(157px)가 반쪽 한도 148px 을 넘어 잘렸다 — 11px 이면 144px */; line-height: 20px; padding: 0 8px; max-width: calc(50vw - 12px); overflow: hidden; text-overflow: ellipsis; }
 @media (max-height: 640px) and (orientation: portrait) { .voy-reel { width: min(50vw, 200px); bottom: calc(var(--game-safe-bottom, 0px) + 96px); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-reel { left: auto; right: 18px; transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 12px); width: min(46vh, 190px); } }
 .voy-power b[data-hot="1"] { background: linear-gradient(#fff3a6, #ffd23f); animation: voy-power-hot .32s ease-in-out infinite alternate; }
