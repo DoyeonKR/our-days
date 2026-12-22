@@ -5,7 +5,8 @@ import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.j
 import { Kit, deckPlanks, hullDeck, hullHalf, type HullSpec, type Tint } from "./kit.ts";
 
 export type P3 = readonly [number, number, number];
-export type B = { solid: Kit; glow: Kit; glass: Kit };
+/** rail — 뱃전 난간만 따로 모으는 통 [-z 쪽, +z 쪽]. 내가 탄 배만 쓴다(잡은 장면에서 낚시하는 쪽 난간을 내린다). 멀리 다니는 배는 null — 뱃몸에 붙여 짓는다 */
+export type B = { solid: Kit; glow: Kit; glass: Kit; rail?: readonly [Kit, Kit] | null };
 export const PANE = 0x9fd4ea, STEEL = 0xdfe4e7, RUBBER = 0x24262a, ROPE = 0xd8c69a;
 const geo = (pos: number[], idx: number[]) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g; };
 const smooth = (g: T.BufferGeometry) => { g.computeVertexNormals(); return g; };
@@ -121,11 +122,11 @@ export function door(b: B, p: P3, w: number, h: number, face: number, tint: Tint
 
 /* ── 난간과 장비 ── */
 /** 뱃전을 따라 도는 난간 — 끝은 갑판으로 휘어 내려온다 */
-export function rails(k: Kit, o: HullSpec, t0: number, t1: number, h: number, n: number, tint: Tint, o2: { join?: boolean; lift?: number; r?: number; wires?: number } = {}) {
-  const r = o2.r ?? 0.026, inn = -0.06, lift = o2.lift ?? 0.03; k.as("metal");
-  for (const s of [-1, 1]) { const at = (t: number, y: number): P3 => { const p = sheerLine(o, s, t, t, 1, inn, lift)[0]; return [p[0], p[1] + y, p[2]]; }, top: P3[] = []; const N = n * 3; for (let i = 0; i <= N; i++) top.push(at(t0 + (t1 - t0) * i / N, h)); const bend = (t: number, d: number): P3[] => [at(t, 0), at(t, h * 0.72), at(t + d * 0.25, h * 0.95)]; tube(k, [...bend(t0, (t1 - t0) / N), ...top.slice(1, o2.join ? undefined : -1), ...(o2.join ? [] : bend(t1, -(t1 - t0) / N).reverse())], r, tint);
+export function rails(k: Kit, o: HullSpec, t0: number, t1: number, h: number, n: number, tint: Tint, o2: { join?: boolean; lift?: number; r?: number; wires?: number; sides?: readonly [Kit, Kit] | null } = {}) {
+  const r = o2.r ?? 0.026, inn = -0.06, lift = o2.lift ?? 0.03, all = k; all.as("metal");
+  for (const s of [-1, 1]) { const k = o2.sides?.[s < 0 ? 0 : 1] ?? all; k.as("metal"); /* 옆 난간은 뱃전별 통으로(있으면) — 뱃머리를 잇는 둥근 봉만 뱃몸에 남는다 */ const at = (t: number, y: number): P3 => { const p = sheerLine(o, s, t, t, 1, inn, lift)[0]; return [p[0], p[1] + y, p[2]]; }, top: P3[] = []; const N = n * 3; for (let i = 0; i <= N; i++) top.push(at(t0 + (t1 - t0) * i / N, h)); const bend = (t: number, d: number): P3[] => [at(t, 0), at(t, h * 0.72), at(t + d * 0.25, h * 0.95)]; tube(k, [...bend(t0, (t1 - t0) / N), ...top.slice(1, o2.join ? undefined : -1), ...(o2.join ? [] : bend(t1, -(t1 - t0) / N).reverse())], r, tint);
     for (let w = 1; w <= (o2.wires ?? 1); w++) tube(k, Array.from({ length: N + 1 }, (_, i) => at(t0 + (t1 - t0) * i / N, h * w / ((o2.wires ?? 1) + 1))), r * 0.5, tint, 5);
-    for (let i = 1; i < n + (o2.join ? 1 : 0); i++) { const t = t0 + (t1 - t0) * i / n; k.rod(at(t, 0), at(t, h), r * 0.8, tint, r * 0.8, 6).cyl(r * 2.1, r * 1.8, 0.03, 8, tint, { p: at(t, 0.01) }); } }
+    for (let i = 1; i < n + (o2.join ? 1 : 0); i++) { const t = t0 + (t1 - t0) * i / n; k.rod(at(t, 0), at(t, h), r * 0.8, tint, r * 0.8, 6).cyl(r * 2.1, r * 1.8, 0.03, 8, tint, { p: at(t, 0.01) }); } if (k !== all) k.as(null); /* 뱃몸 통(all)의 쇠붙이 표시는 그대로 둔다 — 바로 아래 뱃머리 봉이 같은 표시로 그려진다(멀리 다니는 배는 난간도 all 이다) */ }
   if (o2.join) { const a = sheerLine(o, -1, t1, t1, 1, inn, lift)[0], c = sheerLine(o, 1, t1, t1, 1, inn, lift)[0], f = Math.min(0.35, o.len * 0.02); tube(k, [[a[0], a[1] + h, a[2]], [a[0] + f * 0.8, a[1] + h, a[2] * 0.6], [a[0] + f, a[1] + h, 0], [c[0] + f * 0.8, c[1] + h, c[2] * 0.6], [c[0], c[1] + h, c[2]]], r, tint); } k.as(null);
 }
 /** 네모난 자리를 두르는 난간(지붕 위) — open 은 트인 변(0 앞 · 1 오른쪽 · 2 뒤 · 3 왼쪽) */

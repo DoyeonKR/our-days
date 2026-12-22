@@ -294,14 +294,21 @@
 .voy-shell .voy-reel .fish-dial svg { width: 100%; height: 100%; }
 .voy-shell.is-duel .voy-reel { left: 25%; width: min(42vw, 190px); }
 .voy-shell.is-duel .voy-reel .fish-dial-tag { font-size: clamp(11px, 3.4vw, 12px) /* 폭 320 에서 가장 긴 안내(157px)가 반쪽 한도 148px 을 넘어 잘렸다 — 11px 이면 144px */; line-height: 20px; padding: 0 8px; max-width: calc(50vw - 12px); overflow: hidden; text-overflow: ellipsis; }
-@media (max-height: 640px) and (orientation: portrait) { .voy-reel { width: min(50vw, 200px); bottom: calc(var(--game-safe-bottom, 0px) + 96px); } }
+/* 낮은 세로 화면은 다이얼을 줄이고 내린다 — 700 이하(예전 640 이하: 높이 667 폰은 큰 다이얼 그대로라 꼬리표가 주인공 발목을 덮었다), 600 이하는 한 단계 더(2026-12-22 5차) */
+@media (max-height: 700px) and (orientation: portrait) { .voy-reel { width: min(50vw, 200px); bottom: calc(var(--game-safe-bottom, 0px) + 96px); } }
+@media (max-height: 600px) and (orientation: portrait) { .voy-shell:not(.is-duel) .voy-reel { width: min(44vw, 176px); } }
+/* 세로 화면은 줄다리기 동안 낚시터 이름 칸을 숨긴다 — 찌가 그 칸 밑으로 들어가지 않게 화면 올림을 멈추다 보니 낮은 폰(높이 568 · 667)은 다이얼 꼬리표가 주인공 무릎 · 정강이를 덮었고,
+   높은 갑판(크루즈 · 탐사선)은 가까운 줄다리기에서 주인공이 다이얼 뒤로 내려갔다(2026-12-22 5차). ReelDial 이 같은 조건으로 위 한계를 칩 줄(.voy-chips) 아랫선으로 올려 알려 준다. 대결은 원래 이 칸이 없다 */
+.voy-dest.is-here { transition: opacity .25s; }
+@media (orientation: portrait) { .voy-shell:not(.is-duel):has(.voy-reel) > .voy-dest.is-here { opacity: 0; pointer-events: none; } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-reel { left: auto; right: 18px; transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 12px); width: min(46vh, 190px); } }
 .voy-power b[data-hot="1"] { background: linear-gradient(#fff3a6, #ffd23f); animation: voy-power-hot .32s ease-in-out infinite alternate; }
 @keyframes voy-power-hot { to { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { .voy-power b[data-hot="1"] { animation: none; } }
 /* 힘겨루기 동안 안내 글은 다이얼 위로(다이얼 가운데를 가렸다) */
 .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 130px + min(58vw, 250px)); }
-@media (max-height: 640px) and (orientation: portrait) { .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(50vw, 200px)); } }
+@media (max-height: 700px) and (orientation: portrait) { .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(50vw, 200px)); } }
+@media (max-height: 600px) and (orientation: portrait) { .voy-shell:not(.is-duel) .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(44vw, 176px)); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-hint.is-reel { bottom: auto; } }
 .voy-shell.is-duel .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 152px + min(42vw, 190px)); }
 /* 가로모드 대결 전용 배치 — 점수판은 상단 가운데(그만두기 · 닫기 사이), 힌트는 그 아래, 알림은 힌트 아래, 릴 다이얼과 장력 막대는 왼쪽 반에서 나란히 */

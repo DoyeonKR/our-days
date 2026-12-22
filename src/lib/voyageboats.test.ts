@@ -32,3 +32,12 @@ test("배 한 척의 삼각형 수에 상한이 있고, 오가는 배(멀리서 
 test("배의 전체 폭과 길이에 상한이 있다 — 엉뚱한 자리에 붙은 부품을 잡는다(뱃머리 쪽에서 조금 삐져나온 것은 못 잡는다. 사진으로 본다)", () => {
   for (const b of BOATS) { const m = makeBoat(b.key), box = new T.Box3().setFromObject(m.root.children[0]); assert.ok(box.max.z - box.min.z <= m.beam * 1.75, `${b.key}: 폭 ${(box.max.z - box.min.z).toFixed(2)}`); assert.ok(box.max.x - box.min.x <= m.len * 1.25, `${b.key}: 길이`); }
 });
+test("뱃전 난간 — 내가 탄 배는 뱃전별 덩어리로 따로(잡은 장면에서 낚시하는 쪽만 내린다), 멀리 다니는 배는 뱃몸에 붙여 짓는다", () => {
+  for (const b of BOATS) {
+    const near = makeBoat(b.key), far = makeBoat(b.key, true), railed = !["raft", "rowboat"].includes(b.key);
+    assert.equal(near.rails.length, 2, b.key); assert.equal(near.rails.filter(Boolean).length, railed ? 2 : 0, b.key); assert.equal(far.rails.filter(Boolean).length, 0, `${b.key} 멀리`);
+    if (!railed) continue;
+    const [l, r] = near.rails.map((m) => new T.Box3().setFromObject(m!)); assert.ok(l.max.z <= 0.05 && r.min.z >= -0.05, `${b.key}: 왼쪽 ${l.max.z.toFixed(2)} · 오른쪽 ${r.min.z.toFixed(2)}`);
+    assert.ok(near.rails.every((m) => m!.parent === near.root && m!.material === (near.root.children[0] as T.Mesh).material), `${b.key}: 뱃몸과 같은 재질(새 셰이더 없음)`);
+  }
+});

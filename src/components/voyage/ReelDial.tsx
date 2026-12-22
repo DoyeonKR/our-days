@@ -10,7 +10,7 @@ import DeepDial, { type DeepDialHandle } from "@/components/DeepDial";
 import { reelBand, tense, type Round } from "@/lib/voyageround";
 import { haptic } from "@/lib/haptic";
 
-export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void; /** 주인공을 세울 칸(아래 · 위, 창 기준 px)을 장면에 알린다 */ keep?: (floor: number, ceil: number, edge?: number, x0?: number, x1?: number) => void };
+export type ReelGame = { round: () => Round; reel: (spin: number, back: number) => void; hold: (h: boolean) => void; /** 주인공을 세울 칸(아래 · 위, 창 기준 px)을 장면에 알린다 */ keep?: (floor: number, ceil: number, x0?: number, x1?: number) => void };
 /** 키보드로 감을 때의 빠르기(초당 바퀴) — 심해 화면과 같은 값 */
 export const KEY_RPS = 1.35;
 const TWO_PI = Math.PI * 2;
@@ -44,7 +44,7 @@ export default function ReelDial({ game, paused = false, line, keyReel, tip = ""
    *  폰마다 아래 안전 영역 · 다이얼 크기가 달라 고정 값으로는 못 맞춘다. 다이얼이 사라지면 0 으로 되돌린다 */
   useEffect(() => {
     const el = box.current; if (!el) return;
-    const tell = () => { const b = el.getBoundingClientRect(), shell = el.closest(".voy-shell"), duel = !!shell?.classList.contains("is-duel"), top = shell?.querySelector(duel ? ".voy-duel-board" : ".voy-dest.is-here")?.getBoundingClientRect(); game()?.keep?.(b.top - b.height * 0.14 - 4, top ? top.bottom : 0, top && !duel ? top.right : 0, duel ? b.left : 0, duel ? b.right : 0); }; /* 대결은 점수판 아랫선이 위 한계 — 화면 폭을 다 덮어 찌가 옆으로 비킬 데가 없다 */
+    const tell = () => { const b = el.getBoundingClientRect(), shell = el.closest(".voy-shell"), duel = !!shell?.classList.contains("is-duel"), bare = !duel && window.matchMedia("(orientation: portrait)").matches /* voyage.css 가 이 조건에서 이름 칸을 숨긴다 — 위 한계는 그 위 칩 줄 */, top = shell?.querySelector(duel ? ".voy-duel-board" : bare ? ".voy-chips" : ".voy-dest.is-here")?.getBoundingClientRect(); game()?.keep?.(b.top - b.height * 0.14 - 4, top ? top.bottom : 0, duel ? b.left : 0, duel ? b.right : 0); }; /* 대결은 점수판 아랫선이 위 한계 — 화면 폭을 다 덮어 찌가 옆으로 비킬 데가 없다 */
     tell(); const ro = new ResizeObserver(tell); ro.observe(el); window.addEventListener("resize", tell); const again = window.setInterval(tell, 700); /* 이름 칸은 글이 바뀌면 높이가 달라진다 — 가끔 다시 잰다 */
     return () => { ro.disconnect(); window.removeEventListener("resize", tell); window.clearInterval(again); game()?.keep?.(0, 0); };
   }, [game]);
