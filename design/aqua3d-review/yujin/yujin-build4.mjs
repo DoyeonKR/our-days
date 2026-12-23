@@ -9,6 +9,7 @@
 //     (4) 손 비율 자연스럽게 보정 + 손톱 셰이딩 버그(smooth(..., 0) → st[0]) 수정
 //     (5) 검은 플리스 재킷 입체 음영(목깃·겨드랑이·지퍼·밑단 AO + 하이라이트) 강화
 //   · 126개 관절 구조 100% 유지(기존 테스트 호환)
+//   · 2026-12-23 옷: 민소매 나시티(크림빛 흰 골지) · 무릎 위 남색 주름치마(안에 속바지) · 맨팔 · 목. 니삭스 · 캔버스 하이탑 · 가방은 그대로(뼈 126)
 // 실행: node design/aqua3d-review/yujin/yujin-build4.mjs [--debug]
 import {writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -355,6 +356,24 @@ function skeleton(arms, legs, bagTop) {
 
 async function build() {
   const {atlas, faceAtlas, face: FM, head: HM} = await loadBaseHead();
+  // 2026-12-23 [나시티 · 치마] — 머리 스캔 아래쪽엔 옛 옷의 깃(턱 아래 넓은 깔때기 — 울퉁불퉁하고 y=.70 에서 잘려 있다)이 붙어 있다.
+  //   목이 드러나는 옷이라 그 깃 면을 떼어 낸다(접어 넣었더니 접힌 점과 안 접힌 점 사이 면이 목 옆에 판자처럼 늘어났다).
+  //   턱 아래는 새 목 통(neck)이 위에서 턱 밑면으로 벌어지며 채운다. 옆 · 뒤의 머리카락은 건드리지 않게 앞 · 옆 깃 자리(타원 안)만
+  const NECK_R = .044;
+  const collarZone = (p) => { const dx = p[0] - B.neck[0], dz = p[2] - B.neck[1]; return smooth(1.08, .94, Math.hypot(dx / .092, dz / (dz > 0 ? .125 : .095))) * smooth(-.075, -.03, dz); };
+  {
+    const cut = HM.P.map((p) => p[1] < B.chin - .003 && collarZone(p) > .35);
+    const I = [];
+    for (let t = 0; t < HM.I.length; t += 3) if (!(cut[HM.I[t]] || cut[HM.I[t + 1]] || cut[HM.I[t + 2]])) I.push(HM.I[t], HM.I[t + 1], HM.I[t + 2]);
+    console.log('collar tris removed', (HM.I.length - I.length) / 3);
+    HM.I = I;
+  }
+  // 스캔 머리는 앞 · 옆머리가 y=.70 에서 가로로 반듯하게 잘려 있다(검은 깃에 묻혀 안 보였다). 맨어깨 위에선 자로 자른 선이 되므로
+  //   잘린 끝 점만 가닥마다 조금씩(0 ~ 2.5cm) 내려 끝이 들쭉날쭉하게 한다. 뒷머리(더 길다)와 위쪽은 그대로
+  for (const p of HM.P) {
+    if (p[1] > .73 || p[2] < B.neck[1] - .1 || collarZone(p) > .05) continue;
+    p[1] -= .025 * fbm([p[0] * 95, 0, p[2] * 95], 2) * smooth(.728, .704, p[1]);
+  }
   // 기본 색상 팔레트 (기존 3차 아틀라스 피부톤 기준 샘플링)
   const SKIN = sampleRaw(atlas, 0.21, 0.24); // 볼 중앙 피부톤
   const SKL = lum(SKIN);
@@ -362,8 +381,11 @@ async function build() {
   //   얼굴 · 머리 스캔 전체에 같은 곱하기 색(따뜻하게 — 파랑을 줄인다)을 걸어 이음매가 새로 생기지 않게 하고, 넓은 혈색 얼룩을 조금 얹는다
   const WARM = [1.0, .952, .912];
   const warm = (c, p) => { const r = n3(p, 9, 2) - .5; return c.map((v, k) => v * WARM[k] * (1 + [.035, -.01, -.02][k] * r * 2)); };
-  const JACKET = [24, 24, 29];
-  const JEANS = [110, 123, 134], JEANS_LT = [162, 173, 182];
+  // 2026-12-23 [사용자: 나시티 · 치마] — 플리스 · 청반바지 → 민소매 나시티(크림빛 흰 골지) · 무릎 위 남색 주름치마(안에 같은 색 속바지).
+  //   니삭스 · 캔버스 하이탑 · 가방은 그대로. 뼈 자리(B.* · 팔 · 다리 점)는 그대로 두고 옷과 드러난 살(목 · 어깨 · 팔)만 새로 지었다.
+  //   몸은 굴곡을 과장하지 않고(아래 TORSO_CURVE), 나시는 쇄골 높이 둥근 목둘레 · 어깨끈 4.7cm · 아래는 치마 허리 안으로 들어간다(배가 드러나지 않는다)
+  const TANK = [232, 229, 220], TANK_SH = [188, 184, 174];                               // 나시티 · 바인딩 박음질 그늘
+  const SKIRT = [52, 72, 122], SKIRT_DK = [30, 42, 76], SKIRT_LINE = [232, 234, 230];     // 주름치마 · 주름 골/속바지 · 밑단 위 흰 줄
   const BAG = [216, 208, 186];
   const HAIR = [22, 19, 18];
 
@@ -374,26 +396,40 @@ async function build() {
     const sheen = smooth(.58, .92, fbm([p[0] * 28, p[1] * 4, p[2] * 28], 2));
     return HAIR.map((v, k) => v * (.72 + .65 * strand) + [34, 27, 24][k] * sheen * .38);
   };
-  const fleece = (p, n) => {
-    const g = n3(p, 165, 3), cl = n3(p, 22, 2);
-    // 목깃 아래 · 겨드랑이 · 밑단 AO 및 상단 부드러운 하이라이트
-    const neckAO = 1 - .22 * smooth(.72, .66, p[1]) * smooth(.15, .08, Math.hypot(p[0] - B.neck[0], p[2] - B.bodyZ));
-    const hemAO = 1 - .18 * smooth(.21, .15, p[1]);
-    const topHi = .92 + .22 * smooth(-.3, .85, n[1]) + .08 * smooth(.2, .9, n[2]);
-    // 2026-12-07 [사용자: "옷들의 디테일을 조금 더 업그레이드해줘 너무 단조로워"] — 플리스 털뭉치(위쪽이 밝고 아래가 어두운 작은 혹) · 섞인 회색 올
-    const h0 = n3(p, 240, 2), h1 = n3([p[0], p[1] + .0022, p[2]], 240, 2);
-    const nub = clamp((h1 - h0) * 7, -1, 1);
-    const fleck = smooth(.74, .84, n3([p[0] * 1.7, p[1] * .6, p[2] * 1.7], 300, 1));
-    const base = JACKET.map((v, k) =>
-      v * (.76 + .48 * g + .22 * (cl - .5)) * topHi * neckAO * hemAO * (1 + .16 * nub) +
-      [8, 8, 11][k] * smooth(.58, .95, g)
-    );
-    return mix(base, [74, 74, 82], fleck * .4);
+  // 면 골지 — 보풀 없는 매끈한 편직(잔 결만 조금)
+  const knit = (p, n, base) => {
+    const g = n3(p, 150, 2), cl = n3(p, 20, 2);
+    const topHi = .9 + .13 * smooth(-.3, .85, n[1]) + .05 * smooth(.2, .9, n[2]);
+    return base.map((v) => v * (.96 + .05 * (g - .5) + .06 * (cl - .5)) * topHi);
   };
-  // 나일론 덧댐(어깨 요크 · 가슴 주머니) — 매끈하고 빛을 받으면 길게 반짝인다
-  const NYLON = [46, 50, 58], ACCENT = [158, 58, 52], TOPST = [118, 118, 124];
-  const nylon = (p, n) => NYLON.map((v) => v * (.82 + .3 * smooth(-.2, .9, n[1]) + .06 * n3(p, 40, 2)) + 26 * smooth(.55, .95, n[1]) * smooth(.3, .9, n[2]));
+  // 맨살(목 · 어깨 · 팔 · 다리 · 손) — 얼굴 스캔 피부톤에서 조금 눌러 쓴다
+  const skin = (p) => SKIN.map((v, k) => v * (.89 + .09 * n3(p, 140, 2)) * [.94, .86, .80][k]);
+  const bodySkin = (p, n) => {
+    let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
+    // 쇄골 — 목 밑에서 어깨로 가는 옅은 빛 줄과 그 아래 그늘(모양은 그대로 — 색만)
+    const ax = Math.abs(p[0] - B.neck[0]);
+    if (p[2] > B.bodyZ + .02) {
+      const cy = .662 + .07 * (ax - .02), on = smooth(.018, .034, ax) * smooth(.13, .1, ax);
+      col = col.map((v) => v * (1 + .045 * band(p[1] - cy, .006) * on - .06 * band(p[1] - cy + .009, .007) * on));
+    }
+    return col;
+  };
   const band = (d, w) => smooth(w, w * .35, Math.abs(d));
+  // 턱 끝 살색(얼굴 사진) — 목 위쪽은 이 색에서 시작해 쇄골 쪽으로 몸 살색이 된다(턱과 목이 다른 사람 살처럼 보이지 않게)
+  const CHIN_COL = (() => {
+    const acc = [0, 0, 0]; let cnt = 0;
+    FM.P.forEach((p, k) => {
+      if (p[1] > B.chin + .022 || p[1] < B.chin + .004 || Math.abs(p[0] - B.neck[0]) > .028) return;
+      const c = sampleRaw(faceAtlas, 6 / ATLAS + (.4 - 12 / ATLAS) * FM.ST[k][0], 6 / ATLAS + (.6 - 12 / ATLAS) * FM.ST[k][1]);
+      acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; cnt++;
+    });
+    return cnt ? acc.map((v, k) => v / cnt * WARM[k]) : SKIN;
+  })();
+  const neckPaint = (p, n) => {
+    const t = smooth(.675, .755, p[1]);
+    const top = CHIN_COL.map((v) => v * (.93 + .05 * n3(p, 140, 2)) * (1 - .3 * smooth(.725, .768, p[1]) * smooth(-.4, .5, n[2])) * (.93 + .09 * smooth(-.6, .6, n[2])));
+    return mix(bodySkin(p, n), top, t * .85);
+  };
 
   // ── 1) 얼굴 면 (기존 고해상도 아틀라스 + 외곽 검은 실선 클린업) ──
   const pad = 6 / ATLAS;
@@ -427,8 +463,6 @@ async function build() {
     name: 'head', P: HM.P, ST: HM.ST, I: HM.I,
     island: [.4, 0, 1, .6],
     paint: (p, n, st) => {
-      const dn = Math.hypot(p[0] - B.neck[0], p[2] - B.neck[1]);
-      if (p[1] < B.chin - .008 && dn < .125 && p[2] > -.33) return fleece(p, n);
       const u = .4 + pad + (.6 - 2 * pad) * st[0], v = pad + (.6 - 2 * pad) * st[1];
       let c = sampleRaw(atlas, u, v);
       const e = feOf(p[0], p[1]), L = lum(c);
@@ -447,6 +481,8 @@ async function build() {
         const sheen = .75 * (crown + len) * (.35 + .9 * st) * (.6 + .6 * st2);
         c = c.map((v, k) => v * (.8 + .4 * st) + [38, 37, 41][k] * sheen); // 갈색으로 보이지 않게 중성 회색빛(검은 머리 그대로)
       }
+      // 턱선 바로 아래 · 옆에 남은 옛 깃 조각(어두운 점) — 턱 밑 가운데는 턱 그늘 살색, 옆은 옆머리 그늘(머리카락에 묻힌다)
+      if (p[1] < B.chin + .02 && collarZone(p) > .5 && lum(c) < 110) return Math.abs(p[0] - B.neck[0]) < .034 ? CHIN_COL.map((v) => v * .8) : hairCol(p).map((v) => v * .8);
       return warm(c, p);
     },
     bone: 'head', B: [], keepWinding: true, weld: 'head',
@@ -458,159 +494,134 @@ async function build() {
   for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) SLOTS.push([c / 10, .6 + r * .4 / 5, (c + 1) / 10, .6 + (r + 1) * .4 / 5]);
   // 몸통은 둘레 방향 해상도가 모자라(칸 높이 = 둘레) 주머니 · 지퍼가 옆으로 번졌다 → 두 줄 높이 칸을 따로 준다
   const TORSO_ISL = [SLOTS[0][0], SLOTS[0][1], SLOTS[3][2], SLOTS[13][3]];
-  for (const k of [13, 12, 11, 10, 3, 2, 1, 0]) SLOTS.splice(k, 1);
+  // 치마도 둘레가 길어(주름 16개) 두 줄 높이 칸을 준다
+  const SKIRT_ISL = [SLOTS[38][0], SLOTS[38][1], SLOTS[49][2], SLOTS[49][3]];
+  for (const k of [49, 48, 39, 38, 13, 12, 11, 10, 3, 2, 1, 0]) SLOTS.splice(k, 1);
   const isl = () => SLOTS[slot++];
-  const big = (n = 2) => { const a = SLOTS[slot], b = SLOTS[slot + n - 1]; slot += n; return [a[0], a[1], b[2], b[3]]; };
+  // 이웃한 칸 n 개를 한 칸으로(같은 줄 안에서만 — 줄 끝에 걸리면 다음 줄 처음으로 넘어간다)
+  const big = (n = 2) => { while (SLOTS[slot][1] !== SLOTS[slot + n - 1][1]) slot++; const a = SLOTS[slot], b = SLOTS[slot + n - 1]; slot += n; return [a[0], a[1], b[2], b[3]]; };
 
-  const zip = (p) => smooth(.0065, .0022, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
-  const zipShadow = (p) => smooth(.018, .006, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
-  const yokeY = (x) => .585 - .05 * Math.abs(x - B.neck[0]);   // 어깨 요크 경계 — 가운데가 높고 어깨 끝으로 내려간다
-  const POCKET = {x: .078, y: .505, w: .036, h: .028};        // 왼쪽 가슴(+x) 지퍼 주머니
-  // 2026-12-21 [사용자: "옷 … 더 진짜 사람같이"] — 플리스가 주름 하나 없는 판처럼 보였다. 팔꿈치 안쪽 · 겨드랑이 아래 · 밑단 위에
-  //   천이 접힌 주름(빛 받는 등성이 + 그 아래 그늘)과 크로스백 끈이 눌러 생긴 그늘을 칠한다(모양은 그대로 — 색만)
-  const fold = (ph) => { const s0 = Math.sin(ph); return .30 * Math.max(0, s0) ** 2 - .38 * Math.max(0, -s0) ** 3; };
+  // ── 몸통(나시티) — 목 밑 → 어깨 경사 → 가슴 → 허리. 아래 끝은 치마 허리 안으로 들어간다. 몸 굴곡은 아래 TORSO_CURVE · torsoDz(헐렁한 면 티 위로 보이는 만큼만)
+  //   몸통 가운데는 위는 목(스캔 머리가 x = -.01), 아래는 두 다리 가운데(0)
+  const T_TOP = .705, T_BOT = .235, SH_HALF = .155;
+  const torsoX = (y) => B.neck[0] * smooth(.2, .55, y);
+  const torsoSec = (y) => {
+    const sh = 1 - (1 - clamp((T_TOP - y) / .085)) ** 1.6; // 0 목 옆 → 1 어깨 끝(y ≤ .62)
+    return {
+      cx: torsoX(y), cz: B.bodyZ + .004 * Math.sin(Math.PI * clamp((.66 - y) / .3)),
+      b: lerp(lerp(.05, SH_HALF, sh), .127, smooth(.60, .33, y)) + .004 * smooth(.09, 0, Math.abs(y - .50)) - .005 * smooth(.06, 0, Math.abs(y - .385)), // 갈비뼈 쪽은 조금 넓고 허리(치마 허리띠 바로 위)는 조금 들어간다
+      a: lerp(.052 + .032 * sh ** .8, .081, smooth(.5, .33, y)) + .004 * Math.sin(Math.PI * clamp((.62 - y) / .22)),
+      e: lerp(2.0, 2.3, sh),
+    };
+  };
+  // 2026-12-23 몸통 굴곡 — 처음 판은 몸통이 곧은 통이라 어색했다. 헐렁한 면 민소매 위로 보이는 만큼만 준다.
+  //   앞: 완만한 한 덩어리 곡면(갈라지는 선 없음), 쇄골 아래와 치마 허리 위에서 0 으로 사라지고 옆구리 쪽도 0. 목둘레 · 진동 위치는 그대로
+  //   뒤: 어깨뼈 높이는 조금 뒤로, 허리 뒤는 조금 안으로(등이 판자처럼 곧지 않게)
+  //   꼭짓점만 앞뒤로 옮긴다(삼각형 · 뼈 가중치 그대로 — 몸통은 높이로만 척추뼈에 묶인다). 가방끈은 surfZ 가 같은 곡면을 따라간다
+  const TORSO_CURVE = {h: .018, y: .49, up: .605, dn: .33, x0: .06, x1: .142};
+  const torsoDz = (x, y, front) => {
+    const ax = Math.abs(x - torsoX(y));
+    if (front) return TORSO_CURVE.h * (y >= TORSO_CURVE.y ? smooth(TORSO_CURVE.up, TORSO_CURVE.y, y) : smooth(TORSO_CURVE.dn, TORSO_CURVE.y, y)) * smooth(TORSO_CURVE.x1, TORSO_CURVE.x0, ax);
+    return -.006 * smooth(.085, 0, Math.abs(y - .565)) * smooth(.15, .05, ax) + .005 * smooth(.07, 0, Math.abs(y - .375)) * smooth(.13, .03, ax);
+  };
+  const shTopY = (ax) => T_TOP - .085 * (1 - (1 - clamp((ax - .05) / (SH_HALF - .05))) ** (1 / 1.6)); // 어깨 윗면 높이(가운데에서 ax 만큼 떨어진 자리)
+  // 나시티 — 목둘레(둥근 타원 · 앞은 쇄골 바로 아래, 뒤는 조금 높게)와 진동(소매 구멍) 밖이 천이다. > 0 = 천, < 0 = 살(값은 가장자리까지 거리쯤)
+  const NK = {xIn: .056, top: .735, yF: .632, yB: .652, n: 2.6};
+  const AH = {cx: .19, cy: .66, rx: .087, ry: .125};          // 어깨끈 바깥(가운데에서 .103)에서 겨드랑이 아래(y ≈ .545)까지
+  const tankEdge = (p) => {
+    const ax = Math.abs(p[0] - torsoX(p[1])), y0 = p[2] > B.bodyZ ? NK.yF : NK.yB;
+    const fn = ((ax / NK.xIn) ** NK.n + (Math.max(0, NK.top - p[1]) / (NK.top - y0)) ** NK.n) ** (1 / NK.n) - 1;
+    const fa = Math.hypot(Math.max(0, AH.cx - ax) / AH.rx, Math.max(0, AH.cy - p[1]) / AH.ry) - 1;
+    return Math.min(fn * NK.xIn, fa * AH.rx);
+  };
   let strapPts = null;
   const strapShade = (p) => {
     if (!strapPts) strapPts = Array.from({length: 240}, (_, i) => strapPt(i / 239));
     let d = 1; for (const q of strapPts) { const dd = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (dd < d) d = dd; }
     return smooth(.03, .012, d);
   };
-  const jacketFolds = (p) => {
-    let k = 1;
-    for (const sd of [-1, 1]) {
-      // 팔꿈치 — 팔 둘레를 도는 주름 몇 줄(팔꿈치에서 멀어질수록 옅게)
-      const el = [sd * B.el[0], B.el[1], B.bodyZ + .012], de = Math.hypot(p[0] - el[0], p[1] - el[1], p[2] - el[2]);
-      k += fold(de * 170 + 3 * n3(p, 30, 1)) * smooth(.085, .02, de);
-      // 겨드랑이 아래 — 옆구리로 비스듬히 늘어진 주름
-      const ax = sd * (p[0] - B.neck[0]);
-      if (ax > .1) k += fold((p[1] * 1.0 + (ax - .1) * 2.2) * 150 + 2 * n3(p, 25, 1)) * smooth(.1, .15, ax) * smooth(.6, .54, p[1]) * smooth(.36, .44, p[1]);
-    }
-    // 밑단 위 — 고무 밑단이 조여 위로 몰린 가로 주름
-    k += fold(p[1] * 230 + 5 * Math.sin(p[0] * 38) + 2 * n3(p, 30, 1)) * smooth(B.hemY + .09, B.hemY + .025, p[1]) * smooth(B.hemY - .005, B.hemY + .015, p[1]);
-    return k;
-  };
-  const jacketPaint = (p, n) => {
-    let col = fleece(p, n).map((v) => v * jacketFolds(p));
-    col = col.map((v) => v * (1 - .5 * strapShade(p)));
-    const front = p[2] > B.bodyZ + .02, ax = Math.abs(p[0] - B.neck[0]);
-    // 어깨 요크 나일론 덧댐 + 경계 박음질
-    const yy = yokeY(p[0]);
-    if (p[1] > yy - .004) col = mix(col, nylon(p, n), smooth(yy - .004, yy + .002, p[1]));
-    col = mix(col, TOPST, band(p[1] - (yy - .007), .0016) * .55);
-    // 옆선 솔기(앞뒤가 만나는 곳) — 몸통 옆면에서 어둡게 한 줄
-    if (ax > .12 && p[1] < .6) col = col.map((v) => v * (1 - .35 * band(p[2] - (B.bodyZ + .012), .005)));
-    // 가슴 주머니 — 나일론 판 · 테두리 박음질 · 위 가로 지퍼 · 빨간 지퍼 끈
-    if (front) {
-      const dx = p[0] - POCKET.x, dy = p[1] - POCKET.y;
-      const inside = smooth(POCKET.w + .002, POCKET.w, Math.abs(dx)) * smooth(POCKET.h + .002, POCKET.h, Math.abs(dy));
-      if (inside > 0) col = mix(col, nylon(p, n).map((v) => v * .92), inside);
-      const edge = Math.max(band(Math.abs(dx) - POCKET.w + .003, .0013) * (Math.abs(dy) < POCKET.h ? 1 : 0),
-        band(Math.abs(dy) - POCKET.h + .003, .0013) * (Math.abs(dx) < POCKET.w ? 1 : 0));
-      col = mix(col, TOPST, edge * .7);
-      const zy = POCKET.y + POCKET.h - .008, onZip = band(p[1] - zy, .0022) * (Math.abs(dx) < POCKET.w - .004 ? 1 : 0);
-      col = mix(col, Math.sin(p[0] * 2600) > 0 ? [150, 152, 158] : [34, 34, 38], onZip * .9);
-      const pull = smooth(.006, .003, Math.hypot(dx - POCKET.w + .012, (p[1] - zy + .008) * .5));
-      col = mix(col, ACCENT, pull);
-      // 왼쪽 아래 밑단 위 작은 직조 라벨
-      const lab = smooth(.0012, 0, Math.abs(p[0] - .13) - .011) * smooth(.0012, 0, Math.abs(p[1] - .2) - .007);
-      col = mix(col, ACCENT.map((v) => v * (.9 + .15 * Math.sin(p[1] * 3000))), lab);
-    }
-    // 지퍼 — 양옆 미세 음영 · 테이프 · 엇갈린 이빨
-    col = col.map((v) => v * (1 - .14 * zipShadow(p)));
-    const tape = smooth(.0075, .0055, Math.abs(p[0] - B.neck[0])) * (p[2] > B.bodyZ ? 1 : 0);
-    col = mix(col, [30, 30, 34], tape * .9);
-    const teeth = Math.sin(p[1] * 1900 + (p[0] > B.neck[0] ? Math.PI : 0)) > 0 ? [168, 170, 176] : [70, 70, 76];
-    return mix(col, teeth, zip(p) * .92);
+  const tankPaint = (p, n) => {
+    const d = tankEdge(p), sk = neckPaint(p, n);
+    if (d < -.002) return sk;
+    const k = torsoSec(p[1]), ang = Math.atan2(p[0] - k.cx, p[2] - torsoDz(p[0], p[1], p[2] > k.cz) - k.cz); // 골지 줄은 굴곡을 더하기 전 자리로 센다(줄이 가슴을 따라 휘어 윤곽을 그리지 않게)
+    const rib = .95 + .05 * Math.sin(ang * 84);                              // 세로 골지(둘레에 84골)
+    const plain = knit(p, n, TANK);
+    let col = mix(plain.map((v) => v * rib), plain.map((v) => v * 1.015), smooth(.0078, .006, d)); // 목둘레 · 진동의 바인딩은 골 없는 띠
+    col = mix(col, TANK_SH, band(d - .0072, .0009) * .75);                    // 바인딩 박음질 한 줄
+    col = col.map((v) => v * (1 - .3 * strapShade(p)) * (1 - .14 * smooth(.34, .3, p[1]))); // 가방끈 그늘 · 치마 허리로 들어가는 자리
+    return mix(sk, col, smooth(-.0012, .0012, d));
   };
 
-  // 몸통 — 자연스러운 드롭숄더 어깨 경사 & 허리 실루엣
-  const torsoW = (y) => {
-    const t = clamp((B.shoulderY - y) / (B.shoulderY - B.hemY));
-    return {
-      a: .205 + .010 * Math.sin(t * Math.PI) - .008 * smooth(.7, 1, t),
-      b: lerp(.118, .128, t) + .012 * Math.sin(t * Math.PI * .8),
-      dz: .012 * Math.sin(t * Math.PI),
-    };
-  };
+  const tMap = (s) => (s < .3 ? s / .3 * .19 : .19 + (s - .3) / .7 * .81); // 어깨 경사 쪽에 고리를 촘촘히
   m.sweep('torso', (s) => {
-    const y = lerp(B.shoulderY + .055, B.hemY, s);
-    const w = torsoW(y);
-    const k = smooth(B.shoulderY + .055, B.shoulderY - .055, y);
+    const y = lerp(T_TOP, T_BOT, tMap(s)), k = torsoSec(y);
+    return {c: [k.cx, y, k.cz], u: [0, 0, 1], v: [1, 0, 0], a: k.a, b: k.b, e: k.e};
+  }, {ns: 34, nt: 48, capStart: .014, capRings: 3, sMap: tMap, island: TORSO_ISL, bone: 'body', paint: tankPaint});
+  for (const p of m.parts.find((q) => q.name === 'torso').P) p[2] += torsoDz(p[0], p[1], p[2] > torsoSec(p[1]).cz);
+
+  // 목 — 어깨 경사에서 솟아(아래는 넓게 — 승모근) 머리 스캔 안(얼굴 조각 뒤)까지 곧게 올라간다. 턱 끝은 목 앞면보다 4cm 쯤 앞에 있다
+  m.sweep('neck', (s) => {
+    const base = smooth(.28, 0, s);
     return {
-      c: [B.neck[0], y, B.bodyZ + w.dz],
+      c: [B.neck[0], lerp(T_TOP - .034, B.chin + .034, s), B.neck[1] + .004 + .012 * s],
       u: [0, 0, 1], v: [1, 0, 0],
-      a: lerp(.082, w.b, Math.pow(k, .55)),
-      b: lerp(.088, w.a, Math.sin(k * Math.PI / 2)),
-      e: lerp(2.0, 2.5, k),
-      r: (th) => 1 + k * .014 * Math.sin(th * 9 + y * 22) * smooth(.45, .18, y),
+      a: NECK_R + .012 * base, b: NECK_R - .001 + .03 * base, e: 2,
     };
-  }, {ns: 34, nt: 48, capStart: .02, capRings: 3, island: TORSO_ISL, bone: 'body', paint: jacketPaint});
-
-  m.sweep('collar', (s) => ({
-    c: [B.neck[0], lerp(B.shoulderY + .005, B.chin - .02, s), B.neck[1] + .005],
-    u: [0, 0, 1], v: [1, 0, 0],
-    a: .085 - .008 * s, b: .088 - .01 * s, e: 2.2,
-    r: (th) => 1 + .02 * Math.sin(th * 14),
-  }), {ns: 6, nt: 36, capEnd: .01, capRings: 2, island: isl(), bone: 'body', paint: jacketPaint});
-
-  // 지퍼 손잡이 — 메탈릭 대비 강화
-  {
-    const zc = [B.neck[0], B.chin - .044, B.neck[1] + .094];
-    m.sweep('zipper', (s) => ({
-      c: add(zc, [0, -.024 * s, .0025 * s]),
-      u: [0, 0, 1], v: [1, 0, 0],
-      a: .0028, b: .006 * (1 - .3 * s) + .0012, e: 3,
-    }), {ns: 4, nt: 8, capStart: .002, capEnd: .002, capRings: 1, island: isl(), bone: 'body', paint: () => [175, 178, 185]});
-  }
-
-  // 밑단 시보리
-  m.sweep('hem', (s) => {
-    const w = torsoW(B.hemY);
-    return {
-      c: [B.neck[0], lerp(B.hemY + .03, B.hemY - .015, s), B.bodyZ + w.dz],
-      u: [0, 0, 1], v: [1, 0, 0],
-      a: w.b - .006 * s, b: w.a - .01 * s, e: 2.5,
-      r: (th) => 1 + .006 * Math.sin(th * 120),
-    };
-  }, {ns: 4, nt: 96, island: isl(), bone: 'body', paint: (p, n) => fleece(p, n).map((v) => v * (.84 + .22 * Math.max(0, Math.sin(Math.atan2(p[0], p[2] - B.bodyZ) * 120))))});
+  }, {ns: 7, nt: 20, capEnd: .006, capRings: 1, island: isl(), bone: 'body', paint: neckPaint});
+  // 턱 밑면 — 턱 끝에서 목 앞면까지 이어지는 얇은 판(아래에서 올려다보면 머리 속이 보이지 않게). 얼굴 조각 아래 가장자리 바로 안쪽
+  m.sweep('jaw', (s) => ({
+    c: [B.neck[0] + .003, B.chin + .0085 + .007 * s, lerp(-.139, B.neck[1] + .05, s)],
+    u: [1, 0, 0], v: [0, 1, 0],
+    a: lerp(.019, .043, s ** .7), b: .0075, e: 2,
+  }), {ns: 4, nt: 12, capStart: .004, capRings: 1, island: isl(), bone: 'body', paint: (p, n) => CHIN_COL.map((v) => v * (.74 + .05 * n3(p, 140, 2)))});
 
   // ── 4) 팔 · 어깨 드롭숄더 연결 · 손 · 손가락 ──
   const arms = {};
-  const skin = (p) => SKIN.map((v, k) => v * (.89 + .09 * n3(p, 140, 2)) * [.94, .86, .80][k]);
   for (const [side, sd] of [['R', -1], ['L', 1]]) {
     // 어깨 안쪽 깊숙이 시작 → 둥근 어깨선 → 팔꿈치 → 손목 (직각 분리 제거!)
-    const shIn = [sd * .128, .615, B.bodyZ + .004];
-    const shMid = [sd * .198, .585, B.bodyZ + .006];
+    const shIn = [sd * .128, .602, B.bodyZ + .004];
+    const shMid = [sd * .192, .585, B.bodyZ + .006];
     const el = [sd * B.el[0], B.el[1], B.bodyZ + .012];
     const wr = [sd * B.wr[0], B.wr[1], B.bodyZ + .046];
     const sh = [sd * B.sh[0], B.sh[1], B.bodyZ]; // 본 기준점 유지
 
     const path = (s) => (s < .5
-      ? cubic(shIn, [sd * .175, .615, B.bodyZ + .005], shMid, el, s / .5)
+      ? cubic(shIn, [sd * .170, .604, B.bodyZ + .005], shMid, el, s / .5)
       : mix(el, wr, (s - .5) / .5));
 
+    // 맨팔 — 어깨(삼각근) → 위팔 → 팔꿈치 → 아래팔 → 손목. 부위 이름(sleeve)과 뼈 가중치는 소매였을 때 그대로라 팔 흔들기 · 젓기 · 춤이 같다
+    const armR = (s) => {
+      if (s < .5) return lerp(.0425, .0325, smooth(.12, .5, s)) + .003 * Math.sin(clamp(s / .22) * Math.PI);
+      const t = (s - .5) / .5;
+      return lerp(.0325, .0245, smooth(.25, 1, t)) + .0025 * Math.sin(Math.PI * clamp(t / .6));
+    };
     m.sweep('sleeve' + side, (s) => {
-      const c = path(s);
-      // 어깨 상단(s=0..0.18)을 둥글고 자연스럽게 부풀려 몸통과 매끄럽게 접합
-      const shCap = .012 * Math.sin(clamp(s / .22) * Math.PI);
-      const r = lerp(.076, .064, s) + shCap + .005 * Math.sin(s * Math.PI * 2) * (1 - s);
+      const c = path(s), r = armR(s);
       const d = norm(sub(path(Math.min(1, s + .02)), path(Math.max(0, s - .02))));
       let u = norm(cross(d, [1, 0, 0]));
       if (u[2] < 0) u = u.map((x) => -x);
       const v = cross(d, u);
-      return {
-        c, u, v, a: r * .94, b: r, e: 2,
-        r: (th) => 1 + .03 * Math.sin(th * 3 + s * 30) * Math.exp(-(((s - .5) / .12) ** 2)),
-      };
-    }, {ns: 32, nt: 24, capStart: .042, capRings: 4, island: big(2), bone: 'sleeve' + side, paint: jacketPaint});
+      return {c, u, v, a: r * .94, b: r, e: 2};
+    }, {
+      ns: 32, nt: 24, capStart: .042, capRings: 4, island: big(2), bone: 'sleeve' + side,
+      paint: (p, n, st) => {
+        const s = st[0], out = sd * n[0];
+        let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
+        col = mix(col, [226, 176, 160], Math.exp(-(((s - .5) / .035) ** 2)) * smooth(.1, .7, -n[2]) * .32); // 팔꿈치 살짝 붉게
+        return col.map((v) => v * (1
+          - .07 * smooth(.2, .8, -out) * smooth(.1, .3, s)                          // 몸 쪽(팔 안쪽) 옅은 그늘
+          - .05 * Math.exp(-(((s - .5) / .03) ** 2)) * smooth(.2, .8, n[2])          // 팔오금
+          + .03 * smooth(.4, .95, out) * smooth(.05, .2, s) * smooth(.45, .3, s))); // 어깨 바깥 빛
+      },
+    });
 
+    // 손목 — 아래팔 끝에서 손바닥까지(예전 소맷단 자리, 가중치도 그대로). 아래팔 끝 고리와 같은 고리에서 시작해 손바닥 폭으로 납작해진다
     const cuffD = norm(sub(wr, el));
-    m.sweep('cuff' + side, (s) => ({
-      c: add(wr, cuffD, lerp(-.01, .044, s)),
-      u: [0, 0, 1], v: [1, 0, 0],
-      a: .056 - .01 * s, b: .058 - .01 * s, e: 2,
-      r: (th) => 1 + .02 * Math.max(0, Math.sin(th * 18)),
-    }), {ns: 4, nt: 36, island: isl(), bone: 'cuff' + side, paint: (p, n) => fleece(p, n).map((v) => v * (.82 + .22 * Math.max(0, Math.sin(Math.atan2(p[0] - wr[0], p[2] - wr[2]) * 18))))});
+    m.sweep('cuff' + side, (s) => {
+      let u = norm(cross(cuffD, [1, 0, 0]));
+      if (u[2] < 0) u = u.map((x) => -x);
+      return {c: add(wr, cuffD, .044 * s), u, v: cross(cuffD, u), a: lerp(armR(1) * .94, .024, s), b: lerp(armR(1), .0135, smooth(0, 1, s)), e: 2};
+    }, {ns: 4, nt: 24, island: isl(), bone: 'cuff' + side, paint: (p, n) => skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])))});
 
     // 손 — 1.08배 비율 보정 + 손톱 셰이딩 버그 수정
     const hand0 = add(wr, cuffD, .038), hd = norm(add(cuffD, [0, -.45, .05], 1)), hx = [sd, 0, 0], hw = norm(cross(hd, hx));
@@ -642,64 +653,20 @@ async function build() {
     arms[side] = {sh, el, wr, hand0, fingers};
   }
 
-  // ── 5) 와이드 청바지 · 골반 통합(기저귀 덩어리 제거) · 신발 ──
-  const denim = (p, n, light = 0) => {
-    const tw = Math.sin(p[1] * 1100 + p[0] * 1100 + p[2] * 360) * .5 + .5;
-    const g = n3(p, 70, 3);
-    // 재킷 밑단 아래 은은한 그림자(AO)
-    const waistAO = 1 - .14 * smooth(.09, .16, p[1]);
-    const base = mix(JEANS, JEANS_LT, clamp(light + .32 * (g - .5)));
-    return base.map((v) => v * (.88 + .1 * tw + .09 * (n3(p, 9, 2) - .5)) * (.92 + .1 * smooth(-.6, .6, n[1])) * waistAO);
-  };
-  // 청 디테일 — 앞주머니 곡선 · 리벳 · 지퍼 앞섶 J 박음질 · 뒷주머니 · 수염 주름 · 오렌지 스티치 · 닳은 자국
-  const STITCH = [204, 146, 70], RIVET = [176, 128, 74];
-  const jeanDetail = (p, n, col) => {
-    const ax = Math.abs(p[0] - B.neck[0]), front = p[2] > B.bodyZ + .015, back = p[2] < B.bodyZ - .015;
-    if (front) {
-      // 앞주머니 입구 — 허리선 가까이에서 옆으로 휘는 곡선, 안쪽은 그늘 · 바깥쪽 박음질
-      const f = (ax - .062) / .085;
-      if (f > -.05 && f < 1.05) {
-        const cy = .158 - .062 * Math.pow(clamp(f), 1.5);
-        col = col.map((v) => v * (1 - .45 * band(p[1] - cy, .0024)));
-        col = mix(col, STITCH, band(p[1] - (cy - .0062), .0011) * .8);
-        if (p[1] > cy) col = col.map((v) => v * .9);
-      }
-      col = mix(col, RIVET.map((v) => v * (.9 + .3 * smooth(-.3, .8, n[1]))), smooth(.0035, .002, Math.hypot(ax - .145, p[1] - .098)));
-      // 앞섶 J 박음질
-      const fx = p[0] - B.neck[0] - .017;
-      const jy = .118 + .01 * smooth(.0, .017, -fx);
-      col = mix(col, STITCH, band(fx, .0011) * (p[1] > jy ? 1 : 0) * .8);
-      col = col.map((v) => v * (1 - .3 * band(p[0] - B.neck[0], .0018) * (p[1] > .11 ? 1 : 0)));
-      // 수염 주름 — 사타구니 위쪽 앞면에 비스듬한 밝은 줄
-      const wm = smooth(.025, .045, ax) * smooth(.12, .075, ax) * smooth(.085, .1, p[1]) * smooth(.15, .13, p[1]);
-      const wh = smooth(.7, .98, Math.sin((p[1] + .5 * ax) * 330 + n3(p, 40, 1) * 2)) * wm;
-      col = mix(col, JEANS_LT.map((v) => v * 1.06), wh * .3);
-      // 허벅지 앞 닳은 자국(오른쪽 다리만 — 양쪽이 똑같으면 인쇄처럼 보인다)
-      const abr = smooth(.62, .8, n3([p[0], p[1] * .6, p[2]], 60, 2)) * smooth(.04, .03, Math.abs(p[1] - .045)) * (p[0] < B.neck[0] ? 1 : 0) * smooth(.3, .8, n[2]);
-      col = mix(col, [214, 220, 224], abr * .55);
-    }
-    if (back) {
-      // 뒷주머니 — 테두리 박음질 · 안쪽 V 장식 박음질
-      const dx = ax - .085, dy = p[1] - .1;
-      const inP = Math.abs(dx) < .038 && dy < .028 && dy > -.04 + .02 * Math.abs(dx) / .038;
-      if (inP) col = col.map((v) => v * .94);
-      const bot = -.04 + .02 * Math.abs(dx) / .038;
-      const rim = (Math.abs(Math.abs(dx) - .036) < .0014 && dy < .028 && dy > bot) || (Math.abs(dy - .026) < .0014 && Math.abs(dx) < .038) || (Math.abs(dy - bot - .002) < .0014 && Math.abs(dx) < .037);
-      if (rim) col = mix(col, STITCH, .75);
-      if (inP && Math.abs(dy - (-.008 + .5 * Math.abs(dx))) < .0011) col = mix(col, STITCH, .7);
-    }
-    // 바깥 옆선 오렌지 박음질
-    col = mix(col, STITCH, band(Math.abs(p[2] - B.bodyZ) - .004, .001) * smooth(.1, .13, ax) * .6);
-    return col;
-  };
-  // hips: 바지통 상단 안쪽으로 매끄럽게 수렴(앞면 둥근 캡 노출 제거!)
+  // ── 5) 주름치마 · 속바지 · 니삭스 · 캔버스 하이탑 ──
+  // 치마 — 허리(y .30)에서 무릎 위 12cm(y -.16)까지 내려오는 남색 칼주름 치마(주름 16개 · 밑단 위 흰 줄 하나). 한 겹 통이고 안쪽 면도 그려진다(양면 재질).
+  //   허벅지 뼈를 따라 움직여(가중치 — 아래 'skirt') 무릎을 들면 앞자락이 같이 들린다. 안에는 같은 색 속바지 · 골반 통이 있어 어느 각도에서도 천만 보인다
+  const SK = {top: .302, hem: -.16, band: .075, N: 16};
+  const SK_S = [0, .01, .075, .15, .23, .31, .39, .47, .56, .65, .74, .83, .92, 1];
+  const skMap = (s) => { const x = clamp(s) * (SK_S.length - 1), i = Math.min(SK_S.length - 2, Math.floor(x)); return lerp(SK_S[i], SK_S[i + 1], x - i); };
+  const skirtCloth = (p, n, base) => base.map((v) => v * (.9 + .16 * n3(p, 60, 2)) * (.9 + .16 * smooth(-.6, .6, n[1])));
   m.sweep('hips', (s) => ({
-    c: [0, lerp(B.hemY + .05, B.crotchY + .048, s), B.bodyZ],
+    c: [0, lerp(.29, B.crotchY + .048, s), B.bodyZ],
     u: [0, 0, 1], v: [1, 0, 0],
-    a: lerp(.088, .068, s),
-    b: lerp(.158, .132, s),
+    a: lerp(.076, .058, s) + .012 * Math.sin(Math.PI * s),
+    b: .118 + .03 * Math.sin(Math.PI * clamp(s * 1.15)),
     e: 2.2,
-  }), {ns: 8, nt: 36, capEnd: .010, capRings: 2, island: isl(), bone: 'hips', paint: (p, n) => jeanDetail(p, n, denim(p, n, .16))});
+  }), {ns: 6, nt: 28, capEnd: .010, capRings: 2, island: isl(), bone: 'hips', paint: (p, n) => skirtCloth(p, n, SKIRT_DK)});
 
   const legs = {};
   for (const [side, sd] of [['R', -1], ['L', 1]]) {
@@ -778,26 +745,16 @@ async function build() {
         return col;
       },
     });
+    // 속바지 — 치마 안에 입는 딱 붙는 짧은 바지(치마 골과 같은 짙은 남색). 가랑이 높이까지는 두 통이 가운데에서 겹쳐 틈이 없다
     m.sweep('shorts' + side, (s) => {
       const ls = s * HEM, c = mix(top, ank, ls);
-      c[0] -= sd * .012 * Math.sin(Math.PI * clamp(ls / .55)) + sd * .006 * smooth(.25, 0, s);
+      c[0] -= sd * .012 * Math.sin(Math.PI * clamp(ls / .55));
       c[1] += .02 * (1 - s); // 위는 골반 통 안으로 조금 올라가 틈이 없다
-      const r = .086 + .006 * smooth(.6, 1, s) + .008 * smooth(.25, 0, s);
-      return {c, u: [0, 0, 1], v: [1, 0, 0], a: r * .95, b: r, e: 2.1,
-        r: (th) => 1 + .02 * Math.sin(th * 5 + s * 9) * smooth(.5, 1, s)};
+      const r = legR(ls) + .0055, reach = .34 * smooth(.62, .38, s);
+      return {c, u: [0, 0, 1], v: [1, 0, 0], a: r * .97, b: r, e: 2.1, r: (th) => 1 + reach * Math.max(0, -sd * Math.sin(th)) ** 2};
     }, {
-      ns: 12, nt: 26, capRings: 2, island: isl(), bone: 'shorts' + side,
-      paint: (p, n, st) => {
-        const hem = smooth(.86, .97, st[0]), fray = smooth(.95, 1, st[0]);
-        const sideSeam = smooth(.022, .005, Math.abs(Math.abs(p[0]) - (B.legX + .082)));
-        let col = jeanDetail(p, n, denim(p, n, .2 + .2 * hem));
-        col = mix(col, JEANS.map((v) => v * .76), sideSeam * .6);
-        // 밑단 두 줄 박음질 · 해진 올(둘레 방향으로 가는 흰 실)
-        col = mix(col, STITCH, Math.max(band(st[0] - .9, .0035), band(st[0] - .925, .0035)) * .6);
-        const thread = .5 + .5 * Math.sin(st[1] * Math.PI * 2 * 70 + n3(p, 300, 1) * 6);
-        col = mix(col, [218, 222, 226], fray * (.35 + .45 * thread));
-        return col;
-      },
+      ns: 10, nt: 24, capRings: 2, island: isl(), bone: 'shorts' + side,
+      paint: (p, n, st) => mix(skirtCloth(p, n, SKIRT_DK), SKIRT, band(st[0] - .93, .03) * .5), // 단 박음질 한 줄
     });
 
     m.sweep('shoe' + side, (s) => {
@@ -832,36 +789,51 @@ async function build() {
     });
   }
 
+  m.sweep('skirt', (s0) => {
+    const s = skMap(s0), f = 1 - (1 - s) ** 2, lip = smooth(.01, 0, s); // 맨 위 고리는 몸통 안으로 말려 들어가 허리에 틈이 없다
+    const amp = .05 * smooth(SK.band, .45, s);
+    return {
+      c: [0, lerp(SK.top, SK.hem, s), B.bodyZ + .004 * s + .0047 * f],
+      u: [0, 0, 1], v: [1, 0, 0],
+      a: lerp(.088, .1545, f) - .012 * lip, b: lerp(.130, .205, f) - .008 * lip, e: 2.15,
+      // 칼주름 — 한 방향으로 누운 톱니(천천히 부풀었다가 접힌 골에서 뚝 들어간다)
+      r: (th) => { const ph = ((((th - Math.PI) / (2 * Math.PI)) * SK.N) % 1 + 1) % 1; return 1 + amp * ((ph < .8 ? ph / .8 : (1 - ph) / .2) - .5); },
+    };
+  }, {
+    ns: SK_S.length - 1, nt: SK.N * 4, sMap: skMap, island: SKIRT_ISL, bone: 'skirt',
+    paint: (p, n, st) => {
+      const s = st[0], ph = (st[1] * SK.N) % 1, on = smooth(SK.band, SK.band + .06, s);
+      let col = skirtCloth(p, n, SKIRT);
+      col = col.map((v) => v * lerp(1, (1.12 - .2 * ph) * (1 - .5 * smooth(.76, .88, ph)), on)); // 주름 면은 밝고 접힌 골은 어둡다
+      col = mix(col, SKIRT_DK, band(s - SK.band, .006) * .7);   // 허리띠 아래 박음질
+      col = mix(col, SKIRT_DK, band(s - .004, .004) * .5);      // 허리띠 윗단
+      col = mix(col, SKIRT_LINE, band(s - .925, .013) * .92);   // 밑단 위 흰 줄
+      return col.map((v) => v * (1 - .3 * strapShade(p)));
+    },
+  });
+
   // ── 6) 크로스백 + 어깨를 넘어 등 뒤까지 이어지는 완전 폐루프 스트랩 ──
-  const frontZ = (x, y) => {
-    const w = torsoW(y), ex = clamp((x - B.neck[0]) / (w.a + .01), -.99, .99);
-    return B.bodyZ + w.dz + (w.b + .011) * (1 - Math.abs(ex) ** 2.5) ** (1 / 2.5);
-  };
-  const backZ = (x, y) => {
-    const w = torsoW(y), ex = clamp((x - B.neck[0]) / (w.a + .01), -.99, .99);
-    return B.bodyZ + w.dz - (w.b + .011) * (1 - Math.abs(ex) ** 2.5) ** (1 / 2.5);
-  };
+  const surfZ = (x, y, sgn) => { const k = torsoSec(y), ex = clamp(Math.abs(x - k.cx) / (k.b + .006), 0, .99); return k.cz + sgn * (k.a + .003) * (1 - ex ** k.e) ** (1 / k.e) + torsoDz(x, y, sgn > 0); };
+  const frontZ = (x, y) => surfZ(x, y, 1), backZ = (x, y) => surfZ(x, y, -1);
   const bagC = [-.215, .22, B.bodyZ + .085];
+  const RING = [bagC[0] + .008, bagC[1] + .094, bagC[2]]; // 가방 위 연결 고리
+  const SX = .082, SY = shTopY(SX) - .012;                // 끈이 어깨를 넘는 자리 — 나시 어깨끈 위(맨살 어깨에 걸치지 않는다)
   const strapPt = (s) => {
-    // 0.00 ~ 0.44: 가방 앞쪽 → 앞가슴 사선 → 왼쪽 쇄골
+    // 0.00 ~ 0.44: 가방 앞쪽 → 앞가슴 사선 → 왼쪽 어깨끈
     // 0.44 ~ 0.56: 왼쪽 어깨 위를 둥글게 넘음
     // 0.56 ~ 1.00: 등 뒤 사선 → 가방 뒤쪽
     if (s <= .44) {
       const t = s / .44;
-      const x = lerp(-.20, .112, t), y = lerp(.29, B.shoulderY - .005, t);
-      return [x, y, frontZ(x, y) + .005];
+      const x = lerp(-.20, SX, t), y = lerp(.29, SY, t);
+      return mix([x, y, frontZ(x, y) + .005 + .001 * torsoDz(x, y, true) / TORSO_CURVE.h], RING, smooth(.22, 0, t)); // 가방 쪽 끝은 몸에서 떨어져 고리로 간다. 가슴 곡면의 비탈에선 끈 모서리가 천에 묻히지 않게 1mm 더 띄운다
     }
     if (s <= .56) {
       const t = (s - .44) / .12;
-      const x = .112 + .005 * Math.sin(t * Math.PI);
-      const y = B.shoulderY - .005 + .032 * Math.sin(t * Math.PI);
-      const zF = frontZ(.112, B.shoulderY - .005) + .005;
-      const zB = backZ(.112, B.shoulderY - .005) - .005;
-      return [x, y, lerp(zF, zB, t)];
+      return [SX, SY + .021 * Math.sin(t * Math.PI), lerp(frontZ(SX, SY) + .005, backZ(SX, SY) - .005, t)];
     }
     const t = (s - .56) / .44;
-    const x = lerp(.112, -.212, t), y = lerp(B.shoulderY - .005, .28, t);
-    return [x, y, backZ(x, y) - .005];
+    const x = lerp(SX, -.212, t), y = lerp(SY, .28, t);
+    return mix([x, y, backZ(x, y) - .005], [RING[0], RING[1], RING[2] - .012], smooth(.74, 1, t));
   };
   m.sweep('strap', (s) => {
     const c = strapPt(s);
@@ -923,6 +895,14 @@ async function build() {
     a: .012, b: .015, e: 2.4,
   }), {ns: 4, nt: 10, capStart: .004, capEnd: .004, capRings: 1, island: isl(), bone: 'bag', paint: () => [165, 160, 148]});
 
+  // 뼈 자리 지키기 — bake 는 모델의 앞뒤 한가운데(상자 중심)를 0 으로 잡고, 팔 · 다리 · 머리 뼈는 그 좌표로 옮겨진다.
+  //   예전엔 가장 앞이 플리스 위 가방끈(z = Z_FRONT)이었다. 나시티는 얇아 끈이 뒤로 물러나 중심이 4.6mm 밀렸다(뼈 120개가 그만큼 어긋난다).
+  //   치마 앞자락 끝을 같은 자리까지 내고(위 sweep 의 .0047 · .1545) 가장 앞 점 하나를 정확히 그 값에 둔다 → 정규화가 커밋된 모델과 글자 단위로 같다
+  { const Z_FRONT = -0.06902494450029277; const sk = m.parts.find((q) => q.name === 'skirt'); let best = null, top = -1e9;
+    for (const q of m.parts) for (const v of q.P) if (v[2] > top) { top = v[2]; best = [q, v]; }
+    if (best[0] !== sk || Math.abs(top - Z_FRONT) > .0005) throw Error('front anchor ' + best[0].name + ' ' + top);
+    best[1][2] = Z_FRONT; }
+
   console.log('slots used', slot, '/', SLOTS.length);
 
   // ── 7) 게임 좌표 · 126개 본 스켈레톤 ──
@@ -949,10 +929,18 @@ const W2 = (a, b, t) => [[BI[a], 1 - t + 1e-4], [BI[b], t + 1e-4]];
 const {glb, tris} = await bake('yujin', m, {
   fins, legs, extraBones: E, atlas: ATLAS, roughness: .60,
   compress: {textureSize: 2048, uvBits: 14},
-  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 + 2026-12-07 청반바지 · 맨다리 · 얼굴 입체 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 폐루프 크로스백 · 관절 126)',
+  source: 'design/aqua3d-review/yujin/yujin-build4.mjs (4차 업그레이드 + 2026-12-07 얼굴 입체 + 2026-12-23 나시티 · 주름치마(속바지) · 맨팔 — 얼굴 경계 정합 · 머리 얼룩 제거 · 드롭숄더 · 폐루프 크로스백 · 관절 126)',
   weight: (part, g, st, k) => {
     const s = st[0], h = part.H?.[k];
     const sideOf = (nm) => nm.slice(-1);
+    if (part.name === 'neck' && h) { const nw = smooth(.725, .755, h[1]); return [[BI.head, nw + 1e-4], ...spineWeight(g[0]).map(([b, x]) => [b, x * (1 - nw) + 1e-5])]; }
+    if (part.name === 'jaw') return [[BI.head, 1]];
+    if (part.name === 'skirt' && h) {
+      // 치마 — 허리띠는 몸통과 같이, 아래로 갈수록 허벅지 뼈를 따른다(골반 관절 y .13 아래 15cm 에서 거의 다). 왼쪽 자락은 왼 다리,
+      //   오른쪽 자락은 오른 다리, 가운데(두 다리 사이 15cm)는 둘을 섞어 — 무릎을 들면 앞자락이 같이 들리고 걸으면 자락이 번갈아 따라간다
+      const t = .95 * smooth(.17, -.01, h[1]), wl = smooth(-.075, .075, h[0]);
+      return [[BI[LEG.L], t * wl + 1e-5], [BI[LEG.R], t * (1 - wl) + 1e-5], ...spineWeight(g[0]).map(([b, x]) => [b, x * (1 - t) + 1e-5])];
+    }
     if (part.name.startsWith('sleeve')) {
       const sd = sideOf(part.name);
       const w = smooth(.42, .58, s);
