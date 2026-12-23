@@ -10,8 +10,9 @@ import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { FOLLOW_NEAR, FOLLOW_STUCK_S, followNext, followPoint, followStale, followStuck, roomy } from "../seafollow.ts";
 import { LEAP_ODDS, gloryBursts, leapScale } from "../seanews.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
-import { Shots, gunOf, type Gun } from "./cannon.ts";
-import { GUN_FLY_S, GUN_FREE_M, GUN_RELOAD_S, hitOdds, hullFired, hullHit, hullMend, hullSafe, inHarbor, newHull, pickTarget, type GunNo, type Hull } from "../seacannon.ts";
+import { Beams, Shots, mountGun, type Gun } from "./cannon.ts";
+import { GUN_FREE_M, hitOdds, hullFired, hullHit, hullMend, hullSafe, inHarbor, newHull, pickTarget, type GunNo, type Hull } from "../seacannon.ts";
+import { gunOf as gunSpec, type GunKind } from "../seaguns.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
 import { Crew, crewSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
@@ -40,8 +41,9 @@ export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => voi
 export type SurgeEvent = { kind: "come"; side: "left" | "right" | "ahead" | "behind"; safe: boolean } | { kind: "ride" | "shrug" | "sink" | "back" };
 /** 가라앉는 데 걸리는 시간(초) — 끝나면 출발점에서 다시 나온다 */
 export { SINK_S };
-export type SeaShare = { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1; /** sunk by this shooter's cannon */ b?: string } | { k: "f"; v: string | null; h: boolean };
-export type GunEvent = { kind: "fired"; to: string | null; hit: boolean } | { kind: "landed"; to: string; hit: boolean } | { kind: "hit"; by: string; hp: number } | { kind: "miss" | "safe"; by: string } | { kind: "sunk"; by: string; fishing: boolean } | { kind: "back" };
+export type SeaShare = { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1; /** sunk by this shooter's cannon */ b?: string } | { k: "f"; v: string | null; h: boolean; /** gun kind */ g?: string };
+/** gun - the kind (lib/seaguns) that fired it */
+export type GunEvent = { kind: "fired"; to: string | null; hit: boolean } | { kind: "landed"; to: string; hit: boolean; gun: string } | { kind: "hit"; by: string; hp: number; gun: string } | { kind: "miss" | "safe"; by: string; gun: string } | { kind: "sunk"; by: string; fishing: boolean; gun: string } | { kind: "back" };
 /** 옷장에서 어디를 보나 — [거리, 눈 높이, 보는 높이, 화각] */
 export type Focus = "all" | "head" | "feet" | "back";
 /** 돌고래가 뛰는 박자(바다 시계 1.7 단위) — 한 바퀴에 정수 번이라 2시간마다 모든 돌고래가 한 번 튀지 않는다(2026-12-21, 0.55 → 0.5499) */
@@ -49,7 +51,7 @@ const POD_R = loopRate(0.55, 1.7);
 const DRESS: Record<Focus, readonly [number, number, number, number]> = { all: [8, 1.35, 0.98, 34], head: [2.5, 1.72, 1.62, 34], feet: [3.5, 0.75, 0.4, 34], back: [5.2, 1.45, 1.16, 34] };
 /** 그래픽 연결이 끊겨 장면을 새로 지을 때 이어 갈 것 — 배 자리 · 속도 · 간 거리 · 낚시 판 · 가던 곳. 구워 둔 그림(구름 · 물결 · 결 · 둘레 빛)은 연결이 돌아와도 비어 있어서 통째로 새로 짓는다 */
 export type VoyageSnap = { sail: Sail; mode: "sail" | "fish"; side: 1 | -1; aim: number; round: Round; dest: string | null; /** 자동 항해 중이었나 */ auto?: boolean; /** 가라앉던 중이면 그 진행(장면을 새로 지어도 끝까지 가라앉고 집으로 — 안 그러면 화면이 어두운 채 남았다) */ sink?: { t: number; roll: 1 | -1 } };
-export type VoyageStart = { resume?: VoyageSnap | null; boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean; /** 후처리(빛 번짐 · 색 보정)를 켠다 — 새 화면 미리보기 */ fx?: boolean };
+export type VoyageStart = { resume?: VoyageSnap | null; boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean; /** my gun kind (lib/seaguns) */ gun?: string; /** 후처리(빛 번짐 · 색 보정)를 켠다 — 새 화면 미리보기 */ fx?: boolean };
 /** boss — 주인 전용 모델(public/aqua/models/boss) · 없으면 종 모델이나 그림 */
 export type Catchable = { key: string; cm: number; family: string; boss?: string; /** GRADES index (aquarium.ts) - only drives the landing sparkle, never the round rules */ grade?: number };
 export type VoyageHandle = ReturnType<typeof createVoyage>;
@@ -114,53 +116,61 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* 큰 파도 — 항해 중에만 시간을 센다. sinkT 가 0 이상이면 가라앉는 중(-1 이면 아니다), sinkRoll 은 뒤집히는 쪽 */
   const surge = new Surge(low, waves.texture, foam.texture); scene.add(surge.root); let surgeIn = surgeWait(true, Math.random()), sinkT = -1, sinkRoll = 1, bubbleAt = 0;
   /* Cannon (2026-12-23) - my hull, my shots and everyone's cannonballs. A hit is rolled once by the shooter and rides in the message (lib/seacannon): this file draws it and keeps my own hull. No sound. */
-  const shots = new Shots(low ? 6 : 12, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; scene.add(shots.root, aimRing);
-  let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0; const gunV = new T.Vector3();
+  const shots = new Shots(low ? 6 : 12, !!start.reduced), beams = new Beams(low ? 3 : 6, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; scene.add(shots.root, beams.root, aimRing);
+  let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0, G: GunKind = gunSpec(start.gun), tryG: GunKind | null = null /* the picker shows a gun I may not own yet */; const gunV = new T.Vector3(), gunV2 = new T.Vector3();
   const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;
-  const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < GUN_RELOAD_S ? "reload" : null);
+  const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < G.reload ? "reload" : null);
   /* not hit while: owner fight / helping / pond (gunGuard), duel, wardrobe, boat picker, already sinking, just respawned, home harbor, holding a landed fish */
   const gunSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || hullSafe(hull, t) || inHarbor(s.x, s.z) || (mode === "fish" && round.phase === "landed");
   const boom = (p: { x: number; y: number; z: number }, hit: boolean, near: boolean) => { if (start.reduced) return; if (hit) { spray.burst(p.x, p.y + 0.6, p.z, 30, 8, 1, 0xffa23c); spray.burst(p.x, p.y + 0.9, p.z, 22, 5, 1.3, 0x3a3a3e); spray.sparkle(p.x, p.y + 1, p.z, 16, 0xffd27a, 2.6); } else { spray.burst(p.x, 0.2, p.z, 34, 8, 0.8); ripple(p.x, p.z, 3.2); } if (near) shake = Math.max(shake, hit ? 0.65 : 0.18); };
-  /* one ball from a muzzle to wherever its target is drawn right now; a miss lands 8 m to the side (side: 0 = no offset) */
-  function launch(from: T.Vector3, aim: () => { x: number; y: number; z: number } | null, side: number, age: number, done: (at: T.Vector3) => void) {
-    const a = aim(), dx = (a?.x ?? from.x) - from.x, dz = (a?.z ?? from.z) - from.z, d = Math.hypot(dx, dz) || 1;
-    if (!start.reduced) { spray.burst(from.x, from.y, from.z, 14, 3.5, 1.1, 0x8a8a8e); spray.sparkle(from.x, from.y, from.z, 6, 0xffc060, 1.2); }
-    shots.fire(from, aim, { x: -dz / d * 8 * side, z: dx / d * 8 * side }, GUN_FLY_S - age, GUN_FLY_S, done);
+  /* one shot of kind K from a muzzle to wherever its target is drawn right now; a miss lands 8 m to the side (side: 0 = no offset). gun: the model it leaves (a beam follows its muzzle, a twin uses both barrels) */
+  function launch(K: GunKind, gun: Gun | null, from: T.Vector3, aim: () => { x: number; y: number; z: number } | null, side: number, age: number, done: (at: T.Vector3) => void) {
+    const a = aim(), dx = (a?.x ?? from.x) - from.x, dz = (a?.z ?? from.z) - from.z, d = Math.hypot(dx, dz) || 1, off = { x: -dz / d * 8 * side, z: dx / d * 8 * side };
+    if (K.shot === "beam") { /* arrives at once: the beam is only the picture */
+      if (!start.reduced) spray.sparkle(from.x, from.y, from.z, 8, 0xff7aa0, 1.4);
+      const fixed = from.clone(); beams.fire(gun ? (o) => gun.muzzle(o) : (o) => o.copy(fixed), aim, off);
+      done(gunV2.set((a?.x ?? from.x) + off.x, side ? 0 : a?.y ?? 0, (a?.z ?? from.z) + off.z)); return;
+    }
+    if (!start.reduced) { if (K.shot === "bolt") spray.sparkle(from.x, from.y, from.z, 12, 0x8ff0ff, 2); else { spray.burst(from.x, from.y, from.z, K.shot === "rocket" || K.shot === "shell" ? 22 : 14, 3.5, K.shot === "shell" ? 1.5 : 1.1, 0x8a8a8e); spray.sparkle(from.x, from.y, from.z, 6, K.shot === "rocket" ? 0xff8a3c : 0xffc060, 1.2); } }
+    if (K.shot === "twin") { const l = gun ? gun.muzzle(gunV2, -1) : from; shots.fire(l, aim, { x: off.x + dx / d * 2.5, z: off.z + dz / d * 2.5 }, K.fly - age + 0.09, K.fly + 0.09, () => {}, "twin"); if (gun) gun.muzzle(from, 1); }
+    shots.fire(from, aim, off, K.fly - age, K.fly, done, K.shot);
   }
+  /* the extra colour of the newer guns where they land */
+  const zap = (K: GunKind, p: { x: number; y: number; z: number }) => { if (start.reduced) return; if (K.shot === "beam") spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0xff5a8a, 3); else if (K.shot === "bolt") spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0x8ff0ff, 3.4); else if (K.shot === "shell" || K.shot === "rocket") spray.burst(p.x, p.y + 0.5, p.z, 20, 10, 1.4, 0xff7a2c); };
   function fire(): { ok: true; to: string | null; hit: boolean } | { ok: false; why: GunNo } {
     const why = gunWhy(); if (why) return { ok: false, why };
-    const tg = pickTarget(s, [...others.everyone().values()]), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v);
-    if (on.share?.({ k: "f", v: to, h: hit }) === false) hit = false; /* nobody heard it - only a splash here */
+    const K = G, tg = pickTarget(s, [...others.everyone().values()], K.range), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v, K);
+    if (on.share?.({ k: "f", v: to, h: hit, g: K.key }) === false) hit = false; /* nobody heard it - only a splash here */
     gunAt = t; hull = hullFired(hull); const o = to ? others.where(to) : null, yaw = o ? Math.atan2(o.z - s.z, o.x - s.x) : s.heading, free = { x: s.x + Math.cos(s.heading) * GUN_FREE_M, y: 0, z: s.z + Math.sin(s.heading) * GUN_FREE_M };
     myGun?.aim(wrap(yaw - s.heading), true); myGun?.kick(); const from = myGun ? myGun.muzzle(gunV) : gunV.set(s.x, s.y + 1.5, s.z);
-    launch(from, to ? () => { const p = others.where(to); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, to && !hit ? 1 : 0, 0, (at) => { boom(at, hit, false); if (to) on.gun?.({ kind: "landed", to, hit }); });
+    launch(K, myGun, from, to ? () => { const p = others.where(to); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, to && !hit ? 1 : 0, 0, (at) => { boom(at, hit, false); if (hit) zap(K, at); if (to) on.gun?.({ kind: "landed", to, hit, gun: K.key }); });
     if (!start.reduced) shake = Math.max(shake, 0.2); on.gun?.({ kind: "fired", to, hit }); hudAt = last; on.hud(hud()); return { ok: true, to, hit };
   }
-  function gunHit(by: string) {
-    if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by }); return; }
-    hull = hullHit(hull, t); boom({ x: s.x, y: s.y + 0.8, z: s.z }, true, true);
-    if (hull.hp > 0) { on.gun?.({ kind: "hit", by, hp: hull.hp }); hudAt = last; on.hud(hud()); return; }
+  function gunHit(by: string, K: GunKind) {
+    if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by, gun: K.key }); return; }
+    hull = hullHit(hull, t, K.dmg); boom({ x: s.x, y: s.y + 0.8, z: s.z }, true, true); zap(K, { x: s.x, y: s.y + 0.8, z: s.z });
+    if (hull.hp > 0) { on.gun?.({ kind: "hit", by, hp: hull.hp, gun: K.key }); hudAt = last; on.hud(hud()); return; }
     const a = others.where(by), from = a ? Math.atan2(a.z - s.z, a.x - s.x) : s.heading + Math.PI, fishing = mode === "fish";
     if (fishing) { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; } /* the same steps as weigh(): the round rules are untouched, the hooked fish is simply gone */
     sinkT = 0; sinkRoll = wrap(s.heading - from) > 0 ? 1 : -1; sunkBy = by; on.share?.({ k: "k", r: sinkRoll > 0 ? 1 : -1, b: by }); autoStop("off"); helm = { steer: 0, gas: 0, boost: false };
-    s = { ...s, vx: -Math.cos(from) * 4, vz: -Math.sin(from) * 4, combo: 0, comboLeft: 0, boosting: false }; on.gun?.({ kind: "sunk", by, fishing }); hudAt = last; on.hud(hud());
+    s = { ...s, vx: -Math.cos(from) * 4, vz: -Math.sin(from) * 4, combo: 0, comboLeft: 0, boosting: false }; on.gun?.({ kind: "sunk", by, fishing, gun: K.key }); hudAt = last; on.hud(hud());
   }
   /* someone else's shot: e.mine = aimed at me. Drawn from their boat as this screen shows it; older than the flight time lands at once */
-  function shot(e: { from: string; to: string | null; mine: boolean; hit: boolean; age: number }): boolean {
-    if (!gunOn || e.age > 6) return false; const a = others.where(e.from); if (!a) return false; const tag = e.to, free = { x: a.x + Math.cos(a.h) * GUN_FREE_M, y: 0, z: a.z + Math.sin(a.h) * GUN_FREE_M };
+  function shot(e: { from: string; to: string | null; mine: boolean; hit: boolean; age: number; gun?: string }): boolean {
+    if (!gunOn || e.age > 6) return false; const a = others.where(e.from); if (!a) return false; const tag = e.to, K = gunSpec(e.gun), free = { x: a.x + Math.cos(a.h) * GUN_FREE_M, y: 0, z: a.z + Math.sin(a.h) * GUN_FREE_M };
     const aim = e.mine ? () => ({ x: s.x, y: s.y + 1, z: s.z }) : tag ? () => { const p = others.where(tag); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, p = aim(), g = others.gun(e.from);
     if (g && p) { g.aim(wrap(Math.atan2(p.z - a.z, p.x - a.x) - a.h), true); g.kick(); }
-    const land = (at: { x: number; y: number; z: number }) => { if (e.mine && e.hit) { gunHit(e.from); return; } boom(at, e.hit, e.mine); if (e.mine) on.gun?.({ kind: "miss", by: e.from }); };
-    if (e.age >= GUN_FLY_S) { land(p ?? { x: a.x, y: 0, z: a.z }); return true; }
-    launch(g ? g.muzzle(gunV) : gunV.set(a.x, 1.6, a.z), aim, (e.mine || tag) && !e.hit ? ((e.from.charCodeAt(e.from.length - 1) & 1) ? 1 : -1) : 0, e.age, land); return true;
+    const land = (at: { x: number; y: number; z: number }) => { if (e.mine && e.hit) { gunHit(e.from, K); return; } boom(at, e.hit, e.mine); if (e.hit) zap(K, at); if (e.mine) on.gun?.({ kind: "miss", by: e.from, gun: K.key }); };
+    if (K.shot !== "beam" && e.age >= K.fly) { land(p ?? { x: a.x, y: 0, z: a.z }); return true; }
+    launch(K, g, g ? g.muzzle(gunV) : gunV.set(a.x, 1.6, a.z), aim, (e.mine || tag) && !e.hit ? ((e.from.charCodeAt(e.from.length - 1) & 1) ? 1 : -1) : 0, e.age, land); return true;
   }
   function gunStep(dt: number) {
-    shots.update(dt, (p) => { if (t - smokeAt > 0.05) { smokeAt = t; spray.burst(p.x, p.y, p.z, 2, 0.6, 0.7, 0x9a9a9e); } });
+    beams.update(dt); shots.update(dt, (p, look) => { if (look === "bolt" || t - smokeAt <= 0.05) return; smokeAt = t; if (look === "rocket") { spray.burst(p.x, p.y, p.z, 3, 0.8, 0.9, 0xb9b9bd); spray.sparkle(p.x, p.y, p.z, 2, 0xff9a3c, 0.5); } else spray.burst(p.x, p.y, p.z, 2, 0.6, look === "shell" ? 1 : 0.7, 0x9a9a9e); });
     if (!gunOn) { gunPick = null; return; } hull = hullMend(hull, t);
-    if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, [...others.everyone().values()]); }
+    if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, [...others.everyone().values()], G.range); }
   }
   function gunDraw(dt: number) {
-    if (gunFor !== model) { gunFor = model; myGun = gunOf(model.root); } if (myGun) { myGun.root.visible = gunOn; myGun.step(dt); }
+    { const want = (tryG ?? G).key; if (gunFor !== model || myGun?.kind !== want) { gunFor = model; myGun = mountGun(model.root, want); } } if (myGun) { myGun.root.visible = gunOn || !!tryG; myGun.step(dt); }
     const o = gunPick ? others.where(gunPick.t) : null; aimRing.visible = !!o; if (o) { aimRing.position.set(o.x, 0.5, o.z); aimRing.scale.setScalar(7.5 * (start.reduced ? 1 : 1 + Math.sin(t * 6) * 0.06)); }
   }
   /** 큰 파도는 깊은 물에서만 — 물가 잦아듦(groundAt)을 건너뛴 바다 높이(거품 자국 1,500점을 프레임마다 잰다) */
@@ -432,7 +442,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     show3 += ((showing || dressing ? 1 : 0) - show3) * ease(dt, 5);
     const near = dressing ? DRESS[dressing][0] - 0.5 : 0.12, nearer = camera.near !== near; camera.near = near; // 옷장에선 앞을 가리는 난간을 잘라 낸다
     if (dressing) { const o = heroSeat.getWorldPosition(seatW), a = s.heading + side * Math.PI / 2, [d, up, at, f] = DRESS[dressing]; tmp.set(o.x + Math.cos(a) * d, o.y + up, o.z + Math.sin(a) * d); tmp2.set(o.x, o.y + at, o.z); wantFov = f; fov = f; rate = 6; }
-    else if (showing) { if (!start.reduced) look0 += dt * 0.28; /* 움직임 줄이기면 배 고르기 화면이 돌지 않는다 */ const a = s.heading + 2.5 + look0, d = boat.len * 2.1 + 5.5; tmp.set(s.x + Math.cos(a) * d, boat.len * 0.42 + 2.4, s.z + Math.sin(a) * d); tmp2.set(s.x, boat.len * 0.13 + 0.6, s.z); wantFov = 46; rate = 7; }
+    else if (showing) { if (!start.reduced) look0 += dt * 0.28; /* 움직임 줄이기면 배 고르기 화면이 돌지 않는다 */ const a = s.heading + 2.5 + look0, d = boat.len * 2.1 + 5.5; tmp.set(s.x + Math.cos(a) * d, boat.len * 0.42 + 2.4, s.z + Math.sin(a) * d); tmp2.set(s.x, boat.len * 0.13 + 0.6, s.z); wantFov = 46; rate = 7; if (tryG && myGun) { /* gun picker: come in close on the gun, from ahead of the bow (the crew stands behind it) with a slow sway */ myGun.root.getWorldPosition(gunV2); const k = myGun.root.scale.x, d2 = 2.6 + k * 4.2, a2 = s.heading + 0.95 + Math.sin(look0 * 1.3) * 0.4; tmp.set(gunV2.x + Math.cos(a2) * d2, gunV2.y + 0.9 + k * 1.5, gunV2.z + Math.sin(a2) * d2); tmp2.set(gunV2.x, gunV2.y + k * 0.6 + d2 * 0.1, gunV2.z); /* aim a little above it: the gun sits clear of the chips at the top */ } }
     else if (mode === "sail") { const a = s.heading + orbit.yaw, d = c.dist * (portrait ? 1.16 : 1) * (1 + Math.min(0.16, v * 0.005)), h = c.high * (1 + orbit.pitch), drift = -s.yaw * 0.12; tmp.set(s.x - Math.cos(a + drift) * d, Math.max(0.9, s.y * 0.5 + h), s.z - Math.sin(a + drift) * d); tmp2.set(s.x + Math.cos(a) * c.dist * 0.55, c.look + s.y * 0.6, s.z + Math.sin(a) * c.dist * 0.55); wantFov += start.reduced ? Math.min(2, v * 0.05) : Math.min(13, v * 0.34) + rush * 9; /* 움직임 줄이기면 빠를 때 화면이 넓어지지 않는다 */ rate = 5.5; }
     else {
       const o = heroSeat.getWorldPosition(seatW), a0 = castYaw(), a = a0 + orbit.yaw, P = round.phase;
@@ -490,7 +500,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const bounce = Math.min(1, pal.li / 2.5) * (1 - show); hemi.color.lerp(BOUNCE, bounce * 0.7); hemi.groundColor.lerp(BOUNCE, bounce * 0.85);
     hemi.intensity = show * 0.9 + bounce * 0.55; scene.environmentIntensity = pal.ai * (1 + show * 0.3 - bounce * 0.2); const R = dressing ? 2.2 : mode === "fish" ? Math.max(9, boat.len * 0.85) : Math.max(11, boat.len * 0.9), cam = sun.shadow.camera; if (cam.right !== R) { cam.left = cam.bottom = -R; cam.right = cam.top = R; cam.near = 1; cam.far = 135; cam.updateProjectionMatrix(); } if (dressing) { heroSeat.getWorldPosition(sun.target.position); sun.target.position.y += 1; } else { const step = (2 * R) / shSize; shR.crossVectors(shUp, pal.dir); if (shR.lengthSq() < 1e-4) shR.set(1, 0, 0); else shR.normalize(); shU.crossVectors(pal.dir, shR).normalize(); const rx = Math.round((s.x * shR.x + shR.y + s.z * shR.z) / step) * step, ry = Math.round((s.x * shU.x + shU.y + s.z * shU.z) / step) * step, rz = s.x * pal.dir.x + pal.dir.y + s.z * pal.dir.z; sun.target.position.set(shR.x * rx + shU.x * ry + pal.dir.x * rz, shR.y * rx + shU.y * ry + pal.dir.y * rz, shR.z * rx + shU.z * ry + pal.dir.z * rz); } sun.position.copy(sun.target.position).addScaledVector(pal.dir, 65); const lit = pal.li * Math.max(0.1, pal.dir.y) * 0.5; col.copy(pal.light).multiplyScalar(lit); col.r += pal.mid.r * 0.4 + pal.low.r * 0.22; col.g += pal.mid.g * 0.4 + pal.low.g * 0.22; col.b += pal.mid.b * 0.4 + pal.low.b * 0.22; spray.uniforms.uTint.value.copy(col); wake.uniforms.uTint.value.copy(col);
   }
-  function hud(): Hud { const z = dest ? zoneOf(dest) : null, v = speedOf(s), sc = place ? schoolAt(place, now) : null, near = (x: number, z2: number) => Math.hypot(x - s.x, z2 - s.z) < boat.radar; return { mode, x: s.x, z: s.z, heading: s.heading, speed: v, top: boat.speed, fuel: s.fuel / boat.tank, combo: s.combo, comboLeft: s.comboLeft, air: s.air, rush, drift: s.drift, place: place?.key ?? null, school: !!sc && Math.hypot(sc.x - s.x, sc.z - s.z) < sc.r + 10, canAnchor: mode === "sail" && !!place && v <= 3.2, dest: dest?.key ?? null, destDist: z ? Math.hypot(z.x - s.x, z.z - s.z) : 0, destAngle: z ? wrap(Math.atan2(z.z - s.z, z.x - s.x) - s.heading) : 0, round, aim, wind, hour, crates: [...crates.values()].filter((c) => near(c.x, c.z)), bottle: floatB ? { x: floatB.x, z: floatB.z } : null, shoals: PLACES.map((p) => schoolAt(p, now)).filter((p): p is NonNullable<typeof p> => !!p && near(p.x, p.z)), gun: gunOn ? { hp: hull.hp, load: Math.max(0, Math.min(1, (t - gunAt) / GUN_RELOAD_S)), safe: gunSafe(), to: gunPick?.t ?? null, dist: gunPick?.dist ?? 0 } : null, fps, ratio: pacer.ratio(), ready: true }; }
+  function hud(): Hud { const z = dest ? zoneOf(dest) : null, v = speedOf(s), sc = place ? schoolAt(place, now) : null, near = (x: number, z2: number) => Math.hypot(x - s.x, z2 - s.z) < boat.radar; return { mode, x: s.x, z: s.z, heading: s.heading, speed: v, top: boat.speed, fuel: s.fuel / boat.tank, combo: s.combo, comboLeft: s.comboLeft, air: s.air, rush, drift: s.drift, place: place?.key ?? null, school: !!sc && Math.hypot(sc.x - s.x, sc.z - s.z) < sc.r + 10, canAnchor: mode === "sail" && !!place && v <= 3.2, dest: dest?.key ?? null, destDist: z ? Math.hypot(z.x - s.x, z.z - s.z) : 0, destAngle: z ? wrap(Math.atan2(z.z - s.z, z.x - s.x) - s.heading) : 0, round, aim, wind, hour, crates: [...crates.values()].filter((c) => near(c.x, c.z)), bottle: floatB ? { x: floatB.x, z: floatB.z } : null, shoals: PLACES.map((p) => schoolAt(p, now)).filter((p): p is NonNullable<typeof p> => !!p && near(p.x, p.z)), gun: gunOn ? { hp: hull.hp, load: Math.max(0, Math.min(1, (t - gunAt) / G.reload)), safe: gunSafe(), to: gunPick?.t ?? null, dist: gunPick?.dist ?? 0 } : null, fps, ratio: pacer.ratio(), ready: true }; }
   const peg = new Peg(!low);
   /* 후처리 — 낮은 품질 · 16비트 그림판을 못 쓰는 기기는 예전처럼 화면에 바로 그린다 */
   const post = !low && start.fx ? Post.make(baker) : null, postLook = { sun: pal.dir, color: pal.light, glow: 0 };
@@ -590,6 +600,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     cheer: (tag: string) => { const p = others.spot(tag, cheerAt); if (!p || start.reduced) return false; for (const [i, c] of [0xffd86b, 0xff7aa8, 0x7ad8ff, 0xa8ff8a].entries()) spray.sparkle(p.x, p.y + 3.2 + i * 0.3, p.z, 14, c, 2.2); return true; },
     /** cannon - fire mine / draw someone else's / the sea switch */
     fire, shot, setCannon: (v: boolean) => { gunOn = v; if (!v) { gunPick = null; aimRing.visible = false; } }, setGunGuard: (v: boolean) => { gunGuard = v; }, hull: () => hull,
+    /* my gun kind (lib/seaguns); tryGun shows another kind on the boat while the picker is open (null = back to mine) */
+    setGun: (k: string) => { const n = gunSpec(k); if (n.key !== G.key) gunAt = Math.max(gunAt, t); /* a swapped gun starts a fresh reload: no firing a heavy gun and switching to a fast one */ G = n; }, tryGun: (k: string | null) => { tryG = k ? gunSpec(k) : null; }, gunKind: () => G.key,
     /** 확인용 */
     others: () => others,
     /** 확인용 */
@@ -597,6 +609,6 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 확인용 — 느린 기기의 덜어 낸 단계를 눈으로 본다(-1 은 저절로) */
     detail: (n: number) => { forced = n; },
     info: () => ({ level, ratio: pacer.ratio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures }),
-    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); shots.dispose(); beacon.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); shots.dispose(); beams.dispose(); beacon.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
