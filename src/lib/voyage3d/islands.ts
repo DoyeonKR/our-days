@@ -2,7 +2,8 @@
 import * as T from "three";
 import { PLACES, fbm, noise2, placeHeight, type Biome, type Place } from "../voyage.ts";
 import { Cards, PLANTS, broad, leaf, rngOf, type Plant } from "./foliage.ts";
-import { Kit, fade, hullGeo, solid } from "./kit.ts";
+import { Kit, fade, hullDeck, hullGeo, hullHalf, solid, type HullSpec } from "./kit.ts";
+import { ROPE, RUBBER, below, bulwark, deckY, floor, hullSide, skin, weather } from "./boatparts.ts";
 import { prop } from "./props.ts";
 import { dress, glassMat, groundMat as makeGround, leafMat, lit } from "./matter.ts";
 import { loopRate } from "./sealoop.ts";
@@ -94,13 +95,14 @@ function plants(p: Place, lib: Map<string, Plant[]>, mat: T.Material, leaves: T.
 const WALL = [0xe6e0d4, 0xdcc9a6, 0xd3b3a0, 0xb9cacb, 0xdfd6ba, 0xc9cfbf, 0xd8cdc6], ROOF = [0xa8573f, 0x3f5d78, 0x4a6b60, 0x9a6b3c, 0x6f4d42, 0x565f70];
 type Lit = { solid: Kit; glow: Kit; leaf: Kit };
 const set = (k: Lit, x: number, y: number, z: number, a: number, s = 1) => { const m = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a), new T.Vector3(s, s, s)); k.solid.base.copy(m); k.glow.base.copy(m); k.leaf.base.copy(m); };
+/* 단면 그림과 그것을 민 덩어리 — 박공지붕 · 박공벽(집 · 배 가게) */
+const sh = (pts: number[][]) => { const q = new T.Shape(); pts.forEach(([x, y], j) => (j ? q.lineTo(x, y) : q.moveTo(x, y))); return q; }, ex = (q: T.Shape, len: number) => { const g = new T.ExtrudeGeometry(q, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return g; };
 /** 집 — 멀리(40 ~ 400m)서 보이는 것에 쓴다: 몸 비율, 지붕 모양(박공 · 평지붕 + 물탱크), 층 띠, 창틀 · 창턱 · 어두운 유리, 처마 밑 그늘, 땅에 닿은 곳의 때. 30cm 보다 작은 것은 안 단다 */
 function house(k: Lit, i: number, floors = 1) {
   const r = rngOf(i * 7919 + 17), flat = r() < 0.36, fh = 2.7, w = 4.3 + r() * 2.4 + (flat ? 0.6 : 0), d = 3.7 + r() * 2 , h = fh * floors, wall = new T.Color(WALL[i % WALL.length]).offsetHSL((r() - 0.5) * 0.03, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06).getHex(), roof = ROOF[(i * 5 + 2) % ROOF.length], trim = r() < 0.5 ? 0xf2efe8 : new T.Color(wall).multiplyScalar(0.78).getHex();
   const inv = k.solid.base.clone().invert(), lp = new T.Vector3(), wc = new T.Color(wall), out = new T.Color();
   // 벽 — 땅에 닿은 곳은 때가 타고, 처마 바로 밑은 그늘이 진다(빛이 덜 든다)
   const shade = (top: number) => (p: T.Vector3) => { const y = lp.copy(p).applyMatrix4(inv).y, g = Math.min(1, Math.max(0, (y + 0.2) / 1.1)), e = Math.min(1, Math.max(0, (top - y) / 0.7)); return out.copy(wc).multiplyScalar((0.66 + 0.34 * g) * (0.8 + 0.2 * e)); };
-  const sh = (pts: number[][]) => { const q = new T.Shape(); pts.forEach(([x, y], j) => (j ? q.lineTo(x, y) : q.moveTo(x, y))); return q; }, ex = (q: T.Shape, len: number) => { const g = new T.ExtrudeGeometry(q, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); return g; };
   const K = k.solid.as("plaster").box(w, h + 0.3, d, shade(h), { p: [0, h / 2 + 0.05, 0] }).as("rock").box(w + 0.2, 3.2, d + 0.2, 0x9d968a, { p: [0, -1.42, 0] });
   for (let f = 1; f < floors; f++) K.as("plaster").box(w + 0.14, 0.2, d + 0.14, trim, { p: [0, f * fh, 0] }); // 층 사이 슬래브 띠
   if (flat) {
@@ -141,9 +143,79 @@ function lighthouse(k: Lit, body: number, h = 9) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; k.solid.rod([Math.cos(a) * 1.25, h, Math.sin(a) * 1.25], [Math.cos(a) * 1.25, h + 0.75, Math.sin(a) * 1.25], 0.035, 0xffffff); }
   k.solid.box(0.7, 1.3, 0.1, 0x5a4636, { p: [0, 1.7, 1.2] }); k.glow.cyl(0.66, 0.66, 1.35, 14, 0xfff0b0, { p: [0, h + 0.95, 0] });
 }
-function moored(k: Lit, c: number, lamps = false) {
-  const h = hullGeo({ len: 7, beam: 2.3, deck: 0.85, keel: 0.45, sheer: 0.7, sharp: 2.4, stern: 0.8 }); k.solid.add(h.shell, (p) => (p.y > 0.55 ? c : 0xf7f5ee)).add(h.deck, 0xc99d68).slab(1.9, 1.5, 1.5, 0.12, 0xffffff, { p: [-0.9, 1.4, 0] }).box(2.2, 0.14, 1.8, c, { p: [-0.9, 2.2, 0] }).rod([-0.4, 2.2, 0], [-0.4, 4, 0], 0.05, 0xffffff).rod([1.4, 0.9, 0], [1.4, 3, 0], 0.05, 0xd8d8d8); k.glow.box(1.95, 0.5, 1.2, 0xffe2a0, { p: [-0.88, 1.6, 0] });
-  if (lamps) { k.solid.rod([-2.6, 2.7, 0.8], [2.6, 2.9, 0.8], 0.035, 0xdddddd).rod([-2.6, 2.7, -0.8], [2.6, 2.9, -0.8], 0.035, 0xdddddd); for (let i = 0; i < 9; i++) for (const z of [0.8, -0.8]) k.glow.ball(0.17, 0xc8ffe2, { p: [-2.4 + i * 0.6, 2.5 + i * 0.02, z] }, 7); }
+const MIRROR_Z = new T.Matrix4().makeScale(1, 1, -1);
+/** 묶어 둔 배 — 멀리(40 ~ 400m)서 보인다. 예전엔 뱃전 위만 색이고 그 아래가 다 흰 뱃몸에, 뱃몸보다 큰 흰 상자가 얹혀(창은 벽 속에 묻혔다) 물에 뜬 상자로 읽혔다.
+ *  물금 아래 · 칠한 옆판 · 흰 띠를 따로 짜고 뱃전에 두께를 준다. 낮은 조타실엔 벽보다 나온 창(낮엔 어두운 유리, 밤엔 몇 척만 켠다), 갑판엔 해치 · 상자 · 그물, 옆엔 방현재.
+ *  nth 로 모양 셋을 고른다(뒤 조타실 어선 · 열린 거룻배 · 앞 조타실 작업선) — rnd 를 쓰지 않는다(뒤에 짓는 것의 자리가 밀린다). tied: 부두(늘 -z 쪽)에 맨 줄. lamps: 오징어배 집어등.
+ *  삼각형은 예전보다 적다(뱃몸 단면 22 → 10, 집어등 알 70 → 20) — 섬 몸 상한(voyageislands.test)이 꽉 차 있었다 */
+function moored(k: Lit, c: number, lamps = false, nth = 0, tied = true) {
+  const open = !lamps && nth % 3 === 1, fore = !lamps && nth % 3 === 2, big = !tied;
+  const o: HullSpec = open ? { len: 5.4, beam: 2, deck: 0.62, keel: 0.35, sheer: 0.5, sharp: 2.2, stern: 0.78, inset: 0.3, stations: 10 } : { len: big ? 7.8 : fore ? 6.4 : 6.8, beam: big ? 2.5 : 2.3, deck: 0.85, keel: 0.45, sheer: 0.7, sharp: 2.4, stern: 0.8, inset: 0.18, stations: 10 };
+  const S = k.solid, G = k.glow, L = o.len, dk = (x: number) => deckY(o, x), half = (x: number) => hullHalf(o, x / L + 0.5), W = 0xf2efe6, dim = C(c).multiplyScalar(0.6).getHex();
+  // 뱃몸 부품(boatparts)은 양면 재질인 타는 배에 맞춰 짜여 면 방향이 한쪽만 맞다 — 섬 재질은 한 면만 그려서 옆판 한쪽이 비쳤다. 좌우 대칭이라 z 를 뒤집어 한 번 더 놓으면 모든 면이 양쪽을 다 본다
+  for (const flip of [false, true]) { const was = S.base.clone(); if (flip) S.base.multiply(MIRROR_Z);
+    skin(S.as("paint"), o, [{ to: 0.14, tint: 0x7d342b, rows: 1 }, { to: below(o, 0.17), tint: weather(c, 0.2, 0.5, 0.16), rows: 2 }, { to: below(o, 0), tint: W, rows: 1 }]);
+    floor(S.as("wood"), o, open ? 0x9c7a52 : 0xb08a5c); S.base.copy(was); }
+  bulwark(S.as("paint"), o, open ? 0xd9d2c0 : W, open ? dim : c, 0.12, 0.05, 0.06);
+  if (!open) {
+    const hl = big ? 1.9 : 1.5, hw = big ? 1.4 : 1.22, hh = big ? 1.3 : 1.18, hx = fore ? 1 : big ? -1.9 : -1.5, y0 = dk(hx) - 0.02, pane = nth % 2 ? 0x1c1d22 : 0xffe2a0;
+    S.as("paint").box(hl, hh, hw, W, { p: [hx, y0 + hh / 2, 0] }).box(hl + 0.03, 0.13, hw + 0.03, c, { p: [hx, y0 + 0.26, 0] }).box(hl + 0.4, 0.08, hw + 0.3, dim, { p: [hx + 0.1, y0 + hh + 0.04, 0] }).box(0.06, hh * 0.36, 0.06, W, { p: [hx + hl / 2 + 0.02, y0 + hh * 0.68, 0] });
+    G.as("window").box(0.04, hh * 0.36, hw * 0.8, pane, { p: [hx + hl / 2 + 0.012, y0 + hh * 0.68, 0] }); for (const s of [-1, 1]) G.box(hl * 0.62, hh * 0.34, 0.04, pane, { p: [hx + 0.08, y0 + hh * 0.68, s * (hw / 2 + 0.012)] }); G.as(null);
+    S.as("wood").box(0.04, hh * 0.8, 0.46, dim, { p: [hx - hl / 2 - 0.012, y0 + hh * 0.41, 0.18] });
+    S.as("metal").rod([hx - 0.2, y0 + hh, 0], [hx - 0.2, y0 + hh + 1.5, 0], 0.04, 0xe6e6e1, 0.026, 5).rod([hx - 0.2, y0 + hh + 1.05, -0.42], [hx - 0.2, y0 + hh + 1.05, 0.42], 0.018, 0xe6e6e1, 0.018, 4);
+    G.add(new T.IcosahedronGeometry(0.07, 0), 0xfff0b8, { p: [hx - 0.2, y0 + hh + 1.56, 0] });
+    const ix = fore ? -1 : 1, cx = fore ? -1.5 : -0.2, nx = fore ? -2.2 : L * 0.25;
+    S.as("paint").box(0.8, 0.14, 0.7, W, { p: [ix * 0.6, dk(ix * 0.6) + 0.07, 0] }).box(0.7, 0.05, 0.6, c, { p: [ix * 0.6, dk(ix * 0.6) + 0.165, 0] });
+    S.box(0.6, 0.22, 0.42, 0x3f83bd, { p: [cx, dk(cx) + 0.11, 0.52], r: [0, 0.2, 0] }).box(0.6, 0.22, 0.42, 0x3f83bd, { p: [cx + 0.03, dk(cx) + 0.33, 0.52], r: [0, 0.1, 0] }).box(0.6, 0.22, 0.42, 0xd9a13b, { p: [cx + 0.05, dk(cx) + 0.11, -0.5], r: [0, -0.15, 0] });
+    S.as("cloth").cone(0.48, 0.4, 7, 0x4f8b6b, { p: [nx, dk(nx) + 0.2, 0.08] });
+  } else {
+    // 열린 거룻배 — 가로 널 둘 · 선외기 · 노 · 상자와 양동이
+    const ty = o.deck - 0.07; for (const x of [-0.9, 0.7]) S.as("wood").box(0.3, 0.05, half(x) * 2 - 0.14, 0xb98a5b, { p: [x, ty, 0] });
+    S.as("metal").box(0.3, 0.62, 0.26, 0x2d3238, { p: [-L / 2 - 0.12, 0.42, 0] }).rod([-L / 2 + 0.05, 0.9, 0], [-L / 2 + 0.75, 1, 0.12], 0.022, 0x2d3238, 0.022, 4).as("paint").box(0.42, 0.24, 0.34, W, { p: [-L / 2 - 0.1, 0.84, 0] }).box(0.43, 0.06, 0.35, c, { p: [-L / 2 - 0.1, 0.8, 0] });
+    S.as("wood").rod([-1.5, ty + 0.055, 0.5], [1.5, ty + 0.085, 0.42], 0.03, 0xc9a36c, 0.03, 4).rod([-1.5, ty + 0.055, 0.63], [1.5, ty + 0.085, 0.54], 0.03, 0xc9a36c, 0.03, 4);
+    S.as("paint").box(0.6, 0.22, 0.42, 0xd9a13b, { p: [-0.1, dk(-0.1) + 0.11, -0.3], r: [0, 0.25, 0] }).cyl(0.13, 0.16, 0.26, 7, 0x3f83bd, { p: [1.3, dk(1.3) + 0.13, -0.2] });
+    S.as("cloth").cone(0.42, 0.34, 7, 0x4f8b6b, { p: [1.75, dk(1.75) + 0.17, 0.05] });
+  }
+  const px = L / 2 - 0.8; S.as("wood").cyl(0.07, 0.07, 0.42, 6, 0x5c4330, { p: [px, dk(px) + 0.2, 0] });
+  // 방현재 — 부두에 맨 배는 부두 쪽만. 짝수는 흰 통, 홀수는 헌 타이어
+  for (const s of tied ? [-1] : [-1, 1]) for (const x of [-L * 0.27, 0.15, L * 0.24]) { const q = hullSide(o, x, 0.46, s); if (nth % 2) S.as("rubber").cyl(0.21, 0.21, 0.1, 8, RUBBER, { p: [x, 0.46, q[2] + s * 0.06], r: [Math.PI / 2, 0, 0] }); else S.as("rubber").cyl(0.1, 0.1, 0.44, 6, 0xf1efe8, { p: [x, 0.5, q[2] + s * 0.11] }); }
+  if (tied) S.as("cloth").rod([L * 0.3, hullDeck(o, 0.8) + 0.02, -half(L * 0.3) + 0.05], [L * 0.3 + 0.7, 1.8, -3.2], 0.022, ROPE, 0.022, 4).rod([-L * 0.42, hullDeck(o, 0.08) + 0.02, -half(-L * 0.42) + 0.05], [-L * 0.42 - 0.6, 1.8, -3.2], 0.022, ROPE, 0.022, 4);
+  if (lamps) { // 집어등 — 앞뒤 기둥의 가로대 끝을 잇는 두 줄. 예전엔 줄이 허공에 떠 있었다
+    const xa = -L / 2 + 0.55, xb = L / 2 - 1, ya = 2.75, yb = 2.95;
+    for (const [x, y] of [[xa, ya], [xb, yb]] as const) S.as("metal").rod([x, dk(x), 0], [x, y, 0], 0.045, 0xd9dcdc, 0.035, 5).rod([x, y, -0.85], [x, y, 0.85], 0.03, 0xd9dcdc, 0.03, 4);
+    for (const z of [0.85, -0.85]) { S.rod([xa, ya, z], [xb, yb, z], 0.02, 0x8d949b, 0.02, 4); for (let i = 0; i < 9; i++) { const f = (i + 0.5) / 9; G.add(new T.IcosahedronGeometry(0.15, 0), 0xc8ffe2, { p: [xa + (xb - xa) * f, ya + (yb - ya) * f - 0.17, z] }); } }
+  }
+  S.as(null); G.as(null);
+}
+/** 집섬의 배 가게 — 박공이 바다를 보는 창고집. 예전엔 파란 상자에 노란 간판 하나였다(첫 섬이라 누구나 먼저 본다).
+ *  돌 기단 · 모서리 널 · 기와 박공 · 줄무늬 차양 · 진열창과 문(밤에 켜진다) · 닻 간판 · 벽에 기댄 노와 부표. 앞은 +z */
+function shop(k: Lit, yb: number) {
+  const S = k.solid, G = k.glow, w = 8, d = 6, h = 4.1, top = h + 0.2, hi = 2.3, e = w / 2 + 0.5, trim = 0xf4f0e4, navy = 0x2f5f7f, pane = 0xffe0a0, c0 = top + 0.55;
+  S.as("rock").box(w + 0.4, 2.6, d + 0.4, 0x9d968a, { p: [0, -1.1, 0] }).as("plaster").box(w, h, d, fade(0x2c6a88, 0x4f9dbb, yb - 0.4, yb + 3.2), { p: [0, h / 2 + 0.2, 0] });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.box(0.2, h, 0.2, trim, { p: [sx * (w / 2), h / 2 + 0.2, sz * (d / 2)] });
+  S.add(ex(sh([[-w / 2, 0], [0, hi - 0.26], [w / 2, 0]]), d - 0.02), 0x4f9dbb, { p: [0, top, 0] }).as("tile").add(ex(sh([[-e, -0.24], [0, hi], [e, -0.24], [e, -0.42], [0, hi - 0.18], [-e, -0.42]]), d + 0.8), 0xa8573f, { p: [0, top, 0], along: 2 });
+  { const run = Math.hypot(e, hi + 0.2), ang = Math.atan2(hi + 0.2, e); S.as("plaster").cyl(0.11, 0.11, d + 0.84, 6, 0x743c2c, { p: [0, top + hi, 0], r: [Math.PI / 2, 0, 0] }); for (const sx of [-1, 1]) S.box(run, 0.2, 0.08, trim, { p: [sx * e / 2, top + hi / 2 - 0.2, d / 2 + 0.41], r: [0, 0, -sx * ang] }); }
+  // 앞 — 진열창 · 문 · 작은 창, 그 위 줄무늬 차양
+  const z = d / 2;
+  for (const [x, ww] of [[-2.25, 2.3], [2.8, 1.3]] as const) { S.as("plaster").box(ww + 0.2, 1.8, 0.12, trim, { p: [x, 1.75, z + 0.03] }).box(ww + 0.4, 0.12, 0.3, trim, { p: [x, 0.82, z + 0.1] }).box(0.06, 1.6, 0.06, trim, { p: [x, 1.75, z + 0.12] }).box(ww, 0.06, 0.06, trim, { p: [x, 2.2, z + 0.12] }); G.as("window").box(ww, 1.6, 0.06, pane, { p: [x, 1.75, z + 0.09] }); }
+  S.box(1.4, 2.5, 0.12, trim, { p: [0.55, 1.45, z + 0.03] }).as("wood").box(1.1, 2.25, 0.12, navy, { p: [0.55, 1.33, z + 0.07] }).as("rock").box(1.9, 0.3, 0.9, 0xa8a196, { p: [0.55, 0.05, z + 0.45] }); G.box(0.6, 0.7, 0.05, pane, { p: [0.55, 1.9, z + 0.13] });
+  for (let i = 0; i < 7; i++) S.as("cloth").box(1, 0.06, 1.5, i % 2 ? trim : 0xd8543e, { p: [-3 + i, 2.87, z + 0.7], r: [0.38, 0, 0] });
+  for (const sx of [-1, 1]) S.as("metal").rod([sx * 3.4, 2.3, z], [sx * 3.4, 2.62, z + 1.36], 0.03, 0x4a4f55, 0.03, 4);
+  // 박공의 닻 간판
+  S.as("plaster").box(3.4, 1, 0.08, trim, { p: [0, c0, z + 0.05] }).as("paint").box(3.2, 0.85, 0.14, 0xffd36b, { p: [0, c0, z + 0.1] }).ring(0.2, 0.05, navy, { p: [0, c0 + 0.18, z + 0.2] }, 10).rod([0, c0 - 0.3, z + 0.2], [0, c0 + 0.02, z + 0.2], 0.05, navy, 0.05, 6).ring(0.3, 0.05, navy, { p: [0, c0 - 0.06, z + 0.2], r: [0, 0, Math.PI] }, 8, Math.PI);
+  // 옆 창 · 문 위 등 · 벽에 기댄 노 · 부표 · 상자
+  for (const sx of [-1, 1]) for (const zz of [-1.4, 1.4]) { S.as("plaster").box(0.12, 1.5, 1.4, trim, { p: [sx * (w / 2 + 0.03), 2, zz] }); G.box(0.06, 1.3, 1.2, pane, { p: [sx * (w / 2 + 0.09), 2, zz] }); }
+  G.as(null).add(new T.IcosahedronGeometry(0.14, 0), 0xffe2a0, { p: [0.55, 2.85, z + 0.3] });
+  for (let i = 0; i < 3; i++) S.as("wood").rod([-3.78 + i * 0.16, 0.2, z + 0.42], [-3.74 + i * 0.16, 3, z + 0.1], 0.035, 0xc9a36c, 0.035, 5).box(0.16, 0.7, 0.04, i % 2 ? 0xd8543e : 0xc9a36c, { p: [-3.745 + i * 0.16, 2.72, z + 0.14], r: [-0.11, 0, 0] });
+  S.as("paint").add(new T.IcosahedronGeometry(0.3, 1), 0xe9552f, { p: [3.75, 0.52, z + 0.5] }).add(new T.IcosahedronGeometry(0.26, 1), 0xf4f0e4, { p: [3.3, 0.48, z + 0.85] });
+  S.box(0.8, 0.45, 0.6, 0x3f83bd, { p: [-1.2, 0.44, z + 0.5], r: [0, 0.15, 0] }).box(0.8, 0.45, 0.6, 0xd9a13b, { p: [-0.4, 0.44, z + 0.45], r: [0, -0.1, 0] }).box(0.8, 0.45, 0.6, 0x3f83bd, { p: [-0.85, 0.89, z + 0.48], r: [0, 0.3, 0] });
+  S.as(null); G.as(null);
+}
+/** 물가 가로등 — 부두 양옆으로 물가를 따라. 낮엔 어두운 유리, 밤엔 켜진다(밤 항구가 창 불빛뿐이라 물가가 깜깜했다) */
+function quayLamps(k: Lit, p: Place, at: readonly number[], rim: (a: number) => number, H: (x: number, z: number) => number) {
+  set(k, 0, 0, 0, 0);
+  for (const da of at) { const a = p.face + da, r = rim(a) - 1.6, x = Math.cos(a) * r, z = Math.sin(a) * r, y = H(x, z); if (y < 0.5 || y > 6) continue;
+    k.solid.as("metal").rod([x, y - 0.4, z], [x, y + 3.3, z], 0.075, 0x3b4046, 0.05, 5).box(0.44, 0.07, 0.44, 0x2b2f34, { p: [x, y + 3.78, z] }).as(null); k.glow.box(0.32, 0.42, 0.32, 0xffe2a0, { p: [x, y + 3.54, z] }); }
 }
 /** 부두 — 섬 안쪽에서 낚시 자리 쪽으로 뻗는다 */
 function pier(k: Lit, len: number) { for (let i = 0; i < len / 0.62; i++) k.solid.box(0.54, 0.14, 2.9, i % 3 ? 0xa97c50 : 0xb98a5b, { p: [i * 0.62, 1.15, (i * 7 % 3) * 0.02] }); for (let i = 0; i <= len; i += 3.4) for (const z of [-1.3, 1.3]) k.solid.cyl(0.16, 0.16, 7, 7, 0x6f4d34, { p: [i, -1.6, z] }).ball(0.2, 0xf2efe6, { p: [i, 1.95, z] }, 7); for (const z of [-1.5, 1.5]) for (let i = 2; i < len; i += 5) k.solid.ring(0.42, 0.14, i % 2 ? 0xff7a59 : 0xffffff, { p: [i, 0.7, z] }, 12); k.solid.as("paint"); for (const [x, z, r] of [[2.6, -1, 0.4], [3.25, -1.05, 2.1], [2.95, -0.45, 4]] as const) k.solid.add(prop("drum"), "own", { p: [len - x, 1.23, z], r: [0, r, 0] }); k.solid.as("cloth").add(prop("jacket"), "own", { p: [len - 1.7, 1.31, -0.8], r: [-Math.PI / 2, 0, 0.6] }).as(null); }
@@ -184,9 +256,10 @@ function build(p: Place, ctx: { groundMat: T.Material; mat: T.Material; glow: T.
     const r = rim(p.face) - 3; set(k, fx * r, 0.75, fz * r, -p.face); pier(k, 25); set(k, 0, 0, 0, 0);
     town(p.biome === "harbor" ? 30 : p.biome === "home" ? 15 : 14, 0.42, 0.9, p.biome === "harbor" ? 3 : 2.3, 0.35);
     lamp = breakwater(k, p, 1, p.biome === "home" ? 0xf6f3ea : 0xd84a3a); if (p.biome !== "home") breakwater(k, p, -1, 0xf6f3ea);
-    for (let i = 0; i < (p.biome === "home" ? 2 : 5); i++) { const s = i % 2 ? 1 : -1, d = r + 5 + i * 3.6; set(k, fx * d - fz * s * 4.6, 0.1, fz * d + fx * s * 4.6, -p.face + (s > 0 ? 0.04 : Math.PI)); moored(k, [0x3f7fb8, 0xd9603f, 0x3f9a82, 0xe0a43a, 0x4a5f9a][i % 5], p.biome === "squid"); }
-    if (p.biome === "squid") for (let i = 0; i < 4; i++) { const a = p.face + 0.75 + i * 0.45, d = p.r + 58 + i * 14; set(k, Math.cos(a) * d, 0.1, Math.sin(a) * d, i * 1.7, 1.5); moored(k, [0x3f7fb8, 0x3f9a82][i % 2], true); }
-    if (p.biome === "home") { const a = p.face - 0.36, q = rim(a) * 0.86, x = Math.cos(a) * q, z = Math.sin(a) * q; set(k, x, H(x, z), z, -a + Math.PI / 2, 1.35); k.solid.box(8, 5.4, 6, fade(0x2f6f8f, 0x5fb0c8, -1, 4), { p: [0, 1.5, 0] }).box(8.6, 0.4, 6.8, 0xf7f3e8, { p: [0, 4.3, 0] }).box(5.4, 1.3, 0.3, 0xffd36b, { p: [0, 5.2, 3] }).ring(0.42, 0.1, 0x2f5f7f, { p: [0, 5.35, 3.2] }).rod([0, 4.75, 3.2], [0, 5.4, 3.2], 0.09, 0x2f5f7f).ring(0.6, 0.1, 0x2f5f7f, { p: [0, 5.05, 3.2], r: [0, 0, Math.PI] }, 12, Math.PI); k.glow.box(2.6, 2.6, 0.1, 0xffe0a0, { p: [0, 0.9, 3.04] }); }
+    for (let i = 0; i < (p.biome === "home" ? 2 : 5); i++) { const s = i % 2 ? 1 : -1, d = r + 5 + i * 3.6; set(k, fx * d - fz * s * 4.6, 0.1, fz * d + fx * s * 4.6, -p.face + (s > 0 ? 0.04 : Math.PI)); moored(k, [0x3f7fb8, 0xd9603f, 0x3f9a82, 0xe0a43a, 0x4a5f9a][i % 5], p.biome === "squid", i + Math.abs(Math.round(p.seed)) % 3, true); }
+    if (p.biome === "squid") for (let i = 0; i < 4; i++) { const a = p.face + 0.75 + i * 0.45, d = p.r + 58 + i * 14; set(k, Math.cos(a) * d, 0.1, Math.sin(a) * d, i * 1.7, 1.5); moored(k, [0x3f7fb8, 0x3f9a82][i % 2], true, i, false); }
+    if (p.biome === "home") { const a = p.face - 0.36, q = rim(a) * 0.86, x = Math.cos(a) * q, z = Math.sin(a) * q, yb = H(x, z); set(k, x, yb, z, -a + Math.PI / 2, 1.35); under.push([x, z, 8.5, 0.5]); shop(k, yb); }
+    quayLamps(k, p, p.biome === "harbor" ? [-0.84, -0.6, -0.36, -0.12, 0.12, 0.36, 0.6, 0.84] : p.biome === "home" ? [-0.14, 0.14, 0.42] : [-0.65, -0.39, -0.13, 0.13, 0.39, 0.65], rim, H);
   }
   if (p.key === "brook") { const a = p.face, r = rim(a) * 0.62; set(k, Math.cos(a) * r, H(Math.cos(a) * r, Math.sin(a) * r) - 0.2, Math.sin(a) * r, -a + Math.PI / 2, 1.2); k.solid.ring(4.2, 0.55, 0xd2c8b4, { p: [0, 0, 0] }, 20, Math.PI).box(11, 0.5, 2.6, 0xe0d7c4, { p: [0, 4.4, 0] }).box(11, 0.8, 0.22, 0xcabfa9, { p: [0, 5, 1.2] }).box(11, 0.8, 0.22, 0xcabfa9, { p: [0, 5, -1.2] }); for (let i = 0; i < 6; i++) k.glow.ball(0.28, 0xffd58a, { p: [-5 + i * 2, 5.9, 1.2] }, 8); town(7, 0.5, 0.72, 2, 1); }
   if (p.key === "dumulmeori") { const r = rim(p.face) + 13; set(k, fx * r - fz * 22, 0.05, fz * r + fx * 22, 0.5, 1.35); const h = hullGeo({ len: 8, beam: 2.2, deck: 0.8, keel: 0.35, sheer: 0.5, sharp: 2, stern: 0.75 }); k.solid.add(h.shell, 0x7c5433).add(h.deck, 0xa87a4b).rod([0.3, 0.6, 0], [0.3, 7, 0], 0.11, 0x6b4a33); for (let i = 0; i < 5; i++) k.solid.box(3.4, 0.98, 0.06, i % 2 ? 0xe3cfa4 : 0xd6bf90, { p: [0.4, 2.3 + i, 0.1], r: [0, 0.35, 0] }).rod([-1.2, 2.8 + i, 0.7], [2, 2.8 + i, -0.5], 0.04, 0x8a6543); town(5, 0.5, 0.75, 2); set(k, 0, H(0, 0), 0, 0); { const sc = new T.Matrix4().makeScale(3.4, 3, 3.4); k.solid.base.multiply(sc); k.leaf.base.multiply(sc); k.solid.as("wood").cyl(0.34, 0.2, 2.2, 11, 0x5b4a3c, { p: [0, 1, 0] }).as(null); const c = new Cards(); broad(k.solid, c, [[0, 3.1, 0, 1.2], [1.2, 2.7, 0.3, 0.95], [-1.15, 2.75, -0.3, 0.95], [0.2, 2.6, 1.1, 0.9], [-0.1, 2.65, -1.1, 0.9]], 0.75, 40, rnd); k.leaf.add(c.build(), leaf(0x3c5223, 0x83994a)); under.push([0, 0, 8, 0.5]); } }

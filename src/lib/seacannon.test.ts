@@ -109,6 +109,7 @@ test("장면 — 체력과 가라앉기는 맞은 사람만 정하고, 안 맞�
   assert.ok(sc.includes('if (on.share?.({ k: "f", v: to, h: hit, g: K.key }) === false) hit = false;'), "못 보낸 포탄은 맞은 것으로 그리지 않는다");
   assert.ok(sc.includes("new Shots(low ? 6 : 12, !!start.reduced)"), "움직임 줄이기면 포탄을 그리지 않는다");
   assert.ok(sc.includes("const boom = (p: { x: number; y: number; z: number }, hit: boolean, near: boolean) => { if (start.reduced) return;"), "움직임 줄이기면 폭발 · 흔들림도 없다");
+  assert.ok(sc.includes("const muzzle = (K: GunKind, at: { x: number; y: number; z: number }, ux: number, uz: number) => { if (start.reduced) return;") && sc.includes("if (!start.reduced && t - hurtAt > 0.28)"), "움직임 줄이기면 포구 불꽃 · 포연 · 다친 배의 연기도 없다(2026-12-23 연출 다듬기)");
 });
 
 test("낚시 판 규칙은 대포를 모른다 · 소리를 내지 않는다", () => {

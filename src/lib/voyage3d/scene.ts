@@ -10,7 +10,7 @@ import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { FOLLOW_NEAR, FOLLOW_STUCK_S, followNext, followPoint, followStale, followStuck, roomy } from "../seafollow.ts";
 import { LEAP_ODDS, gloryBursts, leapScale } from "../seanews.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
-import { Beams, Shots, mountGun, type Gun } from "./cannon.ts";
+import { Beams, Shots, gunNight, mountGun, type Gun } from "./cannon.ts";
 import { GUN_FREE_M, boatHp, hitOdds, hullFired, hullHit, hullMend, hullSafe, hullSwap, inHarbor, newHull, pickTarget, type GunNo, type Hull } from "../seacannon.ts";
 import { gunOf as gunSpec, type GunKind } from "../seaguns.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
@@ -117,38 +117,57 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const surge = new Surge(low, waves.texture, foam.texture); scene.add(surge.root); let surgeIn = surgeWait(true, Math.random()), sinkT = -1, sinkRoll = 1, bubbleAt = 0;
   /* Cannon (2026-12-23) - my hull, my shots and everyone's cannonballs. A hit is rolled once by the shooter and rides in the message (lib/seacannon): this file draws it and keeps my own hull. No sound. */
   const shots = new Shots(low ? 6 : 12, !!start.reduced), beams = new Beams(low ? 3 : 6, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; scene.add(shots.root, beams.root, aimRing);
-  let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0, false, boatHp(boat.key)), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0, G: GunKind = gunSpec(start.gun), tryG: GunKind | null = null /* the picker shows a gun I may not own yet */; const gunV = new T.Vector3(), gunV2 = new T.Vector3();
+  let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0, false, boatHp(boat.key)), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0, hurtAt = 0, scar = Math.PI /* where the last hit came from, boat-local: the wound smokes there */, G: GunKind = gunSpec(start.gun), tryG: GunKind | null = null /* the picker shows a gun I may not own yet */; const gunV = new T.Vector3(), gunV2 = new T.Vector3();
   const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;
   const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < G.reload ? "reload" : null);
   /* not hit while: owner fight / helping / pond (gunGuard), duel, wardrobe, boat picker, already sinking, just respawned, home harbor, holding a landed fish */
   const gunSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || hullSafe(hull, t) || inHarbor(s.x, s.z) || (mode === "fish" && round.phase === "landed");
-  const boom = (p: { x: number; y: number; z: number }, hit: boolean, near: boolean) => { if (start.reduced) return; if (hit) { spray.burst(p.x, p.y + 0.6, p.z, 30, 8, 1, 0xffa23c); spray.burst(p.x, p.y + 0.9, p.z, 22, 5, 1.3, 0x3a3a3e); spray.sparkle(p.x, p.y + 1, p.z, 16, 0xffd27a, 2.6); } else { spray.burst(p.x, 0.2, p.z, 34, 8, 0.8); ripple(p.x, p.z, 3.2); } if (near) shake = Math.max(shake, hit ? 0.65 : 0.18); };
+  /* a hit: a white-hot flash, a fire burst, splinters thrown up, water knocked off the waterline and black smoke that hangs and rises. a miss: a water column. no sound */
+  /* where a line from the middle of my boat toward boat-local angle a leaves the hull (an ellipse of its length and beam), k of the way out, just above the deck */
+  const rim = (a: number, k = 0.9) => { const L = model.len * 0.5, B = model.beam * 0.5, c = Math.cos(a), n = Math.sin(a), r = k / Math.sqrt((c / L) ** 2 + (n / B) ** 2), w = s.heading + a; return { x: s.x + Math.cos(w) * r, y: s.y + 0.5 + model.len * 0.1, z: s.z + Math.sin(w) * r }; };
+  const boom = (p: { x: number; y: number; z: number }, hit: boolean, near: boolean) => { if (start.reduced) return;
+    if (hit) { spray.jet(p.x, p.y + 0.8, p.z, 0, 0.6, 0, 4, 1.2, 2, 2.6, 0.18, 2, 0xfff1c4); spray.puff(p.x, p.y + 0.7, p.z, low ? 4 : 6, 2.2, 1.5, 0.42, 0xff9a36, 1.2, 1); spray.puff(p.x, p.y + 0.8, p.z, 3, 1, 1, 0.3, 0xffe6a8, 0.8, 1); spray.sparkle(p.x, p.y + 0.9, p.z, low ? 5 : 8, 0xffb04a, 3.4);
+      spray.burst(p.x, p.y + 0.7, p.z, low ? 12 : 20, 7.5, 0.45, 0x5a3d26); spray.burst(p.x, 0.2, p.z, 10, 4.5, 0.7); spray.puff(p.x, p.y + 1.1, p.z, low ? 6 : 10, 1.3, 1.5, 2.6, 0x26262b, 1.4, 0.95); }
+    else { spray.column(p.x, p.z, 5.5, low ? 24 : 44); spray.puff(p.x, 0.5, p.z, 3, 1.3, 1.5, 1.1, 0xe8f2f8, 0.4); ripple(p.x, p.z, 3.6); }
+    if (near) shake = Math.max(shake, hit ? 0.65 : 0.18);
+  };
+  /* what leaves the muzzle toward (ux, uz): a tongue of flame and powder smoke that drifts on; a mortar blows upward, a rocket also blows back, a rail gun only arcs */
+  const muzzle = (K: GunKind, at: { x: number; y: number; z: number }, ux: number, uz: number) => { if (start.reduced) return;
+    if (K.shot === "bolt") { spray.sparkle(at.x, at.y, at.z, 10, 0x8ff0ff, 2); spray.jet(at.x, at.y, at.z, ux, 0.02, uz, 8, 16, 0.25, 0.9, 0.16, 2, 0xc8f8ff); return; }
+    const up = K.shot === "shell", k = up ? 0.3 : 1, dy = up ? 1 : 0.14, big = up ? 1.4 : K.shot === "rocket" ? 1.15 : K.shot === "twin" ? 0.85 : 1;
+    spray.jet(at.x, at.y, at.z, ux * k, dy, uz * k, 5, 10, 0.45, 1.7 * big, 0.15, 2, K.shot === "rocket" ? 0xff9a4c : 0xffc874);
+    spray.jet(at.x, at.y, at.z, ux * k, dy + 0.12, uz * k, low ? 6 : 10, 2.8, 0.9, 0.95 * big, 1.9, 1, 0xd6d6da, 0.7);
+    if (K.shot === "rocket") { spray.jet(at.x - ux * 1.2, at.y, at.z - uz * 1.2, -ux, 0.1, -uz, low ? 4 : 7, 4.5, 0.8, 1, 1.1, 1, 0xdadade); spray.jet(at.x - ux * 1.2, at.y, at.z - uz * 1.2, -ux, 0.05, -uz, 4, 8, 0.4, 1.3, 0.14, 2, 0xffa44c); }
+  };
   /* one shot of kind K from a muzzle to wherever its target is drawn right now; a miss lands 8 m to the side (side: 0 = no offset). gun: the model it leaves (a beam follows its muzzle, a twin uses both barrels) */
-  function launch(K: GunKind, gun: Gun | null, from: T.Vector3, aim: () => { x: number; y: number; z: number } | null, side: number, age: number, done: (at: T.Vector3) => void) {
+  function launch(K: GunKind, gun: Gun | null, from: T.Vector3, aim: () => { x: number; y: number; z: number; t?: string } | null, side: number, age: number, land: (at: T.Vector3) => void) {
     const a = aim(), dx = (a?.x ?? from.x) - from.x, dz = (a?.z ?? from.z) - from.z, d = Math.hypot(dx, dz) || 1, off = { x: -dz / d * 8 * side, z: dx / d * 8 * side };
+    /* a hit bursts on the side of the hull that faces the gun, not in the middle of the boat (inside a cabin nobody would see it) */
+    const done = side || !a ? land : (at: T.Vector3) => { const o = a.t ? others.seen.find((e) => e.t === a.t) : null; let r = 1.3; if (o) { const w = Math.atan2(-dz, -dx) - o.h, c = Math.cos(w), n = Math.sin(w); r = 0.9 / Math.sqrt((c / (o.len * 0.5)) ** 2 + (n / (o.beam * 0.5)) ** 2); } at.x -= dx / d * r; at.z -= dz / d * r; land(at); };
     if (K.shot === "beam") { /* arrives at once: the beam is only the picture */
       if (!start.reduced) spray.sparkle(from.x, from.y, from.z, 8, 0xff7aa0, 1.4);
       const fixed = from.clone(); beams.fire(gun ? (o) => gun.muzzle(o) : (o) => o.copy(fixed), aim, off);
       done(gunV2.set((a?.x ?? from.x) + off.x, side ? 0 : a?.y ?? 0, (a?.z ?? from.z) + off.z)); return;
     }
-    if (!start.reduced) { if (K.shot === "bolt") spray.sparkle(from.x, from.y, from.z, 12, 0x8ff0ff, 2); else { spray.burst(from.x, from.y, from.z, K.shot === "rocket" || K.shot === "shell" ? 22 : 14, 3.5, K.shot === "shell" ? 1.5 : 1.1, 0x8a8a8e); spray.sparkle(from.x, from.y, from.z, 6, K.shot === "rocket" ? 0xff8a3c : 0xffc060, 1.2); } }
-    if (K.shot === "twin") { const l = gun ? gun.muzzle(gunV2, -1) : from; shots.fire(l, aim, { x: off.x + dx / d * 2.5, z: off.z + dz / d * 2.5 }, K.fly - age + 0.09, K.fly + 0.09, () => {}, "twin"); if (gun) gun.muzzle(from, 1); }
+    if (K.shot === "twin") { const l = gun ? gun.muzzle(gunV2, -1) : from; muzzle(K, l, dx / d, dz / d); shots.fire(l, aim, { x: off.x + dx / d * 2.5, z: off.z + dz / d * 2.5 }, K.fly - age + 0.09, K.fly + 0.09, () => {}, "twin"); if (gun) gun.muzzle(from, 1); }
+    muzzle(K, from, dx / d, dz / d);
     shots.fire(from, aim, off, K.fly - age, K.fly, done, K.shot);
   }
   /* the extra colour of the newer guns where they land */
-  const zap = (K: GunKind, p: { x: number; y: number; z: number }) => { if (start.reduced) return; if (K.shot === "beam") spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0xff5a8a, 3); else if (K.shot === "bolt") spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0x8ff0ff, 3.4); else if (K.shot === "shell" || K.shot === "rocket") spray.burst(p.x, p.y + 0.5, p.z, 20, 10, 1.4, 0xff7a2c); };
+  const zap = (K: GunKind, p: { x: number; y: number; z: number }) => { if (start.reduced) return; if (K.shot === "beam") { spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0xff5a8a, 3); spray.puff(p.x, p.y + 1, p.z, 4, 0.8, 1, 1.4, 0xf0c8d4, 1.6); } else if (K.shot === "bolt") { spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0x8ff0ff, 3.4); spray.jet(p.x, p.y + 0.8, p.z, 0, 0.3, 0, 8, 9, 2, 0.8, 0.2, 2, 0xd8fbff); } else if (K.shot === "shell" || K.shot === "rocket") { spray.sparkle(p.x, p.y + 1.2, p.z, 14, 0xff7a2c, 4.4); spray.puff(p.x, p.y + 1, p.z, low ? 3 : 5, 3, 2, 0.5, 0xff8a30, 1.6, 1); spray.puff(p.x, p.y + 1.6, p.z, low ? 4 : 8, 2.4, 2.1, 3, 0x322c2a, 1.8, 0.95); } };
   function fire(): { ok: true; to: string | null; hit: boolean } | { ok: false; why: GunNo } {
     const why = gunWhy(); if (why) return { ok: false, why };
     const K = G, tg = pickTarget(s, [...others.everyone().values()], K.range), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v, K);
     if (on.share?.({ k: "f", v: to, h: hit, g: K.key }) === false) hit = false; /* nobody heard it - only a splash here */
     gunAt = t; hull = hullFired(hull); const o = to ? others.where(to) : null, yaw = o ? Math.atan2(o.z - s.z, o.x - s.x) : s.heading, free = { x: s.x + Math.cos(s.heading) * GUN_FREE_M, y: 0, z: s.z + Math.sin(s.heading) * GUN_FREE_M };
     myGun?.aim(wrap(yaw - s.heading), true); myGun?.kick(); const from = myGun ? myGun.muzzle(gunV) : gunV.set(s.x, s.y + 1.5, s.z);
-    launch(K, myGun, from, to ? () => { const p = others.where(to); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, to && !hit ? 1 : 0, 0, (at) => { boom(at, hit, false); if (hit) zap(K, at); if (to) on.gun?.({ kind: "landed", to, hit, gun: K.key }); });
+    launch(K, myGun, from, to ? () => { const p = others.where(to); return p ? { x: p.x, y: 1.1, z: p.z, t: to } : null; } : () => free, to && !hit ? 1 : 0, 0, (at) => { boom(at, hit, false); if (hit) zap(K, at); if (to) on.gun?.({ kind: "landed", to, hit, gun: K.key }); });
     if (!start.reduced) shake = Math.max(shake, 0.2); on.gun?.({ kind: "fired", to, hit }); hudAt = last; on.hud(hud()); return { ok: true, to, hit };
   }
   function gunHit(by: string, K: GunKind) {
     if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by, gun: K.key }); return; }
-    hull = hullHit(hull, t, K.dmg); boom({ x: s.x, y: s.y + 0.8, z: s.z }, true, true); zap(K, { x: s.x, y: s.y + 0.8, z: s.z });
+    const src = others.where(by); scar = src ? Math.atan2(src.z - s.z, src.x - s.x) - s.heading : Math.PI; const at = rim(scar, 1);
+    hull = hullHit(hull, t, K.dmg); boom(at, true, true); zap(K, at);
     if (hull.hp > 0) { on.gun?.({ kind: "hit", by, hp: hull.hp, max: hull.max, gun: K.key }); hudAt = last; on.hud(hud()); return; }
     const a = others.where(by), from = a ? Math.atan2(a.z - s.z, a.x - s.x) : s.heading + Math.PI, fishing = mode === "fish";
     if (fishing) { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; } /* the same steps as weigh(): the round rules are untouched, the hooked fish is simply gone */
@@ -158,15 +177,23 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* someone else's shot: e.mine = aimed at me. Drawn from their boat as this screen shows it; older than the flight time lands at once */
   function shot(e: { from: string; to: string | null; mine: boolean; hit: boolean; age: number; gun?: string }): boolean {
     if (!gunOn || e.age > 6) return false; const a = others.where(e.from); if (!a) return false; const tag = e.to, K = gunSpec(e.gun), free = { x: a.x + Math.cos(a.h) * GUN_FREE_M, y: 0, z: a.z + Math.sin(a.h) * GUN_FREE_M };
-    const aim = e.mine ? () => ({ x: s.x, y: s.y + 1, z: s.z }) : tag ? () => { const p = others.where(tag); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, p = aim(), g = others.gun(e.from);
+    const aim = e.mine ? () => ({ x: s.x, y: s.y + 1, z: s.z }) : tag ? () => { const p = others.where(tag); return p ? { x: p.x, y: 1.1, z: p.z, t: tag } : null; } : () => free, p = aim(), g = others.gun(e.from);
     if (g && p) { g.aim(wrap(Math.atan2(p.z - a.z, p.x - a.x) - a.h), true); g.kick(); }
     const land = (at: { x: number; y: number; z: number }) => { if (e.mine && e.hit) { gunHit(e.from, K); return; } boom(at, e.hit, e.mine); if (e.hit) zap(K, at); if (e.mine) on.gun?.({ kind: "miss", by: e.from, gun: K.key }); };
     if (K.shot !== "beam" && e.age >= K.fly) { land(p ?? { x: a.x, y: 0, z: a.z }); return true; }
     launch(K, g, g ? g.muzzle(gunV) : gunV.set(a.x, 1.6, a.z), aim, (e.mine || tag) && !e.hit ? ((e.from.charCodeAt(e.from.length - 1) & 1) ? 1 : -1) : 0, e.age, land); return true;
   }
   function gunStep(dt: number) {
-    beams.update(dt); shots.update(dt, (p, look) => { if (look === "bolt" || t - smokeAt <= 0.05) return; smokeAt = t; if (look === "rocket") { spray.burst(p.x, p.y, p.z, 3, 0.8, 0.9, 0xb9b9bd); spray.sparkle(p.x, p.y, p.z, 2, 0xff9a3c, 0.5); } else spray.burst(p.x, p.y, p.z, 2, 0.6, look === "shell" ? 1 : 0.7, 0x9a9a9e); });
+    /* trails: one tick for every projectile in the air (the old timer let only the first one smoke). a rocket leaves a white rope and a flame, a ball a thin grey line */
+    const puffNow = t - smokeAt > 0.045; if (puffNow) smokeAt = t;
+    beams.update(dt); shots.update(dt, (p, look) => { if (look === "bolt" || !puffNow) return; if (look === "rocket") { spray.emit(p.x, p.y, p.z, (Math.random() - 0.5) * 0.5, 0.25, (Math.random() - 0.5) * 0.5, 0.55, 1.3, 1, 0xdcdce0, 0.75); spray.emit(p.x, p.y, p.z, 0, 0, 0, 0.7, 0.14, 2, 0xff9a3c); } else spray.emit(p.x, p.y, p.z, 0, 0.15, 0, look === "shell" ? 0.42 : 0.26, look === "shell" ? 0.8 : 0.5, 1, 0x9a9a9e); });
     if (!gunOn) { gunPick = null; return; } hull = hullMend(hull, t);
+    /* a hull under 40 % trails smoke - mine and every boat that tells its hull (the thicker the lower) */
+    if (!start.reduced && t - hurtAt > 0.28) { hurtAt = t;
+      const k = hull.hp / hull.max; if (k < 0.4 && sinkT < 0) { const w = rim(scar, 0.82); spray.puff(w.x, w.y, w.z, k < 0.2 ? 3 : 2, 0.45, 1.1 + boat.len * 0.04, 2.6, k < 0.2 ? 0x222226 : 0x4c4c52, 1.7, 0.9); if (k < 0.2 && Math.random() < 0.5) spray.emit(w.x, w.y, w.z, 0, 0.6, 0, 0.8, 0.3, 1, 0xff8a30, 1); }
+      /* only boats that are drawn (others.seen: near, not sinking) and only while the others are shown at all */
+      if (others.root.visible) for (const o of others.seen) if (typeof o.hp === "number" && o.hp > 0 && o.hp < 40 && Math.hypot(o.x - s.x, o.z - s.z) < 320) { spray.puff(o.x - Math.sin(o.h) * o.beam * 0.3, 1.1 + o.len * 0.1, o.z + Math.cos(o.h) * o.beam * 0.3, o.hp < 20 ? 3 : 2, 0.45, 1.1 + o.len * 0.04, 2.6, o.hp < 20 ? 0x222226 : 0x4c4c52, 1.7, 0.9); }
+    }
     if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, [...others.everyone().values()], G.range); }
   }
   function gunDraw(dt: number) {
@@ -378,7 +405,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (s.drift > 0.15 && !fl && mode === "sail") { const ready = s.drift >= DRIFT_MIN, sd = s.yaw > 0 ? -1 : 1; for (let i = 0; i < 3; i++) if (Math.random() < dt * 60) { const u = model.stern * (0.5 + Math.random() * 0.5), px = s.x + hx * u - hz * sd * model.beam * 0.5, pz = s.z + hz * u + hx * sd * model.beam * 0.5; if (ready && i === 0) spray.emit(px, 0.5, pz, -hz * sd * 3, 2.5, hx * sd * 3, 0.5, 0.5, 2, s.drift > 1.25 ? 0xff8a3a : 0x7fe3ff); else spray.splash(px, 0.2, pz, -hz * sd * (3 + v * 0.16), 1.6 + Math.random() * 1.8, hx * sd * (3 + v * 0.16), 0.45 + boat.len * 0.012, 0.7); } }
     if (model.puff && Math.random() < dt * (boat.key === "tongtong" ? (2 + k * 5) : 5)) { const p = model.root.localToWorld(tmp.copy(model.puff)); spray.emit(p.x, p.y, p.z, -hx * 0.6, 1.1, -hz * 0.6, boat.len > 12 ? 1.2 : 0.4, 1.5, 1, 0xd5dbe2); }
     wake.update(s.x + hx * model.stern * 0.72, s.z + hz * model.stern * 0.72, s.heading, model.beam, fl ? 0 : Math.min(1, v / 9), dt, yAt);
-    const lp = model.root.localToWorld(tmp.copy(model.lamp)); lamp.position.copy(lp); lamp.intensity = pal.night * 34; lampHalo.position.copy(lp); lampHaloU.uA.value = pal.night; lampHalo.visible = pal.night > 0.05 && sinkT < 2.4; model.setNight(pal.night); isles.setNight(pal.night, seaT, rain.uniforms.uA.value);
+    const lp = model.root.localToWorld(tmp.copy(model.lamp)); lamp.position.copy(lp); lamp.intensity = pal.night * 34; lampHalo.position.copy(lp); lampHaloU.uA.value = pal.night; lampHalo.visible = pal.night > 0.05 && sinkT < 2.4; model.setNight(pal.night); gunNight(pal.night); isles.setNight(pal.night, seaT, rain.uniforms.uA.value);
   }
   function fishShow(dt: number, origin: T.Vector3, cx: number, cz: number) {
     const P = round.phase, f = round.fight; if (P === "landed" && glory.left > 0 && (glory.next -= dt) <= 0) { /* a good grade: sparkle bursts over the boat, more of them the higher the grade (draw-only) */ const o = heroSeat.getWorldPosition(gloryAt), i = glory.n - glory.left, a = i * 2.4; spray.sparkle(o.x + Math.cos(a) * 1.6, o.y + 3.4 + (i % 3) * 0.5, o.z + Math.sin(a) * 1.6, 16, GLORY_HUES[i % GLORY_HUES.length], 2.4); glory.left--; glory.next = 0.24; }

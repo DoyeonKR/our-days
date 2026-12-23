@@ -538,14 +538,16 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   // 뒤로 가기는 맨 위 창부터(2026-12-21) — 물고기 표 · 주인 · 편지 · 바꿔 담기 · 대결 결과를 연 채 뒤로 가면 바다 여행이 통째로 닫혔다
   useBackClose(() => { if (letter) { setLetter(null); return false; } if (fishList) { setFishList(null); return false; } if (bossSheet) { setBossSheet(false); return false; } if (swapOpen) { setSwapOpen(false); return false; } if (sheet) { shut(); return false; } if (D.duel.state.k === "done") { D.reset(); return false; } return requestClose(); });
   const sheetRef = useDialogFocus(!!sheet && !asking, shut);
-  const buy = async (key: string, own: boolean) => { setBusy(true); const r = await act((x) => (own ? pickBoat(x, key, who) : buyBoat(x, key, who))); setBusy(false); if (r?.ok) { boatNow.current = key; game.current?.setBoat(key); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(boatOf(key).name, "으로/로")} 갈아탔어요` : `${boatOf(key).name} 진수!`, true); setSheet(null); } };
+  /* 커플 섬인데 내 계정을 아직 모르면 사지 않는다 — "me" 로 적히면 둘 다 가진 것이 된다(지금 부팅 순서로는 생기지 않는 경우, 안전장치) */
+  const unknownMe = !!coupleId && !myUserId;
+  const buy = async (key: string, own: boolean) => { if (!own && unknownMe) { say("계정을 확인하는 중이에요 · 잠시 뒤 다시 눌러 주세요"); return; } setBusy(true); const r = await act((x) => (own ? pickBoat(x, key, who) : buyBoat(x, key, who))); setBusy(false); if (r?.ok) { boatNow.current = key; game.current?.setBoat(key); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(boatOf(key).name, "으로/로")} 갈아탔어요` : `${boatOf(key).name} 진수!`, true); setSheet(null); } };
   const newcomer = !!st && isNewcomer(st, who), pickBody = async (b: Body) => { const r = await act((x) => dressUp(x, who, BARE[b])); if (r?.ok) { game.current?.setLook(BARE[b]); haptic(20); } return !!r?.ok; };
   const wear = async (o: Outfit, bought: boolean, body: boolean) => { const r = await act((x) => dressUp(x, who, o)); if (r?.ok) { haptic([30, 40, 90]); say(bought ? "내 옷장에 걸었어요!" : body ? "내 캐릭터로 정했어요!" : "새 차림이에요!", true); if (!bought && !body) setSheet(null); /* 캐릭터를 정했으면 이어서 옷을 입힌다 */ } return !!r?.ok; };
   const showBoat = (key: string) => { setTryBoat(key); game.current?.setBoat(key); haptic(12); };
   /* 대포 고르기(2026-12-23) — 배 고르기 창의 두 번째 칸. 고른 대포를 내 배에 얹어 가까이서 보여 주고, 사면 바로 단다 */
   const showYard = (y: "boat" | "gun") => { setYard(y); game.current?.tryGun(y === "gun" ? tryGun ?? myGun : null); if (y === "gun" && voyage) { setTryBoat(voyage.boat); game.current?.setBoat(voyage.boat); } haptic(12); };
   const showGun = (key: string) => { setTryGun(key); game.current?.tryGun(key); haptic(12); };
-  const takeGun = async (key: string, own: boolean) => { setBusy(true); const r = await act((x) => (own ? pickGun(x, key, who) : buyGun(x, key, who))); setBusy(false); if (r?.ok) { gunNow.current = key; game.current?.setGun(key); game.current?.tryGun(null); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(gunOf(key).name, "으로/로")} 바꿔 달았어요` : `${gunOf(key).name} 장착!`, true); setSheet(null); } };
+  const takeGun = async (key: string, own: boolean) => { if (!own && unknownMe) { say("계정을 확인하는 중이에요 · 잠시 뒤 다시 눌러 주세요"); return; } setBusy(true); const r = await act((x) => (own ? pickGun(x, key, who) : buyGun(x, key, who))); setBusy(false); if (r?.ok) { gunNow.current = key; game.current?.setGun(key); game.current?.tryGun(null); game.current?.showcase(false); haptic([40, 40, 120]); say(own ? `${josa(gunOf(key).name, "으로/로")} 바꿔 달았어요` : `${gunOf(key).name} 장착!`, true); setSheet(null); } };
 
   const nd = duelWatch && D.accept && duelK === "idle" && !sheet && !covered && !R.raid ? nearDuel.pick : null; /* '신청 받기'를 꺼 두면 화면 칩도 안 띄운다(시트 단추는 그대로) */
   const duelChip = !nd ? null : nd.why === "ok"

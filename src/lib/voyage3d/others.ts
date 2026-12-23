@@ -90,7 +90,7 @@ export class Others {
     this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
   }
   /** 이번 프레임에 그린 남의 배 — 돌고래 · 날치를 그 배에도 붙인다(scene · life) */
-  seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean }[] = [];
+  seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean; hp?: number }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
 
@@ -105,11 +105,11 @@ export class Others {
   /** 그 사람 배의 자리(세상 좌표) — 축포를 띄울 곳. 그리지 않는 사람이면 null */
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
   /** 모든 사람의 지금 자리(그리지 않는 사람도 — 대포가 겨눌 곳 · 포탄이 나오는 곳, 2026-12-23). down 은 가라앉는 중 · 사라진 배 */
-  private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean }>();
+  private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }>();
   where(tag: string) { return this.pos.get(tag) ?? null; }
   /** 그리고 있는 배의 대포(안 그리면 null) */
   gun(tag: string): Gun | null { const s = this.slots.get(tag); return s && s.boat.root.visible ? s.gun ?? null : null; }
-  everyone(): ReadonlyMap<string, { t: string; x: number; z: number; h: number; v: number; down: boolean }> { return this.pos; }
+  everyone(): ReadonlyMap<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }> { return this.pos; }
   /** 확인용 — 지금 그리는 배 · 사람 수 */
   shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes, far: this.far.size }; }
   /** 배를 그리지 않는 사람(800m 밖 · 칸이 모자라 밀린 사람)의 이름표 — tag → 지금 적힌 글 */
@@ -130,7 +130,7 @@ export class Others {
     // 자리는 모두 이어 그린다(보이지 않는 사람도 — 다시 보일 때 튀지 않게)
     const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
     // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
-    this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.() });
+    this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.(), hp: e.o.hp });
     const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
     this.focusAt = null; this.line.visible = this.bob.visible = false; this.seen = [];
     const keep = new Set(near.map((e) => e.o.t));
@@ -153,7 +153,7 @@ export class Others {
       if (s.fresh) { s.pitch = wantP; s.roll = wantR; s.fresh = false; } s.pitch += (wantP - s.pitch) * (1 - Math.exp(-dt * (big ? 2.2 : 6))); s.roll += (wantR - s.roll) * (1 - Math.exp(-dt * (big ? 2 : 5)));
       m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * SPIN; { const gk = o.g ?? "wood"; if (s.gun === undefined || s.gun?.kind !== gk) s.gun = mountGun(m.root, gk); } if (s.gun) { s.gun.root.visible = !!cap.gun; s.gun.step(dt); }
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
-      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, pod: !!o.pod?.() });
+      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, pod: !!o.pod?.(), hp: o.hp });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
       const isFocus = o.t === cap.focus, want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? lookKey(o.l) : "";
