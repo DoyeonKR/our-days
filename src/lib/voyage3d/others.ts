@@ -8,6 +8,7 @@ import type { Outfit } from "../voyagewear.ts";
 import type { Pos } from "../searoom.ts";
 import { Hero, type HeroState } from "./hero.ts";
 import type { BoatModel } from "./boats.ts";
+import { gunOf, type Gun } from "./cannon.ts";
 import type { SeaLife } from "./life.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { EmoteKey } from "../seaemotes.ts";
@@ -19,7 +20,7 @@ export type OtherSrc = { t: string; n: string; l: Outfit; b: string; s: "sail" |
   act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
 type Gear = { line: T.Line; bob: T.Mesh; cast: number };
-type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean };
+type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean; gun?: Gun | null };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
 /** 품질 단계(0 좋음 ~ 3 낮음)마다 그리는 남의 배 · 사람 수. 사람은 낮은 단계에서도 가장 가까운 몇은 그린다(2026-12-22) —
@@ -36,7 +37,7 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
+export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -99,6 +100,12 @@ export class Others {
   emote(tag: string, k: EmoteKey, a?: string): boolean { const s = this.slots.get(tag); if (!s) return false; s.em = { k, at: Date.now(), a }; s.glad = Math.max(s.glad, 1.2); return !!s.hero; }
   /** 그 사람 배의 자리(세상 좌표) — 축포를 띄울 곳. 그리지 않는 사람이면 null */
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
+  /** 모든 사람의 지금 자리(그리지 않는 사람도 — 대포가 겨눌 곳 · 포탄이 나오는 곳, 2026-12-23). down 은 가라앉는 중 · 사라진 배 */
+  private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean }>();
+  where(tag: string) { return this.pos.get(tag) ?? null; }
+  /** 그리고 있는 배의 대포(안 그리면 null) */
+  gun(tag: string): Gun | null { const s = this.slots.get(tag); return s && s.boat.root.visible ? s.gun ?? null : null; }
+  everyone(): ReadonlyMap<string, { t: string; x: number; z: number; h: number; v: number; down: boolean }> { return this.pos; }
   /** 확인용 — 지금 그리는 배 · 사람 수 */
   shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes, far: this.far.size }; }
   /** 배를 그리지 않는 사람(800m 밖 · 칸이 모자라 밀린 사람)의 이름표 — tag → 지금 적힌 글 */
@@ -109,6 +116,7 @@ export class Others {
     // 자리는 모두 이어 그린다(보이지 않는 사람도 — 다시 보일 때 튀지 않게)
     const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
     // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
+    this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.() });
     const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
     this.focusAt = null; this.line.visible = this.bob.visible = false; this.seen = [];
     const keep = new Set(near.map((e) => e.o.t));
@@ -129,7 +137,7 @@ export class Others {
       const m = s.boat, e0 = m.len * 0.36, bw = m.beam * 0.42, hx = Math.cos(p.h), hz = Math.sin(p.h), a0 = y(p.x + hx * e0, p.z + hz * e0), a1 = y(p.x - hx * e0, p.z - hz * e0), b0 = y(p.x - hz * bw, p.z + hx * bw), b1 = y(p.x + hz * bw, p.z - hx * bw), yc = y(p.x, p.z), big = m.len > 15;
       const trim = (o.b === "speed" ? 0.13 : o.b === "raft" ? 0.02 : 0.045) * Math.min(1, p.v / 20), wantP = Math.atan2(a0 - a1, e0 * 2) + trim, wantR = Math.atan2(b0 - b1, bw * 2) * 0.8;
       if (s.fresh) { s.pitch = wantP; s.roll = wantR; s.fresh = false; } s.pitch += (wantP - s.pitch) * (1 - Math.exp(-dt * (big ? 2.2 : 6))); s.roll += (wantR - s.roll) * (1 - Math.exp(-dt * (big ? 2 : 5)));
-      m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * SPIN;
+      m.root.position.set(p.x, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z); m.root.rotation.set(s.roll, -p.h, s.pitch, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * SPIN; if (s.gun === undefined) s.gun = gunOf(m.root); if (s.gun) { s.gun.root.visible = !!cap.gun; s.gun.step(dt); }
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
       const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, pod: !!o.pod?.() });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
@@ -187,7 +195,7 @@ export class Others {
     if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
     if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
     if (s.gear) { this.root.remove(s.gear.line, s.gear.bob); s.gear.line.geometry.dispose(); }
-    s.boat.root.visible = true; this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
+    if (s.gun) s.gun.root.visible = false; s.boat.root.visible = true; this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
   }
   dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); for (const f of this.far.values()) { this.labels.remove(f.label); dropTag(f.label); } this.far.clear(); this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
 }

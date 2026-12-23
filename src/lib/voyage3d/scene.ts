@@ -10,6 +10,8 @@ import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { FOLLOW_NEAR, FOLLOW_STUCK_S, followNext, followPoint, followStale, followStuck, roomy } from "../seafollow.ts";
 import { LEAP_ODDS, gloryBursts, leapScale } from "../seanews.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
+import { Shots, gunOf, type Gun } from "./cannon.ts";
+import { GUN_FLY_S, GUN_FREE_M, GUN_RELOAD_S, hitOdds, hullFired, hullHit, hullMend, hullSafe, inHarbor, newHull, pickTarget, type GunNo, type Hull } from "../seacannon.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
 import { Crew, crewSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
@@ -33,12 +35,13 @@ import { OVERLAY, Post, seesAll, untoned } from "./post.ts";
 import { CloudMap, makePalette, makeSky, setPalette } from "./sky.ts";
 import { loopRate } from "./sealoop.ts";
 
-export type Hud = { mode: "sail" | "fish"; x: number; z: number; heading: number; speed: number; top: number; fuel: number; combo: number; comboLeft: number; air: number; rush: number; drift: number; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; destDist: number; destAngle: number; round: Round; aim: number; wind: { angle: number; power: number }; hour: number; crates: { x: number; z: number }[]; bottle: { x: number; z: number } | null; shoals: { x: number; z: number }[]; fps: number; ratio: number; ready: boolean };
-export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off" | "lost") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
+export type Hud = { mode: "sail" | "fish"; x: number; z: number; heading: number; speed: number; top: number; fuel: number; combo: number; comboLeft: number; air: number; rush: number; drift: number; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; destDist: number; destAngle: number; round: Round; aim: number; wind: { angle: number; power: number }; hour: number; crates: { x: number; z: number }[]; bottle: { x: number; z: number } | null; shoals: { x: number; z: number }[]; /** cannon (null = switched off): my hull, reload 0..1, whether I cannot be hit right now, who the gun is on */ gun: { hp: number; load: number; safe: boolean; to: string | null; dist: number } | null; fps: number; ratio: number; ready: boolean };
+export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => boolean | void; /** cannon - fired / my shot landed / I was hit / missed / bounced off / sunk / back at the harbor */ gun?: (e: GunEvent) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off" | "lost") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
 export type SurgeEvent = { kind: "come"; side: "left" | "right" | "ahead" | "behind"; safe: boolean } | { kind: "ride" | "shrug" | "sink" | "back" };
 /** 가라앉는 데 걸리는 시간(초) — 끝나면 출발점에서 다시 나온다 */
 export { SINK_S };
-export type SeaShare = { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1 };
+export type SeaShare = { k: "g"; x: number; z: number; f: number } | { k: "k"; r: 1 | -1; /** sunk by this shooter's cannon */ b?: string } | { k: "f"; v: string | null; h: boolean };
+export type GunEvent = { kind: "fired"; to: string | null; hit: boolean } | { kind: "landed"; to: string; hit: boolean } | { kind: "hit"; by: string; hp: number } | { kind: "miss" | "safe"; by: string } | { kind: "sunk"; by: string; fishing: boolean } | { kind: "back" };
 /** 옷장에서 어디를 보나 — [거리, 눈 높이, 보는 높이, 화각] */
 export type Focus = "all" | "head" | "feet" | "back";
 /** 돌고래가 뛰는 박자(바다 시계 1.7 단위) — 한 바퀴에 정수 번이라 2시간마다 모든 돌고래가 한 번 튀지 않는다(2026-12-21, 0.55 → 0.5499) */
@@ -110,6 +113,56 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   let wxk = 1, seaT = seaClock(start.now()), now = start.now(), hour = gameHourOf(now), wx: FishWx = start.wx(), wind = windAt(now), slowAt = -9, place: Place | null = null;
   /* 큰 파도 — 항해 중에만 시간을 센다. sinkT 가 0 이상이면 가라앉는 중(-1 이면 아니다), sinkRoll 은 뒤집히는 쪽 */
   const surge = new Surge(low, waves.texture, foam.texture); scene.add(surge.root); let surgeIn = surgeWait(true, Math.random()), sinkT = -1, sinkRoll = 1, bubbleAt = 0;
+  /* Cannon (2026-12-23) - my hull, my shots and everyone's cannonballs. A hit is rolled once by the shooter and rides in the message (lib/seacannon): this file draws it and keeps my own hull. No sound. */
+  const shots = new Shots(low ? 6 : 12, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; scene.add(shots.root, aimRing);
+  let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0; const gunV = new T.Vector3();
+  const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;
+  const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < GUN_RELOAD_S ? "reload" : null);
+  /* not hit while: owner fight / helping / pond (gunGuard), duel, wardrobe, boat picker, already sinking, just respawned, home harbor, holding a landed fish */
+  const gunSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || hullSafe(hull, t) || inHarbor(s.x, s.z) || (mode === "fish" && round.phase === "landed");
+  const boom = (p: { x: number; y: number; z: number }, hit: boolean, near: boolean) => { if (start.reduced) return; if (hit) { spray.burst(p.x, p.y + 0.6, p.z, 30, 8, 1, 0xffa23c); spray.burst(p.x, p.y + 0.9, p.z, 22, 5, 1.3, 0x3a3a3e); spray.sparkle(p.x, p.y + 1, p.z, 16, 0xffd27a, 2.6); } else { spray.burst(p.x, 0.2, p.z, 34, 8, 0.8); ripple(p.x, p.z, 3.2); } if (near) shake = Math.max(shake, hit ? 0.65 : 0.18); };
+  /* one ball from a muzzle to wherever its target is drawn right now; a miss lands 8 m to the side (side: 0 = no offset) */
+  function launch(from: T.Vector3, aim: () => { x: number; y: number; z: number } | null, side: number, age: number, done: (at: T.Vector3) => void) {
+    const a = aim(), dx = (a?.x ?? from.x) - from.x, dz = (a?.z ?? from.z) - from.z, d = Math.hypot(dx, dz) || 1;
+    if (!start.reduced) { spray.burst(from.x, from.y, from.z, 14, 3.5, 1.1, 0x8a8a8e); spray.sparkle(from.x, from.y, from.z, 6, 0xffc060, 1.2); }
+    shots.fire(from, aim, { x: -dz / d * 8 * side, z: dx / d * 8 * side }, GUN_FLY_S - age, GUN_FLY_S, done);
+  }
+  function fire(): { ok: true; to: string | null; hit: boolean } | { ok: false; why: GunNo } {
+    const why = gunWhy(); if (why) return { ok: false, why };
+    const tg = pickTarget(s, [...others.everyone().values()]), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v);
+    if (on.share?.({ k: "f", v: to, h: hit }) === false) hit = false; /* nobody heard it - only a splash here */
+    gunAt = t; hull = hullFired(hull); const o = to ? others.where(to) : null, yaw = o ? Math.atan2(o.z - s.z, o.x - s.x) : s.heading, free = { x: s.x + Math.cos(s.heading) * GUN_FREE_M, y: 0, z: s.z + Math.sin(s.heading) * GUN_FREE_M };
+    myGun?.aim(wrap(yaw - s.heading), true); myGun?.kick(); const from = myGun ? myGun.muzzle(gunV) : gunV.set(s.x, s.y + 1.5, s.z);
+    launch(from, to ? () => { const p = others.where(to); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, to && !hit ? 1 : 0, 0, (at) => { boom(at, hit, false); if (to) on.gun?.({ kind: "landed", to, hit }); });
+    if (!start.reduced) shake = Math.max(shake, 0.2); on.gun?.({ kind: "fired", to, hit }); hudAt = last; on.hud(hud()); return { ok: true, to, hit };
+  }
+  function gunHit(by: string) {
+    if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by }); return; }
+    hull = hullHit(hull, t); boom({ x: s.x, y: s.y + 0.8, z: s.z }, true, true);
+    if (hull.hp > 0) { on.gun?.({ kind: "hit", by, hp: hull.hp }); hudAt = last; on.hud(hud()); return; }
+    const a = others.where(by), from = a ? Math.atan2(a.z - s.z, a.x - s.x) : s.heading + Math.PI, fishing = mode === "fish";
+    if (fishing) { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; } /* the same steps as weigh(): the round rules are untouched, the hooked fish is simply gone */
+    sinkT = 0; sinkRoll = wrap(s.heading - from) > 0 ? 1 : -1; sunkBy = by; on.share?.({ k: "k", r: sinkRoll > 0 ? 1 : -1, b: by }); autoStop("off"); helm = { steer: 0, gas: 0, boost: false };
+    s = { ...s, vx: -Math.cos(from) * 4, vz: -Math.sin(from) * 4, combo: 0, comboLeft: 0, boosting: false }; on.gun?.({ kind: "sunk", by, fishing }); hudAt = last; on.hud(hud());
+  }
+  /* someone else's shot: e.mine = aimed at me. Drawn from their boat as this screen shows it; older than the flight time lands at once */
+  function shot(e: { from: string; to: string | null; mine: boolean; hit: boolean; age: number }): boolean {
+    if (!gunOn || e.age > 6) return false; const a = others.where(e.from); if (!a) return false; const tag = e.to, free = { x: a.x + Math.cos(a.h) * GUN_FREE_M, y: 0, z: a.z + Math.sin(a.h) * GUN_FREE_M };
+    const aim = e.mine ? () => ({ x: s.x, y: s.y + 1, z: s.z }) : tag ? () => { const p = others.where(tag); return p ? { x: p.x, y: 1.1, z: p.z } : null; } : () => free, p = aim(), g = others.gun(e.from);
+    if (g && p) { g.aim(wrap(Math.atan2(p.z - a.z, p.x - a.x) - a.h), true); g.kick(); }
+    const land = (at: { x: number; y: number; z: number }) => { if (e.mine && e.hit) { gunHit(e.from); return; } boom(at, e.hit, e.mine); if (e.mine) on.gun?.({ kind: "miss", by: e.from }); };
+    if (e.age >= GUN_FLY_S) { land(p ?? { x: a.x, y: 0, z: a.z }); return true; }
+    launch(g ? g.muzzle(gunV) : gunV.set(a.x, 1.6, a.z), aim, (e.mine || tag) && !e.hit ? ((e.from.charCodeAt(e.from.length - 1) & 1) ? 1 : -1) : 0, e.age, land); return true;
+  }
+  function gunStep(dt: number) {
+    shots.update(dt, (p) => { if (t - smokeAt > 0.05) { smokeAt = t; spray.burst(p.x, p.y, p.z, 2, 0.6, 0.7, 0x9a9a9e); } });
+    if (!gunOn) { gunPick = null; return; } hull = hullMend(hull, t);
+    if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, [...others.everyone().values()]); }
+  }
+  function gunDraw(dt: number) {
+    if (gunFor !== model) { gunFor = model; myGun = gunOf(model.root); } if (myGun) { myGun.root.visible = gunOn; myGun.step(dt); }
+    const o = gunPick ? others.where(gunPick.t) : null; aimRing.visible = !!o; if (o) { aimRing.position.set(o.x, 0.5, o.z); aimRing.scale.setScalar(7.5 * (start.reduced ? 1 : 1 + Math.sin(t * 6) * 0.06)); }
+  }
   /** 큰 파도는 깊은 물에서만 — 물가 잦아듦(groundAt)을 건너뛴 바다 높이(거품 자국 1,500점을 프레임마다 잰다) */
   const surgeSea = (x: number, z: number) => waveAt(x, z, seaT, wxk * swellBase(x, z)).y;
   const ampAt = (x: number, z: number) => wxk * swellBase(x, z) * shoreCalm(groundAt(x, z)), yAt = (x: number, z: number) => waveAt(x, z, seaT, ampAt(x, z)).y + surge.troughAt(x, z);
@@ -157,6 +210,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
 
   function step(dt: number) {
     t += dt; now = start.now(); seaStep(dt);
+    gunStep(dt);
     if (t - slowAt > 0.5) { slowAt = t; hour = dressing ? 9.6 : gameHourOf(now); wx = dressing ? null : start.wx(); wind = windAt(now); if (first) wxk = swellK(wx); setPalette(pal, hour, wx); isles.cull(camera.position.x, camera.position.z, level > 1 ? 0.5 : 1); }
     const water = { t: seaT, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale();
     if (mode === "sail" && sinkT >= 0) sinkStep(dt);
@@ -240,6 +294,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (sinkT > 0.7 && t - bubbleAt > 0.16) { bubbleAt = t; spray.burst(s.x + (Math.random() - 0.5) * boat.len * 0.6, 0.15, s.z + (Math.random() - 0.5) * boat.len * 0.6, 7, 2.4, 0.45); }
     if (sinkT < SINK_S) return;
     s = { ...startSail(startPose(HOME_KEY), boat), dist: s.dist }; place = placeOf(HOME_KEY) ?? null; wake.clear(); first = true; slowAt = -9; sinkT = -1; tilt.pitch = 0; tilt.roll = 0; surge.fade(); surgeIn = surgeWait(false, Math.random()); if (dest) course(dest.key);
+    hull = newHull(t, true); if (sunkBy) { sunkBy = null; spray.sparkle(s.x, 1.2, s.z, 24, 0xbfe8ff, 4); on.gun?.({ kind: "back" }); return; } /* sunk by a cannon: its own notice */
     spray.sparkle(s.x, 1.2, s.z, 24, 0xbfe8ff, 4); on.surge({ kind: "back" });
   }
   let pending: Parameters<typeof stepRound>[2]["catch"] = null, paused = false;
@@ -357,7 +412,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     chief.update(dt, seaT, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    gunDraw(dt);
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     const spots: { x: number; y: number; z: number; r: number }[] = [{ x: s.x + Math.cos(s.heading) * 14, y: 9 + boat.len * 0.2, z: s.z + Math.sin(s.heading) * 14, r: 16 + boat.len * 0.3 }]; for (const p of PLACES) if (Math.hypot(p.x - s.x, p.z - s.z) < 420) { const sc = schoolAt(p, now); if (sc) { spots.push({ x: sc.x, y: 5, z: sc.z, r: 9 }, { x: sc.x, y: 6, z: sc.z, r: 7 }); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sc.r * 0.8; spray.burst(sc.x + Math.cos(a) * r, 0, sc.z + Math.sin(a) * r, 5, 2.6, 0.4); } } else spots.push({ x: p.x, y: 18 + p.tall * 0.5, z: p.z, r: p.r * 0.7 }); } gulls.update(t, spots); gulls.mesh.visible = pal.night < 0.8 && wx !== "rain";
     // 돌고래 — 고리를 넷 이상 이으면 옆에서 같이 뛴다
@@ -434,7 +490,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const bounce = Math.min(1, pal.li / 2.5) * (1 - show); hemi.color.lerp(BOUNCE, bounce * 0.7); hemi.groundColor.lerp(BOUNCE, bounce * 0.85);
     hemi.intensity = show * 0.9 + bounce * 0.55; scene.environmentIntensity = pal.ai * (1 + show * 0.3 - bounce * 0.2); const R = dressing ? 2.2 : mode === "fish" ? Math.max(9, boat.len * 0.85) : Math.max(11, boat.len * 0.9), cam = sun.shadow.camera; if (cam.right !== R) { cam.left = cam.bottom = -R; cam.right = cam.top = R; cam.near = 1; cam.far = 135; cam.updateProjectionMatrix(); } if (dressing) { heroSeat.getWorldPosition(sun.target.position); sun.target.position.y += 1; } else { const step = (2 * R) / shSize; shR.crossVectors(shUp, pal.dir); if (shR.lengthSq() < 1e-4) shR.set(1, 0, 0); else shR.normalize(); shU.crossVectors(pal.dir, shR).normalize(); const rx = Math.round((s.x * shR.x + shR.y + s.z * shR.z) / step) * step, ry = Math.round((s.x * shU.x + shU.y + s.z * shU.z) / step) * step, rz = s.x * pal.dir.x + pal.dir.y + s.z * pal.dir.z; sun.target.position.set(shR.x * rx + shU.x * ry + pal.dir.x * rz, shR.y * rx + shU.y * ry + pal.dir.y * rz, shR.z * rx + shU.z * ry + pal.dir.z * rz); } sun.position.copy(sun.target.position).addScaledVector(pal.dir, 65); const lit = pal.li * Math.max(0.1, pal.dir.y) * 0.5; col.copy(pal.light).multiplyScalar(lit); col.r += pal.mid.r * 0.4 + pal.low.r * 0.22; col.g += pal.mid.g * 0.4 + pal.low.g * 0.22; col.b += pal.mid.b * 0.4 + pal.low.b * 0.22; spray.uniforms.uTint.value.copy(col); wake.uniforms.uTint.value.copy(col);
   }
-  function hud(): Hud { const z = dest ? zoneOf(dest) : null, v = speedOf(s), sc = place ? schoolAt(place, now) : null, near = (x: number, z2: number) => Math.hypot(x - s.x, z2 - s.z) < boat.radar; return { mode, x: s.x, z: s.z, heading: s.heading, speed: v, top: boat.speed, fuel: s.fuel / boat.tank, combo: s.combo, comboLeft: s.comboLeft, air: s.air, rush, drift: s.drift, place: place?.key ?? null, school: !!sc && Math.hypot(sc.x - s.x, sc.z - s.z) < sc.r + 10, canAnchor: mode === "sail" && !!place && v <= 3.2, dest: dest?.key ?? null, destDist: z ? Math.hypot(z.x - s.x, z.z - s.z) : 0, destAngle: z ? wrap(Math.atan2(z.z - s.z, z.x - s.x) - s.heading) : 0, round, aim, wind, hour, crates: [...crates.values()].filter((c) => near(c.x, c.z)), bottle: floatB ? { x: floatB.x, z: floatB.z } : null, shoals: PLACES.map((p) => schoolAt(p, now)).filter((p): p is NonNullable<typeof p> => !!p && near(p.x, p.z)), fps, ratio: pacer.ratio(), ready: true }; }
+  function hud(): Hud { const z = dest ? zoneOf(dest) : null, v = speedOf(s), sc = place ? schoolAt(place, now) : null, near = (x: number, z2: number) => Math.hypot(x - s.x, z2 - s.z) < boat.radar; return { mode, x: s.x, z: s.z, heading: s.heading, speed: v, top: boat.speed, fuel: s.fuel / boat.tank, combo: s.combo, comboLeft: s.comboLeft, air: s.air, rush, drift: s.drift, place: place?.key ?? null, school: !!sc && Math.hypot(sc.x - s.x, sc.z - s.z) < sc.r + 10, canAnchor: mode === "sail" && !!place && v <= 3.2, dest: dest?.key ?? null, destDist: z ? Math.hypot(z.x - s.x, z.z - s.z) : 0, destAngle: z ? wrap(Math.atan2(z.z - s.z, z.x - s.x) - s.heading) : 0, round, aim, wind, hour, crates: [...crates.values()].filter((c) => near(c.x, c.z)), bottle: floatB ? { x: floatB.x, z: floatB.z } : null, shoals: PLACES.map((p) => schoolAt(p, now)).filter((p): p is NonNullable<typeof p> => !!p && near(p.x, p.z)), gun: gunOn ? { hp: hull.hp, load: Math.max(0, Math.min(1, (t - gunAt) / GUN_RELOAD_S)), safe: gunSafe(), to: gunPick?.t ?? null, dist: gunPick?.dist ?? 0 } : null, fps, ratio: pacer.ratio(), ready: true }; }
   const peg = new Peg(!low);
   /* 후처리 — 낮은 품질 · 16비트 그림판을 못 쓰는 기기는 예전처럼 화면에 바로 그린다 */
   const post = !low && start.fx ? Post.make(baker) : null, postLook = { sun: pal.dir, color: pal.light, glow: 0 };
@@ -515,7 +571,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     surgeNow: (rel = 1.3) => surgeAt(s.heading + rel),
     /** 확인용 — 이 순간의 바다 서명(정해진 자리의 물 높이 · 날씨 몫 · 구름 칸 · 보이는 고래). 두 화면이 같은 시각에 같은 값을 내야 한다 */
     sync: () => ({ at: now, lag: Math.round((seaClock(now) - seaT) * 1000), seaT: Math.round(seaT * 1000) / 1000, wave: [[0, 600], [-900, 300], [s.x, s.z]].map(([x, z]) => Math.round(waveAt(x, z, seaT, wxk * swellBase(x, z)).y * 1000) / 1000), wxk: Math.round(wxk * 1000) / 1000, cloud: Math.floor(seaT / 10), whales: life.whales.filter((w) => w.root.visible).map((w) => [Math.round(w.root.position.x), Math.round(w.root.position.z)]) }),
-    sail: () => s, hud, teleport: (key: string) => { s = startSail(startPose(key), boat); place = placeOf(key) ?? null; wake.clear(); first = true; slowAt = -9; sinkT = -1; surge.fade(); },
+    sail: () => s, hud, teleport: (key: string) => { s = startSail(startPose(key), boat); place = placeOf(key) ?? null; wake.clear(); first = true; slowAt = -9; sinkT = -1; sunkBy = null; surge.fade(); },
     /** 확인용 — 화면이 숨어 있어도 시간을 넘기고 한 장 그린다 */
     tick: (sec: number) => { reelSpan = (Math.ceil(sec * 60 - 1e-9) + 1) / 60; for (let i = 0; i < sec * 60; i++) { step(1 / 60); if (i % 2) { place3d(1 / 30); worldLife(1 / 30); spray.update(1 / 30); shoot(1 / 30); } } slowAt = -9; step(1 / 60); draw(1 / 60); on.hud(hud()); },
     /** 확인용 — 무엇이 비싼지 잴 때 */
@@ -532,6 +588,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     emoteOf: (tag: string, k: EmoteKey, a?: string) => others.emote(tag, k, a),
     /** 그 사람 배 위에 작은 축포(자랑을 받았을 때) — 움직임 줄이기면 안 띄운다(말풍선만) */
     cheer: (tag: string) => { const p = others.spot(tag, cheerAt); if (!p || start.reduced) return false; for (const [i, c] of [0xffd86b, 0xff7aa8, 0x7ad8ff, 0xa8ff8a].entries()) spray.sparkle(p.x, p.y + 3.2 + i * 0.3, p.z, 14, c, 2.2); return true; },
+    /** cannon - fire mine / draw someone else's / the sea switch */
+    fire, shot, setCannon: (v: boolean) => { gunOn = v; if (!v) { gunPick = null; aimRing.visible = false; } }, setGunGuard: (v: boolean) => { gunGuard = v; }, hull: () => hull,
     /** 확인용 */
     others: () => others,
     /** 확인용 */
@@ -539,6 +597,6 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 확인용 — 느린 기기의 덜어 낸 단계를 눈으로 본다(-1 은 저절로) */
     detail: (n: number) => { forced = n; },
     info: () => ({ level, ratio: pacer.ratio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures }),
-    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); beacon.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); shots.dispose(); beacon.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

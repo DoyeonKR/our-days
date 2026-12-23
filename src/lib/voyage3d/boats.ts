@@ -1,5 +1,6 @@
 /* 배 여덟 척 — 전부 코드로 짓는다. 앞 +X, 물 높이 y 0. 사람 키(1.75)에 맞춘 크기라 큰 배일수록 사람이 작아 보인다. */
 import * as T from "three";
+import { makeGun } from "./cannon.ts";
 import { boatOf } from "../voyage.ts";
 import { Kit, clad, hullDeck, hullGeo, solid, type HullSpec, type Tint } from "./kit.ts";
 import { anchor, below, block, boatlet, bulwark, buoy, cleat, decal, coil, crates, deckY, door, fence, fender, floor, hatch, house, hullSide, ladder, loft, mark, navs, net, outboard, PANE, port, puff, radome, rails, roof, ROPE, row, rubRail, RUBBER, search, sheerLine, skin, STEEL, sweep, tube, tyre, weather, wheel, whip, winch, type B, type Band, type P3 } from "./boatparts.ts";
@@ -167,5 +168,6 @@ export function makeBoat(key: string, far = false): BoatModel {
   const railM = [0, 1].map((i) => { const kit = d.b.rail?.[i]; if (!kit || kit.empty()) return null; const x = kit.mesh(mat); x.name = "rail"; x.castShadow = true; x.receiveShadow = true; root.add(x); return x; });
   // 배 안에 바닷물이 그려지지 않게 — 뱃전 높이의 안 보이는 뚜껑이 깊이만 쓴다(바다는 그다음에 그린다)
   if (d.hull) { const h = hullGeo({ ...d.hull, inset: 0.02 }); h.shell.dispose(); const lid = new T.Mesh(h.deck, new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })); lid.renderOrder = 4; lid.name = "lid"; root.add(lid); }
+  { const gun = makeGun(spec.key, far); if (gun) root.add(gun); } // deck gun (2026-12-23) - hidden until the sea switch turns it on
   return { key: spec.key, root, len: spec.len, beam: d.beam, helm: d.helm, pose: d.pose, spot: d.spot, cam: d.cam, bow: d.bow, stern: d.stern, puff: d.puff, lamp: d.lamp, spin: d.spin, sails: d.sails, oars: d.oars, rails: railM, setNight(n) { glow.emissiveIntensity = 0.04 + n * 1.05; mat.emissiveIntensity = n * 0.17; } };
 }

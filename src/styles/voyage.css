@@ -435,3 +435,20 @@
 @keyframes voy-glory { 0% { opacity: 0; scale: 2.3; } 14% { opacity: 1; scale: 1; } 72% { opacity: 1; scale: 1.04; } 100% { opacity: 0; scale: 1.08; translate: 0 -18px; } }
 .voy-shell.is-duel .voy-glory { display: none; }
 @media (prefers-reduced-motion: reduce) { .voy-pin.is-school i { animation: none; } .voy-glory { display: none; } }
+
+/* 대포(2026-12-23) — 질주 버튼의 왼쪽, 속도계 위. 안의 막대는 장전, 점 셋은 내 배 체력, 위 글자는 겨눈 배. 소리는 없다(README 10.91) */
+.voy-cannon { position: absolute; z-index: 5; right: 122px; bottom: calc(var(--game-safe-bottom, 0px) + 84px); width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); background: linear-gradient(#5b6470, #2c323b); color: #fff; font-weight: 900; font-size: 12px; line-height: 1.1; display: grid; align-content: center; justify-items: center; gap: 2px; touch-action: manipulation; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+.voy-cannon svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+.voy-cannon:active { transform: scale(.94); }
+.voy-cannon.is-aim { border-color: #ff8b6b; box-shadow: 0 0 0 3px rgba(255, 90, 60, .35), 0 4px 12px rgba(0, 0, 0, .35); }
+.voy-cannon.is-safe { border-color: #9fdcff; }
+.voy-cannon i { width: 38px; height: 4px; border-radius: 9px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+.voy-cannon i b { display: block; height: 100%; background: #ffd27a; transform-origin: left; }
+.voy-cannon span { display: flex; gap: 3px; }
+.voy-cannon u { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .25); text-decoration: none; }
+.voy-cannon u.is-on { background: #ff6b5e; }
+.voy-cannon em { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); max-width: 132px; padding: 2px 8px; line-height: 14px; border-radius: 999px; background: rgba(20, 8, 4, .72); color: #ffd9cc; font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.voy-cannon em:empty { display: none; }
+.voy-shell.is-look2 .voy-cannon { border-width: 1.5px; background: rgba(14, 22, 30, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.voy-shell.is-helping > .voy-cannon { visibility: hidden; }
+@media (max-width: 340px) { .voy-cannon { width: 52px; height: 52px; right: 114px; font-size: 11px; gap: 3px; } .voy-cannon svg { display: none; } .voy-cannon i { width: 30px; } }

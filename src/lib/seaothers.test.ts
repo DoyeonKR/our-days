@@ -55,7 +55,7 @@ test("접속 표시 — 내 자리가 명단에 실린 때만 ok, 방을 옮기�
   assert.ok(sea.includes('dTopic = ""; dRaw = -1; dOk = 0; waitLink();'), "떠날 때 다시 기다린다");
   assert.ok(sea.includes('if (connNow === "wait" && seaNow() - linkAt > LINK_SLOW_MS) setC("slow");'));
   assert.ok(sea.indexOf('setC("slow")') < sea.indexOf("const me = selfRef.current(); if (!!me !== dSelf)"), "내 모습을 못 얻어 방에 못 들어가도 '연결 안 됨'이 뜬다");
-  assert.ok(sea.includes("return { list, state, api, duelOn, conn, diag };"));
+  assert.ok(sea.includes("return { list, state, api, duelOn, cannonOn, conn, diag };"));
   assert.ok(game.includes("const seaLabel = seaChip(meet, sea.state, sea.conn, sea.list.length);"));
   assert.ok(game.includes('<span className="voy-sea-long">{seaLabel.long}</span><span className="voy-sea-short" aria-hidden>{seaLabel.short}</span>'));
   assert.equal(game.includes("`이 바다 ${sea.list.length + 1}명`"), false, "스위치만 읽히면 1명이라던 예전 줄이 남았다");
