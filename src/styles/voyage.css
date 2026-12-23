@@ -108,7 +108,7 @@
 .voy-bare { grid-column: span 3; display: grid; align-content: center; justify-items: center; gap: 8px; font-size: 14px; text-align: center; color: #dfeef8; }
 .voy-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .voy-pick button { display: grid; justify-items: center; gap: 6px; padding: 8px 8px 12px; border-radius: 18px; border: 2px solid var(--edge); background: rgba(255, 255, 255, .08); color: #fff; font-size: 17px; font-weight: 900; } .voy-pick :is(img, i) { width: 100%; max-height: min(44vh, 260px); aspect-ratio: 1; object-fit: contain; border-radius: 12px; background: #2c5a74; }
 .voy-wear { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; } .voy-wear .aqua-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 50px; }
-@media (max-height: 640px) and (orientation: portrait) { .voy-sheet.is-wear .voy-panel { max-height: 64%; } }
+@media (max-height: 640px) and (orientation: portrait) { .voy-sheet.is-wear .voy-panel { max-height: 64%; } .voy-sheet.is-boats .voy-panel { max-height: 92%; gap: 7px; padding-top: 10px; } .voy-sheet.is-boats .voy-boat ul { gap: 1px; } .voy-sheet.is-boats .voy-note { font-size: 12px; line-height: 1.35; } }
 @media (min-width: 700px) { .voy-racks { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .voy-baits { display: grid; gap: 6px; } .voy-baits > div { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 14px; background: rgba(255, 255, 255, .06); } .voy-baits > .is-on { background: rgba(255, 224, 122, .16); } .voy-baits img, .voy-baits > div > svg { width: 36px; height: 36px; } .voy-baits strong { display: block; } .voy-baits small { opacity: .84; }
 @media (max-height: 640px) { .voy-side { grid-auto-flow: column; } .voy-stick { width: 112px; height: 112px; } .voy-toast { top: calc(var(--game-safe-top, 0px) + 244px + var(--voy-drop, 0px)); right: 14px; } }
@@ -447,11 +447,16 @@
 .voy-cannon.is-safe { border-color: #9fdcff; }
 .voy-cannon i { width: 38px; height: 4px; border-radius: 9px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 .voy-cannon i b { display: block; height: 100%; background: #ffd27a; transform-origin: left; }
-.voy-cannon span { display: flex; gap: 3px; }
-.voy-cannon u { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .25); text-decoration: none; }
-.voy-cannon u.is-on { background: #ff6b5e; }
-.voy-cannon em { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); max-width: 132px; padding: 2px 8px; line-height: 14px; border-radius: 999px; background: rgba(20, 8, 4, .72); color: #ffd9cc; font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.voy-cannon em:empty { display: none; }
+.voy-cannon > span { display: block; width: 38px; height: 5px; border-radius: 9px; background: rgba(0, 0, 0, .45); overflow: hidden; }
+.voy-cannon u { display: block; height: 100%; background: #6fe08a; transform-origin: left; text-decoration: none; transition: transform .25s ease-out; }
+.voy-cannon u.is-low { background: #ff6b5e; }
+@media (prefers-reduced-motion: reduce) { .voy-cannon u { transition: none; } }
+.voy-cannon em { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 4px); max-width: 132px; padding: 2px 8px; line-height: 14px; border-radius: 999px; background: rgba(20, 8, 4, .72); color: #ffd9cc; font-style: normal; font-size: 12px; font-weight: 800; pointer-events: none; display: grid; justify-items: center; width: max-content; }
+.voy-cannon em bdi { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.voy-cannon em:has(bdi:empty), .voy-cannon:not(.is-aim) em { display: none; }
+.voy-cannon em s { display: block; width: 64px; height: 4px; margin: 1px 0 3px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; text-decoration: none; }
+.voy-cannon em s[hidden] { display: none; }
+.voy-cannon em s b { display: block; height: 100%; background: #6fe08a; transform-origin: left; }
 .voy-shell.is-look2 .voy-cannon { border-width: 1.5px; background: rgba(14, 22, 30, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .voy-shell.is-helping > .voy-cannon { visibility: hidden; }
 @media (max-width: 340px) { .voy-cannon { width: 52px; height: 52px; right: 114px; font-size: 11px; gap: 3px; } .voy-cannon svg { display: none; } .voy-cannon i { width: 30px; } }

@@ -15,7 +15,7 @@ import type { EmoteKey } from "../seaemotes.ts";
 import { loopRate } from "./sealoop.ts";
 import { farSpot, farText } from "../seafollow.ts";
 
-export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
+export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; /** hull left, percent 0-100 - missing = unknown (an older screen): no bar */ hp?: number; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
   act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
@@ -37,7 +37,7 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
+export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -67,6 +67,10 @@ function nameTag(text: string): T.Sprite {
   s.renderOrder = 20; return s;
 }
 function dropTag(s: T.Sprite) { s.material.map?.dispose(); s.material.dispose(); }
+/** 체력 막대의 한 겹 — 단색 띠(이름표와 같은 겹 순서) */
+function barTag(color: number, opacity: number, order: number): T.Sprite { const s = untoned(new T.Sprite(new T.SpriteMaterial({ color, opacity, transparent: true, depthWrite: false, toneMapped: false, fog: false }))); s.renderOrder = order; s.visible = false; return s; }
+/** 남은 체력의 색 — 넉넉하면 풀빛, 절반 아래 노랑, 3분의 1 아래 빨강 */
+export const hpTint = (pct: number): number => (pct > 50 ? 0x6fe08a : pct > 33 ? 0xffd27a : 0xff6b5e);
 
 export class Others {
   /** 배 · 사람(물에 비치는 판에도 넣는다) */
@@ -110,6 +114,16 @@ export class Others {
   shown() { let heroes = 0; for (const s of this.slots.values()) if (s.hero) heroes++; return { boats: this.slots.size, heroes, far: this.far.size }; }
   /** 배를 그리지 않는 사람(800m 밖 · 칸이 모자라 밀린 사람)의 이름표 — tag → 지금 적힌 글 */
   private far = new Map<string, { label: T.Sprite; text: string }>();
+  /** 겨눈 배의 체력 막대(2026-12-23) — 이름표 바로 아래 한 줄. 체력을 알려 주지 않는 배(옛 화면)는 그리지 않는다 */
+  private hpBar: [T.Sprite, T.Sprite] | null = null;
+  private aimBar(at: { x: number; y: number; z: number; k: number; hp: number } | null) {
+    if (!at) { if (this.hpBar) this.hpBar[0].visible = this.hpBar[1].visible = false; return; }
+    if (!this.hpBar) { this.hpBar = [barTag(0x0a1c2c, 0.7, 21), barTag(0xffffff, 1, 22)]; this.labels.add(this.hpBar[0], this.hpBar[1]); }
+    const [bg, fill] = this.hpBar, w = at.k * 2.6, h = at.k * 0.2, f = Math.max(0.02, Math.min(1, at.hp / 100));
+    bg.visible = fill.visible = true; bg.position.set(at.x, at.y, at.z); bg.scale.set(w + h * 0.5, h * 1.5, 1);
+    // 채운 띠는 같은 자리에 두고 닻점(center)만 옮겨 왼쪽 끝을 맞춘다 - 카메라가 어디를 보든 왼쪽부터 줄어든다
+    fill.position.set(at.x, at.y, at.z); fill.scale.set(w * f, h, 1); fill.center.set(0.5 / f, 0.5); fill.material.color.setHex(hpTint(at.hp));
+  }
 
   update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: OtherCap) {
     this.root.visible = this.labels.visible = !cap.hide;
@@ -122,8 +136,8 @@ export class Others {
     const keep = new Set(near.map((e) => e.o.t));
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
     this.farTags(all, keep, me, y, cap.hide || !!cap.focus || !!cap.quiet);
-    if (cap.hide) return;
-    let built = false, heroes = 0;
+    if (cap.hide) { this.aimBar(null); return; }
+    let built = false, heroes = 0, aimAt: { x: number; y: number; z: number; k: number; hp: number } | null = null;
     for (const { o, p, d } of near) {
       let s = this.slots.get(o.t);
       if (s && s.boat.key !== o.b) { this.drop(o.t, s); s = undefined; }
@@ -158,8 +172,10 @@ export class Others {
       }
       // 이름표 — 멀어도 읽히게 거리만큼 키운다
       const k = Math.max(1.4, Math.min(16, d * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);
+      if (cap.gun && cap.aim === o.t && typeof o.hp === "number" && o.hp > 0 && s.boat.root.visible) aimAt = { x: p.x, y: s.label.position.y - k * 0.66, z: p.z, k, hp: o.hp };
       if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(2.4, k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(p.x, s.label.position.y + (k + bk) * 0.55, p.z); } }
     }
+    this.aimBar(aimAt);
   }
   /** 낚시하는 사람의 자리 · 던지는 쪽, 그리고 낚싯줄 · 찌 — 대결 상대는 화면 나누기용 자리도 남긴다. 줄 · 찌는 사람마다 따로(바다에서 낚시하는 사람 모두) */
   private place(s: Slot, h: Hero, act: OtherAct | null, t: number, yAt: Y, focus: boolean) {
@@ -197,5 +213,5 @@ export class Others {
     if (s.gear) { this.root.remove(s.gear.line, s.gear.bob); s.gear.line.geometry.dispose(); }
     if (s.gun) s.gun.root.visible = false; s.boat.root.visible = true; this.root.remove(s.boat.root); this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
   }
-  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); for (const f of this.far.values()) { this.labels.remove(f.label); dropTag(f.label); } this.far.clear(); this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
+  dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); for (const f of this.far.values()) { this.labels.remove(f.label); dropTag(f.label); } this.far.clear(); if (this.hpBar) { for (const b of this.hpBar) { this.labels.remove(b); b.material.dispose(); } this.hpBar = null; } this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
 }

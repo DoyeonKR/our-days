@@ -7,6 +7,7 @@
 import type { IslandState } from "./island.ts";
 import { SPOTS, fishingOf, type GearResult } from "./fishing.ts";
 import { fishPlusOf, withFishPlus } from "./fishplus.ts";
+import { dockOf, withDock } from "./seadock.ts";
 import { BARE, WEAR_IDS, fitting, outfitFrom, ownedOnly, wearId, type Deeds, type Outfit } from "./voyagewear.ts";
 import { laterDay } from "./fishingworld.ts";
 import { gameHourOf } from "./fishingworld.ts";
@@ -97,22 +98,22 @@ export function groundAt(x: number, z: number): number { let h = DEEP; for (cons
 
 /* ── 배 ───────────────────────────────────────────── */
 
-/** 능력치 — speed 최고 속도(m/s) · accel 가속 · turn 도는 빠르기(rad/s) · grip 미끄러짐을 잡는 힘 · hull 거친 물 · 부딪힘에 버티기(0~1) ·
+/** 능력치 — speed 최고 속도(m/s) · accel 가속 · turn 도는 빠르기(rad/s) · grip 미끄러짐을 잡는 힘 · hull 거친 물 · 부딪힘에 버티기(0~1) · hp 대포에 버티는 체력(2026-12-23 "비싼 배일수록 체력도 더 많아지는 구조" — 값 순서대로 오른다, 시험이 잠근다) ·
  *  boost 전력 질주 배율 · tank 전력 질주 시간(초) · radar 레이더에 보이는 거리 · sail 바람 덕(0~1) · len 배 길이 */
-export type Boat = { key: string; name: string; level: number; price: number; speed: number; accel: number; turn: number; grip: number; hull: number; boost: number; tank: number; radar: number; sail: number; len: number; line: string };
+export type Boat = { key: string; name: string; level: number; price: number; speed: number; accel: number; turn: number; grip: number; hull: number; hp: number; boost: number; tank: number; radar: number; sail: number; len: number; line: string };
 export const BOATS: readonly Boat[] = [
-  { key: "raft", name: "통나무 뗏목", level: 1, price: 0, speed: 9, accel: 3.2, turn: 1.05, grip: 1.1, hull: 0.12, boost: 1.45, tank: 3, radar: 90, sail: 0.35, len: 4.6, line: "노를 저어 나가는 첫 배" },
-  { key: "rowboat", name: "나룻배", level: 4, price: 800, speed: 12, accel: 4.2, turn: 1.2, grip: 1.5, hull: 0.22, boost: 1.45, tank: 3.4, radar: 120, sail: 0.2, len: 5.6, line: "가볍고 잘 도는 나무배" },
-  { key: "tongtong", name: "통통배", level: 8, price: 3000, speed: 15.5, accel: 4.8, turn: 1.05, grip: 1.7, hull: 0.38, boost: 1.4, tank: 4, radar: 160, sail: 0, len: 7.6, line: "통통통, 작은 엔진이 달렸어요" },
-  { key: "fisher", name: "연안 낚싯배", level: 14, price: 9000, speed: 19, accel: 5.6, turn: 0.95, grip: 1.8, hull: 0.55, boost: 1.4, tank: 4.6, radar: 230, sail: 0, len: 10.5, line: "레이더가 멀리까지 보이는 진짜 낚싯배" /* 2026-12-21 — '어군탐지기'는 없는 기능이었다(지도에 물고기 떼가 안 나온다) */ },
-  { key: "yacht", name: "바람 요트", level: 20, price: 20000, speed: 22, accel: 5, turn: 0.9, grip: 2, hull: 0.6, boost: 1.4, tank: 5.5, radar: 250, sail: 1, len: 12.5, line: "순풍을 타면 가장 멀리 미끄러져요" },
-  { key: "speed", name: "쾌속정", level: 27, price: 38000, speed: 31, accel: 11, turn: 1.25, grip: 1.25, hull: 0.5, boost: 1.5, tank: 5, radar: 260, sail: 0, len: 9.5, line: "파도를 박차고 날아올라요" },
-  { key: "explorer", name: "심해 탐사선", level: 34, price: 62000, speed: 29, accel: 6.4, turn: 0.72, grip: 2.2, hull: 0.9, boost: 1.35, tank: 7, radar: 460, sail: 0, len: 19, line: "폭풍에도 끄떡없고 레이더가 가장 멀리 봐요" },
-  { key: "cruise", name: "크루즈", level: 42, price: 120000, speed: 37, accel: 6.8, turn: 0.6, grip: 2.4, hull: 1, boost: 1.35, tank: 9, radar: 520, sail: 0, len: 34, line: "바다 위의 호텔. 어디든 금방이에요" },
+  { key: "raft", name: "통나무 뗏목", level: 1, price: 0, speed: 9, accel: 3.2, turn: 1.05, grip: 1.1, hull: 0.12, hp: 100, boost: 1.45, tank: 3, radar: 90, sail: 0.35, len: 4.6, line: "노를 저어 나가는 첫 배" },
+  { key: "rowboat", name: "나룻배", level: 4, price: 800, speed: 12, accel: 4.2, turn: 1.2, grip: 1.5, hull: 0.22, hp: 120, boost: 1.45, tank: 3.4, radar: 120, sail: 0.2, len: 5.6, line: "가볍고 잘 도는 나무배" },
+  { key: "tongtong", name: "통통배", level: 8, price: 3000, speed: 15.5, accel: 4.8, turn: 1.05, grip: 1.7, hull: 0.38, hp: 145, boost: 1.4, tank: 4, radar: 160, sail: 0, len: 7.6, line: "통통통, 작은 엔진이 달렸어요" },
+  { key: "fisher", name: "연안 낚싯배", level: 14, price: 9000, speed: 19, accel: 5.6, turn: 0.95, grip: 1.8, hull: 0.55, hp: 170, boost: 1.4, tank: 4.6, radar: 230, sail: 0, len: 10.5, line: "레이더가 멀리까지 보이는 진짜 낚싯배" /* 2026-12-21 — '어군탐지기'는 없는 기능이었다(지도에 물고기 떼가 안 나온다) */ },
+  { key: "yacht", name: "바람 요트", level: 20, price: 20000, speed: 22, accel: 5, turn: 0.9, grip: 2, hull: 0.6, hp: 190, boost: 1.4, tank: 5.5, radar: 250, sail: 1, len: 12.5, line: "순풍을 타면 가장 멀리 미끄러져요" },
+  { key: "speed", name: "쾌속정", level: 27, price: 38000, speed: 31, accel: 11, turn: 1.25, grip: 1.25, hull: 0.5, hp: 215, boost: 1.5, tank: 5, radar: 260, sail: 0, len: 9.5, line: "파도를 박차고 날아올라요" },
+  { key: "explorer", name: "심해 탐사선", level: 34, price: 62000, speed: 29, accel: 6.4, turn: 0.72, grip: 2.2, hull: 0.9, hp: 255, boost: 1.35, tank: 7, radar: 460, sail: 0, len: 19, line: "폭풍에도 끄떡없고 레이더가 가장 멀리 봐요" },
+  { key: "cruise", name: "크루즈", level: 42, price: 120000, speed: 37, accel: 6.8, turn: 0.6, grip: 2.4, hull: 1, hp: 300, boost: 1.35, tank: 9, radar: 520, sail: 0, len: 34, line: "바다 위의 호텔. 어디든 금방이에요" },
 ];
 export const boatOf = (key: string | null | undefined): Boat => BOATS.find((b) => b.key === key) ?? BOATS[0];
 /** 화면의 능력치 막대(0~1) */
-export const boatBars = (b: Boat): readonly (readonly [string, number])[] => [["속도", b.speed / 37], ["가속", b.accel / 11], ["선회", b.turn / 1.25], ["튼튼함", b.hull], ["질주", b.tank * b.boost / 12.2], ["레이더", b.radar / 520]];
+export const boatBars = (b: Boat): readonly (readonly [string, number])[] => [["속도", b.speed / 37], ["가속", b.accel / 11], ["선회", b.turn / 1.25], ["파도", b.hull], ["체력", b.hp / 300], ["질주", b.tank * b.boost / 12.2], ["레이더", b.radar / 520]];
 
 /* ── 바다 상태 ────────────────────────────────────── */
 
@@ -409,8 +410,11 @@ function ridesOf(v: unknown, boats: readonly string[]): Voyage["rides"] {
   for (const [k, r] of Object.entries(v as Record<string, { boat?: unknown; at?: unknown } | null>).slice(-4)) { const boat = typeof r?.boat === "string" && boats.includes(r.boat) ? r.boat : undefined, at = typeof r?.at === "string" && placeOf(r.at) ? r.at : undefined; if (boat || at) out[k] = { ...(boat ? { boat } : {}), ...(at ? { at } : {}) }; }
   return out;
 }
-/** 이 사람이 보는 항해 기록 — 타는 배 · 있던 곳은 제 것(없으면 예전처럼 커플의 것) */
-export function voyageFor(st: Pick<IslandState, "fishPlus">, who: string): Voyage { const v = voyageOf(st), r = v.rides[who]; return { ...v, boat: r?.boat ?? v.boat, at: r?.at ?? v.at }; }
+/** 이 사람이 가진 배(2026-12-23 "커플이더라도 독립적으로") — 예전에 같이 산 배(voyage.boats)는 둘 다 가진 것으로 치고, 그 뒤로 산 배는 산 사람만(seadock.ts) */
+export const boatsOf = (st: Pick<IslandState, "fishPlus">, who?: string): string[] => [...new Set([...voyageOf(st).boats, ...dockOf(st, who).boats.filter((k) => BOATS.some((b) => b.key === k))])];
+/** 이 사람이 보는 항해 기록 — 가진 배 · 타는 배 · 있던 곳은 제 것(없으면 예전처럼 커플의 것). 타는 배는 제 칸(dock)이 기준이다.
+ *  ⚠ 읽는 값이다 — boats 에 제가 산 배가 섞여 있으니 이 값을 그대로 저장(put)하지 않는다(같이 가진 배가 된다) */
+export function voyageFor(st: Pick<IslandState, "fishPlus">, who: string): Voyage { const v = voyageOf(st), r = v.rides[who], boats = boatsOf(st, who), mine = dockOf(st, who).boat; return { ...v, boats, boat: mine && boats.includes(mine) ? mine : r?.boat ?? v.boat, at: r?.at ?? v.at }; }
 /** 한 사람의 자리 · 배를 적는다. 배가 비어 있던 사람은 지금 타던 배(같이 쓰는 기본 배)를 박아 둔다 —
  *  안 그러면 상대가 배를 사거나 바꿀 때(기본 배가 바뀐다) 나까지 그 배로 바뀌었다(2026-12-18 리뷰) */
 const ride = (v: Voyage, who: string | undefined, r: { boat?: string; at?: string }): Voyage["rides"] => {
@@ -420,20 +424,24 @@ const ride = (v: Voyage, who: string | undefined, r: { boat?: string; at?: strin
 };
 const put = (st: IslandState, v: Voyage): IslandState => withFishPlus(st, { voyage: v });
 /** 배를 못 사는 까닭 · 살 수 있으면 null */
-export function boatBlock(st: IslandState, key: string): string | null {
+export function boatBlock(st: IslandState, key: string, who?: string): string | null {
   const b = BOATS.find((x) => x.key === key); if (!b) return "없는 배예요";
-  if (voyageOf(st).boats.includes(key)) return "이미 가진 배예요";
+  if (boatsOf(st, who).includes(key)) return "이미 가진 배예요";
   if (fishingOf(st).level < b.level) return `낚시 Lv.${b.level}부터 탈 수 있어요`;
   if (st.coins < b.price) return `하트가 ${(b.price - st.coins).toLocaleString()} 모자라요`;
   return null;
 }
+/** 사면 바로 탄다. 산 사람만 갖는다 — 같이 가진 배 목록 · 기본 배는 건드리지 않는다(who 가 없으면 예전처럼 같이 — 시험 · 옛 길) */
 export function buyBoat(st: IslandState, key: string, who?: string): GearResult {
-  const why = boatBlock(st, key); if (why) return { ok: false, reason: why };
+  const why = boatBlock(st, key, who); if (why) return { ok: false, reason: why };
+  if (who) return { ok: true, state: withDock({ ...st, coins: st.coins - boatOf(key).price }, who, { boats: [...dockOf(st, who).boats, key], boat: key }) };
   const v = voyageOf(st); return { ok: true, state: put({ ...st, coins: st.coins - boatOf(key).price }, { ...v, boats: [...v.boats, key], boat: key, rides: ride(v, who, { boat: key }) }) };
 }
+/** 가진 배로 갈아탄다. 예전에 같이 산 배면 옛 칸에도 적는다(옛 앱도 같은 배를 본다) */
 export function pickBoat(st: IslandState, key: string, who?: string): GearResult {
-  const v = voyageOf(st); if (!v.boats.includes(key)) return { ok: false, reason: "아직 없는 배예요" };
-  return { ok: true, state: put(st, { ...v, boat: key, rides: ride(v, who, { boat: key }) }) };
+  const v = voyageOf(st); if (!boatsOf(st, who).includes(key)) return { ok: false, reason: "아직 없는 배예요" };
+  const next = v.boats.includes(key) ? put(st, { ...v, boat: key, rides: ride(v, who, { boat: key }) }) : st;
+  return { ok: true, state: who ? withDock(next, who, { boat: key }) : next };
 }
 /* 옷장은 사람마다(2026-12-18) [사용자: "낚시꾼은 커플 단위로 꾸미는게 아니고 사용자 단위로 꾸미는거야"]
  * 항해 칸(voyage) 안이 아니라 fishPlus.wardrobe 에 둔다 — 옛 앱은 voyage 를 아는 칸으로 다시 짓고 모르는 칸을 버려서, 하트로 산 옷이 상대의 저장 한 번에 사라진다.
