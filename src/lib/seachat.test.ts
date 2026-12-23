@@ -56,8 +56,25 @@ test("자리 — 채팅은 위 칩 줄에 · 오른쪽 단추 줄에는 없다(�
   assert.ok(css.includes("@media (min-height: 720px) and (orientation: portrait) {\n  .voy-side, .voy-shell.is-look2 .voy-side { bottom:"));
   assert.ok(css.includes("@media (max-height: 719px) and (orientation: portrait) { .voy-side, .voy-shell.is-look2 .voy-side { grid-auto-flow: column; top:"), "720 미만은 가로 한 줄");
   assert.ok(css.includes("@media (max-height: 719px) and (orientation: portrait) { .voy-side.is-fish, .voy-shell.is-look2 .voy-side.is-fish { top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 302px)); } }"), "낚시 중 가로 한 줄은 두 줄짜리 안내 글 상자 위에서");
-  assert.ok(css.includes("@media (max-width: 400px) { .voy-chip.is-chat { font-size: 0; gap: 0; } }"), "폭 400 이하에서 채팅 칩은 그림만 — 칩 줄이 한 줄 늘면 모든 단추가 38px 내려간다");
+  // 폭 400 이하: 대결 칩이 같이 떠 있을 때만 그림으로 줄인다(그때만 칩 줄이 한 줄 늘어 모든 단추가 38px 내려갔다). 대결 칩이 없으면 글자를 둔다 — 그림만으로는 채팅을 찾지 못했다
+  assert.ok(css.includes("@media (max-width: 400px) { .voy-chips:has(.is-duel, .is-duel-hint) .voy-chip.is-chat { font-size: 0; gap: 0; } }"));
+  assert.ok(css.includes("@supports not selector(:has(a)) { @media (max-width: 400px) { .voy-chip.is-chat { font-size: 0; gap: 0; } } }"), ":has 를 모르는 브라우저는 예전처럼 늘 그림만 — 칩 줄이 늘지 않는 쪽으로");
+  assert.ok(css.includes(".voy-shell.is-look2.is-calm .voy-chips > .voy-chip.is-chat { opacity: 1; }"), "한가로운 항해에서도 채팅 칩은 흐려지지 않는다");
+  assert.ok(css.indexOf(".voy-shell.is-look2.is-calm .voy-chips > .voy-chip.is-chat { opacity: 1; }") > css.indexOf(".voy-shell.is-look2.is-calm :is(.voy-side, .voy-chips > .voy-chip:not("), "흐리게 하는 규칙보다 뒤에 있어야 이긴다(무게가 같다)");
   assert.ok(v.includes('{phase === "idle" && <div className="voy-side is-fish">'), "낚시 한 판이 도는 동안에는 오른쪽 단추가 없다 — 릴 · 장력 막대와 겹칠 일이 없다");
   // 질주 단추의 자리(아래 32 + 지름 86 = 118)보다 묶는 선(134)이 위다 — 단추 크기를 키우면 이 수도 같이 올린다
   assert.ok(/\.voy-boost \{[^}]*bottom: calc\(var\(--game-safe-bottom, 0px\) \+ 32px\)/.test(css) && css.includes(".voy-shell.is-look2 .voy-boost { width: 86px; height: 86px;"));
+});
+
+test("찾기 — 채팅 칩은 혼자 있어도 보이고, 만나기 창에도 들어가는 길이 있다", () => {
+  const v = src("../components/VoyageGame.tsx");
+  // 사람이 있을 때만 띄웠더니 혼자 들어온 사람은 채팅이 어디 있는지 알 길이 없었다
+  assert.ok(v.includes('{ready && meet && sheet !== "wear" && <button type="button" className={`voy-chip is-soft is-chat'), "만나기를 켠 동안에는 늘 보인다");
+  assert.ok(!v.includes('{ready && talk && sheet !== "wear" && <button type="button" className={`voy-chip is-soft is-chat'));
+  assert.ok(v.includes('{meet && sea.state === "on" && <ActionButton wide onClick={() => open("say")}>채팅 열기</ActionButton>}'), "좁은 폰에서는 칩이 그림뿐이라 글로 된 길을 하나 더 둔다");
+  // 들을 사람이 없으면 보내지 않고 까닭을 말한다 — '연결을 확인해 주세요' 는 혼자일 때 틀린 말이다
+  assert.ok(v.includes("const text = draft.trim(); if (!text || !talk) return;"));
+  assert.ok(v.includes("disabled={!draft.trim() || !talk}>보내기</button>"));
+  assert.ok(v.includes('{talk ? "아직 나눈 말이 없어요. 아래에 써 보세요" : "아직 나눈 말이 없어요"}'));
+  assert.ok(v.includes('{talk ? chatNote : sea.state === "on" ? "지금 바다에 다른 사람이 없어요. 누가 들어오면 여기서 바로 말할 수 있어요" : "지금은 바다와 연결되어 있지 않아요. 잠시 뒤 다시 열어 주세요"}'));
 });

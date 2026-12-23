@@ -410,7 +410,10 @@
 .voy-chatbar input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--edge); background: rgba(255, 255, 255, .1); color: #fff; font-size: 16px; -webkit-user-select: text; user-select: text; }
 .voy-chatbar input::placeholder { color: rgba(255, 255, 255, .55); } .voy-chatbar .aqua-btn { flex: none; min-height: 48px; padding: 0 16px; }
 /* 폭 400 이하: 채팅 칩은 그림만 — 글까지 두면 대결 칩이 다음 줄로 밀려(폭 375 에서 8px 모자랐다) 칩 줄이 한 줄 늘고, 그만큼 화면의 모든 단추가 38px 내려갔다 */
-@media (max-width: 400px) { .voy-chip.is-chat { font-size: 0; gap: 0; } }
+@media (max-width: 400px) { .voy-chips:has(.is-duel, .is-duel-hint) .voy-chip.is-chat { font-size: 0; gap: 0; } }
+/* 한가로운 항해에서 칩 줄이 38% 로 흐려질 때 채팅 칩은 그대로 둔다 — 그림만 남는 좁은 폰에서는 흐린 말풍선 하나라 찾을 수가 없었다(2026-12-23) */
+.voy-shell.is-look2.is-calm .voy-chips > .voy-chip.is-chat { opacity: 1; }
+@supports not selector(:has(a)) { @media (max-width: 400px) { .voy-chip.is-chat { font-size: 0; gap: 0; } } }
 /* 낮은 세로 화면(높이 719 이하 — 예전엔 640 이하): 단추가 가로 한 줄이다. 세로 줄이 옆줄로 넘어가면 둘째 줄이 가운데의 닻 단추(윗선 = 아래에서 222px)와 만난다 —
    안전 영역 59/34 · 칩 줄 셋일 때 높이 718 까지 그렇다. 그래서 그 아래 높이는 모두 가로 한 줄로 두고, 칩 줄이 길어져도 닻 단추 위에서 멈춘다 */
 @media (max-height: 719px) and (orientation: portrait) { .voy-side, .voy-shell.is-look2 .voy-side { grid-auto-flow: column; top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 287px)); } }
