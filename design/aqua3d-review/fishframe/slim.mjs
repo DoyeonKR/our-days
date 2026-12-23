@@ -1,15 +1,16 @@
 // 검수용 GLB(지도 1024, 450~600KB)를 게임용으로 줄인다(2026-12-16) — 모양 · 뼈는 그대로 두고 그림 세 장만 다시 굽는다.
-//   node design/aqua3d-review/fishframe/slim.mjs <나갈 폴더> [--color 512] [--normal 512] [--nq 90] [--rough 256] key…
+//   node design/aqua3d-review/fishframe/slim.mjs <나갈 폴더> [--color 512] [--normal 512] [--nq 90] [--rough 256] [--from 지은 폴더] key…
 // 왜: 바이트의 4분의 3이 거의 무손실로 담은 굴곡 그림이다. 손실 WebP 로 바꾸면 각도가 평균 2~3° 어긋나는 대신 10분의 1이 된다.
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import sharp from 'sharp';
 import {parseGLB} from '../glb-compress.mjs';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i >= 0 ? +a.splice(i, 2)[1] : d; };
+const fi = a.indexOf('--from'), from = fi >= 0 ? a.splice(fi, 2)[1] : 'design/aqua3d-review/out/fishframe'; // 카드 물고기는 card-spec.mjs 가 지은 폴더를 준다
 const cs = opt('color', 512), ns = opt('normal', 512), nq = opt('nq', 90), rs = opt('rough', 256), [out, ...keys] = a;
 if (!out || !keys.length) throw Error('나갈 폴더와 key 를 준다');
 mkdirSync(out, {recursive: true});
 for (const k of keys) {
-  const src = readFileSync(`design/aqua3d-review/out/fishframe/${k}.glb`), {json: j, bin} = parseGLB(src), m = j.materials[0];
+  const src = readFileSync(`${from}/${k}.glb`), {json: j, bin} = parseGLB(src), m = j.materials[0];
   const img = (t) => j.textures[t.index].extensions.EXT_texture_webp.source, role = new Map([[img(m.pbrMetallicRoughness.baseColorTexture), 'c'], [img(m.normalTexture), 'n'], [img(m.pbrMetallicRoughness.metallicRoughnessTexture), 'r']]);
   const view = (v) => bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength), parts = []; let at = 0;
   const put = (b) => { const pad = (4 - at % 4) % 4; if (pad) { parts.push(Buffer.alloc(pad)); at += pad; } const o = at; parts.push(b); at += b.length; return o; };
