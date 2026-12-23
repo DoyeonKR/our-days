@@ -424,3 +424,14 @@
 @media (min-height: 720px) and (orientation: portrait) { .voy-side.is-fish, .voy-shell.is-look2 .voy-side.is-fish { bottom: calc(var(--game-safe-bottom, 0px) + 240px); } }
 /* 낮은 세로 화면 · 낚시 중: 안내 글 상자가 두 줄이면 윗선이 아래에서 234px 다 — 가로 한 줄은 그 위에서 멈춘다(폭 320 에서 4px 겹쳤다) */
 @media (max-height: 719px) and (orientation: portrait) { .voy-side.is-fish, .voy-shell.is-look2 .voy-side.is-fish { top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 302px)); } }
+/* 바다 소식(2026-12-23): 지도에서 물고기 떼가 뜬 낚시터 — 하늘색 고리가 퍼진다 */
+.voy-pin.is-school i { box-shadow: 0 0 0 3px rgba(122, 216, 255, .9), 0 0 0 7px rgba(122, 216, 255, .28); animation: voy-school 1.6s ease-out infinite; }
+@keyframes voy-school { from { box-shadow: 0 0 0 2px rgba(122, 216, 255, .95), 0 0 0 2px rgba(122, 216, 255, .5); } to { box-shadow: 0 0 0 3px rgba(122, 216, 255, .9), 0 0 0 13px rgba(122, 216, 255, 0); } }
+.voy-school-note { color: #bfeaff; font-weight: 700; }
+/* 등급 축하: 영웅부터 낚아 올리는 순간 큰 글자가 한 번 떴다 사라진다. 누르는 것을 가리지 않고, 카드가 같은 말을 한다 */
+.voy-glory { position: absolute; z-index: 6; left: 0; right: 0; top: 24%; display: grid; justify-items: center; gap: 2px; pointer-events: none; opacity: 0; animation: voy-glory 2.4s ease-out both; }
+.voy-glory b { font-size: 46px; line-height: 1; font-weight: 900; letter-spacing: .04em; color: #ffe07a; text-shadow: 0 2px 0 #7a4a00, 0 0 18px rgba(255, 200, 80, .85), 0 0 42px rgba(255, 140, 60, .55); }
+.voy-glory span { font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+@keyframes voy-glory { 0% { opacity: 0; scale: 2.3; } 14% { opacity: 1; scale: 1; } 72% { opacity: 1; scale: 1.04; } 100% { opacity: 0; scale: 1.08; translate: 0 -18px; } }
+.voy-shell.is-duel .voy-glory { display: none; }
+@media (prefers-reduced-motion: reduce) { .voy-pin.is-school i { animation: none; } .voy-glory { display: none; } }
