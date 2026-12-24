@@ -63,18 +63,27 @@ c=mix(c,room,max(side,max(smoothstep(.30,.85,d),far)*ground+smoothstep(.55,1.,d)
 
 export type Seaside = { group: T.Group; setColors: (deep: T.Color, shallow: T.Color) => void };
 /** bed — root 안 모래 높이 · top — 수면(root 안) · sand — 바닥 모래 재질(같은 모래로 잇는다) · scale — 이 단계의 기본 늘림 */
-export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: number; sand: T.Material; time: { value: number }; scale: readonly [number, number, number]; beachRight?: number }): Seaside {
+export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: number; sand: T.Material; time: { value: number }; scale: readonly [number, number, number]; beachRight?: number; /** 먼 바다(tiers.SEA_EXT) — 모래톱을 왼쪽 · 뒤로 이만큼 더 잇는다(root 안 칸) */ ext?: readonly [number, number] }): Seaside {
   const { bed, top, sand, time } = opts, [sx, sy, sz] = opts.scale, beachRight = opts.beachRight ?? 5, group = new T.Group();
   group.name = "seaside";
   const wave = waterMaps().wave, room = new T.Color(ROOM_DARK);
   /** 수조 밖 모래 높이 — 확장된 해변 끝(beachRight)에서 이어져 바다 밑으로 낮아진다. 물속이던 끝은 그대로 깊은 바닥 */
-  const outside = (x: number, z: number) => {
+  const outsideRaw = (x: number, z: number) => {
     const cx = clamp(x, -5, beachRight), cz = clamp(z, -3, 3), edge = bed(cx, cz), d = Math.hypot((x - cx) * sx, (z - cz) * sz);
     if (d < 1e-5) return edge;
     if (edge < top - 0.6) return edge;
     const wob = Math.sin(x * 2.1 + z * 1.3) * 0.5 + Math.sin(x * 0.9 - z * 2.3) * 0.5;
     const k = clamp(d / (7.5 + wob * 1.6), 0, 3);
     return edge - (k * k * 0.42 + k * 0.08) * 2.3 / sy * 1.6 + Math.sin(d * 0.9 + wob * 3) * 0.02 * Math.min(1, d);
+  };
+  // 수조 뒤(z < -3)의 둑 비탈(수조 v2 다듬기, 2026-12-24) — 암벽 자리의 높이 차가 그대로 뒤로 이어져 물속에서 보면 곧게 선 평평한 모래 벽이었다.
+  //  뒤로 갈수록 옆(x)으로 넓게 고르게 해 완만한 비탈로 푼다. 수조 바로 뒤(d = 0)는 그대로라 암벽과 이어진다. 먼 바다(ext)에서만
+  const outside = (x: number, z: number) => {
+    if (!opts.ext || z >= -3) return outsideRaw(x, z);
+    const w = Math.min((-3 - z) * sz * 0.5, 30) / sx / 3;
+    if (w < 1e-4) return outsideRaw(x, z);
+    let s = 0; for (let i = -3; i <= 3; i++) s += outsideRaw(x + i * w, z) * (4 - Math.abs(i));
+    return s / 16;
   };
 
   // ① 하늘
@@ -106,11 +115,13 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   group.add(sea);
 
   // ③ 모래톱 — 확장 해변 바깥(오른쪽 · 뒤쪽)에서 물속으로 자연스럽게 낮아지는 자리만
-  const tx = [...span(1.5, beachRight, 0.25), ...span(beachRight, spitEnd, 0.25), spitEnd], tz = [...span(-6.6, -3, 0.25), ...span(-3, 3, 0.2), 3], q: number[] = [], qi: number[] = [], TW = tx.length;
+  // 먼 바닥(수조 v2, 2026-12-24) — ext 가 있으면 물속 깊은 쪽(왼쪽 · 뒤)도 같은 모래로 잇는다(성긴 칸). 헤엄치는 물 바깥이 빈 어둠이 아니라 멀어지는 바닥이 된다
+  const [EX, EZ] = opts.ext ?? [0, 0], farX = EX > 0 ? [...span(-5 - EX, -5, 1), ...span(-5, 1.5, 0.5)] : [], farZ = EZ > 0.6 ? span(-3 - EZ, -6.6, 0.8) : [];
+  const tx = [...farX, ...span(1.5, beachRight, 0.25), ...span(beachRight, spitEnd, 0.25), spitEnd], tz = [...farZ, ...span(-6.6, -3, 0.25), ...span(-3, 3, 0.2), 3], q: number[] = [], qi: number[] = [], TW = tx.length;
   for (const z of tz) for (const x of tx) q.push(x, outside(x, z) - (x <= beachRight && z >= -3 ? 0.01 : 0), Math.min(z, 2.99));
   for (let j = 0; j < tz.length - 1; j++) for (let i = 0; i < TW - 1; i++) {
-    if (tx[i + 1] <= beachRight + 1e-6 && tz[j] >= -3 - 1e-6) continue;
-    const k = j * TW + i; if (Math.max(q[k * 3 + 1], q[(k + 1) * 3 + 1], q[(k + TW) * 3 + 1], q[(k + TW + 1) * 3 + 1]) < top - 3.4) continue;
+    if (tx[i] >= -5 - 1e-6 && tx[i + 1] <= beachRight + 1e-6 && tz[j] >= -3 - 1e-6) continue;
+    const k = j * TW + i; if (!opts.ext && Math.max(q[k * 3 + 1], q[(k + 1) * 3 + 1], q[(k + TW) * 3 + 1], q[(k + TW + 1) * 3 + 1]) < top - 3.4) continue;
     qi.push(k, k + TW, k + 1, k + 1, k + TW, k + TW + 1);
   }
   const bar = new T.BufferGeometry(); bar.setAttribute("position", new T.Float32BufferAttribute(q, 3)); bar.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); bar.setIndex(qi); bar.computeVertexNormals();

@@ -157,8 +157,8 @@ test("수조 그리기 호출 — 돌 · 접지 그림자 · 유목 · 흡입구
     assert.ok(shafts instanceof T.InstancedMesh && shafts.count >= 4 && shafts.count <= 6, "빛줄기");
     assert.ok(drawables < 60, `${tier}: ${drawables}`);
     // 유리는 기본 재질 한 번 그리기, 수면은 양면을 한 번에
-    const glass = h.root.getObjectByName("side-glass") as T.Mesh;
-    assert.ok(glass.material instanceof T.MeshBasicMaterial && glass.material.forceSinglePass);
+    // 수조 v2(2026-12-24) — 유리 상자(유리 · 모서리 · 받침 · 조명 덮개 · 수면 띠)를 걷었다. 열린 바다라 유리가 없다
+    for (const n of ["side-glass", "glass-corner", "bottom-plinth", "lighting-canopy", "waterline-meniscus", "glass-reflection"]) assert.equal(names.includes(n), false, `${tier}: ${n}`);
     const surface = h.root.getObjectByName("rippling-water-surface") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
     assert.ok(surface.material.forceSinglePass);
     // 톤 매핑 · 색 공간 — 빠지면 수면 · 떠다니는 입자만 탁하다

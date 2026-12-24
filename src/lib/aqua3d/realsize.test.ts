@@ -29,7 +29,8 @@ test("the largest animal in the tank sets the scale — it never passes the shar
 
 test("the scene draws real size and swims with the larger of path and drawn length, rescaling every body when the largest changes", () => {
   const scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8");
-  assert.match(scene, /unit=sizeUnitFor\(maxCm,WORLD\.width\*wide\)/);
+  // 수조 v2(2026-12-24) — 바다를 가로 SEA.x 배 넓혔지만 몸 크기는 예전 수조 폭 기준 그대로다(넓어진 만큼 몸이 커지면 다시 비좁다)
+  assert.match(scene, /unit=sizeUnitFor\(maxCm,WORLD\.width\*wide\/SEA\.x\)/);
   assert.match(scene, /setSizeUnit\(unit\);for\(const f of approvedFish\)/);
   assert.match(scene, /scale=drawn\/Math\.max\(\.001,bodyMeasure/);
 });

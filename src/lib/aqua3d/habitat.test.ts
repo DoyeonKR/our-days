@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import * as T from "three";
 import { makeHabitat, substrateHeight, leafGeometry, HABITAT_THEMES, BUILTIN_PROPS, BUILTIN_PROP_NAMES } from "./habitat.ts";
 import { decorToWorld, worldToDecor, WORLD } from "./world.ts";
+import { SEA_EXT } from "./tiers.ts";
 
 test("six aquascapes have real substrate, glass, lighting, hardscape, foliage, equipment and different compositions", () => {
   const signatures = new Set<string>();
@@ -11,7 +12,7 @@ test("six aquascapes have real substrate, glass, lighting, hardscape, foliage, e
   assert.ok(makeHabitat(9).floor.geometry.attributes.position.count > 3000, "상위 어항은 6단계 지형 + 다른 색");
   for (let tier = 1; tier <= 6; tier++) {
     const h = makeHabitat(tier); h.animate(0);
-    for (const name of ["contoured-substrate", "substrate-strata", "bottom-plinth", "side-glass", "glass-corner", "lighting-canopy", "rippling-water-surface", "waterline-meniscus", "weathered-hardscape", "ribbon-planting", "broadleaf-planting", "foreground-grass-tufts", "filter-glass-pipe", "diffuser-bubbles", "suspended-water-particles"].filter(n => BUILTIN_PROPS || !BUILTIN_PROP_NAMES.includes(n))) assert.ok(h.root.getObjectByName(name), `${tier}: ${name}`);
+    for (const name of ["contoured-substrate", "substrate-strata", "open-seabed", "deep-water-backdrop", "sculpted-side-scenery", "rippling-water-surface", "weathered-hardscape", "ribbon-planting", "broadleaf-planting", "foreground-grass-tufts", "filter-glass-pipe", "diffuser-bubbles", "suspended-water-particles"].filter(n => BUILTIN_PROPS || !BUILTIN_PROP_NAMES.includes(n))) assert.ok(h.root.getObjectByName(name), `${tier}: ${name}`);
     assert.ok(h.floor.geometry.attributes.position.count > 3000);
     let triangles = 0;
     const names: string[] = [];
@@ -37,7 +38,15 @@ test("six aquascapes have real substrate, glass, lighting, hardscape, foliage, e
     }
     const background = h.root.getObjectByName("deep-water-backdrop") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
     const depth = background.geometry.attributes.position;
-    assert.ok(Math.max(...Array.from(depth.array).filter((_, i) => i % 3 === 2)) - Math.min(...Array.from(depth.array).filter((_, i) => i % 3 === 2)) > .8);
+    // 수조 v2(2026-12-24) — 뒤 막은 굽은 벽(깊이 차 .8 넘게)이 아니라 먼 바다 끝(헤엄치는 물 뒤 SEA_EXT.z)에 선 평평한 막이다. 굽으면 먼 바닥 끝과 틈이 생긴다
+    const zs = Array.from(depth.array).filter((_, i) => i % 3 === 2);
+    assert.ok(Math.max(...zs) - Math.min(...zs) < .01, "뒤 막은 평평하다");
+    assert.ok(Math.abs(background.position.z - (-3.005 - SEA_EXT.z)) < 1e-6, "뒤 막은 먼 바다 끝에");
+    // 먼 바닥은 헤엄치는 물(±5 · ±3) 바깥만 덮고 앞(z > 3)으로는 안 나간다
+    const far = h.root.getObjectByName("open-seabed") as T.Mesh, fp = far.geometry.attributes.position;
+    let minX = 9, maxX = -9, minZ = 9, maxZ = -9;
+    for (let i = 0; i < fp.count; i++) { minX = Math.min(minX, fp.getX(i)); maxX = Math.max(maxX, fp.getX(i)); minZ = Math.min(minZ, fp.getZ(i)); maxZ = Math.max(maxZ, fp.getZ(i)); }
+    assert.ok(minX <= -5 - SEA_EXT.x + 1e-6 && maxX >= 5 + SEA_EXT.x - 1e-6 && minZ <= -3 - SEA_EXT.z + 1e-6 && maxZ <= 3, "먼 바닥의 넓이");
     // 옆벽 둘은 한 형상(그리기 하나, 2026-11-12) — 양쪽 벽이 다 있는지는 형상이 수조 양옆(x = ±5.06)에 걸치는지로 본다
     const walls = h.root.children.filter(o => o.name === "sculpted-side-scenery") as T.Mesh[];
     assert.equal(walls.length, 1);

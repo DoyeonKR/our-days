@@ -136,9 +136,13 @@ function podSlotOffset(id: number, slot: number, length: number, lead: number, h
 }
 function slotOffset(id: number, slot: number, length: number, hx: number, hz: number, rest: number, seconds: number, flat = false, hw = 0, swim = false) {
   const sx = -hz, sz = hx;
-  const reach = Math.sqrt(slot) * Math.max(0.42, length * 0.62);
+  // 무리가 숨 쉬듯 벌어졌다 모인다(2026-12-24 수조 v2) — 예전엔 늘 같은 간격이라 한 덩어리가 통째로 미끄러져 다녔다. 간격은 평소 ~ 1.35 배(좁히지는 않는다 — 겹침 그대로),
+  //   두 물결(31초 · 13초)을 겹쳐 같은 모양이 되풀이되지 않는다. 시각만의 함수
+  const breathe = 1 + 0.35 * (0.5 + 0.3 * Math.sin(seconds * 0.2027) + 0.2 * Math.sin(seconds * 0.4833 + 1.7));
+  const reach = Math.sqrt(slot) * Math.max(0.42, length * 0.62) * (flat ? 1 : breathe);
   const a = slot * 2.399 + Math.sin(seconds * 0.35 + id) * 0.25;
-  let side = Math.cos(a) * reach, back = -reach * 0.3 * (1 + Math.sin(a * 1.3)) * 0.5;
+  // 벌어질 때는 뒤로도 늘어선다(성긴 무리는 길게 늘어진다) — 옆으로만 벌리면 대장이 돌 때 바깥 물고기가 대장 앞에 섰다
+  let side = Math.cos(a) * reach, back = -reach * 0.3 * (1 + Math.sin(a * 1.3)) * 0.5 - (flat ? 0 : (breathe - 1) * Math.sqrt(slot) * Math.max(0.42, length * 0.62) * 0.9);
   if (flat) {
     // 칸 안에서 조금씩 떠돈다(옆 ±0.05 · 앞뒤 ±0.08 몸길이) — 줄 맞춰 선 군대처럼 보이지 않게. 칸이 모자라면 줄을 하나 더 뒤로
     const k = slot % FLAT_SLOTS.length, row = Math.floor(slot / FLAT_SLOTS.length), L = Math.max(0.7, length);

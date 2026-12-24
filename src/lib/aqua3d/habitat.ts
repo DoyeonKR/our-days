@@ -6,7 +6,7 @@ import { CAUSTIC_GLSL, SUN_DIR, WATER_LIGHT, WAVE_GLSL, bindWater, waterLit, wat
 import { reefGeometry, reefReach } from "./reef.ts";
 import { makeSeaside } from "./seaside.ts";
 import { shoreLitter } from "./shoreline.ts";
-import { tankAxes } from "./tiers.ts";
+import { SEA_EXT, seaAxes } from "./tiers.ts";
 import { tankDeep } from "./tunnel.ts";
 import { bubbleStream } from "./bubbles.ts";
 import {sampledBed,seabedRelief} from './seabed.ts';
@@ -242,6 +242,8 @@ const stoneRotation=(seed:number):[number,number,number]=>[Math.sin(seed)*.08,se
 /** 단계별 바닥 바위 — 그리기(makeHabitat)와 물고기 장애물(rockObstacles)이 같은 표를 쓴다(2026-11-11 — 예전엔 바위가 장애물이 아니어서 흰동가리 · 우럭이 12~19% 시간 바위 속을 지났다) */
 /** 수조에 저절로 깔리던 장식(바위 · 유목 · 궁전 기둥 · 수초 · 잔디 · 필터 관 · 산소 거품) — 2026-11-18 [사용자: "어항에서 배치하지 않은 악세사리들은 모두 제거해"] 끈다.
  *  바위가 없으면 바위를 쓰던 동작은 이미 있던 '바위 없을 때' 길로 간다(포유류 쉼터 · 곰치 굴 = 뒤 유리 앞 모래, 물고기 길은 장식만 비킨다). 바닥 모래 · 자갈 · 지층 · 빛줄기는 장식이 아니라 그대로 */
+/** 먼 바닥 실루엣의 세기(0 = 빈 물빛만 · 1 = 예전처럼 그림 벽) */
+export const FAR_SCENERY = 0.5;
 export const BUILTIN_PROPS = false;
 export const BUILTIN_PROP_NAMES = ["weathered-hardscape", "soft-contact-shadow", "gnarled-driftwood", "aged-palace-column", "column-carved-capital", "palace-stone-step", "sunken-lintel", "carved-lintel-relief", "ribbon-planting", "broadleaf-planting", "foreground-grass-tufts", "filter-glass-pipe", "diffuser-bubbles"];
 export function hardscapeStones(tierInput: number, beach: boolean | "hall" = hasBeach(tierInput)): HardStone[] {
@@ -319,7 +321,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   if (opts.anisotropy) sandTex.map.anisotropy = sandTex.bump.anisotropy = Math.min(4, opts.anisotropy);
   const rockMap = surfaceMap("rock");
   // 이 단계의 기본 늘림 — 무늬 크기 · 자갈 크기를 월드에서 맞춘다(옆으로 늘리면 그만큼만 더 늘어난다)
-  const axes = tankAxes(artTier, tankTall(artTier), tankDeep(artTier)), SURFACE_Y = 5.56;
+  const axes = seaAxes(artTier, tankTall(artTier), tankDeep(artTier)), SURFACE_Y = 5.56;
+  const EX = SEA_EXT.x, EZ = SEA_EXT.z;
   // 모래(2026-12-05) [사용자: "물 하고 해변쪽 훨씬 더 진짜처럼"] — 예전엔 계산한 물결무늬 한 장을 수조 크기로 늘여 붙여 나뭇결처럼 보였고, 색 · 거품이 전부 sin 이었다.
   //  ① 무늬는 우리 배경 그림의 모래에서 뜬 사진 타일(ground_sand — 받기 전엔 계산한 모래)을 월드 길이로 붙인다. 크기가 다른 두 겹 + 넓은 얼룩이라 반복이 안 보인다
   //  ② 잔물결은 색이 아니라 빛으로(법선) — 이랑의 앞뒤가 밝고 어둡다
@@ -446,7 +449,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     reef.name = "shore-reef"; reef.raycast = () => {}; root.add(reef);
   }
   // 수조 밖 바다 · 하늘 · 모래톱(seaside.ts) — 확장된 해변 끝(BEACH_MESH_X)에서 바다로 자연스럽게 이어진다
-  const seaside = beach ? makeSeaside({ bed: shoreBed, top: SURFACE_Y, sand, time, scale: [axes.x, axes.tall, axes.deep], beachRight: BEACH_MESH_X }) : null;
+  const seaside = beach ? makeSeaside({ bed: shoreBed, top: SURFACE_Y, sand, time, scale: [axes.x, axes.tall, axes.deep], beachRight: BEACH_MESH_X, ext: [SEA_EXT.x, SEA_EXT.z] }) : null;
   if (seaside) root.add(...seaside.group.children);
   // 사진 무늬 — 받으면 갈아 끼운다(받기 전 · 실패하면 계산한 무늬 그대로)
   const ground: T.Texture[] = [];
@@ -465,8 +468,6 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     const m = new T.Mesh(geometry, material); m.name = name; m.position.set(at[0], at[1], at[2]); m.scale.set(scale[0], scale[1], scale[2]); root.add(m); return m;
   };
   const boxGeometry = new T.BoxGeometry(1, 1, 1);
-  const frame = new T.MeshStandardMaterial({ color: 0x233d40, roughness: .32, metalness: .72 });
-  const seam = new T.MeshStandardMaterial({ color: 0x86c3bd, transparent: true, opacity: .20, roughness: .22, metalness: .18, depthWrite: false });
   // 같은 재질 조각을 한 형상으로 굽는 도우미 — 돌 · 그림자 · 유목 · 지층 · 옆 유리 · 옆벽이 쓴다
   const place = new T.Object3D();
   const bake = (g: T.BufferGeometry, at: number[], scale: number[], rot: number[] = [0, 0, 0]) => {
@@ -487,33 +488,33 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     strata.push(g);
   }
   merged(strata, new T.MeshStandardMaterial({ map: sandTex.map, roughness: 1, vertexColors: true }), "substrate-strata");
-  add(boxGeometry, frame, "bottom-plinth", [0, WORLD.floor - .34, 0], [10.14, .10, 6.12]);
-  const sideGlass: T.BufferGeometry[] = [];
-  for (const s of [-1, 1]) {
-    const rightBeach = !!beach && s > 0;
-    add(boxGeometry, seam, "glass-corner", [s * 5, rightBeach ? .06 : .20, 3], [.035, rightBeach ? 10.94 : 11.25, .055]);
-    if (!rightBeach) add(boxGeometry, seam, "glass-rear-corner", [s * 5, .20, -3], [.035, 11.25, .055]);
-    if (!beach) add(boxGeometry, frame, "top-side-rim", [s * 5, 5.82, 0], [.08, .10, 6.12]);
-    sideGlass.push(bake(new T.PlaneGeometry(6, beach ? 10.86 : 11.15), [s * 5, beach ? .11 : .22, 0], [1, 1, 1], [0, Math.PI / 2, 0]));
-    // Narrow reflected highlights, rather than an opaque tint across the fish.
-    add(boxGeometry, seam, "glass-reflection", [s * 4.97, .8, 2.6], [.018, 8.8, .12]);
+  // 먼 바닥(수조 v2, 2026-12-24) — 헤엄치는 물 바깥(옆 · 뒤)으로 같은 모래를 잇는다. 높이는 가장자리 바닥에서 이어 멀수록 조금씩 깊어진다(모래 무늬는 월드 좌표라 이음매가 없다).
+  //  모래사장 단계는 seaside 의 모래톱이 같은 일을 한다(해변 끝에서 이어야 해서). 물고기 길 · 장식 자리 · 높이 지도(bed)는 그대로
+  if (!beach) {
+    const span = (a: number, b: number, step: number) => { const n = Math.max(1, Math.round((b - a) / step)); return Array.from({ length: n }, (_, i) => a + (b - a) * i / n); };
+    const xs = [...span(-5 - EX, -5, 1), ...span(-5, 5, .5), ...span(5, 5 + EX, 1), 5 + EX], zs = [...span(-3 - EZ, -3, 1), ...span(-3, 3, .5), 3], q: number[] = [], qi: number[] = [], W = xs.length;
+    for (const z of zs) for (const x of xs) { const cx = Math.max(-5, Math.min(5, x)), cz = Math.max(-3, Math.min(3, z)), d = Math.hypot(x - cx, z - cz);
+      q.push(x, bed.sample(cx, cz) - .03 + Math.min(1, d) * .09 * Math.sin(x * .9 + z * .4) * Math.cos(z * .7 - x * .3) - .04 * d, Math.min(z, 2.99)); }
+    for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < W - 1; i++) {
+      if (xs[i] >= -5 - 1e-6 && xs[i + 1] <= 5 + 1e-6 && zs[j] >= -3 - 1e-6) continue;
+      const k = j * W + i; qi.push(k, k + W, k + 1, k + 1, k + W, k + W + 1);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(q, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); g.setIndex(qi); g.computeVertexNormals();
+    const far = new T.Mesh(g, sand); far.name = "open-seabed"; far.raycast = () => {}; root.add(far);
   }
-  // 옆 유리 — 4.5% 불투명에 클리어코트 물리 재질(양면 = 두 번 그리기)은 보이는 것에 비해 비쌌다. 기본 재질 · 한 번 그리기.
-  // 양쪽 판은 한 형상(2026-11-12) — 같은 색 · 같은 불투명도라 겹치는 순서가 결과를 안 바꾼다(깊이도 안 쓴다)
-  merged(sideGlass, new T.MeshBasicMaterial({ color: 0xc3e7db, transparent: true, opacity: .045, side: T.DoubleSide, forceSinglePass: true, depthWrite: false }), "side-glass");
-  for (const z of [-3, 3]) { if (!beach) add(boxGeometry, frame, "top-cross-rim", [0, 5.82, z], [10.12, .10, .08]); add(boxGeometry, frame, "base-cross-rim", [0, WORLD.floor - .05, z], [10.12, .055, .045]); }
-
+  // 열린 바다(수조 v2, 2026-12-24) — 유리 모서리 · 옆 유리 · 유리 비침 · 받침 · 테두리를 걷었다. 상자가 아니라 바다의 한 자락이다(물은 후처리의 물 상자가 그대로 그린다)
   const emptyBackdrop = new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);emptyBackdrop.needsUpdate=true;
   let photo:T.Texture|null=null;
   // 먼 물 — 깊이 안개를 받는다(fog). 안개 거리는 장면이 매 프레임 카메라 거리에 맞춰 옮긴다
-  const backdrop = new T.ShaderMaterial({ fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), low: { value: new T.Color(theme.water).multiplyScalar(.48) }, high: { value: new T.Color(theme.top) }, aquaTime: time, scenery:{value:emptyBackdrop},photoReady:{value:0},murk:{value:0},near:{value:0},shaft:{value:new T.Vector4(Math.max(18,11.4*axes.x),7,Math.max(27,17.1*axes.x),10)} },
+  const backdrop = new T.ShaderMaterial({ fog: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), low: { value: new T.Color(theme.water).multiplyScalar(.48) }, high: { value: new T.Color(theme.top) }, aquaTime: time, scenery:{value:emptyBackdrop},photoReady:{value:0},farK:{value:FAR_SCENERY},murk:{value:0},near:{value:0},shaft:{value:new T.Vector4(Math.max(18,11.4*axes.x),7,Math.max(27,17.1*axes.x),10)} },
     vertexShader: "#include <fog_pars_vertex>\nattribute float wallShade;varying float vWallShade;varying vec2 vUv; void main(){vWallShade=wallShade;vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}",
     fragmentShader: `#include <fog_pars_fragment>
-      varying float vWallShade;varying vec2 vUv;uniform vec3 low;uniform vec3 high;uniform float aquaTime;uniform sampler2D scenery;uniform float photoReady;uniform float murk;uniform float near;uniform vec4 shaft;
+      varying float vWallShade;varying vec2 vUv;uniform vec3 low;uniform vec3 high;uniform float aquaTime;uniform sampler2D scenery;uniform float photoReady;uniform float farK;uniform float murk;uniform float near;uniform vec4 shaft;
       void main(){float h=smoothstep(0.,1.,vUv.y);vec3 c=mix(low,high,pow(h,.82)*.78);
       vec2 suv=vUv+vec2(sin(vUv.y*16.+aquaTime*.7),cos(vUv.x*12.-aquaTime*.55))*.0018*(.3+.7*h);
-      vec3 farScenery=texture2D(scenery,clamp(suv,vec2(.002),vec2(.998))).rgb*.88;
-      c=mix(c,farScenery,photoReady);
+      float mu=(suv.x-.1)/.8;mu=1.-abs(mod(mu,2.)-1.);
+      vec3 farScenery=texture2D(scenery,clamp(vec2(.1+mu*.8,suv.y),vec2(.002),vec2(.998))).rgb*.88;
+      c=mix(c,farScenery,photoReady*farK*(1.-smoothstep(.12,.62,vUv.y)));
       c=mix(c,mix(low*.85,high*.95,h),murk*.58);
       float sh1=pow(max(0.,sin(vUv.x*16.-vUv.y*3.2+sin(aquaTime*.18)*.4)),10.);
       float sh2=pow(max(0.,sin(vUv.x*27.-vUv.y*5.1-aquaTime*.22+1.7)),14.);
@@ -532,23 +533,28 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
       #endif
       }` });
   // 배경 그림의 바깥 10% 는 둥근 어항 유리 테두리라 옆벽에 늘어나면 검은 얼룩이 됐다(2026-11-10) — 뒷벽은 그 안쪽만, 옆벽은 모서리에서 안쪽으로 되비춰 이음매가 이어진다
-  const SCENE_U0 = .1;
+  //  열린 바다(2026-12-24) — 그림은 벽이 아니라 먼 바닥의 실루엣으로만 옅게 남는다(FAR_SCENERY · 바닥 쪽만, 위는 빈 물빛). 넓어진 벽엔 그림을 거울처럼 이어 붙여(sceneReps) 옆으로 늘어지지 않게
+  //  먼 바다(tiers.SEA_EXT) — 뒤 · 옆 막은 헤엄치는 물 끝이 아니라 EX · EZ 만큼 더 물러나 선다. 모래사장이 있으면 오른쪽은 뭍이라 그대로(뒤 막만 해변 뒤까지 넓힌다)
+  const farL = -5.06 - EX, farR = beach ? BEACH_MESH_X + 6 : 5.06 + EX, backW = farR - farL;
+  const SCENE_U0 = .1, sceneReps = Math.max(1, Math.round((backW * axes.x) / (11.3 * axes.tall) / 1.1)), sideReps = Math.max(.5, ((6 + EZ) * axes.deep) / (11.3 * axes.tall) / 1.1);
   // 격자 40 × 36(예전 72 × 88 = 12.7k 삼각형) — 이 재질은 빛을 안 받아(법선을 안 쓴다) 모양은 굽은 정도만 보이는데,
   // 휘는 식이 느린 포물선 + 진폭 .08 물결이라 이 칸이면 칸 안 오차가 .004 안쪽이다(2026-11-12 GPU 점검). 가운데(x=0)에 정점이 있어야 가장 깊은 .95 가 남는다 — 가로 칸은 짝수
-  const relief=new T.PlaneGeometry(10.12,11.3,40,36),reliefPos=relief.attributes.position,reliefUv=relief.attributes.uv as T.BufferAttribute;
-  for(let i=0;i<reliefPos.count;i++){const x=reliefPos.getX(i),y=reliefPos.getY(i),edge=Math.min(1,Math.abs(x)/5.06);
-    reliefPos.setZ(i,-.95*(1-edge*edge)+.08*Math.sin(x*2.8)*Math.sin(y*1.9)*edge);reliefUv.setXY(i,SCENE_U0+reliefUv.getX(i)*(1-2*SCENE_U0),.22+reliefUv.getY(i)*.78);}
+  const relief=new T.PlaneGeometry(backW,11.3,40,36),reliefPos=relief.attributes.position,reliefUv=relief.attributes.uv as T.BufferAttribute;
+  // 열린 바다 — 예전엔 가운데가 .95 뒤로 굽어 있었다. 먼 바다 끝에 선 막이라 평평하게 둔다(굽으면 바닥 끝과 틈이 생긴다)
+  for(let i=0;i<reliefPos.count;i++){
+    reliefUv.setXY(i,SCENE_U0+reliefUv.getX(i)*sceneReps*(1-2*SCENE_U0),.22+reliefUv.getY(i)*.78);}
   relief.setAttribute("wallShade",new T.Float32BufferAttribute(new Float32Array(reliefPos.count).fill(1),1));
   relief.computeVertexNormals();if (beach) for (let i = 0; i < reliefPos.count; i++) if (reliefPos.getY(i) > SURFACE_Y - .24) reliefPos.setY(i, SURFACE_Y - .24); // 수면 위로 솟은 몫은 눌러 둔다(바다가 이어진다)
-  add(relief, backdrop, "deep-water-backdrop", [0, .22, -3.06]);
+  add(relief, backdrop, "deep-water-backdrop", [(farL + farR) / 2, .22, -3.005 - EZ]);
   // 옆벽 둘은 같은 재질이라 한 형상으로 굽는다(그리기 둘 → 하나, 2026-11-12). 격자 20 × 36(예전 28 × 72) — 물결 진폭 .035 라 칸 안 오차가 .002 안쪽
   const walls: T.BufferGeometry[] = [];
   for(const side of [-1,1]){
-    const wall=new T.PlaneGeometry(6,11.3,20,36),uv=wall.attributes.uv as T.BufferAttribute,p=wall.attributes.position;
-    for(let i=0;i<p.count;i++){const u=uv.getX(i);uv.setXY(i,side<0?SCENE_U0+(1-u)*.16:1-SCENE_U0-u*.16,.22+uv.getY(i)*.78);p.setZ(i,.035*Math.sin(p.getX(i)*3)*Math.sin(p.getY(i)*2));if(beach&&p.getY(i)>SURFACE_Y-.24)p.setY(i,SURFACE_Y-.24);}
-    wall.setAttribute("wallShade",new T.Float32BufferAttribute(new Float32Array(p.count).fill(.74),1));wall.computeVertexNormals();
+    if(beach&&side>0)continue; // 모래사장 쪽엔 옆 막을 세우지 않는다 — 둑이 뒤로 갈수록 물러나 있어, 유리 자리(x = 5)에 선 막이 둑 앞에 밝은 판으로 보였다(수조 v2)
+    const out=true,wall=new T.PlaneGeometry(out?6+EZ:6,11.3,20,36),uv=wall.attributes.uv as T.BufferAttribute,p=wall.attributes.position;
+    for(let i=0;i<p.count;i++){const u=uv.getX(i);uv.setXY(i,side<0?SCENE_U0-(1-u)*sideReps*(1-2*SCENE_U0):SCENE_U0+(sceneReps+u*sideReps)*(1-2*SCENE_U0),.22+uv.getY(i)*.78);p.setZ(i,.035*Math.sin(p.getX(i)*3)*Math.sin(p.getY(i)*2));if(beach&&p.getY(i)>SURFACE_Y-.24)p.setY(i,SURFACE_Y-.24);}
+    wall.setAttribute("wallShade",new T.Float32BufferAttribute(new Float32Array(p.count).fill(.92),1));wall.computeVertexNormals();
     // 유리(x = ±5) 바깥에 둔다 — 5.015 에 ±.035 로 굽이치면 벽이 유리 앞으로 튀어나온 자리마다 유리 빛이 빠져 검은 타원 격자가 보였다(2026-11-10)
-    walls.push(bake(wall,[side*5.06,.22,0],[1,1,1],[0,-side*Math.PI/2,0]));
+    walls.push(bake(wall,[side*(out?5.06+EX:5.06),.22,out?-EZ/2:0],[1,1,1],[0,-side*Math.PI/2,0]));
   }
   merged(walls,backdrop,"sculpted-side-scenery");
   if(typeof document!=="undefined")photo=new T.TextureLoader().load(asset(`/aqua/tank/tank_${Math.min(artTier, TANK_ART_MAX)}.webp`),texture=>{
@@ -572,14 +578,15 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
         vec3 mirror=mix(low*1.1,tint*.72,smoothstep(.25,.8,h+s.x*.25));
         float sparkle=pow(clamp(dot(normalize(vec3(s.x,.42,s.y)),normalize(vec3(-sunDir.x,.5,-sunDir.z))),0.,1.),22.);
         vec3 c=mix(mirror,skyC,win)+mix(tint,vec3(1.,1.,.96),.6)*sparkle*.75;
-        float alpha=clamp(.50+win*.42+sparkle*.4,0.,.96)*mix(1.,.72,far);
+        float alpha=clamp(.93+win*.03+sparkle*.1,0.,.97); // 열린 바다(2026-12-24) — 창 밖(비스듬히 본 수면)은 물속을 비추는 거울이라 뒤 하늘이 비치면 안 된다. 예전 값(.50 · 멀수록 .72 배)은 먼 수면 뒤로 밝은 하늘이 새어 수평으로 흰 띠가 섰다
         gl_FragColor=vec4(c,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
   // 격자 32 × 20(예전 48 × 24) — 물결이 면 수직으로 ±.02 남짓이라 칸 차이가 안 보이고, 짧은 쪽 물결(약 1.6)에도 5칸이 남는다. 빛 · 반짝임은 픽셀마다 계산한다
-  const surface = add(new T.PlaneGeometry(9.95, 5.94, 32, 20), water, "rippling-water-surface", [0, 5.56, 0]); surface.rotation.x = -Math.PI / 2;
-  add(boxGeometry, new T.MeshBasicMaterial({ color: 0xcce9d8, transparent: true, opacity: .26, depthWrite: false }), "waterline-meniscus", [0, 5.54, 2.98], [9.95, .018, .025]);
+  //  먼 바다까지 잇는다(밑에서 올려다볼 때 헤엄치는 물 끝에서 수면이 끊기지 않게) — 물가 단계의 바깥 바다 그물(seaside open-sea)은 밑에서 보면 그리지 않는다
+  const surfR = beach ? 4.975 : 4.975 + EX, surfL = -4.975 - EX;
+  const surface = add(new T.PlaneGeometry(surfR - surfL, 5.94 + EZ, 48, 36), water, "rippling-water-surface", [(surfL + surfR) / 2, 5.56, -EZ / 2]); surface.rotation.x = -Math.PI / 2;
   // 수면 위 하늘(2026-11-15) — 뒷벽 그림은 수면 바로 위(5.87)에서 끝나 그 위가 검은 빈 곳이었다. 범고래 · 물개가 뛰어오르면 검은 몸이 검은 바탕에 묻혔다.
   //  2026-12-05 — 네모난 판의 끝이 그대로 보였다. 해변 단계는 끝이 없는 하늘(seaside.ts), 나머지는 천장 등불처럼 가장자리로 갈수록 어둠에 스민다
   if (!beach) {
@@ -588,13 +595,6 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
       fragmentShader: "varying vec2 vUv;uniform vec3 lowC;uniform vec3 highC;void main(){vec2 q=vec2((vUv.x-.5)*2.,vUv.y);vec3 c=mix(lowC,highC,smoothstep(0.,.8,q.y));float a=(1.-smoothstep(.35,1.,abs(q.x)))*(1.-smoothstep(.25,1.,q.y));gl_FragColor=vec4(c,a*a*.92);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
     add(new T.PlaneGeometry(1, 1), sky, "sky-above-water", [0, 9.35, -3.12], [22, 7.6, 1]).renderOrder = -5;
   }
-  const led = new T.MeshBasicMaterial({ color: 0xe0f6df, toneMapped: false });
-  // 모래사장 단계는 조명 막대를 안 단다(2026-11-18) — 막대가 수면 위 모래사장(5.82) 바로 위 5.98 을 가로질러 해변 보기에서 화면을 가렸다
-  if (!beach) {
-    add(boxGeometry, frame, "lighting-canopy", [0, 5.98, -.25], [7.5, .12, .38]);
-    for (let i = 0; i < 18; i++) add(boxGeometry, led, "canopy-led", [-3.45 + i * .405, 5.909, -.25], [.20, .012, .17]);
-  }
-
   // 돌 · 접지 그림자 · 유목은 재질마다 한 덩어리로 굽는다 — 돌 16 · 그림자 18 · 유목 10 이 따로 그리기 호출이었다(2026-11-05)
   const stones: T.BufferGeometry[] = [], shadows: T.BufferGeometry[] = [], woods: T.BufferGeometry[] = [];
   function stone(at: number[], dimensions: number[], seed: number) {
@@ -629,7 +629,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const pebbleGeometry = mergeVertices(pebbleIco); pebbleIco.dispose();
   { const p = pebbleGeometry.attributes.position, uvs: number[] = []; for (let i = 0; i < p.count; i++) uvs.push(.5 + p.getX(i) * .5 + p.getZ(i) * .22, .5 + p.getY(i) * .5 - p.getZ(i) * .12);
     pebbleGeometry.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); pebbleGeometry.computeVertexNormals(); }
-  const pebble = new T.InstancedMesh(pebbleGeometry, new T.MeshStandardMaterial({ color: new T.Color(theme.rock).lerp(new T.Color(0xc9c6b4), .25), map: rockMap.map, roughness: .91 }), 260);
+  const pebbleMat = new T.MeshStandardMaterial({ color: new T.Color(theme.rock).lerp(new T.Color(0xc9c6b4), .25), map: rockMap.map, roughness: .91 });
+  const pebble = new T.InstancedMesh(pebbleGeometry, pebbleMat, 260);
   pebble.name = "graded-river-gravel"; const dummy = new T.Object3D();
   for (let i = 0; i < pebble.count; i++) {
     let x = (random(i * 4 + 5) - .5) * 9.6;
@@ -642,6 +643,30 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     dummy.position.set(x, heightAt(x, z) + s * .12, z); dummy.scale.set(s * 1.3 * g / axes.x, s * .62 * g / axes.tall, s * g / axes.deep); dummy.rotation.set(0, i * .7, 0);
     if (onLand && i % 3) dummy.scale.setScalar(0); dummy.updateMatrix(); pebble.setMatrixAt(i, dummy.matrix);
   } root.add(pebble);
+  // 먼 바닥의 바위(수조 v2 다듬기, 2026-12-24) — 헤엄치는 물 바깥(왼쪽 · 뒤)의 먼 모래는 아무것도 없는 평면이라 거리가 읽히지 않았다.
+  //  낮고 둥근 바위를 무리 지어 놓는다 — 멀수록 물빛에 잠겨 깊이가 보인다. 물고기 길(헤엄 상자) 밖이라 장애물 표에는 없다. 자갈과 같은 종류의 재질 · 그리기 1번
+  {
+    const farIco = new T.IcosahedronGeometry(1, 1); farIco.deleteAttribute("normal"); farIco.deleteAttribute("uv");
+    const farGeometry = mergeVertices(farIco); farIco.dispose();
+    { const p = farGeometry.attributes.position, uvs: number[] = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = .9 + .1 * Math.sin(x * 5 + y * 3) * Math.cos(z * 4 - y * 2); p.setXYZ(i, x * r, y * r, z * r); uvs.push(.5 + x * .5 + z * .22, .5 + y * .5 - z * .12); }
+      farGeometry.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); farGeometry.computeVertexNormals(); }
+    const FAR_GROUPS = 26, FAR_EACH = 3, farMat = new T.MeshStandardMaterial({ color: new T.Color(theme.rock).lerp(new T.Color(0xd9d2bc), .6), map: rockMap.map, roughness: .93 }), far = new T.InstancedMesh(farGeometry, farMat, FAR_GROUPS * FAR_EACH); far.name = "far-seabed-rocks"; far.raycast = () => {}; far.frustumCulled = false;
+    // 작은 바다에선 바위도 작게(몸 크기가 수조 폭을 따르는 것과 같은 까닭) — 9단계 바다(가로 배율 8 남짓)부터 제 크기
+    const farK = clamp(axes.x / 8, .3, 1);
+    for (let g = 0; g < FAR_GROUPS; g++) {
+      // 뒤쪽 띠(셋 중 둘) · 왼쪽 띠 — 헤엄 상자(-5..5, -3..3)에서 .5칸 넘게 떨어진 자리만. 뭍(오른쪽) 가까이는 둑 비탈이라 뺀다
+      // 모래사장이 없는 단계는 오른쪽도 바다라 뒤 띠가 오른쪽 끝까지 가고, 옆 띠는 왼쪽 · 오른쪽을 번갈아 놓는다
+      const back = g % 3 !== 0, right = !beach && g % 6 === 3, gx = back ? -5 - EX * .9 + random(g * 9 + 301) * ((beach ? 5.6 : 10 + EX * .9) + EX * .9) : (right ? 1 : -1) * (5.5 + random(g * 9 + 301) * (EX * .9 - .5)), gz = back ? -3.5 - random(g * 9 + 302) * (EZ * .88 - .5) : -3 - EZ * .7 + random(g * 9 + 302) * (5.4 + EZ * .7);
+      for (let i = 0; i < FAR_EACH; i++) {
+        const n = g * FAR_EACH + i, r = (i ? .45 + random(n * 7 + 311) * .7 : 1.2 + random(n * 7 + 311) * 1.5) * farK, a = random(n * 7 + 312) * 6.283, d = i ? (1.6 + random(n * 7 + 313) * 2) * farK : 0;
+        const x = gx + Math.cos(a) * d / axes.x, z = gz + Math.sin(a) * d / axes.deep, flat = .7 + random(n * 7 + 314) * .35;
+        const cx = clamp(x, -5, 5), cz = clamp(z, -3, 3);
+        dummy.position.set(x, heightAt(cx, cz) - (beach ? 0 : .04 * Math.hypot(x - cx, z - cz)) - r * flat * .3 / axes.tall, z); dummy.scale.set(r * (1 + random(n * 7 + 315) * .35) / axes.x, r * flat / axes.tall, r / axes.deep); dummy.rotation.set(0, a, 0);
+        dummy.updateMatrix(); far.setMatrixAt(n, dummy.matrix);
+      }
+    }
+    root.add(far);
+  }
   // 해변 위 작은 것들(shoreline.ts) — 조개 · 조약돌 · 불가사리 · 나뭇가지 · 마른 해초. 한 형상 · 그리기 1번
   if (beach) { const litter = shoreLitter({ x0: beachStart(beach) + .4, x1: BEACH_MESH_X - .25, z0: -2.7, z1: 2.3, top: SURFACE_Y, height: shoreBed, scale: [axes.x, axes.tall, axes.deep], random });
     if (litter) { const lm = new T.Mesh(litter, new T.MeshStandardMaterial({ vertexColors: true, roughness: .86 })); lm.name = "shore-litter"; lm.raycast = () => {}; root.add(lm); } }

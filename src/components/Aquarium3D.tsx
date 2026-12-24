@@ -42,7 +42,8 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const mealSeenRef = useRef(0);
   // 해변 보기(2026-11-18) — 모래사장이 있는 단계(8 ~)에서 밖에서 볼 때만
   const [beachView, setBeachView] = useState(false);
-  // 수조 전체 보기가 기본(2026-11-21) — 끄면 예전 '가까이 보기'. 터널 · 돔 단계도 밖에서 전체를 먼저 본다('터널 안으로'는 메뉴)
+  // 바다 창으로 보기가 기본(2026-12-24 수조 v2 — 바다의 한 부분을 창으로 들여다본다). close 를 켜면 '바다 전체 보기'(바다를 통째로 한 화면에 — 2026-11-21 의 기본이었다).
+  //   이름은 옛 뜻(가까이 보기) 그대로 남았다 — 장면에는 overview: !close 로 넘긴다. 터널 · 돔 단계도 밖에서 먼저 본다('터널 안으로'는 메뉴)
   const [close, setClose] = useState(false);
   // 전체 보기에서 수조 칸의 높이를 수조 모양에 맞춘다 — 가로로 긴 수조는 세로 화면에서 띠가 되고 위아래가 검게 비었다(0.8 = 예전 4:5 보다 길어지지 않게, 2.4 까지 납작하게)
   const [shape, setShape] = useState<number | null>(null);
@@ -165,10 +166,10 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const menuItems: { key: ViewKey; label: string }[] = [
     ...(live && !view.tunnel ? [{ key: "free" as const, label: freeCam ? "자유 시점 끄기" : "자유 시점 (상하·회전·줌)" }] : []),
     ...(live ? [{ key: "reset" as const, label: "시점 초기화" }] : []),
-    ...(live && !view.tunnel ? [{ key: "close" as const, label: close ? "수조 전체 보기" : "가까이 보기" }] : []),
+    ...(live && !view.tunnel ? [{ key: "close" as const, label: close ? "바다 창으로 보기" : "바다 전체 보기" }] : []),
     ...(!full && !hero ? [{ key: "full" as const, label: "전체 화면" }] : []),
     ...(live && !view.editing && !replaying && !hero ? [{ key: "photo" as const, label: "사진 찍기" }] : []),
-    ...(live && canBeach ? [{ key: "beach" as const, label: beachView ? "수조 전체 보기" : "해변 가까이 보기" }] : []),
+    ...(live && canBeach ? [{ key: "beach" as const, label: beachView ? "바다 창으로 보기" : "해변 가까이 보기" }] : []),
     ...(live && canTunnel ? [{ key: "tunnel" as const, label: outside ? inside : "밖에서 보기" }] : []),
   ];
   // 누를 때만 부른다(렌더 중엔 안 부른다 — ref 를 읽는 함수가 섞여 있다)

@@ -193,5 +193,9 @@ test("단계마다 수조 자체가 커진다(2026-11-14) — 가로 6단계 2.5
     assert.ok(a.x / a.tall < 1.4 && a.x / a.deep < 1.8, `단계 ${t} 바위가 너무 길쭉하지 않다`);
   }
   const scene = readFileSync(join(process.cwd(), "src/lib/aqua3d/scene.ts"), "utf8");
-  assert.ok(scene.includes("tankAxes(") && scene.includes("panReach"), "장면이 단계 크기를 쓰고 옆으로 끌어 둘러본다");
+  // 수조 v2(2026-12-24) — 장면 · 수조 지형은 seaAxes(= tankAxes 의 가로 · 앞뒤를 SEA 배)를 쓴다. 높이는 그대로
+  const { seaAxes, SEA } = await import("./tiers.ts");
+  for (let t = 1; t <= 11; t++) { const a = tankAxes(t, tankTall(t), tankDeep(t)), s = seaAxes(t, tankTall(t), tankDeep(t)); assert.ok(Math.abs(s.x - a.x * SEA.x) < 1e-9 && Math.abs(s.deep - a.deep * SEA.z) < 1e-9 && s.tall === a.tall, `단계 ${t} 바다 크기`); }
+  assert.ok(SEA.x > 1 && SEA.z > 1, "바다는 수조보다 넓다");
+  assert.ok(scene.includes("seaAxes(") && scene.includes("panReach"), "장면이 단계 크기를 쓰고 옆으로 끌어 둘러본다");
 });

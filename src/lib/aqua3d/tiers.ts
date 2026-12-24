@@ -15,3 +15,16 @@ export const tankAxes = (tier: number, tallBase: number, deepBase: number) => {
   const s = tankSize(tier);
   return { x: s, tall: tallBase * (1 + (s - 1) * 0.3), deep: Math.max(1 + (s - 1) * 0.6, deepBase) };
 };
+/** 열린 바다(수조 v2, 2026-12-24) [사용자: "진짜 바다를 형상화 … 너무 개체들이 답답한 느낌 … 서로 부딪치고 많이 돌아다니질 못해"]
+ *  유리 상자를 없애고 헤엄치는 물을 옆으로 SEA.x 배 · 안쪽(화면 깊이)으로 SEA.z 배 넓힌다. 높이는 그대로(이미 폭만큼 높았다).
+ *  단계 · 넓히기 · 앞뒤 늘리기 · 수심은 예전처럼 그 위에 곱해진다(산 만큼 바다가 더 커진다 — 저장 · 값 · 칸 수는 그대로).
+ *  ⚠ 물고기 크기 단위(world.sizeUnitFor)는 이 배율을 뺀 폭으로 잰다 — 바다가 넓어졌다고 몸이 같이 커지면 넓힌 보람이 없다(scene.ts).
+ *  화면은 바다 전체가 아니라 창 하나만큼만 담는다(scene.ts 의 창 보기) — 다 담으면 물고기가 점이 된다 */
+export const SEA = { x: 1.6, z: 2.6 } as const;
+/** 먼 바다(수조 안 좌표 칸) — 헤엄치는 물(가로 ±5 · 앞뒤 ±3) 바깥으로 바닥 · 수면 · 물빛을 이만큼 더 잇는다(옆 x · 뒤 z, 앞은 보는 창이라 잇지 않는다).
+ *  벽(먼 물빛 막)이 그 끝에 서서 물속 거리 안개에 다 묻힌다 — 헤엄치는 물 안은 맑고, 상자 끝이 아니라 '멀어서 안 보이는' 바다가 된다. 물고기는 여기로 가지 않는다(길 · 저장 그대로) */
+export const SEA_EXT = { x: 5, z: 8 } as const;
+export const seaAxes = (tier: number, tallBase: number, deepBase: number) => {
+  const a = tankAxes(tier, tallBase, deepBase);
+  return { x: a.x * SEA.x, tall: a.tall, deep: a.deep * SEA.z };
+};
