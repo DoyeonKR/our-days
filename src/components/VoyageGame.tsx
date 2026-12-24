@@ -41,8 +41,6 @@ import { bossCallHours } from "@/lib/bosscall";
 import { confirmDialog } from "@/lib/confirm";
 import { coopChance } from "@/lib/fishcoop";
 import { isEventFamily } from "@/lib/eventfish";
-import { firstGiftCatch, firstGiftDone, isGiftAccount, settleFirstGift } from "@/lib/firstgift";
-import { getAuthInfo } from "@/lib/auth";
 import { landSpecial, rollSpecial, type SpecialCard, type SpecialCtx } from "@/lib/fishplus";
 import { imugiPending, imugiVisible } from "@/lib/imugi";
 import { haptic } from "@/lib/haptic";
@@ -129,10 +127,6 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const [fishList, setFishList] = useState<"now" | "all" | null>(null); // 어디서 어떤 물고기가 잡히나 — 옛 낚시와 같은 표(catchTable)
   const [bossSheet, setBossSheet] = useState(false), [pond, setPond] = useState(false), [letter, setLetter] = useState<{ card: SpecialCard | null; why?: string } | null>(null), [bossNote, setBossNote] = useState<string | null>(null), afloat = useRef<{ id: string; x: number; z: number } | null>(null), castScore = useRef(0);
   const [shop, setShop] = useState(false), [craftPick, setCraftPick] = useState<string | null>(null), [roundCraft, setRoundCraft] = useState<string | null>(null);
-  // 첫 낚시 선물(lib/firstgift) — 로그인 이메일의 지문이 지정한 계정과 같을 때만 켠다(로컬 모드 · 가입 전은 이메일이 없어 꺼져 있다). giftFish = 이번에 선물로 문 물고기.
-  //   giftId = 그 계정의 로그인 id — '받음' 표시의 열쇠. who(myUserId ?? "me")가 아닌 까닭: 부모가 id 를 늦게 주거나 못 주면 "me" 로 적혀 나중에 다른 열쇠로 읽는다(= 한 번 더 받는다)
-  const [giftId, setGiftId] = useState<string | null>(null), [giftFish, setGiftFish] = useState<FishCatch | null>(null);
-  useEffect(() => { let live = true; void getAuthInfo().then(async (i) => (i && (await isGiftAccount(i.email)) ? i.id : null)).then((id) => { if (live && id) setGiftId(id); }).catch(() => {}); return () => { live = false; }; }, []);
   const [yard, setYard] = useState<"boat" | "gun">("boat"), [tryGun, setTryGun] = useState<string | null>(null);
   const [tryBoat, setTryBoat] = useState<string | null>(null), [glDown, setGlDown] = useState<false | "wait" | "stuck">(false), [gen, setGen] = useState(0), [asking, setAsking] = useState(false), [noGl, setNoGl] = useState(false), [clock, setClock] = useState("");
   const el = useRef<Record<string, HTMLElement | null>>({}), mini = useRef<HTMLCanvasElement>(null);
@@ -389,9 +383,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     const ck = craft?.key ?? null, fx = craftEffects(ck, { spot, method: "float", when: moment }); setRoundCraft(ck);
     const next = release(r, { rod: fs.rod, power: eff.power, aim: g.aim(), seed, waitScale: tideEffect(spot.water, moment.moon).wait * (hud.current?.school ? 0.7 : 1) * fx.wait, spin: thrown.spin, flick });
     const base = rollCatch(spot, eff.luck, next.score, seed, { bait: baitIndex(useBait.key), method: "float", junk: true, depthM: seaDepthM(spot.key), when: moment, size: fx.size, avoid: streak.current.n >= STREAK_MAX ? streak.current.family : undefined, eventDone: eventDone(st) }); castScore.current = next.score;
-    // 첫 낚시 선물(lib/firstgift) — 지정한 계정이 아직 안 받았으면 이번 던지기는 다 큰 갓파. 대결 중엔 끼우지 않는다(90초 점수 겨루기를 흔든다)
-    const dk0 = duelRef.current.duel.state.k, gift = giftId && !firstGiftDone(st, giftId) && dk0 !== "count" && dk0 !== "play" && dk0 !== "end" ? firstGiftCatch(spot.key, eff.luck, next.score, seed) : null; setGiftFish(gift);
-    const c = gift ?? (isEventFamily(base.family) ? base : rollSpecial(st, specialCtx(seed, t, fx.special)) ?? base); // 유리병 편지 · 보물 — 물고기 뽑기와 따로 뽑는다(이벤트 물고기는 덮지 않는다)
+    const c = isEventFamily(base.family) ? base : rollSpecial(st, specialCtx(seed, t, fx.special)) ?? base; // 유리병 편지 · 보물 — 물고기 뽑기와 따로 뽑는다(이벤트 물고기는 덮지 않는다)
     if (!c.junk && !c.special) streak.current = c.family === streak.current.family ? { family: c.family, n: streak.current.n + 1 } : { family: c.family, n: 1 };
     fishRef.current = c; spotRef.current = spot; setFish(c); setResult(null); setLostWhy(null); haptic(next.score > 0.92 ? [20, 30, 60] : 20); { const word = castRating(next.score, thrown.spin.turns, castBoost(thrown.spin, flick)); if (next.kick) say(`${word} ${next.meters}m`, true); else if (next.score > 0.6) say(`${word} ${next.meters}m`); }
     lineRef.current = eff.line; g.target(prey(c), eff.line); g.setRound(next);
@@ -421,7 +413,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   };
   const trophy = (r: FishResult, c: FishCatch, t: number): FishResult => { const n = noteTrophy(r, c, { who, by: myName.trim() || readFishNick(), spot: spot?.key ?? "", day: kstDate(t) }); return n.ok && !c.junk ? { ...n, state: seasonAdd(n.state, t, { landed: 1 }, { kind: c.family }) } : n; };
   const specialCtx = (seed: number, t: number, lure = 1): SpecialCtx => ({ who, couple: !!coupleId, spot: spot ?? SPOTS[0], method: "float", seed, now: t, today: kstDate(t), cast: castScore.current, lure });
-  const eff = st && fs && spot ? withMasteryLuck(gearStats(st, fs, gameNow()), st, spot.key) : null, gifted = !!fish && giftFish === fish, chance = gifted ? 1 : fish?.boss ? 1 : fish && eff && !fish.junk && !fish.special ? pinCapture(fish.family, coopChance(captureChance(eff.catch, fish.difficulty, quality, perfect, "float", spot ? craftEffects(roundCraft, { spot, method: "float" }).capture : 0, fish.family), C.helped)) : 0, full = fish && st && !fish.junk && !fish.special ? storeBlock(st, fish) : null;
+  const eff = st && fs && spot ? withMasteryLuck(gearStats(st, fs, gameNow()), st, spot.key) : null, chance = fish?.boss ? 1 : fish && eff && !fish.junk && !fish.special ? pinCapture(fish.family, coopChance(captureChance(eff.catch, fish.difficulty, quality, perfect, "float", spot ? craftEffects(roundCraft, { spot, method: "float" }).capture : 0, fish.family), C.helped)) : 0, full = fish && st && !fish.junk && !fish.special ? storeBlock(st, fish) : null;
   /* 수조가 찼을 때 '한 마리 보내고 담기'(2026-12-18 사용자: "여기에서는 낚시한 뒤에 수조에 담는 플로우가 없어졌어 팔기만있고") — 낚시 화면과 같은 tryStoreSwap.
      담기에 실패하면 아무도 떠나지 않는다. 왕관(주인) 물고기는 고를 수 없다 */
   const [swapOpen, setSwapOpen] = useState(false);
@@ -432,8 +424,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     const c = fish; if (!c || busy || result) return false; setBusy(true);
     const bill = castPaid.current?.c === c ? castPaid.current.paid : null; if (bill && !(await bill)) { if (alive.current) { setBusy(false); again(); } return false; } // 미끼를 못 쓴 판(저장 실패는 이미 알렸다)
     const t = gameNow(), roll = Math.random(), p = chance, me = C.helped ? { ...by, helped: true } : by; C.keep(); /* 받쳐 준 몫 — 경험치 +1/4(COOP_HELP_XP) */
-    const wasGift = giftFish === c, giftKept = (q: FishResult): FishResult => (wasGift && giftId && q.ok ? { ...q, state: settleFirstGift(q.state, giftId, t) } : q); // 선물은 담기 · 그물 · 팔기와 같은 저장에 '받음'을 적는다 — 놓친 판은 안 적혀 다음 던지기에 다시 온다
-    const r = await act((x) => (how === "open" ? landSpecial(x, c, specialCtx(Math.floor(t) % 2147483647, t)) : how === "junk" ? haulJunk(x, c, kstDate(t)) : giftKept(trophy(how === "sell" ? sellCatch(x, c, kstDate(t), me) : how === "net" ? tryNet(x, c, p, roll, t, kstDate(t), me) : how === "swap" && releaseId !== undefined ? tryStoreSwap(x, c, releaseId, p, roll, t, kstDate(t), me) : tryStore(x, c, p, roll, t, kstDate(t), me), c, t))), c); // 같은 물고기는 응답을 잃고 다시 눌러도 한 번만(lib/islandact)
+    const r = await act((x) => (how === "open" ? landSpecial(x, c, specialCtx(Math.floor(t) % 2147483647, t)) : how === "junk" ? haulJunk(x, c, kstDate(t)) : trophy(how === "sell" ? sellCatch(x, c, kstDate(t), me) : how === "net" ? tryNet(x, c, p, roll, t, kstDate(t), me) : how === "swap" && releaseId !== undefined ? tryStoreSwap(x, c, releaseId, p, roll, t, kstDate(t), me) : tryStore(x, c, p, roll, t, kstDate(t), me), c, t)), c); // 같은 물고기는 응답을 잃고 다시 눌러도 한 번만(lib/islandact)
     if (!alive.current) return !!r?.ok; setBusy(false); if (!r?.ok) return false; const kept = r.outcome === "stored" || r.outcome === "netted"; settled(r, c, t, kept); { const rb = recordBragOf(c, r.sizeNote), k = duelRef.current.duel.state.k; if (rb && k !== "play" && k !== "end") bragRef.current(rb); } /* 새 크기 기록 자랑(대결 중엔 보내지 않는다) */ nextStop.current = openedSpots(fishingOf(r.state).level, r.levelUp).at(-1)?.key ?? nextStop.current; haptic(kept ? [40, 40, 40, 40, 160] : 30);
     // 대결 중엔 팔기 · 담기 한 번으로 바로 다음 던지기로 돌아간다(90초 타임어택에서 '한 번 더' 클릭 손실 제거 — 편지만 예외)
     const dkNow = duelRef.current.duel.state.k;
