@@ -5,6 +5,7 @@
 import { ACTIVE_SHRIMP } from "../shrimp.ts";
 import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
 import { ACTIVE_IMUGI } from "../imugifamilies.ts";
+import type { HaulTempo } from "./haultraits.ts";
 export type FishHabit = {
   /** 몸 중심이 오가는 높이 */
   lo: number;
@@ -305,6 +306,8 @@ export type Hall = { kind: "tunnel" | "dome"; r: number; h: number };
 /** 먹이 — t 는 course 와 같은 시계의 초, x 는 먹이를 뿌린 가로 위치(월드 좌표) */
 export type Feed = { t: number; x: number };
 export type CourseOptions = {
+  /** 뭍에 오르는 동물의 뭍 시계(haultraits — 종 · 개체 리듬). 잠수가 쉼터를 오가는 때를 같은 시계로 피한다. 없으면 예전 기본 리듬 */
+  haul?: HaulTempo;
   obstacles?: readonly Obstacle[];
   feed?: Feed | null;
   /** 다 컸을 때 몸길이 — 치어가 몸길이에 비해 너무 빨리 달리지 않게 빠르기 · 꼬리 박자를 맞춘다. 없으면 지금 몸길이를 다 큰 것으로 본다 */
@@ -828,12 +831,12 @@ const SURFACE_Y = 5;
 /** 잠수(2026-12-16) — 숨 쉬는 동물이 숨과 숨 사이에 바닥 쪽으로 내려갔다 온다(길 좌표로 내려가는 만큼, 0 이하). 예전엔 사는 높이가 중간이라 돌고래 · 범고래 · 바다사자가 아래 40% 에 0 ~ 5% 만 있었다.
  *  숨 창(turtleAt 의 첫 창)과 쉼터를 오가는 동안(haulRest)은 0 이다 — 깊은 데서 바로 숨 쉬러 오르면 곧게 솟는다. 내려가는 깊이는 숨마다 다르고(창이 시작되는 순간 = 0 일 때만 바뀐다),
  *  빠르기 상한(climb) 안에서 다녀올 수 있는 만큼만 내려간다. 시각만의 닫힌 식 */
-const V = { id: 0, hash: 0, mid: 0, low: 0, climb: 1, tall: 1, haul: false };
+const V = { id: 0, hash: 0, mid: 0, low: 0, climb: 1, tall: 1, haul: false, tp: undefined as HaulTempo | undefined };
 function diveAt(t: number) {
   const period = U.breathe, dur = 22 * U.bstretch * 0.85, l = t + unit(V.hash, 71) * period, n = Math.floor(l / period), gap = period - dur, x = l - n * period - dur;
   if (x <= 0 || V.mid <= V.low) return 0;
   let room = gap, before = x, after = gap - x;
-  if (V.haul) { haulClock(V.id, t); if (HC.before <= 0 || HC.after <= 0) return 0; room = Math.min(room, HC.span); before = Math.min(before, HC.before); after = Math.min(after, HC.after); }
+  if (V.haul) { const tp = V.tp; if (tp) haulClock(tp.id, t - tp.lag, tp.per, tp.rest); else haulClock(V.id, t); if (HC.before <= 0 || HC.after <= 0) return 0; room = Math.min(room, HC.span); before = Math.min(before, HC.before); after = Math.min(after, HC.after); }
   const deep = Math.min((V.mid - V.low) * (1 - 0.6 * unit(Math.imul(V.hash ^ (n * 40503), 2654435761) >>> 0, 151)), (V.climb * room * 0.4) / 1.5);
   const ramp = (1.5 * deep) / Math.max(1e-4, V.climb);
   return -deep * ease(before / ramp) * ease(after / ramp);
@@ -1063,7 +1066,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
       if (high > low) {
         S.minBottom = Math.min(S.minBottom, low - S.amp - S.ay - S.bodyH);
         if (habit.breathe) {
-          V.id = id; V.hash = hash; V.mid = S.mid; V.low = low; V.climb = climb; V.tall = tall; V.haul = !!habit.haul;
+          V.id = id; V.hash = hash; V.mid = S.mid; V.low = low; V.climb = climb; V.tall = tall; V.haul = !!habit.haul; V.tp = opts?.haul;
           const dive = diveAt(seconds); diveV = (diveAt(seconds + h) - diveAt(seconds - h)) / (2 * h);
           S.mid += dive;
         } else {
@@ -1601,18 +1604,58 @@ export function haulAssign(fish: readonly { id: number; length: number; leader?:
 const haulPer = (h: number) => 140 + 50 * unit(h, 113);
 /** 헤엄 구간에서 쉼터를 오가는 동안을 뺀 시간(초) — 시작된 지 · 남은 · 전체 */
 const HC = { before: 0, after: 0, span: 0 };
-function haulClock(id: number, seconds: number) {
-  const h = denHash(id + 7), per = haulPer(h), s = (seconds + per * unit(h, 127)) % per, r = HAUL_RAMP * per, end = (1 - HAUL_REST) * per - r;
+function haulClock(id: number, seconds: number, perK = 1, rest = HAUL_REST) {
+  const h = denHash(id + 7), per = haulPer(h) * perK; let s = (seconds + per * unit(h, 127)) % per; if (s < 0) s += per;
+  const r = Math.min(HAUL_RAMP / perK, (1 - rest) * 0.4) * per, end = (1 - rest) * per - r;
   HC.before = s - r; HC.after = end - s; HC.span = end - r;
 }
 /** 지금 바위 위에 있는 정도(0 헤엄 ~ 1 쉼) — 한 바퀴의 처음 절반(1 − HAUL_REST)이 헤엄(양 끝 HAUL_RAMP 는 내려가고 · 올라오는 중) */
-export function haulRest(id: number, seconds: number): number {
-  const h = denHash(id + 7), per = haulPer(h), u = ((seconds + per * unit(h, 127)) % per) / per;
-  const swimSpan = 1 - HAUL_REST;
+/** perK · rest(2026-12-24 haultraits) — 종 · 개체마다 한 바퀴 길이 배수와 쉬는 몫이 다르다. 안 주면 예전 값 그대로(한 바퀴 140 ~ 190초 · 쉼 HAUL_REST).
+ *  오가는 데 걸리는 초는 한 바퀴가 짧아져도 그대로다(HAUL_RAMP ÷ perK — 자주 들락날락하는 종이 더 빨리 미끄러지지 않게) */
+export function haulRest(id: number, seconds: number, perK = 1, rest = HAUL_REST): number {
+  const h = denHash(id + 7), per = haulPer(h) * perK; let u = ((seconds + per * unit(h, 127)) % per) / per; if (u < 0) u += 1;
+  const swimSpan = 1 - rest, ramp = Math.min(HAUL_RAMP / perK, swimSpan * 0.4);
   if (u >= swimSpan) return 1;
-  if (u < HAUL_RAMP) return 1 - ease(u / HAUL_RAMP);
-  if (u > swimSpan - HAUL_RAMP) return ease((u - (swimSpan - HAUL_RAMP)) / HAUL_RAMP);
+  if (u < ramp) return 1 - ease(u / ramp);
+  if (u > swimSpan - ramp) return ease((u - (swimSpan - ramp)) / ramp);
   return 0;
+}
+/** 모래사장 쉼터 자리(길 좌표) — haulBlend 의 모래사장 가지와 북극곰 비키기 판정이 같은 값을 쓴다. 결과는 BH(zHi = 걸어 다니는 범위의 앞쪽 끝) */
+const BH = { x: 0, z: 0, zHi: 0, lim: 0, need: 0 };
+function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep: number, pod: boolean, podSlot: number, leadL: number) {
+  // 모래사장(2026-12-02 · 2026-12-21 바깥 확장) — 오른쪽 바깥(BEACH_RIGHT_X)까지 약 2.9배 넓어진 건조 모래 평지 전체에 2D 엇갈림 격자로 분산 배치한다.
+  //   포유류 가족(pod)은 같은 가족 구역(share)을 받아 어미 곁에 옹기종기 모여 쉰다
+  const beachMax = o.maxX ?? (BEACH_RIGHT_X * scale);
+  const lim = beachMax - length * 0.42, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
+  const need = length * 0.25 / scale;
+  const zMax = Math.min(1.62, zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
+  const zMin = -zlRoot;
+  let rx: number, rz: number;
+  if (sh === 0) {
+    rz = Math.max(zMin, Math.min(zMax, o.z / deep));
+    const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    rx = Math.min(lim, Math.max(xDryMin, Math.max(-lim, o.x)));
+  } else {
+    // 황금비 기반 2D 엇갈림 분산 — share 번호가 늘어나도 끝 모서리에 몰리지 않고 zMin ~ zMax · xDryMin ~ lim 전체를 고르게 채운다
+    const zSpan = Math.max(0.2, zMax - zMin);
+    const fracZ = ((sh * 0.61803398875 + 0.17) % 1);
+    rz = zMin + (0.06 + 0.88 * fracZ) * zSpan;
+    const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    const lane = (sh % 3) === 1 ? 0.18 : (sh % 3) === 2 ? 0.56 : 0.88;
+    rx = Math.min(lim, xDryMin + Math.max(0, lim - xDryMin) * lane);
+  }
+  if (pod) {
+    // 가족 구성원은 어미 자리(rx, rz) 옆 건조 모래 안에 겹치지 않게 둘러앉는다
+    const hand = podSlot % 2 === 1 ? 1 : -1, pair = Math.ceil(podSlot / 2);
+    const gap = leadL * 0.36 + length * 0.38;
+    const zSpan = Math.max(0.2, zMax - zMin);
+    const dzFam = (hand * pair * Math.min(gap * 0.85, zSpan * deep * 0.34)) / deep;
+    const dxFam = (podSlot % 2 === 1 ? -0.25 : 0.35) * gap * (pair > 1 ? 0.7 : 1);
+    rz = Math.max(zMin, Math.min(zMax, rz + dzFam));
+    const xDryMinFam = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    rx = Math.min(lim, Math.max(xDryMinFam, rx + dxFam));
+  }
+  BH.x = rx; BH.z = rz; BH.zHi = Math.max(Math.min(-zlRoot, zMax - 0.25) + 0.25, zMax); BH.lim = lim; BH.need = need;
 }
 /** 헤엄 길(out — 이미 계산한 schoolCourse)을 쉼터와 섞는다. 돌려주는 값 = 쉬는 정도(0~1) */
 const smooth01 = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -1677,21 +1720,58 @@ function humanStopFace(hSeg: number, localT: number): [number, number] {
   ang += Math.sin(localT * (0.42 + lu(hSeg, 8) * 0.32) + lu(hSeg, 9) * TAU) * 0.14;
   return [Math.sin(ang), Math.cos(ang)];
 }
-export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number }, out: Course): number {
+/** 이 동물의 모래사장 쉼터가 북극곰이 걷는 줄(lane — 길 좌표 z)에 걸치는가(2026-12-24). 같은 종 무리는 한 마리라도 걸치면 함께 비킨다(fishstep 이 모아 haulBlend 의 flee 로 준다).
+ *  수면에 눕는 동물 · 바위 쉼터 · 해변 전체를 걷는 사람 몸(앞으로 물러선다)은 늘 false */
+/** 사람 몸(갓파 · 유진)이 곰 길 앞으로 물러설 때 더 두는 여유(월드, 2026-12-24) — 둘이 같은 줄로 물러서면 겹침 밀기 · 몸 접촉이 서로를 0.3 가까이 밀어 한쪽이 곰 길 쪽으로 되밀렸다 */
+const DODGE_PAD = 0.45;
+export function haulInLane(length: number, scale: number, opts: { rock: Obstacle | null; share: number; deep?: number; float?: boolean; human?: boolean; lane: number }): boolean {
+  const o = opts.rock; if (opts.float || opts.human || !o || o.kind !== "beach") return false;
+  const dp = opts.deep || 1; beachHome(o, opts.share, length, scale, dp, false, 0, length);
+  return BH.z < opts.lane + (length * 0.5) / dp;
+}
+export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 북극곰이 걷는 줄의 앞쪽 끝(길 좌표 z, 곰 몸 폭 포함 — 2026-12-24). 주면 쉼터가 그 줄에 걸친 동물만 물로 비키고, 걸어 다니는 동물은 그 앞으로 물러선다. 안 주면 예전처럼 모두 비킨다 */ lane?: number; /** 뭍 시계(haultraits — 종 · 개체 리듬 · 곰에 놀라는 빠르기). 안 주면 예전 기본 리듬 */ tempo?: HaulTempo; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number; /** 가족 수(대장 포함) — 북극곰이 오면 가족은 함께 비키거나 함께 남는다 */ podSize?: number; /** 같은 종 무리 가운데 누가 곰 길에 걸쳤다 — 이 동물도 함께 비킨다(사람 몸 제외) */ flee?: boolean }, out: Course): number {
   const podSlot = opts.podSlot ?? 0;
   const pod = opts.podLeader !== undefined && podSlot > 0;
-  const restId = pod ? opts.podLeader! : id;
+  const tp = opts.tempo;
+  const restId = tp ? tp.id : pod ? opts.podLeader! : id;
   // 가족 구성원은 어미보다 1.35 ~ 4.2초 늦게 뭍에 오르내린다 — 어미를 따라 올라가고 뒤따라 입수하는 모습
-  const stagger = pod ? Math.min(4.2, podSlot * 1.35) : 0;
-  const restAt = opts.away && !opts.float ? (s: number) => haulRest(restId, s - stagger) * (1 - opts.away!(s)) : (s: number) => haulRest(restId, s - stagger);
+  const stagger = tp ? tp.lag : pod ? Math.min(4.2, podSlot * 1.35) : 0;
+  const perK = tp ? tp.per : 1, restK = tp ? tp.rest : HAUL_REST;
+  const o = opts.rock, leadL = opts.podLeaderLength ?? length;
+  const onBeach = !opts.float && !!o && o.kind === "beach";
+  // 가족(pod)은 어미 자리와 가족이 둘러앉는 폭으로 함께 판정한다 — 한 마리만 물에 들어가고 나머지는 남는 일이 없게
+  let famZ = Infinity;
+  if (onBeach && opts.away && opts.lane !== undefined && opts.podLeader !== undefined && (opts.podSize ?? 1) > 1) { beachHome(o!, opts.share, leadL, scale, opts.deep || 1, false, 0, leadL); famZ = BH.z - (Math.floor((opts.podSize! - 1) / 2) * leadL * 0.63) / (opts.deep || 1); }
+  if (onBeach) beachHome(o!, opts.share, length, scale, opts.deep || 1, pod, podSlot, leadL);
+  // 북극곰 비키기(2026-12-24) — 예전엔 곰이 뭍에 올 참이면 뭍의 모든 동물이 같은 값으로 물에 들어갔다가 같은 순간에 돌아왔다
+  //   [사용자: "다같이 물속에 들어갔다 다같이 나오는 것 같아 … 모든 개체가 무리지어 다니는건 말이안되잖아"].
+  //   이제 곰이 걷는 줄(opts.lane — 해변 뒤쪽)에 쉼터가 걸친 동물만 비키고(awayK), 비키는 · 돌아오는 때도 한 마리마다 다르다(lead 초 먼저 · late 초 늦게 — 창을 넓히기만 해서
+  //   곰이 오기 전에 다 비키는 것은 그대로다). 줄 앞쪽에 자리 잡은 동물은 제 리듬대로 쉬고, 걸어 다니다 줄에 들 때만 앞으로 물러선다(dodge).
+  let awayK = 0, safeZ = -Infinity, awayAt: ((s: number) => number) | undefined;
+  if (opts.away && !opts.float) {
+    const away = opts.away, lead = tp ? tp.lead : 0, late = tp ? tp.late : 0;
+    // 창을 앞뒤로 넓힌다(먼저 비키고 늦게 돌아온다). 늦는 쪽은 25초마다 한 번씩 더 본다 — 두 점만 보면 곰이 뭍에 짧게 머문 때 사이가 비어 잠깐 돌아왔다 다시 비킨다
+    const nLate = Math.max(1, Math.ceil(late / 25));
+    awayAt = lead || late ? (s: number) => { let m = Math.max(away(s), away(s + lead)); for (let k = 1; k <= nLate; k++) m = Math.max(m, away(s - (late * k) / nLate)); return m; } : away;
+    if (opts.lane === undefined) awayK = 1;
+    else if (onBeach) {
+      // 비키거나(1) 남거나(0) 둘 중 하나다 — 사이 값이면 곰이 있는 내내 물가에 반쯤 걸친 채 멈춘다. 몸 길이의 절반만큼 줄에서 떨어져 있어야 남는다
+      const dp = opts.deep || 1; safeZ = opts.lane + (length * 0.5) / dp;
+      awayK = opts.human ? (BH.zHi < safeZ ? 1 : 0) : opts.flee ? 1 : famZ < Infinity ? (famZ < opts.lane + (leadL * 0.5) / dp ? 1 : 0) : BH.z < safeZ ? 1 : 0;
+    }
+  }
+  const restAt = awayK > 0 ? (s: number) => haulRest(restId, s - stagger, perK, restK) * (1 - awayK * awayAt!(s)) : (s: number) => haulRest(restId, s - stagger, perK, restK);
+  // 줄 앞으로 물러서는 정도 — 걸어 다니는 동물만 쓴다
+  const dodge = awayAt && awayK < 1 && safeZ > -Infinity && opts.walk ? awayAt(seconds) : 0;
+  // 물러서는 빠르기(초당) — 물러서는 동안 그쪽을 보고 걷는다
+  const dodgeV = dodge > 0 || (awayAt && awayK < 1 && safeZ > -Infinity && opts.walk) ? (awayAt!(seconds + 0.25) - dodge) / 0.25 : 0;
   let R = restAt(seconds);
   out.land = 0;
   out.actSeed = undefined;
   // 먹이를 주면 쉬다가도 먹으러 간다
   R *= 1 - clamp01((out.feed ?? 0) * 1.5);
   if (R <= 0) { out.upright = 0; out.fours = 0; return 0; }
-  const h = denHash(id + 7), hLead = pod ? denHash(opts.podLeader! + 7) : h, o = opts.rock;
-  const leadL = opts.podLeaderLength ?? length;
+  const h = denHash(id + 7), hLead = pod ? denHash(opts.podLeader! + 7) : h;
   let rx: number, ry: number, rz: number, ground = 0;
   // 몸이 보는 쪽 — 앞유리 쪽으로 비스듬히, 20초마다 천천히 고개를 돌린다(좌우 0.35 rad)
   const a0 = (unit(h, 131) < 0.5 ? 0 : Math.PI) + (unit(h, 137) - 0.5) * 0.8 + Math.sin(seconds / 20 * TAU + unit(h, 139) * TAU) * 0.35;
@@ -1701,7 +1781,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     //   포유류 가족(pod)이면 어미 옆에 나란히 떠서 함께 쉰다(해달 떼 짓기 rafting).
     //   몸 가운데는 수면 바로 아래(뛰어오르기의 누워 떠 있기와 같은 높이 — 몸길이 0.08 아래). 길 좌표 높이라 tall 로 나눈다
     const hf = hLead, deep = opts.deep || 1;
-    const per = haulPer(hf), n = Math.floor(((seconds - stagger) + per * unit(hf, 127)) / per), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
+    const hc = denHash(restId + 7), per = haulPer(hc) * perK, n = Math.floor(((seconds - stagger) + per * unit(hc, 127)) / per), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
     const lim = 5 * scale - length * 0.6, zl = Math.max(0.2, roomZ(length / 2) * deep - 0.3);
     const drift = Math.sin(seconds / 11 + unit(hn, 7) * TAU);
     rx = Math.max(-lim, Math.min(lim, (-0.15 - 0.6 * unit(hn, 3)) * 5 * scale + drift * leadL * 0.6));
@@ -1717,38 +1797,10 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     }
     ry = FLOAT_Y - (length * 0.08) / (opts.tall || 1);
   } else if (o && o.kind === "beach") {
-    // 모래사장(2026-12-02 · 2026-12-21 바깥 확장) — 오른쪽 바깥(BEACH_RIGHT_X)까지 약 2.9배 넓어진 건조 모래 평지 전체에 2D 엇갈림 격자로 분산 배치한다.
-    //   포유류 가족(pod)은 같은 가족 구역(opts.share)을 받아 어미 곁에 옹기종기 모여 쉰다
-    const sh = opts.share, deep = opts.deep || 1;
-    const beachMax = o.maxX ?? (BEACH_RIGHT_X * scale);
-    const lim = beachMax - length * 0.42, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
-    const need = length * 0.25 / scale;
-    const zMax = Math.min(1.62, zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
-    const zMin = -zlRoot;
-    if (sh === 0) {
-      rz = Math.max(zMin, Math.min(zMax, o.z / deep));
-      const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
-      rx = Math.min(lim, Math.max(xDryMin, Math.max(-lim, o.x)));
-    } else {
-      // 황금비 기반 2D 엇갈림 분산 — share 번호가 늘어나도 끝 모서리에 몰리지 않고 zMin ~ zMax · xDryMin ~ lim 전체를 고르게 채운다
-      const zSpan = Math.max(0.2, zMax - zMin);
-      const fracZ = ((sh * 0.61803398875 + 0.17) % 1);
-      rz = zMin + (0.06 + 0.88 * fracZ) * zSpan;
-      const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
-      const lane = (sh % 3) === 1 ? 0.18 : (sh % 3) === 2 ? 0.56 : 0.88;
-      rx = Math.min(lim, xDryMin + Math.max(0, lim - xDryMin) * lane);
-    }
-    if (pod) {
-      // 가족 구성원은 어미 자리(rx, rz) 옆 건조 모래 안에 겹치지 않게 둘러앉는다
-      const hand = podSlot % 2 === 1 ? 1 : -1, pair = Math.ceil(podSlot / 2);
-      const gap = leadL * 0.36 + length * 0.38;
-      const zSpan = Math.max(0.2, zMax - zMin);
-      const dzFam = (hand * pair * Math.min(gap * 0.85, zSpan * deep * 0.34)) / deep;
-      const dxFam = (podSlot % 2 === 1 ? -0.25 : 0.35) * gap * (pair > 1 ? 0.7 : 1);
-      rz = Math.max(zMin, Math.min(zMax, rz + dzFam));
-      const xDryMinFam = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
-      rx = Math.min(lim, Math.max(xDryMinFam, rx + dxFam));
-    }
+    // 모래사장 쉼터 자리 — beachHome(위에서 이미 계산했다)
+    rx = BH.x; rz = BH.z;
+    // 해변 전체를 걷는 사람 몸(갓파 · 유진)은 물에서 올라오고 내려가는 길의 기준 자리도 곰이 걷는 줄 앞으로 옮긴다 — 걷는 목표만 옮기면 오르내리는 동안 줄을 지난다
+    if (opts.human && dodge > 0) { const f0 = Math.min(safeZ + DODGE_PAD / (opts.deep || 1), BH.zHi); if (rz < f0) { rz += dodge * (f0 - rz); rx = Math.min(BH.lim, Math.max(rx, (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + BH.need) * scale)); } }
     ry = floorY + o.h + (length * 0.12 * (opts.thick ?? 1)) / (opts.tall || 1);
     fx = -1; fz = 0.25 + (unit(h, 131) - 0.5) * 0.5;
   } else if (o) {
@@ -1818,6 +1870,13 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
           const aFin = aWalk + wrapA(aPrev - aStart) * (1 - turnStart) + wrapA(aStop - aEnd) * turnEnd;
           gx = Math.sin(aFin); gz = Math.cos(aFin);
         }
+        // 북극곰이 걷는 줄에 들어 있으면 그 앞으로 천천히 물러선다(마른 모래 안에서)
+        const front = Math.min(safeZ + DODGE_PAD / deep, zHi);
+        if (dodge > 0 && tz < front) {
+          const sv = dodgeV * (front - tz) * deep, wv = Math.max(0, Math.min(1, Math.abs(sv) / (length * 0.3)));
+          gx *= 1 - wv; gz = gz * (1 - wv) + Math.sign(sv) * wv;
+        }
+        if (dodge > 0 && tz < front) { tz += dodge * (front - tz); const xDry = (BEACH_DRY_X + Math.max(0, tz - BEACH_Z0) * BEACH_ZK + need) * scale; tx = Math.max(Math.min(lim, xDry), tx); }
         rx = rx * (1 - walkUp) + tx * walkUp;
         rz = rz * (1 - walkUp) + tz * walkUp;
         // fishstep 이 c.dz *= deep 를 곱하므로 미리 deep 로 나눠 월드 시선 각도를 정확히 맞춘다
@@ -1854,7 +1913,10 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
         const famK = pod ? 0.72 : 1;
         const zAmp = Math.min(0.95, (zHi - zLo) * 0.26) * famK;
         const phZ = ph * 0.63 + unit(pod ? hLead : h, 157) * TAU - (pod ? podSlot * 0.28 : 0);
-        const targetZ = Math.max(zLo, Math.min(zHi, rz + Math.sin(phZ) * zAmp));
+        let targetZ = Math.max(zLo, Math.min(zHi, rz + Math.sin(phZ) * zAmp));
+        const front = Math.min(safeZ, zHi);
+        let dodgeVz = 0;
+        if (dodge > 0 && targetZ < front) { dodgeVz = dodgeV * (front - targetZ) * (opts.deep || 1); targetZ += dodge * (front - targetZ); }
         rz = rz * (1 - walkUp) + targetZ * walkUp;
         const xMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
         const xLo = Math.min(lim, xMin), xHi = Math.max(xLo, lim);
@@ -1862,7 +1924,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
         const targetX = Math.max(xLo, Math.min(xHi, rx + Math.sin(ph) * xAmp));
         rx = rx * (1 - walkUp) + targetX * walkUp;
         // 실제 진행 속도 벡터로 바라보는 방향을 자연스럽게 맞춘다(좌우 + 앞뒤 대각선 이동)
-        const vx = Math.cos(ph) * xAmp, vz = Math.cos(phZ) * 0.63 * zAmp * deep;
+        const vx = Math.cos(ph) * xAmp, vz = Math.cos(phZ) * 0.63 * zAmp * deep * (dodge > 0 && dodgeVz !== 0 ? 1 - dodge : 1) + dodgeVz / 0.16;
         const spd = hyp2(vx, vz), w = walkUp * smooth01((spd - 0.08) / 0.25);
         if (spd > 1e-4) {
           fx = fx * (1 - w) + (vx / spd) * w;

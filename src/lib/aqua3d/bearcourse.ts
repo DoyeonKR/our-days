@@ -23,7 +23,7 @@ const SWIM_V = 0.3, DIVE_V = 0.36, WALK_V = 0.24, DT = 0.1;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-type Table = { n: number; period: number; /** 8칸 + 3 빠르기: x y z · 방향 x y z · yaw 빠르기 · f h dive look sniff shake · 앞발 · 뒷발 밑 모래가 몸 평면보다 얼마나 높은가(몸길이 배) · 일어서기 · 뭍에 올 참이거나 있다(다른 동물이 비킨다) */ a: Float32Array; swim: number };
+type Table = { n: number; period: number; /** 8칸 + 3 빠르기: x y z · 방향 x y z · yaw 빠르기 · f h dive look sniff shake · 앞발 · 뒷발 밑 모래가 몸 평면보다 얼마나 높은가(몸길이 배) · 일어서기 · 뭍에 올 참이거나 있다(다른 동물이 비킨다) */ a: Float32Array; swim: number; /** 뭍에서 몸이 닿는 가장 앞쪽 z(월드 — 몸 길이 · 폭 포함). 뭍이 없으면 -Infinity */ lane: number };
 const COLS = 17;
 type P2 = [number, number];
 
@@ -123,7 +123,9 @@ function build(L: number, w: BearWorld): Table {
   for (let k = 0; k < N; k++) { const b = ((k + 2) % N) * COLS, c = ((k - 2 + N) % N) * COLS; A[k * COLS + 6] = -Math.atan2(A[c + 3] * A[b + 5] - A[c + 5] * A[b + 3], A[c + 3] * A[b + 3] + A[c + 5] * A[b + 5]) / (4 * DT); }
   // 뭍에 올 참 — 올라서기 14초 전부터 비켜나기 시작해 5초 전엔 다 비키고, 물에 들어가고 3초 뒤부터 10초에 걸쳐 돌아온다
   for (let k = 0; k < N; k++) if (A[k * COLS + 7] > 0.5 || A[k * COLS + 8] > 0.5) for (let j = -150; j <= 140; j++) { const w = j < 0 ? ease(-14, -5, j * DT) : 1 - ease(3, 13, j * DT), o = (((k + j) % N) + N) % N * COLS + 16; if (w > A[o]) A[o] = w; }
-  return { n: N, period: N * DT, a: A, swim: swimT / all };
+  // 뭍에서 곰 몸이 차지하는 줄의 앞쪽 끝(2026-12-24) — 발이 모래에 닿은 줄마다 몸 가운데 z + 몸이 z 로 뻗은 만큼(길이의 절반 · 폭 0.2)
+  let lane = -Infinity; for (let k = 0; k < N; k++) { const o = k * COLS; if (A[o + 7] > 0.02 || A[o + 8] > 0.02) lane = Math.max(lane, A[o + 2] + L * (0.5 * Math.abs(A[o + 5]) + 0.2 * Math.abs(A[o + 3]))); }
+  return { n: N, period: N * DT, a: A, swim: swimT / all, lane };
 }
 
 const TABLES = new Map<string, { t: Table; obs: readonly Obstacle[] }>();
@@ -173,6 +175,8 @@ export function bearNear(id: number, seconds: number, L: number, w: BearWorld, s
   const i = Math.floor(p) % t.n, f = p - Math.floor(p);
   return lerp(t.a[i * COLS + 16], t.a[((i + 1) % t.n) * COLS + 16], f);
 }
+/** 북극곰이 뭍에서 걷는 줄의 앞쪽 끝(월드 z) — 이보다 앞(+z)에 자리 잡은 동물은 곰과 닿지 않는다. 뭍이 없으면 -Infinity */
+export const bearLane = (L: number, w: BearWorld): number => (w.shore ? bearTable(L, w).lane : -Infinity);
 /** 시각 seconds 의 자리 · 방향(월드). leader 를 주면(북극곰 가족) 어미 길을 호길이 간격으로 뒤따른다. 돌려주는 값 = 뭍에 있는 정도(0 ~ 1) */
 export function bearCourse(id: number, seconds: number, L: number, w: BearWorld, share: number, count: number, c: Course & { gait?: Gait }, leader?: { id: number; L: number }): number {
   const useFam = !!leader && share > 0;

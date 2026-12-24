@@ -9,6 +9,7 @@ import { MASTERY_RELEASE_N } from "@/lib/fishmastery";
 import { fmtCm } from "@/lib/fishingworld";
 import { josa } from "@/lib/josa";
 import { AQUA_LIGHTS } from "@/lib/aqualight";
+import { haulNature, haulRole, isHaulSpecies } from "@/lib/aqua3d/haultraits";
 import { asset } from "@/lib/base";
 import { useState } from "react";
 import { FishArt } from "@/components/AquaArt";
@@ -148,6 +149,11 @@ export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName
         좋아하는 먹이 {foodOf(likedFood(f.family))?.name}
         {fav ? ` · 좋아하는 장식 ${decorOf(fav)?.name}${favOn ? "(놓여 있어요 — 정성이 더 빨리 차요)" : "(놓아 주면 정성이 더 빨리 차요)"}` : ""}
       </p>
+      {isHaulSpecies(f.species ?? f.family, f.family) && (() => {
+        // 뭍에 오르는 동물의 성격(2026-12-24) — 종 특성 + 이 한 마리(id 로 정해져 바뀌지 않는다). 해변을 오르내리는 리듬 · 북극곰에 놀라는 정도가 여기서 나온다
+        const n = haulNature(f.species ?? f.family, f.family, f.id, haulRole(a.fish.map((x) => ({ id: x.id, family: x.family, cm: fishCm(x) })), f.id));
+        return <p className="aqua-note">성격 — {n.text}</p>;
+      })()}
       {morph && <p className="aqua-note">{MORPH_INFO[morph].name} 변이 — {MORPH_INFO[morph].desc}. 보기만 달라요(값 · 성장은 같아요)</p>}
       <NameForm nick={nick ?? ""} busy={busy} onName={onName} />
       <FishStory f={f} a={a} who={who} couple={couple} />

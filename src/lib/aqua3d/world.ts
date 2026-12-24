@@ -162,7 +162,7 @@ function slotOffset(id: number, slot: number, length: number, hx: number, hz: nu
   return SLOT;
 }
 /** 대장의 앞뒤 시각 길을 따로 받을 옵션 — 매 프레임 새 객체를 안 만든다 */
-const sideOpts = (opts: CourseOptions | undefined, out: Course) => { const o = SIDE_OPTS; o.obstacles = opts?.obstacles; o.feed = opts?.feed; o.adult = opts?.adult; o.deep = opts?.deep; o.tall = opts?.tall; o.hall = opts?.hall; o.out = out; return o; };
+const sideOpts = (opts: CourseOptions | undefined, out: Course) => { const o = SIDE_OPTS; o.haul = opts?.haul; o.obstacles = opts?.obstacles; o.feed = opts?.feed; o.adult = opts?.adult; o.deep = opts?.deep; o.tall = opts?.tall; o.hall = opts?.hall; o.out = out; return o; };
 export function schoolCourse(leader: number, slot: number, id: number, seconds: number, length: number, family: string, scale = 1, opts?: CourseOptions): Course {
   // 혼자 사는 물고기는 대장을 따라가지 않는다
   const habit = habitOf(family);
