@@ -169,6 +169,7 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 **모델**: `polar/kappa-build.mjs` — 큰 머리 · 큰 흰 눈과 검은 눈동자(반짝이 점) · 넓은 연둣빛 부리 · 머리를 덮는 갈색 머리칼 덩이(가장자리 톱니 + 굵은 가닥) · 정수리 접시 · 초록 살갗의 짙은 줄무늬 · 세 갈래 물갈퀴 손발. 엎드려 헤엄치는 자세.
 **그림**: 모델을 찍은 카드 → `polar/cards-to-art.mjs` → `scripts/aqua-model-profiles.mjs` → `polar/sync-hashes.mjs`. 검수 `polar/review-kappa.webp`.
 **움직임**: 2026-12-07 서서 하는 동작 다섯 · 물속 발차기 · 걸음 매끄럽게 — README §10.37.
+**디테일**: 2026-12-24 몸통 굴곡 · 팔꿈치와 무릎 마디 · 누운 손바닥과 손 물갈퀴 · 접시 테와 물빛 · 머리칼 안쪽 줄 · 살갗 점 · 텍스처 1024 — README §10.100. 검수 `polar/review-kappa-1224.webp`.
 
 ### D8. 유진 — 그림 3장 + 3D 모델 3개 (2026-11-26, 본인 요청 · 공개 배포 동의 — Claude 세션이 만들었다 · 다시 그리지 않는다)
 

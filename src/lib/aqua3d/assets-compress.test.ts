@@ -80,7 +80,7 @@ test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이�
     assert.equal(image.uri, undefined, key); assert.equal(image.mimeType, "image/webp", key);
     const iv = j.bufferViews[image.bufferView!], img = bin.subarray((iv as { byteOffset?: number }).byteOffset ?? 0, ((iv as { byteOffset?: number }).byteOffset ?? 0) + iv.byteLength);
     const [w, h] = webpSize(Buffer.from(img)); // 유진(사람 — 2026-11-26 [사용자: "해상도 높히고"])만 1024 — 얼굴이 512 에선 뭉개졌다
-    const tmax = rigOf(key) ? rigOf(key).texture : /yujin$/.test(key) ? 2048 : /(polar_bear|marine_iguana)$/.test(key) ? 1024 : 512; // 북극곰 · 바다이구아나(2026-12-03) — 수면 · 뭍에서 가까이 보는 큰 몸이라 털 결 · 비늘 · 얼굴이 512 에선 뭉갰다
+    const tmax = rigOf(key) ? rigOf(key).texture : /yujin$/.test(key) ? 2048 : /(polar_bear|marine_iguana|kappa)$/.test(key) ? 1024 : 512; // 갓파(2026-12-24 [사용자: "갓파 좀 더 디테일하게 다듬어줘"]) — 살갗 점 · 눈동자 테 · 접시 물빛이 512 에선 뭉갰다 · 북극곰 · 바다이구아나(2026-12-03) — 수면 · 뭍에서 가까이 보는 큰 몸이라 털 결 · 비늘 · 얼굴이 512 에선 뭉갰다
     assert.ok(w <= tmax && h <= tmax && w >= 256 && h >= 256, `${key} ${w}x${h}`);
     }
     const decode = (accessor: number) => {

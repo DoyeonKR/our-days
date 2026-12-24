@@ -3,6 +3,9 @@
 // 생김새: 큰 머리(몸의 절반 가까이) · 동그랗고 큰 흰 눈에 커다란 검은 눈동자(반짝이 점) · 넓고 납작한 연둣빛 부리(입꼬리가 살짝 올라감) ·
 //   머리 둘레를 덮는 덥수룩한 갈색 머리칼(앞머리는 이마를 덮는다) · 정수리의 옅은 연두색 접시 · 초록 살갗에 짙은 초록 가로 줄무늬 ·
 //   배는 연한 초록 · 가는 팔다리, 손발은 세 갈래 물갈퀴 손가락 끝에 작은 발톱.
+// 2026-12-24 [사용자: "갓파 좀 더 디테일하게 다듬어줘"] — 생김새는 그대로 두고 결을 더했다: 몸통 굴곡(어깨 · 볼록한 배 · 목) · 팔꿈치와 무릎 마디 · 종아리 ·
+//   누운 손바닥과 손 물갈퀴 · 뾰족한 발톱 · 접시 테두리와 고인 물빛 · 머리칼 안쪽 줄 · 살갗 얼룩과 점 · 끝이 가늘어지는 줄무늬 · 그늘(머리칼 밑 · 턱 밑 · 겨드랑이).
+//   뼈 이름 · 자리(어깨 sh · 엉덩이 hip · 손목)는 그대로다 — 움직임 코드(glb.ts)는 안 바뀐다. 텍스처는 2048 로 칠해 1024 로 낸다(512 에선 점 · 눈 테가 뭉갰다).
 // 수조에서는 엎드려 헤엄치는 자세(+X 머리) — 팔은 앞옆으로 젓고(fin 뼈) 다리는 뒤로 뻗어 개구리처럼 찬다(꼬리 뼈).
 // node design/aqua3d-review/polar/kappa-build.mjs [key...]
 import {writeFile} from 'node:fs/promises';
@@ -16,8 +19,16 @@ const STAGES = {
 const GREEN = [116, 168, 84], DARK = [62, 104, 52], BELLY = [176, 206, 132], HAIR = [164, 116, 68], HAIR_D = [116, 78, 46], BEAK = [206, 214, 120], BEAK_D = [150, 160, 80], DISH = [196, 222, 168];
 
 // 줄무늬 — 몸 · 팔다리를 감는 짙은 띠(그림처럼 가늘고 고르지 않게, 끝이 뾰족하게 끊긴다)
-const stripeAt = (t, p, k) => { const w = Math.sin(t * Math.PI * 2 + 1.3 * fbm([p[0] * 1.2, p[1] * 1.2, p[2] * 1.2], 2)); return smooth(.55, .8, w) * smooth(.25, .6, noise(p[0] * 2.2 + 3, p[1] * 2.2, p[2] * 2.2) + .25) * k; };
-const skin = (p, n, t, st, belly = 0) => { let c = mix(GREEN, BELLY, belly); c = mix(c, DARK, stripeAt(t, p, st.stripe) * (1 - belly * .7)); return c.map((v) => v * (.94 + .1 * fbm([p[0] * 3, p[1] * 3, p[2] * 3], 3))); };
+//   tap(0~1): 띠의 굵기 — 등에서 1, 배 쪽으로 0 을 주면 띠가 옆구리에서 가늘어지다 뾰족하게 끝난다
+const stripeAt = (t, p, k, tap = 1) => { const w = Math.sin(t * Math.PI * 2 + 1.3 * fbm([p[0] * 1.2, p[1] * 1.2, p[2] * 1.2], 2)), lo = .55 + (1 - tap) * .42; return smooth(lo, lo + .25, w) * smooth(.25, .6, noise(p[0] * 2.2 + 3, p[1] * 2.2, p[2] * 2.2) + .25) * k; };
+const G = (s, c, w) => Math.exp(-(((s - c) / w) ** 2));
+const speck = (p, f, th) => smooth(th, th + .07, noise(p[0] * f + 1.7, p[1] * f + 7.3, p[2] * f - 2.1));
+const skin = (p, n, t, st, belly = 0, tap = 1) => {
+  let c = mix(GREEN, BELLY, belly); c = mix(c, DARK, stripeAt(t, p, st.stripe, tap) * (1 - belly * .85));
+  c = c.map((v) => v * (.93 + .12 * fbm([p[0] * 3, p[1] * 3, p[2] * 3], 3))); // 넓은 얼룩
+  c = mix(c, DARK, speck(p, 12, .7) * .24 * (1 - belly * .6)); c = mix(c, [170, 208, 120], speck([p[0] + 5, p[1], p[2]], 16, .74) * .26); // 짙은 점 · 밝은 점
+  return c.map((v) => v * (.975 + .05 * noise(p[0] * 38, p[1] * 38, p[2] * 38))); // 잔 결
+};
 
 /** 타원체 — x 를 각도로 매긴다(양 끝이 둥글다). axis 로 긴 축 방향을 돌릴 수 있다 */
 function ell(m, name, c, rx, ry, rz, opt) {
@@ -26,17 +37,28 @@ function ell(m, name, c, rx, ry, rz, opt) {
 /** 축을 따라 늘인 관(팔다리 · 손가락) — from 에서 dir 로 L, 반지름 r0 → r1 */
 function limb(m, name, from, dir, L, r0, r1, opt) {
   const D = norm(dir); let U = Math.abs(D[1]) > .9 ? [1, 0, 0] : [0, 1, 0]; U = norm(add(U, D, -(U[0] * D[0] + U[1] * D[1] + U[2] * D[2]))); const V = norm(cross(D, U));
-  return m.sweep(name, (s) => ({c: add(from, D, L * s), u: U, v: V, a: r0 + (r1 - r0) * s, b: (r0 + (r1 - r0) * s) * (opt.flat ?? 1)}), {ns: opt.ns ?? 6, nt: opt.nt ?? 8, capEnd: opt.cap ?? (r1 * .9), capRings: 2, ...opt});
+  const R = (s) => (r0 + (r1 - r0) * s) * (opt.prof ? opt.prof(s) : 1); // prof(s): 굵기 배율 — 마디 · 근육
+  return m.sweep(name, (s) => ({c: add(from, D, L * s), u: U, v: V, a: R(s), b: R(s) * (opt.flat ?? 1)}), {ns: opt.ns ?? 6, nt: opt.nt ?? 8, capEnd: opt.cap ?? (r1 * .9), capRings: 2, ...opt});
 }
 
 function build(key) {
   const st = STAGES[key], m = new Model(), H = st.head, Lm = st.limb;
   // ── 몸통(작고 가늘다 — 가슴이 조금 넓고 배가 둥글다) ──
-  const TP = [[-1.7, .34, .3], [-1.1, .5, .44], [-.2, .58, .52], [.7, .56, .5], [1.4, .44, .42], [1.8, .32, .3]];
+  //   2026-12-24 — 엉덩이 · 볼록한 배 · 가슴 · 넓은 어깨 · 가는 목 순으로 굴곡을 줬다(예전엔 밋밋한 방추형)
+  const TP = [[-1.7, .3, .32], [-1.25, .5, .5], [-.5, .6, .56], [.3, .56, .5], [.9, .5, .5], [1.3, .46, .53], [1.62, .35, .36], [1.8, .3, .3]];
   const tp = (x) => { let i = 0; while (i < TP.length - 2 && x > TP[i + 1][0]) i++; const A = TP[i], B = TP[i + 1], t = clamp((x - A[0]) / (B[0] - A[0])), k = t * t * (3 - 2 * t); return [A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k]; };
-  m.sweep('torso', (s) => { const x = -1.7 + 3.5 * s, [a, b] = tp(x); return {c: [x, 0, 0], u: [0, 1, 0], v: [0, 0, 1], a, b}; },
+  m.sweep('torso', (s) => { const x = -1.7 + 3.5 * s, [a, b] = tp(x), pot = G(x, -.45, .8), chest = G(x, 1.0, .35);
+    return {c: [x, 0, 0], u: [0, 1, 0], v: [0, 0, 1], a, b, r: (th) => { const dn = Math.max(0, -Math.cos(th)), up = Math.max(0, Math.cos(th)); return 1 + .14 * pot * dn * dn + .05 * chest * dn - .05 * up * up * (1 - pot * .5); }}; },
     {ns: 16, nt: 14, capStart: .2, capEnd: .1, capRings: 3, island: [0, 0, .5, .3], bone: 'body',
-      paint: (p, n, [s, t]) => skin(p, n, p[0] * .9, st, smooth(-.2, -.75, n[1]))});
+      paint: (p, n, [s, t]) => {
+        const env = smooth(-1.66, -1.25, p[0]) * smooth(1.72, 1.3, p[0]), belly = smooth(-.22, -.6, n[1]) * env;
+        let c = skin(p, n, p[0] * .9, st, belly, smooth(-.62, -.08, n[1]));
+        c = mix(c, DARK, 4 * belly * (1 - belly) * .2); // 배 판 둘레의 옅은 테
+        c = c.map((v) => v * (1 - .1 * belly * smooth(.9, .985, Math.sin(p[0] * 8.5 + .6)))); // 배의 가로 주름
+        c = mix(c, DARK, smooth(.9, .995, n[1]) * (.2 + .12 * Math.sin(p[0] * 15))); // 등줄
+        for (const sd of [-1, 1]) { const d = Math.hypot(p[0] - 1.3, p[1] - .08, p[2] - sd * .46), dh = Math.hypot(p[0] + 1.45, p[1] + .1, p[2] - sd * .3); c = c.map((v) => v * (1 - .2 * smooth(.42, .16, d)) * (1 - .16 * smooth(.4, .18, dh))); } // 겨드랑이 · 사타구니 그늘
+        return c.map((v) => v * (1 - .22 * smooth(1.35, 1.8, p[0]))); // 턱 밑 · 목 그늘
+      }});
 
   // ── 머리(큰 공 — 아래가 조금 좁고 뒤통수가 둥글다) ──
   const HC = [2.55, .12, 0], HR = [.98 * H, .92 * H, .96 * H];
@@ -49,6 +71,8 @@ function build(key) {
       c = mix(c, DARK, cheek * smooth(.6, .85, Math.sin((p[1] - HC[1]) * 9 + p[0] * 2)) * .8);
       // 눈두덩 — 눈 둘레가 살짝 짙다
       for (const sd of [-1, 1]) { const e = headSurf(sd * .48, .32, .86), d = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]) / ER; c = c.map((v) => v * (1 - .25 * smooth(1.45, 1.02, d))); }
+      // 2026-12-24 머리칼 밑 그늘 — 앞머리 · 옆머리가 얼굴에 드리운다
+      { const dx = (p[0] - HC[0]) / HR[0], dz = (p[2] - HC[2]) / HR[2], L = Math.hypot(dx, dz) || 1, h = hairLine(dx / L, dz / L); c = c.map((v) => v * (1 - .2 * smooth(h - .3, h, yr))); }
       return c;
     }});
   const headSurf = (u, v, k = 1) => [HC[0] + HR[0] * k * Math.cos(v) * Math.cos(u), HC[1] + HR[1] * k * Math.sin(v), HC[2] + HR[2] * k * Math.cos(v) * Math.sin(u)];
@@ -57,12 +81,15 @@ function build(key) {
   const ER = .37 * st.eye * H; // 기준 그림처럼 얼굴 폭의 3분의 1 가까이
   for (const sd of [-1, 1]) {
     const c = headSurf(sd * .48, .32, .86);
-    ell(m, 'eye' + sd, c, ER, ER * 1.04, ER, {ns: 12, nt: 14, island: sd < 0 ? [.5, .3, .62, .42] : [.62, .3, .74, .42], bone: 'head',
+    ell(m, 'eye' + sd, c, ER, ER * 1.04, ER, {ns: 12, nt: 14, island: sd < 0 ? [.5, .1, .75, .3] : [.75, .1, 1, .3] /* 2026-12-24 눈 칸을 네 배로 — 눈동자 테 · 반짝이가 또렷하게 */, bone: 'head',
       paint: (p, n) => {
         // 눈동자는 앞(+x)과 조금 안쪽 · 아래를 본다
         const look = norm([1, -.1, -sd * .28]), d = n[0] * look[0] + n[1] * look[1] + n[2] * look[2];
         let col = [250, 250, 246];
-        col = mix(col, [16, 16, 20], smooth(.55, .62, d));
+        col = col.map((v) => v * (1 - .14 * smooth(.15, .85, n[1]))); // 앞머리 그늘이 흰자 위쪽에
+        col = mix(col, [70, 44, 24], smooth(.5, .56, d)); // 눈동자 둘레의 짙은 갈색 테
+        col = mix(col, [14, 14, 18], smooth(.57, .63, d));
+        { const lo = norm([.9, -.42, -sd * .1]), sl = n[0] * lo[0] + n[1] * lo[1] + n[2] * lo[2]; col = mix(col, [46, 60, 82], smooth(.9, .985, sl) * smooth(.6, .66, d) * .55); } // 눈동자 아래쪽에 비친 물빛
         // 반짝이 — 눈동자 위쪽에 큰 점 하나 · 작은 점 하나
         const h1 = norm([.86, .32, -sd * .18]), h2 = norm([.95, -.05, -sd * .38]);
         const s1 = n[0] * h1[0] + n[1] * h1[1] + n[2] * h1[2], s2 = n[0] * h2[0] + n[1] * h2[1] + n[2] * h2[2];
@@ -88,15 +115,26 @@ function build(key) {
           c = mix(c, [214, 150, 140], smooth(-.06, -.015, dm) * smooth(0, -.02, dm) * .7);
           c = mix(c, [96, 74, 60], smooth(.02, .006, Math.abs(dm)) * .9);
           // 콧구멍 둘
-          for (const sd of [-1, 1]) { const d = Math.hypot((p[0] - (b0[0] + .42 * H)) / .05, (p[2] - sd * .1 * H) / .035, (p[1] - (b0[1] + .14 * H)) / .06); c = mix(c, [90, 90, 60], smooth(1.2, .6, d)); }
+          for (const sd of [-1, 1]) { const d = Math.hypot((p[0] - (b0[0] + .42 * H)) / .05, (p[2] - sd * .1 * H) / .035, (p[1] - (b0[1] + .14 * H)) / .06); c = mix(c, [90, 90, 60], smooth(1.2, .6, d)); c = mix(c, [255, 255, 226], smooth(1, .2, Math.hypot((p[0] - (b0[0] + .28 * H)) / .15, (p[2] - sd * .17 * H) / .045)) * smooth(.4, .9, n[1]) * .32); /* 윗부리 양옆의 윤기 */ }
+          c = c.map((v) => v * (.95 + .08 * noise(p[0] * 18, p[1] * 18, p[2] * 18)));
           return c;
         }});
   }
   // ── 접시(정수리 — 옅은 연두색 납작한 원판, 가장자리가 조금 도톰) ──
   {
     const top = add(headSurf(0, Math.PI / 2 - .12, .97), [0, .11 * H, 0]); // 머리칼 덩이 위로 — 정수리에 접시가 보이게
-    m.sweep('dish', (s) => { const a = Math.PI * s, e = Math.max(.02, Math.sin(a)); return {c: [top[0] - .3 * H * Math.cos(a), top[1] + .02, 0], u: [0, 1, 0], v: [0, 0, 1], a: .08 * e, b: .34 * H * e, r: (th) => 1 + .3 * Math.max(0, Math.cos(th)) * (1 - e)}; },
-      {ns: 10, nt: 16, island: [.5, 0, .7, .1], bone: 'head', paint: (p, n) => mix(DISH, DISH.map((v) => v * .85), smooth(.6, .95, Math.abs(p[2]) / (.32 * H))) });
+    m.sweep('dish', (s) => { const a = Math.PI * s, e = Math.max(.02, Math.sin(a)); return {c: [top[0] - .3 * H * Math.cos(a), top[1] + .07 /* 오목한 가운데로 머리칼 덩이가 뚫고 올라오지 않게 조금 띄운다 */, 0], u: [0, 1, 0], v: [0, 0, 1], a: .085 * Math.pow(e, .4), b: .34 * H * e, e: 3.2,
+      // 2026-12-24 접시답게 — 가장자리는 도톰한 테, 가운데는 오목하게 꺼진다(예전엔 볼록한 원판)
+      r: (th) => { if (Math.cos(th) <= 0) return 1; const rho = Math.hypot(Math.cos(a), Math.sin(th) * e); return .45 + .55 * smooth(.42, .88, rho); }}; },
+      {ns: 8, nt: 14, island: [.5, .3, .74, .42], bone: 'head', paint: (p, n) => {
+        const rho = Math.hypot((p[0] - top[0]) / (.3 * H), p[2] / (.34 * H));
+        let c = mix([184, 226, 216], DISH, smooth(.3, .72, rho)); // 가운데는 고인 물빛
+        c = c.map((v) => v * (1 - .14 * smooth(.5, .7, rho) * smooth(.8, .7, rho))); // 테 안쪽 그늘
+        c = mix(c, [232, 244, 208], smooth(.74, .86, rho) * smooth(.1, .6, n[1])); // 밝은 테
+        c = mix(c, DISH.map((v) => v * .7), smooth(.25, -.4, n[1])); // 옆 · 밑은 짙게
+        const hl = Math.hypot((p[0] - top[0]) / (.3 * H) - .22, p[2] / (.34 * H) + .26), h2 = Math.hypot((p[0] - top[0]) / (.3 * H) + .3, p[2] / (.34 * H) - .22);
+        return mix(c, [255, 255, 255], Math.max(smooth(.2, .1, hl) * .85, smooth(.07, .03, h2) * .7) * smooth(.75, .6, rho)); // 물 위 반짝이
+      }});
   }
   // ── 머리칼 — 머리 위를 통째로 덮는 덥수룩한 갈색 덩이(가발처럼) + 가장자리에 늘어진 굵은 가닥 ──
   //   2026-11-26 처음 판은 가는 가닥 마흔여섯이 듬성듬성해 발톱처럼 보였다. 기준 그림의 머리칼은 접시 둘레부터 머리를 덮고
@@ -112,8 +150,11 @@ function build(key) {
         const on = smooth(h - .005 + jag, h + .025 + jag, yn); // 경계를 좁게 — 넓으면 머리 겉과 겹치는 띠가 반투명하게 비쳤다
         return .78 + (1 - .78) * on + .04 * on * Math.sin(ang * 23 + yn * 9); // 덮지 않는 곳은 머리 속(머리 아래쪽이 좁아 .86 이면 뺨에 갈색이 비쳤다)
       }}; },
-      {ns: 24, nt: 28, island: [.5, .42, .75, .62], bone: 'head',
-        paint: (p, n, [s, t]) => { const ang = Math.atan2(p[2] - HC[2], p[0] - HC[0]); let c = mix(HAIR, HAIR_D, .35 + .35 * Math.sin(ang * 40 + noise(p[0] * 6, p[1] * 6, p[2] * 6) * 6)); c = mix(c, [204, 156, 100], smooth(.75, .95, Math.sin(ang * 17 + noise(p[0] * 4, p[1] * 4, p[2] * 4) * 5)) * .5); /* 밝은 결 */ return c.map((v) => v * (.82 + .3 * smooth(.2, 1, (p[1] - HC[1]) / CR[1]) + .08 * noise(p[0] * 25, p[1] * 25, p[2] * 25))); }});
+      {ns: 20, nt: 28, island: [.5, .42, .75, .62], bone: 'head',
+        paint: (p, n, [s, t]) => { const ang = Math.atan2(p[2] - HC[2], p[0] - HC[0]); let c = mix(HAIR, HAIR_D, .35 + .35 * Math.sin(ang * 40 + noise(p[0] * 6, p[1] * 6, p[2] * 6) * 6)); c = mix(c, [204, 156, 100], smooth(.75, .95, Math.sin(ang * 17 + noise(p[0] * 4, p[1] * 4, p[2] * 4) * 5)) * .5); /* 밝은 결 */
+          c = mix(c, HAIR_D.map((v) => v * .78), smooth(.82, .97, Math.sin(ang * 71 + noise(p[0] * 9, p[1] * 9, p[2] * 9) * 4)) * .35); // 가는 가닥 골(2026-12-24)
+          const dr = Math.hypot((p[0] - HC[0] - .114 * H) / (.3 * H), p[2] / (.34 * H)), up = smooth(.55, .9, (p[1] - HC[1]) / CR[1]); // 접시 둘레에 드리운 그늘
+          return c.map((v) => v * (.82 + .3 * smooth(.2, 1, (p[1] - HC[1]) / CR[1]) + .08 * noise(p[0] * 25, p[1] * 25, p[2] * 25)) * (1 - .3 * up * smooth(1.9, 1.05, dr))); }});
     // 가장자리 굵은 가닥 — 덩이 끝에서 아래로 늘어진다(얼굴 앞은 짧게)
     let k = 0; const cnt = 30;
     for (let i = 0; i < cnt; i++) {
@@ -122,8 +163,18 @@ function build(key) {
       const root = headSurf(u, v, 1.08), out = norm(add(root, HC, -1)), dir = norm(add(out.map((q) => q * .45), [0, -1, 0], 1));
       const len = (.32 + .12 * Math.sin(i * 2.3) + .15 * (1 - front)) * st.hair * H, W = (.16 + .04 * Math.sin(i * 1.7)) * H, tw = norm(cross(dir, out)), nn = norm(cross(tw, dir));
       m.sweep('hair' + k++, (s) => ({c: add(add(root, dir, len * s), out, .04 * Math.sin(s * Math.PI)), u: nn, v: tw, a: .035 * (1 - .6 * s) + .006, b: W * (1 - .9 * Math.pow(s, 1.2)) + .006}),
-        {ns: 3, nt: 5, capEnd: .02, capRings: 1, island: [.75 + (k % 5) * .05, .42, .8 + (k % 5) * .05, .5], bone: 'head',
+        {ns: 3, nt: 4, capEnd: .02, capRings: 1, island: [.75 + (k % 5) * .05, .42, .8 + (k % 5) * .05, .5], bone: 'head',
           paint: (p, n, [s, t]) => mix(HAIR, HAIR_D, .3 + .4 * Math.sin(t * Math.PI * 5 + k)).map((q) => q * (.85 + .2 * (1 - s)))});
+    }
+    // 2026-12-24 안쪽 줄 — 바깥 가닥 뒤로 한 줄 더(짧고 짙다), 옆 · 뒤에만. 가닥 틈으로 초록 머리가 비쳐 듬성듬성해 보였다
+    const cnt2 = 12;
+    for (let i = 0; i < cnt2; i++) {
+      const u = Math.PI * (.42 + 1.16 * (i + .5) / cnt2), dx = Math.cos(u), dz = Math.sin(u), v = Math.asin(clamp(hairLine(dx, dz) + .1, -.9, .9));
+      const root = headSurf(u, v, 1.04), out = norm(add(root, HC, -1)), dir = norm(add(out.map((q) => q * .3), [0, -1, 0], 1));
+      const len = (.36 + .08 * Math.sin(i * 3.1)) * st.hair * H, W = (.19 + .03 * Math.sin(i * 2.9)) * H, tw = norm(cross(dir, out)), nn = norm(cross(tw, dir));
+      m.sweep('hairIn' + i, (s) => ({c: add(add(root, dir, len * s), out, .02 * Math.sin(s * Math.PI)), u: nn, v: tw, a: .03 * (1 - .6 * s) + .006, b: W * (1 - .9 * Math.pow(s, 1.3)) + .006}),
+        {ns: 3, nt: 4, capEnd: .02, capRings: 1, island: [.75 + (i % 5) * .05, .5, .8 + (i % 5) * .05, .58], bone: 'head',
+          paint: (p, n, [s, t]) => mix(HAIR_D, HAIR, .15 + .2 * Math.sin(t * Math.PI * 5 + i)).map((q) => q * (.72 + .18 * (1 - s)))});
     }
   }
 
@@ -131,16 +182,24 @@ function build(key) {
   const fins = {}, legs = {};
   for (const sd of [-1, 1]) {
     const sh = [1.3, .08, sd * .46], D = norm([.55, -.35, sd * .76]), L = 1.25 * Lm;
-    limb(m, 'arm' + sd, sh, D, L, .15, .1, {ns: 6, nt: 8, cap: 0, island: sd < 0 ? [0, .62, .25, .74] : [.25, .62, .5, .74], bone: 'fin' + sd,
-      paint: (p, n, [s, t]) => skin(p, n, s * 3.2, st)});
+    // 2026-12-24 [사용자: "갓파 좀 더 디테일하게 다듬어줘"] — 곧은 관이던 팔에 어깨 볼록 · 팔꿈치 마디 · 아래팔 굴곡 · 가는 손목
+    limb(m, 'arm' + sd, sh, D, L, .155, .09, {ns: 10, nt: 8, cap: 0, island: sd < 0 ? [0, .62, .25, .74] : [.25, .62, .5, .74], bone: 'fin' + sd,
+      prof: (s) => 1 + .2 * G(s, .06, .13) - .07 * G(s, .32, .1) + .26 * G(s, .5, .06) + .1 * G(s, .68, .11) - .06 * G(s, .95, .08),
+      paint: (p, n, [s, t]) => { let c = skin(p, n, s * 3.2, st, smooth(-.35, -.8, n[1]) * .22); c = c.map((v) => v * (1 - .14 * G(s, .5, .035) * smooth(.2, -.4, n[1]))); /* 팔꿈치 안쪽 주름 */ return c.map((v) => v * (1 - .16 * smooth(.12, 0, s))); /* 겨드랑이 그늘 */ }});
     const wrist = add(sh, D, L);
-    // 손바닥 + 손가락 셋
-    ell(m, 'palm' + sd, wrist, .14, .06, .14, {ns: 6, nt: 8, island: sd < 0 ? [.5, .62, .58, .7] : [.58, .62, .66, .7], bone: 'fin' + sd, paint: (p, n) => skin(p, n, 0, st, .3)});
+    // 손 — 팔 방향으로 누운 넓적한 손바닥 + 부채처럼 벌린 손가락 셋(끝은 뾰족한 발톱) + 손가락 사이 물갈퀴 막(예전엔 발에만 있었다)
+    let HU = Math.abs(D[1]) > .9 ? [1, 0, 0] : [0, 1, 0]; HU = norm(add(HU, D, -(HU[0] * D[0] + HU[1] * D[1] + HU[2] * D[2]))); const HV = norm(cross(D, HU));
+    const along = (p, ax) => (p[0] - wrist[0]) * ax[0] + (p[1] - wrist[1]) * ax[1] + (p[2] - wrist[2]) * ax[2];
+    m.sweep('palm' + sd, (s) => { const a = Math.PI * s, e = Math.max(.02, Math.sin(a)); return {c: add(wrist, D, .1 - .15 * Math.cos(a)), u: HU, v: HV, a: .055 * Math.pow(e, .6), b: .15 * e}; },
+      {ns: 6, nt: 8, island: sd < 0 ? [.5, .62, .58, .7] : [.58, .62, .66, .7], bone: 'fin' + sd, paint: (p, n) => skin(p, n, 0, st, .25 + .35 * smooth(.2, -.6, n[1]), 0)});
     for (let f = -1; f <= 1; f++) {
-      const fd = norm(add(D, [0, -.1, f * .5 * sd], 1));
-      limb(m, `finger${sd}_${f}`, wrist, fd, .32 * Lm, .045, .025, {ns: 3, nt: 6, island: [.66 + (f + 1) * .03, .62, .69 + (f + 1) * .03, .7], bone: 'fin' + sd,
-        paint: (p, n, [s]) => mix(skin(p, n, 0, st, .2), [236, 236, 220], smooth(.82, .95, s))});
+      const fd = norm(add(add(D, HV, f * .62), HU, -.06));
+      limb(m, `finger${sd}_${f}`, add(wrist, D, .14), fd, .36 * Lm, .05, .014, {ns: 3, nt: 6, cap: .012, island: [.66 + (f + 1) * .03, .62, .69 + (f + 1) * .03, .7], bone: 'fin' + sd,
+        paint: (p, n, [s]) => mix(skin(p, n, 0, st, .2, 0).map((v) => v * (1 - .16 * G(s, .38, .05))), [240, 236, 214], smooth(.72, .84, s))});
     }
+    m.sweep('handweb' + sd, (s) => { const a = Math.PI * s, e = Math.max(.02, Math.sin(a)); return {c: add(wrist, D, .14 + (.14 - .15 * Math.cos(a)) * Lm), u: HU, v: HV, a: .012, b: .16 * Lm * e}; },
+      {ns: 5, nt: 8, island: sd < 0 ? [.24, .86, .37, .94] : [.37, .86, .5, .94], bone: 'fin' + sd,
+        paint: (p, n) => { const ang = Math.atan2(along(p, HV), Math.max(.02, along(p, D) - .1)); return mix(skin(p, n, 0, st, .5, 0), [198, 216, 122], .32).map((v) => v * (.97 - .13 * smooth(.6, .95, Math.sin(ang * 11)))); }});
     fins[sd < 0 ? 'R' : 'L'] = {root: sh, tip: wrist};
   }
   // ── 다리(뒤로 뻗어 개구리처럼 찬다 — 허벅지 · 정강이, 발은 세 갈래 물갈퀴) ──
@@ -148,15 +207,18 @@ function build(key) {
     const hip = [-1.45, -.1, sd * .3];
     legs[sd < 0 ? 'R' : 'L'] = {root: hip};
     const D1 = norm([-.8, -.15, sd * .45]), L1 = .95 * Lm, knee = add(hip, D1, L1), D2 = norm([-.95, .05, -sd * .12]), L2 = 1.0 * Lm, ankle = add(knee, D2, L2);
-    limb(m, 'thigh' + sd, hip, D1, L1, .2, .13, {ns: 6, nt: 10, cap: .12, island: sd < 0 ? [0, .74, .25, .86] : [.25, .74, .5, .86], bone: 'leg' + sd, paint: (p, n, [s]) => skin(p, n, s * 2.4, st)});
-    limb(m, 'shin' + sd, knee, D2, L2, .13, .08, {ns: 6, nt: 10, cap: 0, island: sd < 0 ? [.5, .74, .75, .86] : [.75, .74, 1, .86], bone: 'leg' + sd, paint: (p, n, [s]) => skin(p, n, s * 2.6 + .5, st)});
+    limb(m, 'thigh' + sd, hip, D1, L1, .2, .13, {ns: 8, nt: 8, cap: .12, island: sd < 0 ? [0, .74, .25, .86] : [.25, .74, .5, .86], bone: 'leg' + sd,
+      prof: (s) => 1 + .14 * G(s, .3, .22) - .05 * G(s, .72, .12) + .22 * G(s, 1, .09) /* 허벅지 근육 · 무릎 마디(2026-12-24) */, paint: (p, n, [s]) => skin(p, n, s * 2.4, st, smooth(-.35, -.8, n[1]) * .2)});
+    limb(m, 'shin' + sd, knee, D2, L2, .13, .08, {ns: 8, nt: 8, cap: 0, island: sd < 0 ? [.5, .74, .75, .86] : [.75, .74, 1, .86], bone: 'leg' + sd,
+      prof: (s) => 1 + .22 * G(s, 0, .09) + .2 * G(s, .32, .18) - .04 * G(s, .72, .12) + .2 * G(s, .96, .07) /* 무릎 · 종아리 · 복사뼈 */, paint: (p, n, [s]) => skin(p, n, s * 2.6 + .5, st).map((v) => v * (1 - .12 * G(s, .03, .03)))});
     for (let f = -1; f <= 1; f++) {
       const fd = norm(add(D2, [0, -.05, f * .45], 1));
-      limb(m, `toe${sd}_${f}`, ankle, fd, .42 * Lm, .055, .03, {ns: 3, nt: 6, flat: .7, island: [.5 + (f + 1) * .08 + (sd > 0 ? .25 : 0), .86, .56 + (f + 1) * .08 + (sd > 0 ? .25 : 0), .94], bone: 'foot' + sd,
-        paint: (p, n, [s]) => mix(skin(p, n, 0, st, .2), [236, 236, 220], smooth(.84, .96, s))});
+      limb(m, `toe${sd}_${f}`, ankle, fd, .46 * Lm, .055, .016, {ns: 3, nt: 6, flat: .7, cap: .012, island: [.5 + (f + 1) * .08 + (sd > 0 ? .25 : 0), .86, .56 + (f + 1) * .08 + (sd > 0 ? .25 : 0), .94], bone: 'foot' + sd,
+        paint: (p, n, [s]) => mix(skin(p, n, 0, st, .2, 0), [240, 236, 214], smooth(.74, .86, s))});
     }
     // 물갈퀴(발가락 사이 얇은 막)
-    ell(m, 'web' + sd, add(ankle, D2, .2 * Lm), .2 * Lm, .025, .2 * Lm, {ns: 6, nt: 8, island: sd < 0 ? [0, .86, .12, .94] : [.12, .86, .24, .94], bone: 'foot' + sd, paint: (p, n) => skin(p, n, 0, st, .4).map((v) => v * .95)});
+    ell(m, 'web' + sd, add(ankle, D2, .2 * Lm), .22 * Lm, .02, .22 * Lm, {ns: 6, nt: 8, island: sd < 0 ? [0, .86, .12, .94] : [.12, .86, .24, .94], bone: 'foot' + sd,
+      paint: (p, n) => { const fw = (p[0] - ankle[0]) * D2[0] + (p[1] - ankle[1]) * D2[1] + (p[2] - ankle[2]) * D2[2], ang = Math.atan2((p[2] - ankle[2]) - fw * D2[2], Math.max(.02, fw)); return mix(skin(p, n, 0, st, .5, 0), [198, 216, 122], .3).map((v) => v * (.97 - .13 * smooth(.6, .95, Math.sin(ang * 11)))); }}); // 물갈퀴 살(2026-12-24)
   }
   return {m, fins, legs};
 }
@@ -164,7 +226,9 @@ function build(key) {
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STAGES);
 for (const key of keys) {
   const {m, fins, legs} = build(key);
-  const {glb, tris} = await bake(key, m, {fins, legs, source: 'design/aqua3d-review/polar/kappa-build.mjs', roughness: .5, weight: (part, g, [s]) => {
+  const {glb, tris} = await bake(key, m, {fins, legs, source: 'design/aqua3d-review/polar/kappa-build.mjs', atlas: 2048, compress: {textureSize: 1024}, roughness: .5, weight: (part, g, [s]) => {
+    // 손(손바닥 · 손가락 · 손 물갈퀴)은 팔 끝과 같은 몫으로 통째로 — 부위마다 제 s 로 섞으면 손이 손목에서 떨어져 논다(2026-12-24)
+    if (/^(palm|finger|handweb)/.test(part.name ?? '')) { const root = part.bone === 'fin1' ? 6 : 8; return [[root, .3], [root + 1, .701]]; }
     if (part.bone === 'head') return [[0, 1]];
     if (part.bone === 'tail') return [[5, 1]];
     // 다리(2026-11-26 — 두 발로 걷게): 다리마다 제 뼈. 허벅지 뿌리는 엉덩이(spine_5)와 섞어 이음매가 벌어지지 않게

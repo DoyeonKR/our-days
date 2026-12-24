@@ -44138,8 +44138,8 @@
       "family": "kappa",
       "form": "adult",
       "file": "public/aqua/models/fish/kappa.glb",
-      "triangles": 7698,
-      "bytes": 74148,
+      "triangles": 7924,
+      "bytes": 142088,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44150,29 +44150,21 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "leg_L",
+        "leg_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7fabd520dcbf619feff626edc1e5c3417effe0121c6c483dab49f56ac00303da",
-      "sha256": "3b0c0f206a7d248a730789583074d2248c64d3561d9a1c84e33c323ff8a66df1",
-      "authoringProfile": {
-        "key": "kappa",
-        "name": "갓파",
-        "grade": "신화",
-        "cm": 100,
-        "water": "fresh",
-        "body": "kappa",
-        "widthRatio": 0.5,
-        "life": "강 바닥 · 가운데를 개구리처럼 차며 헤엄 · 숨 쉬러 수면 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/kappa-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "0a4b808f1e71680c32f2575373d40f160a0b56266a45268f9df8f649f1ad77f3",
+      "sha256": "1bddeb771d84c7057ae1900887b72cc0af32c926bbdf1a5e32deb5a99b927143",
+      "geometryAuthoring": "design/aqua3d-review/polar/kappa-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44189,40 +44181,27 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]"
+      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "juv_kappa": {
       "kind": "fish",
       "family": "kappa",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_kappa.glb",
-      "triangles": 7698,
-      "bytes": 74340,
+      "triangles": 7924,
+      "bytes": 140580,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44233,29 +44212,21 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "leg_L",
+        "leg_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "b430b3c2b5e6a97568d11bab9caffaec03dd29d7f76eac38eaf02762c0a6d828",
-      "sha256": "50d9f617214207adfbbcbb4563a16e307f99a1561f1cad002e1f1d4bb29a16ab",
-      "authoringProfile": {
-        "key": "kappa",
-        "name": "갓파",
-        "grade": "신화",
-        "cm": 100,
-        "water": "fresh",
-        "body": "kappa",
-        "widthRatio": 0.5,
-        "life": "강 바닥 · 가운데를 개구리처럼 차며 헤엄 · 숨 쉬러 수면 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/kappa-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "671a26567bd7fda38097078cb34af59788d59a17da24fa1f434b8aac0925e504",
+      "sha256": "05d38e381d9a0a6ac1463467186d3baa7928aabbb52acec3d3a463dca25c781b",
+      "geometryAuthoring": "design/aqua3d-review/polar/kappa-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44272,40 +44243,27 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]"
+      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "fry_kappa": {
       "kind": "fish",
       "family": "kappa",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_kappa.glb",
-      "triangles": 7698,
-      "bytes": 74392,
+      "triangles": 7924,
+      "bytes": 140392,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44316,29 +44274,21 @@
         "fin_L",
         "fin_L_tip",
         "fin_R",
-        "fin_R_tip"
+        "fin_R_tip",
+        "leg_L",
+        "leg_R"
       ],
       "anatomyKind": "mammal",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2d3ad5786ed3d5be199419fd1c65d11b206bf426a816936b464a2098f8bdaac9",
-      "sha256": "5816043826a09a59b3665a4c714c8caafc1f1f2062a10cd07abca7a7ce7d4ec6",
-      "authoringProfile": {
-        "key": "kappa",
-        "name": "갓파",
-        "grade": "신화",
-        "cm": 100,
-        "water": "fresh",
-        "body": "kappa",
-        "widthRatio": 0.5,
-        "life": "강 바닥 · 가운데를 개구리처럼 차며 헤엄 · 숨 쉬러 수면 · 바위에서 쉰다"
-      },
-      "geometryAuthoring": "part-built (design/aqua3d-review/polar/kappa-build.mjs) — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "bae328f6412d2d9c1e279e2aa8ffa7e06ed235ed2a28005a52f807fd69530d68",
+      "sha256": "4e72686dc340c8a520ba1f16dce8b05473710cc45dc7a9b06be2ce9694578d28",
+      "geometryAuthoring": "design/aqua3d-review/polar/kappa-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44355,32 +44305,19 @@
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]"
+      "added": "2026-11-26 [사용자: \"이벤트로 갓파쿠도 잡히게 해줘\" → \"최대한 유사하게 만들어 허락받았어\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "bottlenose_dolphin": {
       "kind": "fish",
