@@ -1913,6 +1913,14 @@ select {
 .home-story-v3 .home-day-count strong { color: #fff !important; font-size: 56px; font-weight: 900; letter-spacing: -2.6px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 4px 16px rgba(15, 6, 20, .24); }
 .home-day-count strong { font-size: 48px; font-weight: 850; letter-spacing: -2.2px; line-height: 1.06; font-variant-numeric: tabular-nums; }
 .home-story-v3 .home-day-count.is-long strong { font-size: 40px; }
+/* 2026-12-24 1,000일을 넘기면 숫자(56px · 폭 154px)가 반쪽 칸(375px 폰에서 139px)보다 넓어 "1,08 / 9" 로 꺾였다 — 칸 폭에 맞춰 줄이고 한 줄로 묶는다.
+   --day-em 은 HomeExperience 가 글자 수로 어림한 폭(em). 칸 단위(cqi)를 모르는 브라우저는 예전 그대로다.
+   조건을 width: 1cqi 로 쓰면 빌드가 이 묶음을 통째로 뺀다(2026-12-24 dev 빌드에서 확인) — container-type 으로 묻는다 */
+@supports (container-type: inline-size) {
+  .home-story-v3 .home-personal-story-block { container-type: inline-size; }
+  .home-story-v3 .home-day-count strong { font-size: min(56px, calc(96cqi / var(--day-em, 2))); white-space: nowrap; overflow-wrap: normal; }
+  .home-story-v3 .home-day-count.is-long strong { font-size: min(40px, calc(96cqi / var(--day-em, 2))); }
+}
 .home-day-count.is-long strong { font-size: 36px; }
 .home-story-v3 .home-day-count > span { color: rgba(255, 255, 255, .86); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .home-day-count > span { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }

@@ -384,8 +384,11 @@ async function build() {
   // 2026-12-23 [사용자: 나시티 · 치마] — 플리스 · 청반바지 → 민소매 나시티(크림빛 흰 골지) · 무릎 위 남색 주름치마(안에 같은 색 속바지).
   //   니삭스 · 캔버스 하이탑 · 가방은 그대로. 뼈 자리(B.* · 팔 · 다리 점)는 그대로 두고 옷과 드러난 살(목 · 어깨 · 팔)만 새로 지었다.
   //   몸은 굴곡을 과장하지 않고(아래 TORSO_CURVE), 나시는 쇄골 높이 둥근 목둘레 · 어깨끈 4.7cm · 아래는 치마 허리 안으로 들어간다(배가 드러나지 않는다)
-  const TANK = [232, 229, 220], TANK_SH = [188, 184, 174];                               // 나시티 · 바인딩 박음질 그늘
+  // 나시티 색 — [232,229,220] 은 R·G·B 가 거의 같아, 푸른 하늘빛 · 청록 보조광을 받으면 회색으로 읽혔다. 파랑을 덜어 따뜻한 크림색으로 둔다
+  //   (가장 밝은 자리도 255 언저리에 머무는 값 — 골지 줄이 하얗게 날아가지 않는다). 그늘 · 윤곽은 여전히 그리지 않는다
+  const TANK = [242, 230, 211], TANK_SH = [196, 182, 160];                               // 나시티 · 바인딩 박음질 그늘
   const SKIRT = [52, 72, 122], SKIRT_DK = [30, 42, 76], SKIRT_LINE = [232, 234, 230];     // 주름치마 · 주름 골/속바지 · 밑단 위 흰 줄
+  const SKIRT_IN = [38, 53, 94];                                                          // 치마 밑면(아래에서 올려다보는 면) — 바깥 천보다 조금 더 짙은 남색
   const BAG = [216, 208, 186];
   const HAIR = [22, 19, 18];
 
@@ -402,8 +405,11 @@ async function build() {
     const topHi = .9 + .13 * smooth(-.3, .85, n[1]) + .05 * smooth(.2, .9, n[2]);
     return base.map((v) => v * (.96 + .05 * (g - .5) + .06 * (cl - .5)) * topHi);
   };
-  // 맨살(목 · 어깨 · 팔 · 다리 · 손) — 얼굴 스캔 피부톤에서 조금 눌러 쓴다
-  const skin = (p) => SKIN.map((v, k) => v * (.89 + .09 * n3(p, 140, 2)) * [.94, .86, .80][k]);
+  // 맨살(목 · 어깨 · 팔 · 다리 · 손) — 얼굴 스캔의 볼 색에 얼굴과 같은 곱하기 색(WARM)만 걸어 얼굴과 같은 톤으로 둔다(잔 얼룩 ±3% 는 그대로).
+  //   예전엔 볼 색 × (.89~.98) × [.94,.86,.80] 이라 얼굴(볼 색 × WARM)보다 12~18% 어둡고 주황 쪽이어서 턱 · 목에서 색이 한 단 달라졌다
+  const SKIN_LV = .985;
+  const SKIN_WARM = [228, 164, 150];                                                      // 무릎 · 팔꿈치에 옅게 얹는 붉은 기(밝아진 살색 기준으로 다시 잡았다)
+  const skin = (p) => SKIN.map((v, k) => v * WARM[k] * SKIN_LV * (.97 + .06 * n3(p, 140, 2)));
   const bodySkin = (p, n) => {
     let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
     // 쇄골 — 목 밑에서 어깨로 가는 옅은 빛 줄과 그 아래 그늘(모양은 그대로 — 색만)
@@ -607,7 +613,7 @@ async function build() {
       paint: (p, n, st) => {
         const s = st[0], out = sd * n[0];
         let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
-        col = mix(col, [226, 176, 160], Math.exp(-(((s - .5) / .035) ** 2)) * smooth(.1, .7, -n[2]) * .32); // 팔꿈치 살짝 붉게
+        col = mix(col, SKIN_WARM, Math.exp(-(((s - .5) / .055) ** 2)) * smooth(.1, .7, -n[2]) * .2); // 팔꿈치 살짝 붉게(넓고 옅게 — 띠로 보이지 않게)
         return col.map((v) => v * (1
           - .07 * smooth(.2, .8, -out) * smooth(.1, .3, s)                          // 몸 쪽(팔 안쪽) 옅은 그늘
           - .05 * Math.exp(-(((s - .5) / .03) ** 2)) * smooth(.2, .8, n[2])          // 팔오금
@@ -714,7 +720,7 @@ async function build() {
         const kneeTint = Math.exp(-(((p[1] - kneeY) / .03) ** 2)) * smooth(0, .6, n[2]);
         const sock = smooth(sockY + .004, sockY - .002, p[1]);
         let col = skin(p).map((v) => v * (.95 + .07 * smooth(-.5, .7, n[1])));
-        col = mix(col, [226, 176, 160], kneeTint * .35);
+        col = mix(col, SKIN_WARM, kneeTint * .3);
         // 니삭스 — 세로 골지, 고무단은 더 촘촘한 골 · 그 아래 가는 색 줄 둘, 종아리 뒤는 살짝 늘어난 결
         const ang = Math.atan2(p[0] - sd * (B.legX + .008), p[2] - B.bodyZ);
         const cuff = smooth(sockY - .034, sockY - .028, p[1]);
@@ -808,7 +814,10 @@ async function build() {
       col = mix(col, SKIRT_DK, band(s - SK.band, .006) * .7);   // 허리띠 아래 박음질
       col = mix(col, SKIRT_DK, band(s - .004, .004) * .5);      // 허리띠 윗단
       col = mix(col, SKIRT_LINE, band(s - .925, .013) * .92);   // 밑단 위 흰 줄
-      return col.map((v) => v * (1 - .3 * strapShade(p)));
+      col = col.map((v) => v * (1 - .3 * strapShade(p)));
+      // 밑단은 sweep 의 끝 부채꼴로 막혀 있고(안쪽 면은 보이지 않는다) 그 면은 맨 끝 줄(s = 1)의 색을 쓴다 — 아래에서 올려다보면 바깥 천과
+      //   같은 밝은 남색 판으로 보였다. 맨 끝 줄을 짙은 남색으로 두어 치마 속처럼 어둡게 읽히게 한다(바깥에서는 밑단 맨 끝의 가는 접힌 단으로 보인다)
+      return mix(col, skirtCloth(p, n, SKIRT_IN), smooth(.978, .988, s));
     },
   });
 

@@ -60,3 +60,12 @@ export function ambientMoodOf(kstHour: number): AmbientMood {
   if (h >= 16.5 && h < 19.5) return { badge: "노을 지는 저녁", tone: "golden" };
   return { badge: "고요한 별빛 밤", tone: "night" };
 }
+
+/** 홈 날짜 숫자("1,089" · "D+1,089")의 어림 폭(em) — 숫자 0.64 · 쉼표 0.23 · 그 밖(D · +) 0.72.
+ *  56px 굵은 숫자(자간 -2.6px · tabular-nums)를 재서 정했다: "999" 106.6px = 1.90em, "1,089" 154.2px = 2.75em.
+ *  실제보다 조금 넉넉하게 잡는다(서체를 바꿔도 칸을 넘지 않게). 홈 카드가 이 값으로 글자 크기를 칸 폭에 맞춘다 */
+export function dayCountEm(text: string): number {
+  let em = 0;
+  for (const c of text) em += c >= "0" && c <= "9" ? 0.64 : c === "," || c === "." ? 0.23 : 0.72;
+  return Math.max(1, Math.round(em * 100) / 100);
+}

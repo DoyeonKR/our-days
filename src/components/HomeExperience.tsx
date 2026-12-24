@@ -1,13 +1,13 @@
 "use client";
 
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSharedAppearance } from "@/components/SharedAppearanceProvider";
 import HomeWorld from "@/components/HomeWorld";
 import Icon from "@/components/Icon";
 import HomeAppearanceEditor from "@/components/HomeAppearanceEditor";
 import { DEFAULT_HOME_APPEARANCE, homeAppearanceKey, homeSubtitle, glueEdgeEmoji, normalizeHomeAppearance, readHomeAppearance, writeHomeAppearance, type HomeAppearance } from "@/lib/homePersonalization";
-import { ambientMoodOf, nextMilestoneOf } from "@/lib/homeMilestone";
+import { ambientMoodOf, dayCountEm, nextMilestoneOf } from "@/lib/homeMilestone";
 import { kstHourFloatOf } from "@/lib/scenetime";
 import { haptic } from "@/lib/haptic";
 
@@ -89,6 +89,7 @@ function PersonalHome(props:HomeProps & {storageKey:string}) {
   useEffect(()=>{if(shared)return;try{setAppearance(readHomeAppearance(localStorage,props.storageKey));}catch{setAppearance({...DEFAULT_HOME_APPEARANCE});}setReady(true);},[props.storageKey,shared]);
   const subtitle=homeSubtitle(appearance,!!partnerName);
   const milestone=nextMilestoneOf(nDays);
+  const dayText=(appearance.dayFormat === "dplus"?"D+":"")+nDays.toLocaleString();
   async function save(next:HomeAppearance) {
     if(shared)await shared.save({home:normalizeHomeAppearance(next)},editVersion.current);
     else try{if(!writeHomeAppearance(localStorage,props.storageKey,next))return false;}catch{return false;}
@@ -113,7 +114,7 @@ function PersonalHome(props:HomeProps & {storageKey:string}) {
     </header>
     <p className="home-personal-saved" role="status">{saved?(shared?.linked?"커플 공통 설정에 저장했어요":"이 기기에 저장했어요"):""}</p>
     <section className={`home-story-v3 ${milestone.isToday ? "is-milestone-day" : ""}`} aria-label="함께한 시간">
-      <div className="home-personal-story-block">{appearance.story && <p className="home-kicker home-personal-story">{appearance.story}</p>}{appearance.showDays && <p className={`home-day-count home-personal-days ${nDays >= 10000 || appearance.dayFormat === "dplus" ? "is-long" : ""}`}><strong>{appearance.dayFormat === "dplus"?"D+":""}{nDays.toLocaleString()}</strong>{appearance.dayLabel && <span>{appearance.dayLabel}</span>}</p>}</div>
+      <div className="home-personal-story-block">{appearance.story && <p className="home-kicker home-personal-story">{appearance.story}</p>}{appearance.showDays && <p className={`home-day-count home-personal-days ${nDays >= 10000 || appearance.dayFormat === "dplus" ? "is-long" : ""}`} style={{ "--day-em": dayCountEm(dayText) } as CSSProperties}><strong>{dayText}</strong>{appearance.dayLabel && <span>{appearance.dayLabel}</span>}</p>}</div>
       <div className="home-story-names">{/* 상대가 없으면 이름 자리에 문구를 넣지 않는다 — "도연 ♥ 우리의 이야기"가 사람 이름처럼 읽혔다(2026-10-30) */}
         <p>
           {me || "나"}
