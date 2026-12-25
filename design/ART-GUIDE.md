@@ -170,6 +170,7 @@ B 의 key: `junk_buoy` `junk_basket` `junk_oar` `junk_ring` `junk_pole` `junk_st
 **그림**: 모델을 찍은 카드 → `polar/cards-to-art.mjs` → `scripts/aqua-model-profiles.mjs` → `polar/sync-hashes.mjs`. 검수 `polar/review-kappa.webp`.
 **움직임**: 2026-12-07 서서 하는 동작 다섯 · 물속 발차기 · 걸음 매끄럽게 — README §10.37.
 **디테일**: 2026-12-24 몸통 굴곡 · 팔꿈치와 무릎 마디 · 누운 손바닥과 손 물갈퀴 · 접시 테와 물빛 · 머리칼 안쪽 줄 · 살갗 점 · 텍스처 1024 — README §10.100. 검수 `polar/review-kappa-1224.webp`.
+**어른 얼굴**: 2026-12-25 다 큰 갓파만 — 벗겨진 연노랑 돔 · 둘레의 검은 머리칼 · 작고 졸린 눈 · 불룩한 주둥이와 처진 입 · 뾰족한 귀(기준 사진 한 장, 픽셀은 쓰지 않음). 위 **모델** 줄의 생김새는 어린 것 · 새끼에만 남는다 — README §10.102. 검수 `polar/review-kappa-1225.webp`.
 
 ### D8. 유진 — 그림 3장 + 3D 모델 3개 (2026-11-26, 본인 요청 · 공개 배포 동의 — Claude 세션이 만들었다 · 다시 그리지 않는다)
 

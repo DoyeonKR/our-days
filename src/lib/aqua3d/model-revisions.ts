@@ -188,7 +188,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  bottlenose_dolphin:'53d0f44b4d4e',
  fry_kappa:'4e72686dc340',
  juv_kappa:'05d38e381d9a',
- kappa:'1bddeb771d84',
+ kappa:'90b93b8416ff',
  fry_beluga:'2c2050531bf9',
  juv_beluga:'5e743058bf51',
  beluga:'39b837d18aaa',

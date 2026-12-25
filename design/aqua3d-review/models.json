@@ -44138,8 +44138,8 @@
       "family": "kappa",
       "form": "adult",
       "file": "public/aqua/models/fish/kappa.glb",
-      "triangles": 7924,
-      "bytes": 142088,
+      "triangles": 7896,
+      "bytes": 133160,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44162,8 +44162,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0a4b808f1e71680c32f2575373d40f160a0b56266a45268f9df8f649f1ad77f3",
-      "sha256": "1bddeb771d84c7057ae1900887b72cc0af32c926bbdf1a5e32deb5a99b927143",
+      "sourceSHA256": "f50361fd129a3dcb91ba8bb705ae464f1d2721c5fcc0a0a952ce6e3b2708953a",
+      "sha256": "90b93b8416ffa3ae9dafac4bd18af6b13584db9f98cd56fb0c7d33dfafef9df7",
       "geometryAuthoring": "design/aqua3d-review/polar/kappa-build.mjs",
       "coordinateSystem": {
         "up": "+Y",

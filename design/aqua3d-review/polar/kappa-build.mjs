@@ -6,13 +6,15 @@
 // 2026-12-24 [사용자: "갓파 좀 더 디테일하게 다듬어줘"] — 생김새는 그대로 두고 결을 더했다: 몸통 굴곡(어깨 · 볼록한 배 · 목) · 팔꿈치와 무릎 마디 · 종아리 ·
 //   누운 손바닥과 손 물갈퀴 · 뾰족한 발톱 · 접시 테두리와 고인 물빛 · 머리칼 안쪽 줄 · 살갗 얼룩과 점 · 끝이 가늘어지는 줄무늬 · 그늘(머리칼 밑 · 턱 밑 · 겨드랑이).
 //   뼈 이름 · 자리(어깨 sh · 엉덩이 hip · 손목)는 그대로다 — 움직임 코드(glb.ts)는 안 바뀐다. 텍스처는 2048 로 칠해 1024 로 낸다(512 에선 점 · 눈 테가 뭉갰다).
+// 2026-12-25 [사용자: 기준 사진 한 장 + "갓파 최종 형태 얼굴은 이렇게 만들어줘 어른버전"] — 어른(kappa)만 얼굴을 새로 지었다(realHead): 벗겨진 연노랑 정수리 ·
+//   둘레의 검은 머리칼 한 줄 · 작고 졸린 눈 · 불룩한 연노랑 주둥이와 처진 입 · 뾰족한 귀 · 올리브빛 얼굴. 위 3 ~ 4줄의 생김새(큰 흰 눈 · 갈색 머리칼 · 납작한 부리)는 어린 것 · 새끼에만 남는다.
 // 수조에서는 엎드려 헤엄치는 자세(+X 머리) — 팔은 앞옆으로 젓고(fin 뼈) 다리는 뒤로 뻗어 개구리처럼 찬다(꼬리 뼈).
 // node design/aqua3d-review/polar/kappa-build.mjs [key...]
 import {writeFile} from 'node:fs/promises';
 import {Model, bake, spineWeight, clamp, smooth, mix, fbm, noise, norm, add, cross} from './kit.mjs';
 
 const STAGES = {
-  kappa: {head: 1, limb: 1, hair: 1, stripe: 1, eye: 1},
+  kappa: {head: 1, limb: 1, hair: 1, stripe: 1, eye: 1, real: true}, // 어른만 사진 기준 얼굴(realHead)
   juv_kappa: {head: 1.06, limb: .92, hair: .9, stripe: .9, eye: 1.05},
   fry_kappa: {head: 1.16, limb: .78, hair: .75, stripe: .7, eye: 1.12},
 };
@@ -41,6 +43,129 @@ function limb(m, name, from, dir, L, r0, r1, opt) {
   return m.sweep(name, (s) => ({c: add(from, D, L * s), u: U, v: V, a: R(s), b: R(s) * (opt.flat ?? 1)}), {ns: opt.ns ?? 6, nt: opt.nt ?? 8, capEnd: opt.cap ?? (r1 * .9), capRings: 2, ...opt});
 }
 
+// ── 어른 얼굴(2026-12-25 [사용자: 기준 사진 한 장 + "갓파 최종 형태 얼굴은 이렇게 만들어줘 어른버전"]) ──
+//   사진 픽셀은 쓰지 않고 생김새만 눈으로 옮겼다(사진은 저장소에 넣지 않는다). 어린 것 · 새끼는 예전 얼굴 그대로다.
+//   생김새: 벗겨진 연노랑 정수리(접시) · 그 둘레에 검은 머리칼 한 줄(앞은 이마로 늘어지고 옆은 삐죽 뻗는다) · 눈썹뼈 밑의 작고 졸린 눈(무거운 윗눈꺼풀 · 눈 밑 살) ·
+//   납작한 코에 콧구멍 둘 · 앞으로 불룩한 넓은 연노랑 주둥이 · 양 끝이 처진 입 · 옆으로 뾰족한 귀 · 올리브빛 살갗(뺨 줄무늬 없음).
+//   머리는 세로 축으로 짓는다 — 둘레 방향 반지름을 바꾸면 얼굴 앞뒤 깊이(눈두덩 · 눈썹뼈 · 광대)가 된다(예전 머리는 얼굴 한가운데가 극점이라 깊이를 못 팠다).
+/** 세로 축 타원체 — 극점이 위 · 아래, 이음매는 뒤(-X). 눈알 · 눈꺼풀처럼 앞에서 보는 공에 쓴다(극점이 앞이면 눈동자 한가운데에 부채꼴 이음매가 보였다) */
+function yball(m, name, c, rx, ry, rz, opt) {
+  return m.sweep(name, (s) => { const a = Math.PI * s, e = Math.max(.012, Math.sin(a)); return {c: add(c, [0, -ry * Math.cos(a), 0]), u: [1, 0, 0], v: [0, 0, -1], a: rx * e, b: rz * e}; }, {ns: 6, nt: 10, ...opt});
+}
+function realHead(m, st, HC, HR, H) {
+  const [RX, RY0, RZ] = HR, RY = RY0 * .88 /* 턱 쪽은 짧게 — 주둥이가 얼굴 아래를 채운다 */, RYT = RY0 * 1.36, HL = .55 /* 머리칼 뿌리 높이 — 그 위가 접시 */, flat = {...st, stripe: 0};
+  const OLIVE = [92, 116, 44], OLIVE_D = [40, 56, 24], OLIVE_L = [150, 162, 66], MUZ = [180, 186, 78], MUZ_L = [214, 216, 124], MUZ_D = [124, 138, 52], DOME = [192, 200, 108], BLACK = [22, 21, 24];
+  const EU = .43, EYN = .17, EV = Math.asin(EYN); // 눈 자리(앞에서 옆으로 돈 각 · 높이)
+  const surf = (u, v, k = 1) => [HC[0] + RX * k * Math.cos(v) * Math.cos(u), HC[1] + (v > 0 ? RYT : RY) * Math.sin(v), HC[2] + RZ * k * Math.cos(v) * Math.sin(u)];
+  const loc = (p) => { const lx = (p[0] - HC[0]) / RX, dy = p[1] - HC[1], yn = dy / (dy > 0 ? RYT : RY), lz = p[2] / RZ; return {lx, yn, lz, ab: Math.atan2(Math.abs(lz), lx)}; };
+  // 얼굴 굴곡 — ab: 정면에서 옆으로 돈 각(0 앞 · π 뒤), yn: 높이(-1 턱 밑 · 1 정수리)
+  const faceR = (th, s) => {
+    const yn = -Math.cos(Math.PI * s), ab = Math.abs(Math.atan2(Math.sin(th), Math.cos(th)));
+    let r = 1;
+    r += .085 * G(yn, .36, .1) * smooth(1.3, .5, ab);                     // 눈썹뼈
+    r -= .13 * G(yn, EYN, .12) * G(ab, EU, .21);                           // 눈두덩
+    r += .05 * G(yn, .04, .15) * G(ab, 0, .15);                            // 콧대
+    r += .065 * G(yn, -.08, .15) * G(ab, .92, .26);                         // 광대
+    r += .03 * G(yn, EYN - .17, .05) * G(ab, EU, .16);                     // 눈 밑 살
+    r -= .17 * smooth(-.15, -.85, yn) * smooth(.35, 1.2, ab) * smooth(2.6, 1.7, ab); // 턱으로 갈수록 좁게
+    r -= .012 * G(yn, HL, .05);                                         // 머리칼 뿌리 밑의 골
+    r -= .05 * smooth(HL - .02, HL + .2, yn);                                      // 접시 돔
+    return r;
+  };
+  m.sweep('head', (s) => { const a = Math.PI * s, e = Math.max(.012, Math.sin(a)), yn = -Math.cos(a); return {c: [HC[0], HC[1] + yn * (yn > 0 ? RYT : RY), HC[2]], u: [1, 0, 0], v: [0, 0, -1], a: RX * e, b: RZ * e, r: faceR}; },
+    {ns: 22, nt: 30, island: [0, .3, .5, .62], bone: 'head',
+      paint: (p, n) => {
+        const {lx, yn, lz, ab} = loc(p);
+        let c = skin(p, n, 0, flat, smooth(-.4, -.9, yn) * .45);
+        c = mix(c, OLIVE, .86 * smooth(2.2, 1.1, ab));                     // 얼굴 쪽은 올리브빛 — 뒤통수 · 목은 몸 색 그대로
+        c = c.map((v) => v * (.88 + .24 * fbm([p[0] * 5, p[1] * 5, p[2] * 5], 3)));
+        c = mix(c, OLIVE_L, G(yn, -.1, .15) * G(ab, .9, .28) * .45);       // 광대 윤기
+        c = mix(c, OLIVE_L, G(yn, .38, .05) * smooth(1.2, .4, ab) * .45);   // 눈썹뼈 윤기
+        c = mix(c, OLIVE_D, G(yn, EYN + .02, .14) * G(ab, EU, .23) * .7);
+        c = mix(c, OLIVE_D, G(ab, .17, .045) * G(yn, .1, .1) * .4); c = mix(c, OLIVE_L, G(ab, 0, .07) * G(yn, .1, .12) * .35); // 콧대 옆 그늘 · 콧등 윤기        // 눈두덩 그늘
+        c = mix(c, OLIVE_D, G(yn, EYN - .2, .022) * G(ab, EU, .17) * .65); // 눈 밑 살 아래 주름
+        c = mix(c, OLIVE_D, G(yn, EYN - .02, .1) * G(ab, EU + .34, .05) * .45); // 눈꼬리 주름
+        { const fold = .5 + .34 * smooth(.02, -.5, yn); c = mix(c, OLIVE_D, G(ab, fold, .035) * smooth(.06, -.02, yn) * smooth(-.62, -.4, yn) * .6); } // 코 옆에서 입가로 내려오는 주름
+        // 접시 — 벗겨진 연노랑 정수리. 머리칼 뿌리 둘레는 짙다
+        let d = mix(DOME, [150, 170, 84], .55 * fbm([p[0] * 4 + 3, p[1] * 4, p[2] * 4], 3));
+        d = mix(d, [118, 140, 62], speck(p, 14, .7) * .35); d = mix(d, [232, 234, 168], smooth(.75, .98, n[1] * .8 + n[0] * .35) * .5);
+        c = mix(c, d, smooth(HL, HL + .08, yn));
+        c = mix(c, BLACK, G(yn, HL, .04) * .9);                            // 머리칼 뿌리 띠
+        c = c.map((v) => v * (1 - .25 * smooth(.36, .56, yn) * smooth(HL, HL - .04, yn))); // 머리칼 밑 그늘
+        c = c.map((v) => v * (1 - .2 * G(ab, 1.5, .2) * G(yn, 0, .2))); // 귀 뿌리 그늘
+        return c.map((v) => v * (.97 + .06 * noise(p[0] * 40, p[1] * 40, p[2] * 40)));
+      }});
+
+  // ── 눈(작다 — 짙은 갈색 눈동자가 거의 다 차고 흰자는 구석에만) + 윗눈꺼풀 · 눈 밑 살 ──
+  const ER = .16 * H;
+  for (const sd of [-1, 1]) {
+    const c = surf(sd * EU, EV, .86), o = norm(add(c, HC, -1)), look = norm([o[0] * .55 + .62, o[1] * .55 - .2, o[2] * .55]);
+    yball(m, 'eye' + sd, c, ER, ER, ER, {ns: 6, nt: 10, island: sd < 0 ? [.5, .1, .75, .3] : [.75, .1, 1, .3], bone: 'head',
+      paint: (p, n) => {
+        const d = n[0] * look[0] + n[1] * look[1] + n[2] * look[2];
+        let col = mix([214, 204, 176], [168, 150, 120], smooth(.5, .1, d)); // 흰자(누르스름) — 가장자리는 어둡다
+        col = mix(col, [56, 34, 16], smooth(.755, .8, d)); col = mix(col, [84, 52, 22], smooth(.78, .84, d) * smooth(.92, .86, d) * .6); // 홍채
+        col = mix(col, [8, 8, 10], smooth(.885, .92, d));                  // 눈동자
+        const h = norm([look[0] + .1, look[1] - .1, look[2] - sd * .26]), sh /* 반짝이는 눈꺼풀 밑, 눈동자 옆 아래 — 위쪽이면 윗눈꺼풀에 가린다 */ = n[0] * h[0] + n[1] * h[1] + n[2] * h[2];
+        col = mix(col, [250, 250, 244], smooth(.986, .994, sh));         // 반짝이 하나
+        return col.map((v) => v * (1 - .4 * smooth(0, .7, n[1])));      // 눈꺼풀 그늘
+      }});
+    // 윗눈꺼풀 — 눈알 위쪽 절반 가까이를 덮는다(졸린 눈). 눈 밑 살은 아래를 받친다
+    const up = add(add(c, [0, 1, 0], .4 * ER), o, -.1 * ER), lo = add(add(c, [0, -1, 0], .78 * ER), o, -.26 * ER);
+    yball(m, 'lidU' + sd, up, ER * 1.12, ER * 1.0, ER * 1.5, {ns: 6, nt: 12, island: sd < 0 ? [.5, .42, .56, .5] : [.56, .42, .62, .5], bone: 'head',
+      paint: (p, n) => { let k = mix(mix(OLIVE, OLIVE_D, .3), OLIVE_L, smooth(.1, .8, n[1]) * .3); k = mix(k, OLIVE_D, smooth(up[1] - .45 * ER, up[1] - .85 * ER, p[1]) * .85); return k.map((v) => v * (.92 + .16 * noise(p[0] * 20, p[1] * 20, p[2] * 20))); }});
+    yball(m, 'lidL' + sd, lo, ER * 1.02, ER * .95, ER * 1.5, {ns: 5, nt: 12, island: sd < 0 ? [.62, .42, .68, .5] : [.68, .42, .74, .5], bone: 'head',
+      paint: (p, n) => { let k = mix(mix(OLIVE, OLIVE_D, .25), OLIVE_L, smooth(.1, .8, n[1]) * .35); k = mix(k, OLIVE_D, smooth(lo[1] + .6 * ER, lo[1] + .9 * ER, p[1]) * .5 + smooth(-.2, -.8, n[1]) * .5); return k.map((v) => v * (.92 + .16 * noise(p[0] * 20, p[1] * 20, p[2] * 20))); }});
+  }
+
+  // ── 주둥이(앞으로 불룩 · 넓다) — 윗면 뿌리에 콧구멍 둘, 앞면에 양 끝이 처진 입 ──
+  {
+    const B0 = [HC[0] + .5 * RX, HC[1] - .4 * RY0, 0], L = .5 * RX + .3 * H, A = .37 * H, B = .58 * H;
+    const cy = (s) => B0[1] - .07 * H * s * s, ym = (z) => -.07 * H - .15 * H * Math.pow(Math.min(1, Math.abs(z) / B), 1.7); // 입선(중심선에서 잰 높이)
+    m.sweep('beak', (s) => { const k = Math.pow(Math.max(.0004, 1 - Math.pow(s, 2.5)), .5);
+      return {c: [B0[0] + L * s, cy(s), 0], u: [0, 1, 0], v: [0, 0, 1], a: A * k, b: B * Math.pow(k, .8), e: 2.3,
+        r: (th) => { const y = A * k * Math.cos(th), z = B * k * Math.sin(th), dm = y - ym(z), on = smooth(.3, .55, s); return 1 - .06 * G(dm, 0, .028 * H) * on + .035 * G(dm, -.075 * H, .04 * H) * on; }}; },
+      {ns: 13, nt: 18, island: [.5, .3, .99, .42], bone: 'head',
+        paint: (p, n) => {
+          const t = (p[0] - B0[0]) / L, dm = p[1] - cy(clamp(t)) - ym(p[2]);
+          let c = mix(OLIVE, MUZ, smooth(.34, .56, t) * (1 - .8 * smooth(.35, .9, n[1]) * smooth(.9, .66, t))); // 콧등(윗면 뿌리)은 얼굴 색 그대로
+          c = mix(c, MUZ_L, smooth(.15, .9, n[1]) * smooth(.4, .7, t) * .6); c = mix(c, MUZ_D, smooth(-.1, -.8, n[1]) * .65);
+          c = c.map((v) => v * (.9 + .2 * fbm([p[0] * 6, p[1] * 6, p[2] * 6], 3)));
+          const front = smooth(.42, .6, t);
+          c = mix(c, [196, 190, 104], G(dm, -.07 * H, .04 * H) * front * .4);   // 도톰한 아랫입술
+          c = mix(c, [42, 40, 18], smooth(.02, .005, Math.abs(dm)) * front * .95); // 입선
+          c = mix(c, MUZ_D, G(dm, .03 * H, .02 * H) * front * .3);              // 윗입술 그늘
+          for (const sd of [-1, 1]) { // 콧구멍 — 주둥이 윗면, 눈 사이 바로 아래
+            const d = Math.hypot((p[0] - (B0[0] + .68 * L)) / (.055 * H), (p[2] - sd * .095 * H) / (.05 * H));
+            c = mix(c, OLIVE_D, smooth(1.9, 1.1, d) * smooth(0, .5, n[1]) * .5); c = mix(c, [20, 20, 10], smooth(1.05, .7, d) * smooth(0, .4, n[1]));
+          }
+          return c.map((v) => v * (.96 + .08 * noise(p[0] * 36, p[1] * 36, p[2] * 36)));
+        }});
+  }
+
+  // ── 귀(옆으로 뾰족하게, 끝이 조금 위 · 뒤로) ──
+  for (const sd of [-1, 1]) {
+    const root = surf(sd * 1.48, -.03, .9), o = norm([root[0] - HC[0], 0, root[2]]), D = norm(add(add(o.map((q) => q * .8), [0, 1, 0], .42), [-1, 0, 0], .5)), Lr = .7 * H;
+    const U = norm(cross(D, [1, 0, 0]).map((q) => q * sd)), V = norm(cross(D, U));
+    m.sweep('ear' + sd, (s) => ({c: add(add(root, D, Lr * s), [0, 1, 0], .05 * H * s * s), u: U, v: V, a: .21 * H * Math.pow(1 - s, .75) * (.55 + .9 * G(s, .3, .35)) + .008, b: .07 * H * (1 - .7 * s) + .006}),
+      {ns: 5, nt: 6, capEnd: .02, capRings: 1, island: sd < 0 ? [.5, .5, .62, .62] : [.62, .5, .74, .62], bone: 'head',
+        paint: (p, n, [s]) => { let c = mix(OLIVE, OLIVE_L, .25 + .3 * s); c = mix(c, [86, 84, 40], smooth(.25, .8, n[0]) * smooth(.9, .2, s) * .75); /* 귓속 */ return c.map((v) => v * (.9 + .2 * noise(p[0] * 14, p[1] * 14, p[2] * 14)) * (1 - .3 * smooth(.2, 0, s))); }});
+  }
+
+  // ── 머리칼 — 접시 둘레에 검은 한 줄. 앞은 이마로 늘어지고 옆 · 뒤는 삐죽 뻗다가 처진다 ──
+  const NH = 60, rnd = (i, k) => noise(i * 1.37 + k * 5.1, k * 2.3, i * .71);
+  for (let i = 0; i < NH; i++) {
+    const u = (i + .5) / NH * Math.PI * 2 + .09 * (rnd(i, 1) - .5), dx = Math.cos(u), dz = Math.sin(u), front = smooth(.35, .85, dx);
+    const v = Math.asin(HL) + .05 * (rnd(i, 2) - .5), root = surf(u, v, 1), o = norm([dx * RX, 0, dz * RZ]);
+    const tg = [-dz, 0, dx], dir = norm(add(add(o.map((q) => q * mix([1], [.72], front)[0]), [0, -1, 0], mix([.08 + .6 * rnd(i, 3) * rnd(i, 8) * 1.6], [1], front)[0]), tg, (rnd(i, 9) - .5) * .7));
+    const len = mix([.3 + .62 * rnd(i, 4)], [.2 + .3 * rnd(i, 5)], front)[0] * st.hair * H, W = (.02 + .028 * rnd(i, 6)) * H, sag = mix([.38], [.04], front)[0] * len;
+    const tw = norm(cross(dir, o[1] === 0 && Math.abs(dir[1]) > .98 ? [dz, 0, -dx] : o)), nn = norm(cross(tw, dir));
+    m.sweep('hair' + i, (s) => ({c: add(add(root, dir, len * s), [0, -1, 0], sag * s * s), u: nn, v: tw, a: .016 * (1 - .5 * s) + .004, b: W * (1 - .9 * Math.pow(s, 2.6)) + .004}),
+      {ns: 3, nt: 3, capEnd: .015, capRings: 1, island: [.75 + (i % 5) * .05, i % 2 ? .5 : .42, .8 + (i % 5) * .05, i % 2 ? .58 : .5], bone: 'head',
+        paint: (p, n, [s, t]) => mix(BLACK, [70, 62, 60], .25 * smooth(.4, .9, Math.sin(t * Math.PI * 6 + i)) + .12 * rnd(i, 7)).map((q) => q * (.8 + .3 * s))});
+  }
+}
+
 function build(key) {
   const st = STAGES[key], m = new Model(), H = st.head, Lm = st.limb;
   // ── 몸통(작고 가늘다 — 가슴이 조금 넓고 배가 둥글다) ──
@@ -62,6 +187,7 @@ function build(key) {
 
   // ── 머리(큰 공 — 아래가 조금 좁고 뒤통수가 둥글다) ──
   const HC = [2.55, .12, 0], HR = [.98 * H, .92 * H, .96 * H];
+  if (st.real) realHead(m, st, HC, HR, H); else {
   ell(m, 'head', HC, HR[0], HR[1], HR[2], {ns: 16, nt: 20, island: [0, .3, .5, .62], bone: 'head',
     r: (th) => 1 - .1 * Math.max(0, -Math.cos(th)),
     paint: (p, n) => {
@@ -177,6 +303,7 @@ function build(key) {
           paint: (p, n, [s, t]) => mix(HAIR_D, HAIR, .15 + .2 * Math.sin(t * Math.PI * 5 + i)).map((q) => q * (.72 + .18 * (1 - s)))});
     }
   }
+  } // 어린 것 · 새끼의 얼굴 끝
 
   // ── 팔(가늘고 길다 — 어깨에서 앞옆으로 뻗어 젓는다) · 손(세 갈래 물갈퀴, 끝에 작은 발톱) ──
   const fins = {}, legs = {};
@@ -226,7 +353,8 @@ function build(key) {
 const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STAGES);
 for (const key of keys) {
   const {m, fins, legs} = build(key);
-  const {glb, tris} = await bake(key, m, {fins, legs, source: 'design/aqua3d-review/polar/kappa-build.mjs', atlas: 2048, compress: {textureSize: 1024}, roughness: .5, weight: (part, g, [s]) => {
+  if (process.env.PARTS) { const g = {}; for (const p of m.parts) { const k = p.name.replace(/[-\d_]+$/, ''); g[k] = (g[k] ?? 0) + p.I.length / 3; } console.log(key, g); }
+  const {glb, tris} = await bake(key, m, {fins, legs, source: 'design/aqua3d-review/polar/kappa-build.mjs', atlas: 2048, compress: {textureSize: 1024}, roughness: STAGES[key].real ? .36 : .5 /* 어른은 젖은 살갗처럼 조금 더 반들거린다 */, weight: (part, g, [s]) => {
     // 손(손바닥 · 손가락 · 손 물갈퀴)은 팔 끝과 같은 몫으로 통째로 — 부위마다 제 s 로 섞으면 손이 손목에서 떨어져 논다(2026-12-24)
     if (/^(palm|finger|handweb)/.test(part.name ?? '')) { const root = part.bone === 'fin1' ? 6 : 8; return [[root, .3], [root + 1, .701]]; }
     if (part.bone === 'head') return [[0, 1]];
