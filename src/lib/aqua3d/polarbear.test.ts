@@ -103,6 +103,15 @@ test("헤엄 — 뒷다리는 뒤로 뻗어 끌고(젓지 않는다) 앞발만 �
   assert.ok(head / n > 0.2, `머리가 몸통보다 ${(head / n).toFixed(2)} 높다`);
 });
 
+test("헤엄(2026-12-25) — 위에서 봐도 판자처럼 곧지 않다: 당기는 앞발 쪽으로 어깨가 돌고, 앞발은 뻗을 때 어깨 밖으로 내밀었다 가슴 밑으로 모은다", async () => {
+  for (const key of KEYS) {
+    const { holder, scene } = await load(key), anim = fishMotion(scene, "polar_bear", key), at = (n: string) => scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()), yaw: number[] = [], out: number[] = [];
+    for (let k = 0; k < 600; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 1, speed: 0.3, gait: gait({ f: 0, h: 0 }) } as never); holder.updateMatrixWorld(true); if (k < 120) continue; const l = at("fin_L"), r = at("fin_R"); yaw.push(Math.atan2(l.x - r.x, l.z - r.z)); out.push(at("paw_L").z - at("spine_2").z); }
+    const sp = (v: number[]) => Math.max(...v) - Math.min(...v);
+    assert.ok(sp(yaw) > 0.2 && sp(yaw) < 0.6, `${key} 어깨 돌림 ${sp(yaw).toFixed(2)}`); assert.ok(sp(out) > 0.12, `${key} 앞발 벌렸다 모으기 ${sp(out).toFixed(2)}`);
+  }
+});
+
 test("길 — 헤엄이 대부분이고 주로 수면, 물속 바닥에 서 있지 않으며, 뭍에선 걷고 멈춘다(6 ~ 11단계)", () => {
   for (const tier of [6, 7, 8, 9, 11]) for (const L of [6.27, 3.03]) {
     const ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), wide = wideScale(0) * ax.x, tall = ax.tall, deep = ax.deep, beach = hasBeach(tier), water = tallY(FLOAT_Y, tall);

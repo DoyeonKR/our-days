@@ -108,6 +108,15 @@ function spec(key) {
   };
 }
 
+/** 목 · 어깨 지방 주름(2026-12-25) — 예전 식은 몸을 한 바퀴 도는 고른 물결이라 어느 쪽에서 봐도 멜빵 · 타이어 고리로 읽혔다.
+ *  실제 주름은 짧게 끊기고 서로 비스듬히 만나며 목덜미에 몰려 있다: 물결의 자리를 잡음으로 크게 비틀고(고리가 끊긴다), 접힌 자리만 남기는 얼룩 가리개를 곱하고, 목에서 세고 어깨 · 가슴에선 약하게.
+ *  [물결 값(−1 ~ 1), 가리개(0 ~ 1)] — 단면(makeSdf)과 색(painter)이 같은 식을 써야 골에 때가 맞게 낀다 */
+function foldOf(p) {
+  const ang = Math.atan2(p[2], p[1]), ca = Math.cos(ang), sa = Math.sin(ang);
+  const wv = p[0] * 33 + 1.5 * Math.sin(ang * 2 + p[0] * 5) + 8 * noise(p[0] * 4.2, ca * 1.5 + 2, sa * 1.5) + 2.4 * noise(p[0] * 11, ca * 3.2 + 7, sa * 3.2 + 5);
+  const patchy = smooth(.3, .6, noise(p[0] * 6.5 + 4, ca * 2.1, sa * 2.1 + 9)), neck = .35 + .65 * smooth(.3, .52, p[0]);
+  return [Math.sin(wv), patchy * neck];
+}
 function makeSdf(S) {
   const torsoT = tube(S.P), bladeT = tube(S.bladeRows), hindT = tube(S.hindRows);
   const torso = (p) => {
@@ -117,9 +126,9 @@ function makeSdf(S) {
     if (band > 0.01) {
       const ang = Math.atan2(p[2], p[1]);
       const side = .45 + .55 * Math.abs(Math.sin(ang)) + .25 * smooth(.1, -.8, Math.cos(ang));
-      const foldWave = Math.sin(p[0] * 37 + 1.3 * Math.sin(ang * 2) + 3.4 * noise(p[0] * 3.5, ang * 1.4 + 2, 3));
-      const roll = foldWave > 0 ? foldWave ** .7 : -(Math.abs(foldWave) ** 2.2) * 1.7; // 볼록한 살은 넓게, 골은 좁고 깊게
-      d -= .0125 * S.fold * band * side * roll;
+      const [foldWave, fm] = foldOf(p);
+      const roll = foldWave > 0 ? foldWave ** .7 * .75 : -(Math.abs(foldWave) ** 2.2) * 1.7; // 볼록한 살은 넓게, 골은 좁고 깊게
+      d -= .0105 * S.fold * band * side * roll * fm;
       const knob = smooth(.64, .8, noise(p[0] * 21, p[1] * 21 + 11, p[2] * 21));
       d -= .0085 * S.fold * band * knob;
     }
@@ -233,9 +242,9 @@ function painter(S, f) {
     const lit = Math.pow(1 - Math.abs(Math.sin(Math.PI * (ph + .14))), 8) * lowBand * S.fold * .65;
     // 그물 잔주름 — 두 겹의 능선 잡음(몸을 감는 쪽으로 늘여 갈라진 살갗처럼). 접힌 골(단면 물결과 같은 식)에는 때가 낀다
     const rdg = (a, b, q, w) => Math.pow(1 - Math.abs(noise(a, b, q) * 2 - 1), w), fine = rdg(P[0] * 46 + warp, P[1] * 20, P[2] * 20, 9) * .6 + rdg(P[0] * 88, P[1] * 44 + 7, P[2] * 44, 8) * .5 + rdg(P[0] * 26, P[1] * 60, P[2] * 60 + 3, 10) * .35;
-    const a2 = Math.atan2(p[2], p[1]), dip = smooth(-.5, -1, Math.sin(p[0] * 37 + 1.3 * Math.sin(a2 * 2) + 3.4 * noise(p[0] * 3.5, a2 * 1.4 + 2, 3))) * smooth(.02, .25, p[0]) * smooth(.76, .60, p[0]) * S.fold;
+    const fo = foldOf(p), dip = smooth(-.5, -1, fo[0]) * fo[1] * smooth(.02, .25, p[0]) * smooth(.76, .60, p[0]) * S.fold;
     c = mix3(c, c.map((v) => v * .86 + 10), .5 * smooth(.45, .7, fbm([P[0] * 5 + 9, P[1] * 6, P[2] * 6], 3)) * S.fold); // 흉터 · 바랜 자리
-    c = c.map((v) => v * (1 - .42 * groove - .3 * dip - (.1 + .16 * S.fold) * fine + .12 * lit));
+    c = c.map((v) => v * (1 - .24 * groove * (.4 + .6 * fo[1]) - .24 * dip - (.1 + .16 * S.fold) * fine + .07 * lit * fo[1])); // 몸을 도는 어두운 줄(groove)도 접힌 자리에서만 진하게 — 고르게 칠하면 고리로 보인다
     // 목·어깨 결절(은은한 질감)
     const wart = smooth(.72, .86, noise(P[0] * 22, P[1] * 22, P[2] * 22)) * smooth(.0, .25, p[0]) * smooth(.74, .60, p[0]) * S.fold;
     c = mix3(c, c.map((v) => Math.min(255, v * 1.22 + 8)), smooth(.64, .8, noise(p[0] * 21, p[1] * 21 + 11, p[2] * 21)) * smooth(.02, .25, p[0]) * smooth(.76, .6, p[0]) * S.fold * .55 + wart * .2);

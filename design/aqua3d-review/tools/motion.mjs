@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const qs = new URLSearchParams(location.search), status = document.querySelector('#status'), out = document.querySelector('#out');
 const key = qs.get('key') ?? 'polar_bear', dir = qs.get('dir') ?? '/public/aqua/models/fish', CELL = +(qs.get('cell') ?? 300), pose = qs.get('pose') ?? 'all';
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), family = key.replace(/^(fry|juv)_/, '');
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), family = qs.get('fam') ?? key.replace(/^(fry|juv)_/, '');
 const renderer = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); renderer.setSize(CELL, CELL); renderer.toneMapping = T.NeutralToneMapping;
 const sc = new T.Scene(); sc.background = new T.Color(qs.get('bg') ? '#' + qs.get('bg') : 0x8fa9b4);
 { const h = new T.HemisphereLight(0xe8f3ff, 0x666953, 1.6), d = new T.DirectionalLight(0xfff0dc, 2), f = new T.DirectionalLight(0xa2d8e2, .7); d.position.set(2, 5, 4); f.position.set(-3, 2, -5); sc.add(h, d, f); }
@@ -24,7 +24,7 @@ const COLS = +(qs.get('cols') ?? 4), HALF = +(qs.get('half') ?? 1.15);
 const c0 = box(m).getCenter(new T.Vector3());
 try {
   if (pose === 'rest' || pose === 'all') for (const [n, d] of Object.entries(V)) add(shot(c0, d, HALF), `쉬는 자세 · ${n}`);
-  if (pose === 'head') { const b = box(m), c = new T.Vector3(b.max.x - .26, (qs.get('hy') ? +qs.get('hy') : c0.y + .25), 0); for (const [n, d] of Object.entries({'앞': [1, .05, 0], '3/4': [1, .25, .9], '옆': [0, .03, 1], '위': [.15, 1, .001], '뒤 3/4': [-1, .4, 1], '아래 3/4': [1, -.5, .6]})) add(shot(c, d, +(qs.get('hh') ?? .42)), `머리 · ${n}`); }
+  if (pose === 'head') { const b = box(m), c = new T.Vector3(qs.get('hx') ? +qs.get('hx') : b.max.x - .26, (qs.get('hy') ? +qs.get('hy') : c0.y + .25), 0); for (const [n, d] of Object.entries({'앞': [1, .05, 0], '3/4': [1, .25, .9], '옆': [0, .03, 1], '위': [.15, 1, .001], '뒤 3/4': [-1, .4, 1], '아래 3/4': [1, -.5, .6]})) add(shot(c, d, +(qs.get('hh') ?? .42)), `머리 · ${n}`); }
   if (['walk', 'swim', 'all', 'land'].includes(pose)) {
     const {fishMotion} = await import('/src/lib/aqua3d/glb.ts'), {WATER_LIGHT} = await import('/src/lib/aqua3d/waterlight.ts');
     const anim = fishMotion(m, family, key); let t = 2;

@@ -130,6 +130,11 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
     const breath = Math.sin(clk * 1.05);
     const look = still * sit * (0.42 * Math.sin(clk * 0.34) * ease(-0.2, 0.6, Math.sin(clk * 0.19 + 1)) + 0.08 * Math.sin(clk * 0.77));
 
+    // 느리게 떠 있을 때(2026-12-25) — 예전엔 빠르든 느리든 앞지느러미를 옆구리에 붙인 채라, 옆에서 보면 얼어붙은 통나무였다.
+    // 실제 바다코끼리는 느릴 때 앞지느러미로 번갈아 물을 젓고(개헤엄), 머리를 조금 들고 둘러본다. 빨라지면(몸길이 0.3배/초) 다시 붙이고 뒷지느러미로만 민다
+    const slow = sw * (1 - ease(0.1, 0.3, vel));
+    const peer = slow * (0.3 * Math.sin(clk * 0.37 + 0.8) * ease(-0.2, 0.7, Math.sin(clk * 0.17)) + 0.07 * Math.sin(clk * 0.9));
+
     /* ── 척추 8마디 ── */
     // 바다코끼리는 몸이 무거워 바다사자보다 상체를 낮고 묵직하게 든다. 물속에서는 뒷지느러미 추진에 맞춰 하체(spine_3..5)가 좌우 S자 파동
     const sitP = [0.05, 0.56, 0.60, 0.48, 0.34, 0.18, 0.14, 0.06];
@@ -140,14 +145,16 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
     for (let i = 0; i < N; i++) {
       const along = i / (N - 1);
       const landPitch = lerp(lerp(napP[i], sitP[i], sit), walkP[i], move) * (i >= 3 && i <= 5 ? armK : 1);
-      const swimPitch = [0.03, 0.03, 0.02, 0, 0, 0, 0, 0][i];
+      // 뒷지느러미를 한 번 찰 때마다 허리가 살짝 위아래로 따라 논다(한 바퀴에 두 번) · 느릴 땐 머리 쪽을 들고 뜬다
+      const swimPitch = [0.03, 0.03, 0.02, 0, 0, 0, 0, 0][i] + 0.03 * along * Math.sin(2 * s0 - along * 2.2) * thrust + slow * [0.2, 0.16, 0.12, 0.08, 0.05, 0.03, 0, -0.04][i] + (i <= 2 ? 0.025 * Math.sin(2 * s0 + 1.1) * thrust : 0);
       const pitch = lerp(swimPitch, landPitch, gl)
         + gl * (i === 3 || i === 4 ? 0.015 : 0) * breath
         + gm * (i <= 2 ? 0.04 : 0.015) * Math.sin(2 * w2 + 0.3);
       // 물속 좌우 파동: 머리는 안정적(0.02), 허리·골반(spine_3..5)에서 크게 좌우 추진 파동
-      const tailWave = Math.sin(s0 - along * 2.6) * (0.02 + 0.22 * along * along) * thrust;
+      // 어깨는 꼬리와 반대로 조금 돌아 몸이 S 자로 휜다(예전엔 앞 절반이 판자처럼 곧았다)
+      const tailWave = (Math.sin(s0 - along * 2.6) * (0.02 + 0.22 * along * along) - Math.sin(s0 - 0.5) * 0.06 * (1 - along) ** 2) * thrust;
       const yaw = lerp(turn * lerp(0.55, -0.45, along) + tailWave, gaitY[i] * sway * move + turn * lerp(0.38, -0.25, along), gl)
-        + (i === 0 ? look * 0.65 : i === 1 ? look * 0.40 : i === 2 ? look * 0.20 : 0);
+        + (i === 0 ? (look + peer) * 0.65 : i === 1 ? (look + peer) * 0.40 : i === 2 ? (look + peer) * 0.20 : 0);
       const rl = lerp(-turn * 0.26 * (1 - 0.35 * along), gm * 0.085 * Math.sin(w2 + (i > 5 ? 2.5 : 0)) * (i > 2 ? 1 : 0.35), gl);
       Q[i].setFromAxisAngle(Yv, yaw).multiply(qa.setFromAxisAngle(Zv, pitch)).multiply(qb.setFromAxisAngle(Xv, rl));
     }
@@ -175,16 +182,18 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
       // 물속: 옆구리에 유선형으로 눕힌 채 회전 시 안쪽 지느러미를 벌려 조향 + 느린 균형 노젓기
       const inside = clamp01(l.side * turn * 1.25);
       const scull = Math.sin(s0 + (l.side > 0 ? 0 : Math.PI)) * 0.16 * thrust;
-      const a1 = -0.45 + 0.10 * scull - 0.18 * inside;
-      const b1 = -1.05 + 0.20 * scull + 0.55 * inside;
-      const a2 = -0.38 + 0.14 * scull - 0.22 * inside;
-      const b2 = -1.25 + 0.26 * scull + 0.72 * inside;
-      const a3 = -0.32 + 0.18 * scull - 0.24 * inside;
-      const b3 = -1.32 + 0.30 * scull + 0.85 * inside;
+      // 개헤엄 — 앞으로 뻗었다가(pc +) 아래 · 뒤로 당긴다(ps 가 내려갈 때). 끝마디가 늦게 따라와 판이 물을 민다
+      const pu = s0 + (l.side > 0 ? 0 : Math.PI), ps = Math.sin(pu), pc = Math.cos(pu), ps2 = Math.sin(pu - 0.5), pc2 = Math.cos(pu - 0.5);
+      const a1 = -0.45 + 0.10 * scull - 0.18 * inside + slow * (-0.22 + 0.14 * pc);
+      const b1 = -1.05 + 0.20 * scull + 0.55 * inside + slow * (0.5 + 0.3 * ps);
+      const a2 = -0.38 + 0.14 * scull - 0.22 * inside + slow * (-0.42 + 0.26 * pc);
+      const b2 = -1.25 + 0.26 * scull + 0.72 * inside + slow * (0.7 + 0.5 * ps);
+      const a3 = -0.32 + 0.18 * scull - 0.24 * inside + slow * (-0.62 + 0.34 * pc2);
+      const b3 = -1.32 + 0.30 * scull + 0.85 * inside + slow * (0.85 + 0.62 * ps2);
       dirOf(a1, b1, l.side, s1);
       dirOf(a2, b2, l.side, s2);
       dirOf(a3, b3, l.side, s3);
-      faceOf(s3, 0.18 * scull, l.side, n3);
+      faceOf(s3, 0.18 * scull + slow * 0.45 * pc2, l.side, n3);
       g1.copy(basis(s1, n3, qa)).multiply(l.f1);
       g2.copy(basis(s2, n3, qa)).multiply(l.f2);
       g3.copy(basis(s3, n3, qa)).multiply(l.r3);

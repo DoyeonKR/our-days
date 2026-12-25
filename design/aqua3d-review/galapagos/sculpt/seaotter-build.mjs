@@ -8,9 +8,11 @@ const GROUND = -.4;
 /* 나이 — 새끼는 머리가 몸에 견줘 크다: 목(x .56)을 앞뒤로 옮기고 머리 굵기를 키운다 */
 const NECK = .56;
 function spec(key) {
-  const g = key.startsWith('fry_') ? 1 : key.startsWith('juv_') ? .42 : 0, nk = L3(NECK, .4, g), hk = (1 - nk) / (1 - NECK), bk = (nk + 1) / (NECK + 1), fat = L3(1.15, 1.2, g), X = (x) => x > NECK ? nk + (x - NECK) * hk : -1 + (x + 1) * bk, K = (x) => L3(fat, hk * .97, smooth(NECK - .18, NECK + .14, x));
+  const g = key.startsWith('fry_') ? 1 : key.startsWith('juv_') ? .42 : 0, nk = L3(NECK, .4, g), hk = (1 - nk) / (1 - NECK), bk = (nk + 1) / (NECK + 1), fat = L3(1.22, 1.26, g), // 2026-12-25 — 몸통을 더 통통하게(1.15 → 1.22): 옆에서 닥스훈트처럼 가늘어 보였다
+     X = (x) => x > NECK ? nk + (x - NECK) * hk : -1 + (x + 1) * bk, K = (x) => L3(fat, hk * .97, smooth(NECK - .18, NECK + .14, x));
   // [x, 윗선, 아랫선, 반폭, 초타원] 꼬리 끝 → 코
-  const P = [[-1, .0, -.012, .012, 2], [-.965, .012, -.022, .036, 2.1], [-.86, .022, -.034, .052, 2.2], [-.72, .034, -.046, .058, 2.2], [-.6, .056, -.066, .072, 2.1], [-.49, .094, -.1, .104, 2], [-.36, .134, -.138, .146, 2], [-.2, .162, -.164, .172, 2.05], [-.02, .174, -.18, .184, 2.1], [.16, .17, -.18, .182, 2.1], [.32, .156, -.164, .168, 2.1], [.45, .148, -.138, .15, 2],
+  // 2026-12-25 — 꼬리는 짧고 납작하고 끝이 뭉툭한 노(예전엔 수달처럼 길고 뾰족했다): 폭을 키우고 높이를 줄이고 끝을 둥글게
+  const P = [[-1, .004, -.016, .03, 2.3], [-.975, .016, -.028, .058, 2.4], [-.88, .024, -.036, .078, 2.5], [-.74, .034, -.046, .088, 2.5], [-.62, .054, -.064, .096, 2.3], [-.5, .094, -.1, .116, 2.1], [-.36, .134, -.138, .146, 2], [-.2, .162, -.164, .172, 2.05], [-.02, .174, -.18, .184, 2.1], [.16, .17, -.18, .182, 2.1], [.32, .156, -.164, .168, 2.1], [.45, .148, -.138, .15, 2],
     [.55, .154, -.112, .14, 2], [.635, .176, -.09, .142, 2], [.715, .2, -.078, .152, 2], [.79, .205, -.066, .15, 2.05], [.86, .188, -.056, .134, 2.1], [.912, .15, -.048, .11, 2.15], [.952, .122, -.04, .086, 2.2], [.98, .104, -.02, .058, 2.2], [.996, .086, .016, .03, 2], [1.002, .068, .038, .01, 2]].map(([x, t, b, w, e]) => [X(x), t * K(x), b * K(x), w * K(x), e]);
   const B = (x, y, z) => [X(x), y * fat, z * fat], H = (x, y, z) => [X(x), y * hk * .97, z * hk * .97];
   return {key, g, P, X, B, H, nk, hk: hk * .97, fat,
@@ -33,7 +35,7 @@ function makeSdf(S) {
     const p = [Q[0], Q[1], Math.abs(Q[2])]; let d = torso(p);
     if (p[0] > S.X(.1) && p[0] < S.X(.6)) d = smin(d, limb(p, S.fore), .05);
     if (p[0] > S.X(-.62) && p[0] < S.X(0)) d = smin(d, limb(p, S.hind), .06);
-    if (Math.abs(d) < .05) { const a = Math.atan2(p[1], p[2]), body = smooth(S.X(.9), S.X(.7), p[0]) * smooth(S.X(-.95), S.X(-.6), p[0]); d -= body * .0075 * (noise(p[0] * 17 + 3, a * 9, 2) * .6 + noise(p[0] * 34, a * 19, 6) * .4 - .5); } // 젖은 털 다발
+    if (Math.abs(d) < .05) { const a = Math.atan2(p[1], p[2]), body = smooth(S.X(.9), S.X(.7), p[0]) * smooth(S.X(-.95), S.X(-.6), p[0]); d -= body * .0105 * (noise(p[0] * 17 + 3, a * 9, 2) * .6 + noise(p[0] * 34, a * 19, 6) * .4 - .5); } // 젖은 털 다발
     if (p[0] > S.X(.6)) {
       const E = S.ear.p, q = [p[0] - E[0], p[1] - E[1], p[2] - E[2]], er = S.ear.r; let ear = ellipsoid(q, [0, 0, 0], [er * .55, er, er * .72]); ear = smax(ear, -ellipsoid(q, [er * .5, .0, er * .42], [er * .5, er * .6, er * .5]), .006); d = smin(d, ear, .014);
       d = smin(d, ellipsoid(p, h(.946, .05, .045), [.05, .044, .044].map((v) => v * k)), .02); d = smin(d, ellipsoid(p, h(.93, -.012, 0), [.056, .03, .044].map((v) => v * k)), .018); d = smin(d, ellipsoid(p, h(.845, .04, .105), [.078, .068, .042].map((v) => v * k)), .035);
@@ -56,6 +58,7 @@ function painter(S, f) {
   return (P, n) => {
     const p = [P[0], P[1], Math.abs(P[2])], dt = f.torso(p), dF = p[0] > X(.08) && p[0] < X(.62) ? f.fore(p) : 9, dH = p[0] > X(-.66) && p[0] < X(.02) ? f.hind(p) : 9, lg = Math.max(smooth(.008, .06, dt - Math.max(0, dF)), smooth(.008, .06, dt - Math.max(0, dH))), l = p[0] > X(.06) ? S.fore : S.hind;
     const big = fbm([P[0] * 3 + 2, P[1] * 4, P[2] * 3], 3) - .5, med = fbm([P[0] * 12, P[1] * 12 + 5, P[2] * 12], 3) - .5, vy = p[1] / .17 + big * .5; let c = mix3(C.low, C.side, smooth(-1, -.2, vy)); c = mix3(c, C.back, smooth(-.1, .9, vy)); c = mix3(c, C.back, lg * .6); c = c.map((v) => v * (1 + .16 * med + .12 * big));
+    c = mix3(c, mix3(C.low, C.pale, .3), smooth(-.45, -1, vy) * smooth(X(-.5), X(-.2), p[0]) * (1 - lg) * .55); // 가슴 · 배는 한 톤 밝다(카드 그림)
     // 흰 머리 — 얼굴은 거의 희고 목 · 가슴으로 갈수록 갈색이 섞인다(목덜미는 더 짙다)
     const hx = smooth(X(.4), X(.72), p[0] + .05 * med - .12 * smooth(.02, .16, p[1]) * (1 - g * .4)), face = smooth(X(.74), X(.86), p[0]); c = mix3(c, mix3(mix3(C.pale, C.side, .3), C.pale, face), clamp(hx * (1 - lg) * .95)); if (g > .9) c = mix3(c, [214, 194, 160], smooth(.0, .15, p[1]) * .25 * (1 - face));
     const a = Math.atan2(p[1], p[2]), hk = smooth(X(.66), X(.8), p[0]); let s = 0, t = 0, s2 = 0, t2 = 0; for (let i = 0; i < 5; i++) { s += noise(p[0] * 36 + i * .5 + 9, a * 24 + i * .2, p[2] * 6); t += noise(p[0] * 76 + i * .5, a * 62 + i * .1, 3 + p[2] * 9); s2 += noise(p[1] * 28 + i * .5 + 2, p[0] * 56, p[2] * 56); t2 += noise(p[1] * 60 + i * .5, p[0] * 130, p[2] * 130 + 4); }
@@ -97,7 +100,7 @@ async function build(key) {
     {names: side(['leg_L', 'knee_L', 'ankle_L']), d: f.hind, pts: [S.hind.S, S.hind.E, S.hind.W, end(S.hind)], soft: [.045, .022], gate: (p) => p[0] > X(-.66) && p[0] < X(.02) ? smooth(S.hind.S[1] + .07, S.hind.S[1] - .08, p[1]) * smooth(0, .05, p[2]) : 0, w: .045},
   ]});
   const mesh = unwrap(pos, nor, idx, SIZE, {HX: X(.7), headK: 2.4, reserve: RES}), wts = mesh.src.map((v) => top4(W, nb, v)), png = await paintTexture(mesh, painter(S, f), SIZE, strips); whiskers(S, f, bones, mesh, wts);
-  const r = await writeModel({key, mesh, wts, bones, png, OUT, roughness: .82, extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs)', source: 'proportions by eye from public/aqua/fish/sea_otter.webp; painted procedurally'}});
+  const r = await writeModel({key, mesh, wts, bones, png, OUT, roughness: .7, extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/galapagos/sculpt/seaotter-build.mjs)', source: 'proportions by eye from public/aqua/fish/sea_otter.webp; painted procedurally'}});
   console.log(key, 'raw', raw.idx.length / 3, '→', mesh.I.length / 3, 'tris · charts', mesh.charts, 'err', err.toFixed(4), 'bytes', r.bytes, ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }
 for (const k of KEYS) await build(k);

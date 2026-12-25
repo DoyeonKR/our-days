@@ -105,7 +105,7 @@ export function cephArmAngles(w: number, rr: number, ph: number, u: V3, p: ArmPo
     + ARM.lift * p.walk * calm * p.gain * rr * Math.sin(p.t * rate * 0.8 + ph + 1.3);
   // ③ 모으기(+X 로) · 펴기(반대로) — 각을 묶는다(외투막 쪽 팔까지 다 돌리면 외투막을 뚫고 지나간다). 뒤로 뻗은 팔은 돌리지 않고 당긴다
   const A = Math.acos(Math.max(-1, Math.min(1, u[0]))), side = 1 - smooth(1.3, 1.9, A);
-  const gather = ARM.bundle * p.stream * Math.min(0.75, A * 0.6) * side * smooth(0, 0.35, rr) - ARM.flare * p.flare * Math.min(0.6, Math.max(0.3, A)) * rr;
+  const gather = ARM.bundle * p.stream * Math.min(1.1, A * 0.9) * side * smooth(0, 0.35, rr) - ARM.flare * p.flare * Math.min(0.6, Math.max(0.3, A)) * rr;
   const stretch = (1 + w * ARM.reach * p.walk * calm * Math.sin(p.t * rate * 0.8 + ph + 1.3) * smooth(0, 0.5, rr)) * (1 - 0.4 * p.stream * (1 - side) * w * smooth(0, 0.4, rr));
   return { sway: sway * w, lift: lift * w, gather: gather * w, stretch };
 }
@@ -159,7 +159,7 @@ float aquaArmFrame( out mat3 cM ) {
     + ${f(ARM.lift)} * cP.y * cCalm * cQ.x * cR * sin( cP.x * cRate * 0.8 + cPh + 1.3 );
   float cA = acos( clamp( cU.x, -1.0, 1.0 ) );
   float cSide = 1.0 - smoothstep( 1.3, 1.9, cA );
-  float cGather = ${f(ARM.bundle)} * cP.z * min( 0.75, cA * 0.6 ) * cSide * smoothstep( 0.0, 0.35, cR ) - ${f(ARM.flare)} * cP.w * clamp( cA, 0.3, 0.6 ) * cR;
+  float cGather = ${f(ARM.bundle)} * cP.z * min( 1.1, cA * 0.9 ) * cSide * smoothstep( 0.0, 0.35, cR ) - ${f(ARM.flare)} * cP.w * clamp( cA, 0.3, 0.6 ) * cR;
   float cSt = ( 1.0 + cW * ${f(ARM.reach)} * cP.y * cCalm * sin( cP.x * cRate * 0.8 + cPh + 1.3 ) * smoothstep( 0.0, 0.5, cR ) ) * ( 1.0 - 0.4 * cP.z * ( 1.0 - cSide ) * cW * smoothstep( 0.0, 0.4, cR ) );
   vec3 cS = aquaSafe( cross( vec3( 0.0, 1.0, 0.0 ), cU ), vec3( 0.0, 0.0, 1.0 ) );
   vec3 cN = aquaSafe( cross( cU, cS ), vec3( 0.0, 1.0, 0.0 ) );

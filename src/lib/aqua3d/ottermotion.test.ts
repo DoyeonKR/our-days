@@ -40,4 +40,13 @@ test("헤엄 — 꼬리로 갈수록 위아래로 크게 물결치고(옆으로�
   }
 });
 
+// 2026-12-25 — 예전 헤엄은 몸통이 널빤지처럼 곧고(가슴 위아래 0.056) 허벅지가 아래로 처져 뒷다리가 몸 밑에 매달렸다(무릎이 골반보다 0.14 아래)
+test("헤엄 — 가슴도 같이 물결치고(몸통이 널빤지가 아니다) 뒷다리는 뒤로 뻗는다(몸 밑에 매달리지 않는다)", async () => {
+  for (const key of KEYS) {
+    const m = await load(key), chest: number[] = [], knee: number[] = [];
+    for (let k = 0; k <= 400; k++) { m.anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 1, speed: 0.6, turn: 0 } as never); if (k < 120) continue; m.holder.updateMatrixWorld(true); chest.push(m.at("spine_1").y); knee.push(m.at("knee_L").y - m.at("leg_L").y); }
+    assert.ok(span(chest) > 0.062, `${key} 가슴 ${span(chest).toFixed(3)}`); assert.ok(med(knee) > -0.1, `${key} 무릎 ${med(knee).toFixed(3)}`);
+  }
+});
+
 test("습성 — 모래사장에선 네 발로 걷고, 모래사장이 없으면 수면에 엎드려 쉰다", () => { const h = habitOf("otter"); assert.ok(h.walk && h.fours && h.haul); assert.equal(h.raft, "prone"); });

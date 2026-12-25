@@ -1,9 +1,9 @@
 // 검수 그림 한 장을 명령 한 줄로(2026-12-03) — 브라우저 창 없이, 실제 게임 코드(glb.ts 의 fishMotion)로 자세를 잡아 찍는다.
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=rest            쉬는 자세 일곱 방향(옆 · 3/4 · 앞 · 뒤 3/4 · 위 · 아래 · 뒤)
-//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=head hh=.3 hy=.1  머리 확대(hh 넓이 · hy 높이)
+//   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=head hh=.3 hy=.1  머리 확대(hh 넓이 · hy 높이 · hx 앞뒤 자리 — 팔이 앞인 두족류는 눈이 가운데쯤이다)
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=walk speed=.3 per=1 n=8   걷기 한 바퀴(per 초)를 n 칸
 //   node design/aqua3d-review/tools/shoot.mjs motion key=marine_iguana pose=swim speed=.45 n=8
-//     set=jet:1,ground:1 길이 넘기는 값을 직접 · view='옆|위|앞|3/4|뒤 3/4|아래 3/4' 보는 방향 · warm=20 그 초만큼 먼저 돌린다
+//     set=jet:1,ground:1 길이 넘기는 값을 직접 · view='옆|위|앞|3/4|뒤 3/4|아래 3/4' 보는 방향 · warm=20 그 초만큼 먼저 돌린다 · fam=giant_squid 움직임 계열을 직접(key 가 계열 이름이 아닌 주인 모델)
 //   node design/aqua3d-review/tools/shoot.mjs survey keys=otter,sea_otter,walrus [land=1] [top=1]     여러 종을 한 줄씩
 // 그 밖에: dir=/design/…/폴더(아직 게임에 안 넣은 GLB) · cell=칸 크기 · cols=줄마다 칸 · half=보이는 반폭 · out=파일 이름
 // 결과는 design/aqua3d-review/out/<이름>.jpg(깃에 안 올라간다). 크롬이나 엣지가 있어야 한다(CHROME 환경 변수로 경로를 줄 수 있다).

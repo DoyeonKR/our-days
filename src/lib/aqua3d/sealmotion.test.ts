@@ -39,6 +39,15 @@ test("뭍 — 배로 기어간다: 가슴이 들렸다 떨어지고 배는 모�
   }
 });
 
+test("뭍 — 짚은 앞발바닥은 모래 위 제자리에 머문다(2026-12-25 — 예전엔 몸 빠르기의 1.5 ~ 2.6배로 모래를 쓸고 다녔다) · 던질 땐 든다", async () => {
+  for (const key of KEYS) for (const V of [0.1, 0.2]) {
+    const m = await load(key), rows: [number, number][] = []; let px = NaN;
+    for (let k = 0; k < 1200; k++) { m.holder.position.x += (2 * V) / 60; m.anim(k / 60, 1, { dt: 1 / 60, effort: 1, amp: 0.4, speed: V, land: 1, fours: 1 } as never); const p = m.at("paw_L").lerp(m.at("blade_L"), 0.75); if (k > 300) rows.push([p.y, (Math.abs(p.x - px) * 60) / (2 * V)]); px = p.x; }
+    const low = Math.min(...rows.map((r) => r[0])), slip = rows.filter((r) => r[0] < low + 0.012).map((r) => r[1]).sort((a, b) => a - b);
+    assert.ok(slip.length > 150 && slip[slip.length >> 1] < 0.3, `${key} ${V} 앞발 미끄러짐 ${slip[slip.length >> 1].toFixed(2)} (${slip.length})`); assert.ok(span(rows.map((r) => r[0])) > 0.04, `${key} ${V} 앞발이 안 들린다`);
+  }
+});
+
 test("쉼 — 머리와 뒷지느러미를 함께 드는 바나나 자세와 엎드려 자기를 오간다", async () => {
   for (const key of KEYS) {
     const m = await load(key), both: number[] = []; for (let k = 0; k < 60 * 90; k++) { m.anim(k / 60, 0.1, { dt: 1 / 60, effort: 0.1, amp: 0.1, speed: 0, land: 1, fours: 1 } as never); if (k < 300 || k % 30) continue; const mid = m.at("spine_3").y; both.push(Math.min(m.at("spine_0").y - mid, (m.at("toe_L").y + m.at("toe_R").y) / 2 - mid)); }

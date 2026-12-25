@@ -44,7 +44,7 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
     const V = vel * 2; if (gl > 0.02) W.step(dt, V, 0, om, 0); const go = ease(0.02, 0.12, V + Math.abs(om) * 0.12); move += (go - move) * ex(0.25); const wk = W.walk * Math.PI * 2, still = gl * (1 - move), gm = gl * move;
 
     /* ── 물결 ── 몇 번 세게 치고 미끄러진다. 아주 느리면(0.22 아래) 물결 대신 네 발을 번갈아 젓는다 */
-    const slow = sea ? 0 : Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.16; power += (on - power) * ex(0.2);
+    const slow = sea ? 0 : Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.34; power += (on - power) * ex(0.28); // 2026-12-25 — 미끄러질 때도 몸이 굳지 않게(0.16 → 0.34), 치기와 미끄러지기 사이를 더 천천히 넘는다
     swim = mod1(swim + dt * sw * lerp((0.75 + 1.25 * clamp01(vel)) * (sea ? 0.72 : 1), 0.8, paddle)); const s0 = swim * Math.PI * 2, A = sw * (1 - paddle) * power * clampN((p.amp ?? 1) * 1.1, 0.35, 1) * (sea ? (1 - raft) * 0.85 : 1);
     // 조개 깨기 · 배 문지르기(해달이 누웠을 때) — 저마다 다른 때, 톡톡톡 두드린다
     const crack = sea ? raft * ease(0.5, 0.62, Math.sin(clk * 0.34 + 1.2)) : 0, rub = sea ? raft * (1 - crack) * ease(0.2, 0.7, Math.sin(clk * 0.23 + 4)) : 0, hit = Math.pow(0.5 + 0.5 * Math.sin(clk * 15), 2);
@@ -52,7 +52,8 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
     const up = still * ease(0.74, 0.84, Math.sin(clk * 0.26 + 0.8)); sitS += (up - sitS) * ex(0.5); const U = sitS * gl, sniff = still * (1 - U) * ease(0.45, 0.75, Math.sin(clk * 0.41 + 2.6)), look = (still * (1 - sniff) + raft) * (0.7 * Math.sin(clk * 0.47) * ease(-0.35, 0.5, Math.sin(clk * 0.27 + 1)) + 0.1 * Math.sin(clk * 1.3));
 
     /* ── 척추 ── 자세는 모델 틀의 절대 각(앞 → 뒤). 각이 + 면 그 마디의 뒤가 내려간다 */
-    const WAVE = [0.035, 0.05, 0.07, 0.11, 0.16, 0.22, 0.3, 0.36, 0.42, 0.48], WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = sea ? [-0.72, -0.74, -0.3, -0.08, 0.04, 0.14, 0.3, 0.42, 0.5, 0.55] : [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
+    const WAVE = [0.04, 0.065, 0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.45, 0.5], // 2026-12-25 — 가슴 · 허리도 같이 물결친다(예전엔 몸통이 널빤지처럼 곧고 꼬리만 흔들렸다)
+       WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = sea ? [-0.72, -0.74, -0.3, -0.08, 0.04, 0.14, 0.3, 0.42, 0.5, 0.55] : [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
     for (let i = 0; i < N; i++) {
       const k = i / (N - 1), wave = A * WAVE[i] * Math.sin(s0 - i * 0.66) * 1.15 + (i === 0 ? -0.6 * A * 0.07 * Math.sin(s0 - 0.66) : 0);
       const land = lerp(lerp(lerp(STAND[i], SNIFF[i], sniff), WALK[i], move), SIT[i], U) + gm * (i >= 2 && i <= 5 ? 0.035 * Math.sin(2 * wk + 0.5 - i * 0.5) : i < 2 ? 0.03 * Math.sin(2 * wk) : 0) + still * (i === 0 ? 0.04 * Math.sin(clk * 9) * sniff : i > 1 && i < 5 ? 0.008 * Math.sin(clk * 1.7) : 0);
@@ -81,7 +82,9 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
       // 물속(몸 틀) — 앞발은 가슴에 접어 붙이고 뒷발은 뒤로 뻗어 같이 찬다. 느리면 번갈아 젓는다
       const kick = Math.sin(s0 - 5 * 0.66 - 0.5) * A, u = Math.PI * 2 * (swim + l.g.phase), row = Math.sin(u), lift = Math.max(0, Math.cos(u)); let a1: number, a2: number, a3: number, sp: number;
       if (l.fore) { a1 = lerp(-0.95, -0.15 + 0.55 * row, paddle); a2 = lerp(-1.42, -0.05 + 0.75 * row + 0.9 * lift, paddle); a3 = lerp(-1.6, 0.35 + 0.95 * row - 0.5 * lift, paddle); sp = lerp(0.16, 0.22, paddle); }
-      else { a1 = lerp(-0.62 + 0.34 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(-1.36 + 0.42 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp(-1.62 + 0.62 * Math.sin(s0 - 5 * 0.66 - 1.2) * A, -1.0 + 0.85 * row, paddle); sp = lerp(0.42, 0.34, paddle); }
+      else { // 2026-12-25 — 뒷다리는 꼬리 옆으로 뒤로 뻗는다(예전엔 허벅지가 아래로 처져 몸 밑에 매달렸다). 해달은 큰 물갈퀴를 꼬리와 같이 위아래로 친다
+        const fl = Math.sin(s0 - 5 * 0.66 - 1.2) * A;
+        a1 = lerp(sea ? -1.16 + 0.3 * kick : -1.04 + 0.4 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(sea ? -1.5 + 0.26 * kick : -1.48 + 0.3 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp((sea ? -1.6 : -1.46) + (sea ? 0.6 : 0.42) * fl, -1.0 + 0.85 * row, paddle); sp = lerp(sea ? 0.26 : 0.3, 0.34, paddle); }
       if (sea && raft > 0.001) { // 누운 자세(몸이 뒤집혀 있어 '아래' 가 하늘) — 앞발은 가슴 앞에 모으고 뒷발은 발가락을 들고 까딱인다
         const w = Math.sin(clk * 0.9 + l.side * 1.4), F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.95 + 0.05 * w, -1.15 + 0.08 * w, -1.12 + 0.16 * Math.sin(clk * 0.7 + l.side * 1.1), 0.42];
         a1 = lerp(a1, F[0], raft); a2 = lerp(a2, F[1], raft); a3 = lerp(a3, F[2], raft); sp = lerp(sp, F[3], raft);

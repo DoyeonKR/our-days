@@ -49,6 +49,14 @@ test("바다사자 · 물개 — 땅에선 앞지느러미로 상체를 세우�
   }
 });
 
+test("바다사자 · 물개 — 앉아 쉬다 가끔 왼쪽 뒷지느러미를 들어 옆구리를 긁는다(2026-12-25), 그 밖엔 두 뒷지느러미가 같은 높이다", async () => {
+  for (const key of ["galapagos_sea_lion", "juv_steller_sea_lion", "fry_fur_seal", "japanese_sea_lion", "galapagos_fur_seal"]) {
+    const { holder, scene } = await load(key), anim = fishMotion(scene, key.replace(/^(juv|fry)_/, ""), key), d: number[] = [];
+    for (let k = 0; k < 60 * 70; k++) { anim(20 + k / 60, 1, { dt: 1 / 60, effort: 0.1, amp: 0.12, speed: 0, land: 1, fours: 1 } as never); if (k < 300 || k % 6) continue; holder.updateMatrixWorld(true); d.push(at(scene, "toe_L").y - at(scene, "toe_R").y); }
+    assert.ok(Math.max(...d) > 0.12, `${key} 안 긁는다 ${Math.max(...d).toFixed(2)}`); assert.ok(med(d) < 0.01 && Math.min(...d) > -0.02, `${key} 늘 들고 있다 ${med(d).toFixed(2)}`);
+  }
+});
+
 test("바다사자 · 물개 헤엄 — 앞지느러미를 옆으로 벌렸다 뒤로 쓸어 배에 붙이고, 뒷지느러미는 뒤로 모은다", async () => {
   for (const key of SEALIONS) {
     const { holder, scene } = await load(key), anim = fishMotion(scene, key, key); const out: number[] = [], back: number[] = [];

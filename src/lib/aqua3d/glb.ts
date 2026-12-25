@@ -851,6 +851,8 @@ export function fishMotion(inner: T.Group, family: string, key: string): (time: 
       // 팔 하나하나는 셰이더(armData)가 굽힌다 — 뼈 사슬로 팔 전체를 한 꼬리처럼 흔들던 몫은 문어형에서 크게 줄인다
       const boneArm = armData ? (armOct ? 0.25 : 0.6) : 1;
       for (let i = 0; i < 3; i++) angles[i] *= (1 - 0.85 * stream) * boneArm;
+      // 오징어형: 물을 뿜어 달릴 땐 지느러미 젓기를 멈추고 외투막 쪽으로 접는다(2026-12-25 — 뿜는 중에도 지느러미가 떠 있을 때처럼 저어 유선형이 안 됐다)
+      if (!crawlFam) for (let s = 0; s < 2; s++) { const fold = (s ? -1 : 1) * 0.5 * stream; angles[6 + s * 2] = angles[6 + s * 2] * (1 - 0.75 * stream) + fold; angles[7 + s * 2] = angles[7 + s * 2] * (1 - 0.75 * stream) + fold * 0.7; }
       if (armData) {
         if (body && body.skeleton.boneMatrices !== armData) { armAt = finSlot(body.skeleton); armData = armAt >= 0 ? (body.skeleton.boneMatrices as Float32Array) : null; }
         if (armData) {

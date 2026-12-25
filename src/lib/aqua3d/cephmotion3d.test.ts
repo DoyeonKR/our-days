@@ -120,7 +120,7 @@ test("물 뿜기 — 팔을 +X(외투막 반대쪽)로 모으고 물결을 거�
 test("셰이더는 CPU 식과 같은 묶음 한계를 쓰고 법선도 같은 회전으로 돌린다 · 키마다 다른 상수가 없다(ASCII 만)", () => {
   const g = cephGlsl(7);
   for (const part of [g.pars, g.normal, g.vertex]) assert.ok(/^[\x00-\x7f]*$/.test(part), "ASCII");
-  assert.ok(g.pars.includes("min( 0.75, cA * 0.6 )") && g.pars.includes("clamp( cA, 0.3, 0.6 )"), "묶음 한계");
+  assert.ok(g.pars.includes("min( 1.1, cA * 0.9 )") && g.pars.includes("clamp( cA, 0.3, 0.6 )"), "묶음 한계");
   assert.ok(g.normal.includes("objectNormal = cM * objectNormal"), "법선도 돈다");
   assert.ok(g.vertex.includes("aquaRoot + cM *"), "뿌리를 축으로");
   assert.equal(cephGlsl(7).pars, g.pars, "같은 칸이면 같은 원문 — 프로그램 하나를 나눠 쓴다");

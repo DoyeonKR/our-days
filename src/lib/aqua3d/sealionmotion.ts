@@ -75,15 +75,20 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     const breath = Math.sin(clk * 1.2), look = still * sit * (0.55 * Math.sin(clk * 0.37) * ease(-0.3, 0.6, Math.sin(clk * 0.21 + 1)) + 0.12 * Math.sin(clk * 0.83)), chin = still * sit * ease(0.75, 0.95, Math.sin(clk * 0.29 + 2)); // 가끔 코를 하늘로 들고 눈을 감은 듯 쉰다
 
     /* ── 척추 ── */
-    const arch = Math.sin(s0 - 0.7) * 0.085 * thrust, sway = Math.cos(w2);
+    // 물을 밀 때 가슴이 들리고 허리가 따라 휜다(2026-12-25 0.085 → 0.13 — 몸이 통나무처럼 곧은 채 지느러미만 움직였다). 미끄러지는 동안은 곧게 편다
+    const arch = Math.sin(s0 - 0.7) * 0.13 * thrust * (0.55 + 0.45 * clamp01(vel / 0.5)), sway = Math.cos(w2);
+    // 느리게 떠 있을 땐 긴 목으로 둘러본다(물속) — 빠르면 목을 곧게 뻗는다
+    const peer = sw * (1 - raft) * (1 - ease(0.12, 0.4, vel)) * (0.42 * Math.sin(clk * 0.43 + 1.3) * ease(-0.2, 0.7, Math.sin(clk * 0.19)) + 0.1 * Math.sin(clk * 0.97));
+    // 뭍에 앉아 쉬다 가끔 왼쪽 뒷발을 들어 목덜미를 긁는다(31초에 한 번 · 4초) — 몸을 반대로 기울이고 고개를 숙여 발 쪽으로 돌린다
+    const sc = mod1((clk + 11) / 31), scratch = still * sit * ease(0, 0.03, sc) * (1 - ease(0.1, 0.13, sc)), scrub = scratch * Math.sin(clk * 19);
     const sitP = [0.1, 1.06, 1.14, 0.92, 0.74, 0.42, 0.3, 0.16], walkP = [0.06, 0.74, 0.8, 0.56, 0.36, 0.17, 0.27, 0.12], napP = [0.02, 0.05, 0.02, 0.02, 0.02, 0.01, 0, 0], gaitY = [0.05, 0.3, 0.26, 0.14, 0.06, -0.05, -0.12, -0.14];
     for (let i = 0; i < N; i++) {
       const along = i / (N - 1), land = lerp(lerp(napP[i], sitP[i], sit), walkP[i], move) * (i >= 3 && i <= 5 ? armK : 1);
       const swimP = [0.05, 0.07, 0.07, 0.03, 0, 0, 0, 0][i] + arch * [-0.4, -0.8, -0.5, 0.2, 0.8, 0.4, -0.5, -1.3][i]; // 물을 밀 때 가슴이 들리고 목 · 허리 뒤가 따라 처진다
       const raftP = [0.5, 0.35, 0.22, 0.1, 0, -0.16, -0.34, -0.5][i];
-      const pitch = lerp(lerp(swimP, raftP, raft), land, gl) + gl * (i === 3 || i === 4 ? 0.014 : 0) * breath + (i <= 2 ? chin * [0.55, 0.14, 0.05][i] : 0) + gm * (i <= 2 ? 0.05 : 0.02) * Math.sin(2 * w2 + 0.4);
-      const yaw = lerp(turn * lerp(0.82, -0.6, along) + 0.03 * Math.sin(s0 * 0.5 - i * 0.6) * thrust, gaitY[i] * sway * move + turn * lerp(0.5, -0.3, along), gl) + (i === 0 ? look * 0.75 : i === 1 ? look * 0.45 : i === 2 ? look * 0.2 : 0);
-      const rl = lerp(-turn * 0.42 * (1 - 0.4 * along), gm * 0.09 * Math.sin(w2 + (i > 5 ? 2.6 : 0)) * (i > 2 ? 1 : 0.3), gl);
+      const pitch = lerp(lerp(swimP, raftP, raft), land, gl) + gl * (i === 3 || i === 4 ? 0.014 : 0) * breath + (i <= 2 ? chin * (1 - scratch) * [0.55, 0.14, 0.05][i] - scratch * [0.5, 0.42, 0.2][i] : 0) + gm * (i <= 2 ? 0.05 : 0.02) * Math.sin(2 * w2 + 0.4);
+      const yaw = lerp(turn * lerp(0.82, -0.6, along) + 0.03 * Math.sin(s0 * 0.5 - i * 0.6) * thrust, gaitY[i] * sway * move + turn * lerp(0.5, -0.3, along), gl) + (i <= 2 ? (look * (1 - scratch) + peer) * [0.75, 0.45, 0.2][i] - scratch * [0.55, 0.5, 0.3][i] + (i === 0 ? 0.05 * scrub : 0) : 0);
+      const rl = lerp(-turn * 0.42 * (1 - 0.4 * along), gm * 0.09 * Math.sin(w2 + (i > 5 ? 2.6 : 0)) * (i > 2 ? 1 : 0.3), gl) - scratch * (i > 4 ? 0.2 : i > 2 ? 0.1 : -0.12);
       Q[i].setFromAxisAngle(Yv, yaw).multiply(qa.setFromAxisAngle(Zv, pitch)).multiply(qb.setFromAxisAngle(Xv, rl));
     }
     P[0].set(0, 0, 0); for (let i = 1; i < N; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]);
@@ -127,19 +132,19 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     for (const l of hind) {
       J.copy(l.j).applyQuaternion(hp).add(P[7]);
       // 물속 — 뒤로 모아 발바닥을 맞대고, 몸 물결에 맞춰 좌우로 살짝
-      const fan = 0.1 + 0.1 * raft + 0.22 * clamp01(Math.abs(turn)), wag = 0.1 * Math.sin(s0 * 0.5 - 2.4) * thrust + turn * 0.35; s1.set(-1, -0.06, l.side * 0.28 + wag * 0.4).normalize(); s2.set(-1, 0.04 - arch * 0.9 + raft * 0.5, l.side * fan + wag).normalize(); n3.set(0, 0.35, -l.side).normalize();
+      const fan = 0.07 + 0.1 * raft + 0.22 * clamp01(Math.abs(turn)) + 0.09 * thrust * clamp01(Math.sin(s0 - 0.5)), wag = 0.1 * Math.sin(s0 * 0.5 - 2.4) * thrust + turn * 0.35; s1.set(-1, -0.06 - arch * 0.5, l.side * 0.28 + wag * 0.4).normalize(); s2.set(-1, 0.04 - arch * 1.5 + raft * 0.5, l.side * fan + wag).normalize(); n3.set(0, 0.35, -l.side).normalize();
       g1.copy(basis(s1, n3, q1)).multiply(l.r1); g2.copy(basis(s2, n3, q2)).multiply(l.r2); l.b[0].position.copy(l.j);
       if (gl > 0.001) {
         // 뒷다리는 짧아서 앞지느러미 한 걸음에 두 번 종종 딛는다(보폭 절반 — 그래야 안 미끄러진다)
         const uu = mod1(2 * walk - l.at), H2 = A / 2; let fx: number, lift = 0; if (uu < SEALION_DUTY) fx = H2 - 2 * H2 * (uu / SEALION_DUTY); else { const s = (uu - SEALION_DUTY) / (1 - SEALION_DUTY), e = s * s * (3 - 2 * s); fx = -H2 + 2 * H2 * e; lift = 0.06 * Math.sin(Math.PI * s); }
         // 앉을 땐 뒷발을 앞 · 옆으로 돌려 깔고, 잘 땐 뒤로 편다
-        const fwd = Math.max(sit, move);
+        const fwd = Math.max(sit, move), scr = l.side > 0 ? scratch : 0, scq = l.side > 0 ? scrub : 0;
         // 정강이 길이가 정해져 있어 — 높이와 앞뒤를 먼저 맞추고 남는 길이만큼 옆으로 벌린다
-        const hy = Math.min(l.l1 * 0.95, J.y - (G + 0.03 + lift * move)), hx = clampN(l.home.x + (fx + 0.005) * move - 0.05 * (1 - fwd) - J.x, -1, 1), room = Math.sqrt(Math.max(1e-4, l.l1 * l.l1 - hy * hy)), dx = clampN(hx, -0.98 * room, 0.98 * room);
+        const hy = Math.min(l.l1 * 0.95, J.y - (G + 0.03 + lift * move + 0.11 * scr + 0.016 * scq)), hx = clampN(l.home.x + (fx + 0.005) * move - 0.05 * (1 - fwd) + 0.07 * scr - J.x, -1, 1), room = Math.sqrt(Math.max(1e-4, l.l1 * l.l1 - hy * hy)), dx = clampN(hx, -0.98 * room, 0.98 * room);
         t.set(dx, -hy, l.side * Math.sqrt(Math.max(1e-5, room * room - dx * dx))); d1.copy(t).applyQuaternion(hi);
         // 걷는 동안은 무릎이 살 속에서 움직이는 만큼(몸 안 0.07 까지) 엉덩이 관절을 밀어 발이 정한 자리에 정확히 놓인다
         slide.set(clampN(hx - dx, -0.07, 0.07), 0, clampN(l.side * Math.abs(l.home.z) - J.z - t.z, -0.07, 0.07)).applyQuaternion(hi).multiplyScalar(move * gl); l.b[0].position.copy(l.j).add(slide);
-        const ang = lerp(2.5, lerp(0.98, 0.72, move), fwd); s2.set(Math.cos(ang), -0.08 * (lift / 0.06) * move, l.side * Math.sin(ang)).normalize().applyQuaternion(hi); n3.set(0, 1, 0).applyQuaternion(hi);
+        const ang = lerp(2.5, lerp(0.98, 0.72, move), fwd) - 0.6 * scr; s2.set(Math.cos(ang), -0.08 * (lift / 0.06) * move + 0.75 * scr + 0.25 * scq, l.side * Math.sin(ang)).normalize().applyQuaternion(hi); n3.set(0, 1, 0).applyQuaternion(hi);
         q1.copy(basis(d1, n3, qa)).multiply(l.r1); q2.copy(basis(s2, n3, qa)).multiply(l.r2); g1.slerp(q1, gl); g2.slerp(q2, gl);
       }
       l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2);

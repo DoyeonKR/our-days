@@ -124,6 +124,8 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
       // 돌 때 몸이 도는 안쪽으로 휜다 — 머리 쪽은 도는 쪽을 먼저 보고 엉덩이는 늦게 따라온다
       const along = i / 5, curve = bend * lerp(0.42, -0.32, along);
       let yaw = curve + (i <= 2 ? chestYaw * (i === 2 ? 1 : 0.4) : i >= 4 ? pelvisYaw : pelvisYaw * 0.4) + wob * (along - 0.4);
+      // 헤엄(2026-12-25) — 위에서 보면 몸이 판자처럼 곧았다. 당기는 앞발 쪽으로 어깨가 따라 돌고 엉덩이는 반대로 논다. 머리는 앞을 본다. 앞발이든 뒷발이든 땅에 닿으면 거둔다(물가에서 딛은 발이 비틀리지 않게)
+      yaw += (1 - grounded) * (1 - dive * 0.4) * 0.13 * Math.sin(swim * 2 * Math.PI - 0.9) * [-0.25, 0.35, 1, 0.5, -0.45, -0.8][i];
       let pitch = (i === 0 ? headUp * 0.42 : i === 1 ? neckUp : i === 2 ? surf * 0.1 : i === 5 ? -surf * 0.06 : 0) + (i === 0 ? nod * 0.4 : i === 1 ? nod : 0) + breath * (i === 1 ? 0.012 : 0);
       let roll = (i <= 2 ? chestRoll : pelvisRoll) + bodyRoll * lerp(1, 0.35, along) + (sh ? sh * Math.sin(shW - along * 2.2) * lerp(1.25, 0.8, along) : 0);
       // 뒷발로 일어서기 — 몸통은 약 64° 세우고 목 · 얼굴은 앞을 본다
@@ -165,7 +167,7 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
         } else {
           const u = mod1(swim + (l.side > 0 ? 0 : 0.5)), R = l.l1 + l.l2, push = u < 0.55 ? Math.sin((u / 0.55) * Math.PI) : 0;
           // 어깨가 뻗을 때 앞으로, 밀 때 뒤로 실린다
-          const sx = stroke(u, 1), jsx = 0.05 * sx; const J = v.set(l.j[0], l.j[1], l.j[2]).applyQuaternion(Q[2]).add(P[2]), x = J.x + R * sx, y = J.y + R * stroke(u, 2), z = l.home[2] + l.side * (0.035 * push - 0.03 * (u > 0.6 && u < 0.95 ? Math.sin(((u - 0.6) / 0.35) * Math.PI) : 0));
+          const sx = stroke(u, 1), jsx = 0.05 * sx; const J = v.set(l.j[0], l.j[1], l.j[2]).applyQuaternion(Q[2]).add(P[2]), x = J.x + R * sx, y = J.y + R * stroke(u, 2), out2 = 0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.04)), z = l.home[2] + l.side * (0.035 * push + 0.2 * out2 * out2 - 0.03 * (u > 0.6 && u < 0.95 ? Math.sin(((u - 0.6) / 0.35) * Math.PI) : 0)); // 뻗을 때 어깨 너비 밖으로 내민다(위에서 보이는 넓은 앞발) → 가슴 밑으로 모아 당긴다
           solve(l, x, y, z, 0, jsx, 0, stroke(u, 3)); s0 = out[0]; s1 = out[1]; s2 = out[2]; s3 = out[3]; jx = lerp(jsx, jx, gk); jy *= gk;
         }
         if (has) { W[0] = lerp(s0, W[0], gk); W[1] = lerp(s1, W[1], gk); W[2] = lerp(s2, W[2], gk); W[3] = lerp(s3, W[3], gk); } else { W[0] = s0; W[1] = s1; W[2] = s2; W[3] = s3; }

@@ -112,6 +112,20 @@ test("바다코끼리 수중 유영 — 뒷지느러미를 좌우로 크게 저�
   }
 });
 
+test("바다코끼리 느린 헤엄(2026-12-25) — 앞지느러미를 번갈아 저어 나아가고 고개를 든다(예전엔 느려도 빠를 때와 같은 자세로 굳어 있었다)", async () => {
+  for (const key of KEYS) {
+    const { holder, scene } = await load(key), anim = fishMotion(scene, "walrus", key);
+    const at = (n: string) => scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()), span = (a: number[]) => Math.max(...a) - Math.min(...a);
+    const fore: number[] = [], gap: number[] = [], head: number[] = [];
+    for (let k = 0; k < 900; k++) {
+      anim(k / 60, 1, { dt: 1 / 60, effort: 1, speed: 0.06, land: 0 } as never); holder.updateMatrixWorld(true); if (k < 240) continue;
+      const l = at("blade_L").sub(at("fin_L")), r = at("blade_R").sub(at("fin_R")); fore.push(l.x); gap.push(l.x - r.x); head.push(at("spine_0").y - at("spine_4").y);
+    }
+    assert.ok(span(fore) > 0.15, `${key} 앞지느러미 젓는 폭 ${span(fore).toFixed(2)}`); assert.ok(span(gap) > 0.3, `${key} 좌우가 번갈지 않는다 ${span(gap).toFixed(2)}`);
+    assert.ok(Math.min(...head) > 0.08, `${key} 고개를 안 든다 ${Math.min(...head).toFixed(2)}`);
+  }
+});
+
 test("바다코끼리 길 — 모래사장에서 서지 않고(upright 0) 네 지느러미로 걷다 멈춘다", () => {
   const tier = 9, ax = tankAxes(tier, tankTall(tier), tankDeep(tier)), wide = wideScale(0) * ax.x, tall = ax.tall, deep = ax.deep, beach = hasBeach(tier), L = fishLength(FISH_BASE_CM.walrus, "adult" as never);
   const heightAt = (x: number, z: number) => WORLD.floor + (substrateHeight(x / wide, z / deep, 6, beach) - WORLD.floor) * tall;

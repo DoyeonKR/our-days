@@ -13,16 +13,17 @@ function spec(key) {
     [.53, .112, -.104, .112, 2], [.63, .116, -.078, .1, 2], [.71, .122, -.052, .092, 2], [.775, .132, -.034, .089, 2], [.83, .136, -.024, .088, 2.1], [.88, .124, -.02, .078, 2.1], [.92, .1, -.02, .064, 2.2], [.955, .087, -.016, .054, 2.2], [.98, .078, -.006, .042, 2.2], [.995, .062, .016, .024, 2], [1, .048, .03, .008, 2]];
   const B = [[-1, -.002, -.014, .006, 2], [-.975, .01, -.022, .016, 2], [-.89, .022, -.034, .03, 2], [-.75, .036, -.046, .048, 2], [-.6, .055, -.058, .068, 2], [-.46, .08, -.078, .092, 2], [-.34, .108, -.102, .118, 2], [-.24, .13, -.126, .138, 2], [-.1, .142, -.142, .149, 2.05], [.06, .14, -.15, .149, 2.1], [.2, .132, -.148, .143, 2.1], [.32, .128, -.138, .136, 2.1],
     [.42, .132, -.114, .126, 2], [.51, .146, -.086, .12, 2], [.6, .164, -.056, .122, 2], [.68, .178, -.034, .124, 2], [.765, .178, -.022, .12, 2.05], [.84, .162, -.018, .106, 2.1], [.9, .126, -.018, .082, 2.2], [.942, .104, -.014, .064, 2.2], [.972, .088, -.002, .046, 2.2], [.992, .068, .02, .026, 2], [.998, .052, .034, .008, 2]];
-  const P = A.map((r, i) => r.map((q, k) => m(q, B[i][k])));
+  // 2026-12-25 — 관처럼 가늘던 몸을 실제 비율로: 꼬리 뿌리는 몸통만큼 굵고 납작하게 뾰족해지고, 허리 위가 둥글게 솟고(걷는 수달의 굽은 등), 가슴 · 배가 더 깊다. 머리(x > .6)는 그대로
+  const P = A.map((r, i) => r.map((q, k) => m(q, B[i][k]))).map(([x, t, b, w, e]) => { const tail = smooth(-.2, -.5, x) * smooth(-1, -.93, x), body = smooth(-.55, -.3, x) * smooth(.62, .4, x), hump = Math.exp(-(((x + .14) / .2) ** 2)); return [x, t * (1 + .1 * tail + .1 * body) + .024 * hump, b * (1 + .06 * tail + .1 * body), w * (1 + .3 * tail + .11 * body), e]; });
   return {key, g, P, m,
-    fore: {S: [m(.47, .35), m(-.015, -.02), m(.072, .085)], E: [m(.415, .3), m(-.145, -.15), m(.112, .122)], W: [m(.452, .34), m(-.262, -.262), m(.11, .12)], rS: m(.062, .068), rE: m(.043, .049), rW: m(.029, .034), c: [m(.474, .362), GROUND + .02, m(.112, .122)], L: m(.07, .062), r: m(.0125, .0135), fan: .3, n: 'f'},
-    hind: {S: [m(-.1, -.17), m(-.005, -.01), m(.07, .082)], E: [m(-.025, -.1), m(-.128, -.135), m(.122, .135)], W: [m(-.122, -.19), m(-.238, -.238), m(.12, .13)], rS: m(.088, .098), rE: m(.056, .063), rW: m(.029, .034), c: [m(-.082, -.152), GROUND + .02, m(.122, .132)], L: m(.093, .082), r: m(.0132, .014), fan: .34, n: 'h'},
-    eye: {x: m(.888, .868), y: m(.092, .1), r: m(.0122, .0165)}, ear: {x: m(.795, .705), y: m(.1, .118), z: m(.08, .112), r: m(.0225, .027)}, mouth: {x: m(.885, .868), y0: m(.014, .018), y1: m(.004, .004)}};
+    fore: {S: [m(.47, .35), m(-.015, -.02), m(.072, .085)], E: [m(.415, .3), m(-.145, -.15), m(.112, .122)], W: [m(.452, .34), m(-.262, -.262), m(.11, .12)], rS: m(.07, .075), rE: m(.05, .055), rW: m(.034, .038), c: [m(.474, .362), GROUND + .02, m(.112, .122)], L: m(.08, .07), r: m(.0142, .015), fan: .3, n: 'f'},
+    hind: {S: [m(-.1, -.17), m(-.005, -.01), m(.07, .082)], E: [m(-.025, -.1), m(-.128, -.135), m(.122, .135)], W: [m(-.122, -.19), m(-.238, -.238), m(.12, .13)], rS: m(.098, .106), rE: m(.064, .07), rW: m(.035, .039), c: [m(-.082, -.152), GROUND + .02, m(.122, .132)], L: m(.106, .092), r: m(.015, .0156), fan: .36, n: 'h'},
+    eye: {x: m(.888, .868), y: m(.092, .1), r: m(.0142, .0178)}, ear: {x: m(.795, .705), y: m(.1, .118), z: m(.08, .112), r: m(.0225, .027)}, mouth: {x: m(.885, .868), y0: m(.014, .018), y1: m(.004, .004)}};
 }
 const toeDir = (l, i) => { const a = i / 2 * l.fan * 2 * .5 + .1; return [Math.cos(a), 0, Math.sin(a)]; }, toeLen = (l, i) => l.L * (1 - .05 * (i - .3) ** 2);
 function makeSdf(S) {
   const torsoT = tube(S.P), g = S.g, torso = (p) => torsoT(p);
-  const legBone = (p, l, hind) => { let d = roundCone(p, l.S, l.E, l.rS, l.rE); d = smin(d, roundCone(p, l.E, l.W, l.rE * .96, l.rW), .03); if (hind) d = smin(d, ellipsoid(p, [l.S[0] + .01, l.S[1] - .05, l.S[2] + .018], [.095, .1, .062]), .05); else d = smin(d, ellipsoid(p, [l.S[0] - .012, l.S[1] - .035, l.S[2] + .008], [.07, .085, .05]), .04); return d; };
+  const legBone = (p, l, hind) => { let d = roundCone(p, l.S, l.E, l.rS, l.rE); d = smin(d, roundCone(p, l.E, l.W, l.rE * .96, l.rW), .03); if (hind) d = smin(d, ellipsoid(p, [l.S[0] + .01, l.S[1] - .05, l.S[2] + .018], [.118, .122, .074]), .055); else d = smin(d, ellipsoid(p, [l.S[0] - .012, l.S[1] - .035, l.S[2] + .01], [.088, .104, .06]), .045); return d; };
   const paw = (p, l) => {
     let d = roundCone(p, [l.W[0], l.W[1], l.W[2]], [l.c[0], l.c[1] + .004, l.c[2]], l.rW, l.rW * .82);
     d = smin(d, ellipsoid(p, [l.c[0] + l.L * .18, l.c[1] - .001, l.c[2] + .006], [l.L * .42, .0165, l.L * .42]), .02);
@@ -36,6 +37,7 @@ function makeSdf(S) {
     const p = [P[0], P[1], Math.abs(P[2])]; let d = torso(p);
     if (p[0] > .15 && p[0] < .68) d = smin(d, limb(p, S.fore, false), .045);
     if (p[0] > -.36 && p[0] < .12) d = smin(d, limb(p, S.hind, true), .055);
+    if (Math.abs(d) < .04) { const a = Math.atan2(p[1], p[2]), body = smooth(S.m(.78, .66), S.m(.62, .5), p[0]) * smooth(-.97, -.8, p[0]); d -= body * .007 * (noise(p[0] * 15 + 3, a * 10, 2) * .6 + noise(p[0] * 31, a * 21, 6) * .4 - .5); } // 젖은 털 다발 — 빛이 걸리는 굴곡
     if (p[0] > .55) {
       const e = S.ear, q = [p[0] - e.x, p[1] - e.y, p[2] - e.z]; let er = ellipsoid(q, [0, 0, 0], [e.r * .5, e.r, e.r * .8]); er = smax(er, -ellipsoid(q, [e.r * .55, .002, e.r * .35], [e.r * .5, e.r * .62, e.r * .55]), .006); d = smin(d, er, .014);
       d = smin(d, ellipsoid(p, [L3(.952, .94, g), .032, L3(.03, .032, g)], [.036, .029, .027]), .02); // 수염 볼
@@ -65,6 +67,8 @@ function painter(S, f) {
     const l = p[0] > .12 ? S.fore : S.hind, big = fbm([P[0] * 3.4 + 2, P[1] * 4, P[2] * 3.4], 3) - .5, med = fbm([P[0] * 13, P[1] * 13 + 5, P[2] * 13], 3) - .5, vy = p[1] / .12 + big * .6;
     let c = mix3(C.low, C.side, smooth(-1, -.35, vy)); c = mix3(c, C.back, smooth(-.1, .85, vy)); c = mix3(c, mix3(C.side, C.back, .4), lg * .85); c = c.map((v) => v * (1 + .14 * med + .1 * big));
     // 옅은 턱 · 목 · 가슴 — 뺨에서는 눈 밑 · 귀 밑까지, 가슴으로 갈수록 좁아진다
+    // 배 — 가슴에서 사타구니까지 옆구리보다 밝은 은회색(카드 그림), 등 한가운데는 한 톤 짙다
+    c = mix3(c, mix3(C.low, C.pale, .42), smooth(-.5, -1.05, vy) * smooth(-.62, -.4, p[0]) * (1 - lg) * .78); c = mix3(c, C.back.map((v) => v * .8), smooth(.55, 1.05, vy) * smooth(.9, .7, p[0]) * .5);
     const hx = smooth(S.m(.28, .18), S.m(.62, .5), p[0]), lineY = L3(-.085, S.m(.058, .07), smooth(S.m(.5, .38), S.m(.83, .74), p[0])) + .03 * smooth(.95, 1, p[0]), pale = hx * smooth(.022, -.022, p[1] - lineY + .05 * med); c = mix3(c, C.pale, pale * (1 - lg) * .92);
     // 털 — 몸은 머리에서 꼬리로, 다리는 아래로 흐르는 젖은 가닥(굵은 다발 + 가는 결)
     const a = Math.atan2(p[1], p[2]), hk = smooth(S.m(.66, .52), S.m(.8, .68), p[0]); let s = 0, t = 0; for (let i = 0; i < 5; i++) { s += noise(p[0] * 30 + i * .45 + 9, a * 30 + i * .2, p[2] * 6); t += noise(p[0] * 62 + i * .5, a * 74 + i * .1, 3 + p[2] * 9); } s = s / 5 - .5; t = t / 5 - .5; let s2 = 0, t2 = 0; for (let i = 0; i < 5; i++) { s2 += noise(p[1] * 34 + i * .45 + 2, p[0] * 70, p[2] * 70); t2 += noise(p[1] * 66 + i * .5, p[0] * 150, p[2] * 150 + 4); } s2 = s2 / 5 - .5; t2 = t2 / 5 - .5;
@@ -107,7 +111,7 @@ async function build(key) {
     {names: side(['leg_L', 'knee_L', 'ankle_L']), d: f.hind, pts: [S.hind.S, S.hind.E, S.hind.W, end(S.hind)], soft: [.04, .02], gate: (p) => p[0] > -.36 && p[0] < .12 ? smooth(S.hind.S[1] + .08, S.hind.S[1] - .06, p[1]) * smooth(0, .04, p[2]) : 0, w: .04},
   ]});
   const mesh = unwrap(pos, nor, idx, SIZE, {HX: S.m(.76, .64), headK: 2.6, reserve: RES}), wts = mesh.src.map((v) => top4(W, nb, v)), png = await paintTexture(mesh, painter(S, f), SIZE, strips); whiskers(S, f, bones, mesh, wts);
-  const r = await writeModel({key, mesh, wts, bones, png, OUT, roughness: .8, extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/galapagos/sculpt/otter-build.mjs)', source: 'proportions by eye from public/aqua/fish/otter.webp; painted procedurally'}});
+  const r = await writeModel({key, mesh, wts, bones, png, OUT, roughness: .66, extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/galapagos/sculpt/otter-build.mjs)', source: 'proportions by eye from public/aqua/fish/otter.webp; painted procedurally'}});
   console.log(key, 'raw', raw.idx.length / 3, '→', mesh.I.length / 3, 'tris · verts', mesh.P.length / 3, 'charts', mesh.charts, 'dens', mesh.dens.toFixed(0), 'err', err.toFixed(4), 'bytes', r.bytes, 'sole', r.sole?.toFixed?.(3), ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }
 for (const k of KEYS) await build(k);

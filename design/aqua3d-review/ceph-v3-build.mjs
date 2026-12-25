@@ -156,6 +156,21 @@ async function build(key) {
   const B = bodyProfile(art, key);
   // 새끼(fry_)는 삼각형 3,000 · 300KB 안(models.json 의 새끼 규격 — expansion2-art · gamepolish 시험) — 같은 모양을 마디 · 둘레를 줄여 짓는다
   const lo = key.startsWith('fry_');
+  // 2026-12-25 다듬기(주인 boss_ 는 빼고 — 배포한 주인 GLB 와 바이트가 같아야 한다): 오징어류 꼬리의 옅은 덩어리 · 지느러미 띠 · 촉완 곤봉, 문어 · 크라켄 등의 좌우 거울 무늬 · 위에서 본 외투막
+  // 문어 · 크라켄의 어린 모습(juv_ · fry_)도 뺀다 — 후보를 지금 모델과 나란히 봤을 때 분명히 낫지 않았다(위에서 본 외투막이 연 모양으로 뾰족해졌다). 다 큰 둘만 다듬는다
+  const FIX = !key.startsWith('boss_') && !(octo(key) && /^(juv|fry)_/.test(key));
+  // 오징어류 꼬리: 그림은 옆모습이라 지느러미가 외투막 위 · 아래로 솟아 그려져 있고, 열마다 잰 반두께가 그 지느러미까지 재서 꼬리가 혹처럼 부풀었다(지느러미는 따로 옆으로 편 판이 있다 — 두 번 지은 셈).
+  // 꼬리 쪽(TAIL 안)은 그 앞 외투막의 굵기 · 중심선을 이어 끝으로 갈수록 뾰족하게 좁힌다
+  // TAIL(몸 관 길이 대비): 지느러미 혹 뒤의 잘록한 자리 — 종 · 나이마다 그림의 지느러미 길이가 달라 반두께의 최소에서 찾는다(.2 ~ .55)
+  let TAIL = .3; const C0 = Float32Array.from(B.C), RT0 = Float32Array.from(B.RT);
+  if (FIX && !O) {
+    const LBt = B.x1 - B.x0; let best = 1e9;
+    for (let f = .2; f <= .55; f += .01) { const r = B.R[Math.round(B.x0 + LBt * f)]; if (r < best - .01) { best = r; TAIL = f; } }
+    TAIL = Math.min(.55, TAIL + .03); if (process.env.CEPH_LOG) console.log(key, 'tail', TAIL.toFixed(2));
+    const xt = Math.round(B.x0 + LBt * TAIL), x2 = Math.round(B.x0 + LBt * Math.min(.9, TAIL + .15)), slope = (B.C[x2] - B.C[xt]) / (x2 - xt);
+    const mid = []; for (let x = xt; x <= x2; x++) mid.push(B.R[x]); mid.sort((a, b) => a - b); const Rr = mid[mid.length >> 1];
+    for (let x = B.x0; x < xt; x++) { const t = (x - B.x0) / (xt - B.x0), lim = Rr * (.16 + .84 * t ** .7), w = smooth(1, .7, t); B.R[x] = Math.min(B.R[x], lim); B.RT[x] = Math.min(B.RT[x], Math.max(lim, Rr * .45)); B.C[x] += (B.C[xt] + slope * (x - xt) - B.C[x]) * w; }
+  }
   // 그림 px → 모델(팔 고리가 원점, +Y 위). 마지막에 길이 2 로 맞춘다
   const M = (x, y, z = 0) => new T.Vector3(x - B.hx, B.hy - y, z);
   const G = {P: [], UV: [], I: [], part: [], N: [], v(p, uv, part, nrm) { this.P.push(p.x, p.y, p.z); this.UV.push(uv[0], uv[1]); this.part.push(part); this.N.push(nrm ? [nrm.x, nrm.y, nrm.z] : null); return this.P.length / 3 - 1; }};
@@ -165,7 +180,7 @@ async function build(key) {
   const px = (x, y) => { x = Math.max(0, Math.min(W - 1, Math.round(x))); y = Math.max(0, Math.min(H - 1, Math.round(y))); const k = near[y * W + x] * 4; return [data[k], data[k + 1], data[k + 2]]; };
   const KR = /kraken/.test(key), bodyRows = CEPH_UV.body;
   // 문어 · 크라켄은 몸 둘레를 펼쳐(0 ~ 2π) 둔다(1024 아틀라스의 몸 몫을 한쪽 옆에 205줄씩).
-  // 오징어류는 예전 그대로(양옆이 같은 그림을 나눠 쓰는 접힌 배치 — 배포한 GLB 와 바이트가 같아야 한다)
+  // 오징어류는 양옆이 같은 그림을 나눠 쓰는 접힌 배치 그대로(주인 boss_ 는 무엇을 읽는지도 그대로 — 배포한 주인 GLB 와 바이트가 같아야 한다)
   const bodyUV = O ? (x, phi) => [(x - B.x0) / (B.x1 - B.x0), (phi / (2 * Math.PI)) * (bodyRows - .004) + .002]
     : (x, phi) => { const pm = phi <= Math.PI ? phi : 2 * Math.PI - phi; return [(x - B.x0) / (B.x1 - B.x0), (pm / Math.PI) * (bodyRows - .004) + .002]; };
   // 몸 둘레 φ → 그림 y. 옆모습 투영(cos)은 등(φ≈0)에서 기울기가 0 이라 등 전체가 그림 윗가장자리 몇 줄로 늘어나 위에서 보면 줄무늬였다(크라켄 윗면).
@@ -175,6 +190,7 @@ async function build(key) {
     const pm = phi <= Math.PI ? phi : 2 * Math.PI - phi, h = pm < .9 ? (1 - 2 * pm / Math.PI) * (1 - smooth(0, .9, pm)) + Math.cos(pm) * smooth(0, .9, pm) : Math.cos(pm);
     return c - h * r * .9;
   };
+  const FIN_V = [CEPH_UV.body + .006, CEPH_UV.band0 - CEPH_UV.body - .016], finUV = (x, f) => [(x - B.x0) / (B.x1 - B.x0), FIN_V[0] + f * FIN_V[1]];
   const lumOf = (c) => c[0] * .3 + c[1] * .59 + c[2] * .11;
   const h3 = (a, b, c) => { const t = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return t - Math.floor(t); };
   const noise3 = (x, y, z) => { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), f = [x - xi, y - yi, z - zi].map((t) => t * t * (3 - 2 * t)); let o = 0; for (let k = 0; k < 8; k++) { const dx = k & 1, dy = (k >> 1) & 1, dz = k >> 2; o += h3(xi + dx, yi + dy, zi + dz) * (dx ? f[0] : 1 - f[0]) * (dy ? f[1] : 1 - f[1]) * (dz ? f[2] : 1 - f[2]); } return o; };
@@ -191,7 +207,9 @@ async function build(key) {
         const big = noise3(x / 26, Math.cos(phi) * r / 26, Math.sin(phi) * r / 26) - .45, barn = (lumOf(px(x, texY(c, B.RT[xi], phi))) - lumMean) / 255;
         rr = r * KHEAD * (1 + fade * up * Math.max(-.04, .3 * big + .5 * barn)); // 머리는 그림보다 KHEAD 배 크게(그림은 그대로 입힌다 — 옆에서 그림이 커진 꼴)
       }
-      ring.push(G.v(M(x, c - Math.cos(phi) * rr, Math.sin(phi) * rr * wz), bodyUV(x, phi), 'body', d));
+      // 문어 외투막은 위에서 보면 꼬리 쪽이 좁은 달걀꼴이다 — 옆 윤곽 그대로 둥근 관으로 지으면 위에서 뭉툭한 네모였다(옆모습은 그대로)
+      const tz = FIX && O ? 1 - (KR ? .2 : .32) * smooth(.55, 0, (x - B.x0) / (B.x1 - B.x0)) : 1;
+      ring.push(G.v(M(x, c - Math.cos(phi) * rr, Math.sin(phi) * rr * wz * tz), bodyUV(x, phi), 'body', d));
     }
     rings.push({ring, x});
   }
@@ -291,7 +309,7 @@ async function build(key) {
       const shape = AR.droop ? (s) => { const pitch = s < .16 ? .15 : s < .5 ? .15 + (s - .16) / .34 * 2.55 : 2.7 + (s - .5) * .5, yaw = (phi > Math.PI ? 1 : -1) * (.2 + .5 * s); return new T.Vector3(Math.cos(pitch) * Math.cos(yaw), -Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)).normalize(); }
         : (s, dir, radial) => dir.clone().addScaledVector(radial, -.012).normalize();
       const {P, radial} = mk(a, phi, L, rT, .2, n, 6, shape);
-      const rad = P.map((_, i) => { const s = i / n; return rT * (1 - .45 * s) + (s > .78 ? rT * 1.3 * Math.sin((s - .78) / .22 * Math.PI) ** .7 : 0) + rT * .12; });
+      const rad = P.map((_, i) => { const s = i / n; return rT * (1 - .45 * s) + (s > .78 ? rT * (FIX && !AR.droop ? .7 : 1.3) * Math.sin((s - .78) / .22 * Math.PI) ** .7 : 0) + rT * .12; });
       tube(G, P, rad, radial.clone().negate(), lo ? 5 : 6, armUV(a), 'arm');
       armInfo.push({a, P, rad, L, tentacle: true});
     }
@@ -301,7 +319,9 @@ async function build(key) {
       const nu = lo ? 6 : 10, nv = lo ? 4 : 6, top = [], bot = [];
       for (let i = 0; i <= nu; i++) { const t = i / nu, x = xa + t * fl, {c, r} = bodyAt(x), w = span * Math.sin(Math.PI * Math.min(1, t * 1.1)) ** .7 * (1 - .15 * t), rowT = [], rowB = [];
         for (let j = 0; j <= nv; j++) { const f = j / nv, z = (r * .85 + w * f) * sz, y = c - f * w * .3, th = (1 - f) * r * .12 + .6;
-          rowT.push(G.v(M(x, y - th, z), bodyUV(x, Math.PI / 2 * (1 - f * .8)), 'fin', null)); rowB.push(G.v(M(x, y + th, z), bodyUV(x, Math.PI / 2 * (1 + f * .8)), 'fin', null)); }
+          // 지느러미는 몸 띠와 팔 띠 사이의 빈 줄(FIN_V)에 제 띠를 갖는다 — 몸 그림을 같이 쓰면 꼬리의 옅은 덩어리를 고칠 때 지느러미까지 붉어진다
+          const uvT = FIX ? finUV(x, f) : bodyUV(x, Math.PI / 2 * (1 - f * .8)), uvB = FIX ? finUV(x, f) : bodyUV(x, Math.PI / 2 * (1 + f * .8));
+          rowT.push(G.v(M(x, y - th, z), uvT, 'fin', null)); rowB.push(G.v(M(x, y + th, z), uvB, 'fin', null)); }
         top.push(rowT); bot.push(rowB); }
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const s = sz > 0; const a0 = top[i][j], b0 = top[i][j + 1], c0 = top[i + 1][j], d0 = top[i + 1][j + 1]; G.I.push(...(s ? [a0, b0, c0, b0, d0, c0] : [a0, c0, b0, b0, c0, d0])); const e = bot[i][j], f2 = bot[i][j + 1], g2 = bot[i + 1][j], h2 = bot[i + 1][j + 1]; G.I.push(...(s ? [e, g2, f2, f2, g2, h2] : [e, f2, g2, f2, h2, g2])); }
       for (let i = 0; i < nu; i++) { const a0 = top[i][nv], b0 = top[i + 1][nv], c0 = bot[i][nv], d0 = bot[i + 1][nv]; G.I.push(a0, c0, b0, b0, c0, d0); }
@@ -350,8 +370,40 @@ async function build(key) {
 
   // ── 텍스처: 위 = 몸 둘레로 굽은 그림 · 아래 = 팔 띠 10 개. 문어 · 크라켄은 1024 로 그려 압축기가 512(배포 규격)로 줄인다 — 그림 픽셀을 가장 가까운 것 하나씩 집어 오므로, 512 에 바로 그리면 팔 띠의 빨판 구슬이 계단지고 줄면서 평균을 내면 부드럽다
   const SZ = O ? 1024 : 512, atlas = Buffer.alloc(SZ * SZ * 3), rowsBody = Math.round(bodyRows * SZ);
-  for (let v = 0; v < rowsBody; v++) for (let u = 0; u < SZ; u++) { const x = B.x0 + (B.x1 - B.x0) * u / (SZ - 1), phi = (v + .5) / rowsBody * Math.PI * (O ? 2 : 1), {c, rt} = bodyAt(x); atlas.set(px(x, texY(c, rt, phi)), (v * SZ + u) * 3); }
-  for (let v = rowsBody; v < Math.round(CEPH_UV.band0 * SZ); v++) atlas.copy(atlas, v * SZ * 3, (rowsBody - 1) * SZ * 3, rowsBody * SZ * 3);
+  const LB = B.x1 - B.x0, u8 = (c) => c.map((t) => Math.max(0, Math.min(255, Math.round(t))));
+  // 오징어(대왕오징어 말고)의 눈은 그림에서 작아 수조 크기에선 점으로만 보였다 — 머리에서 가장 어두운 덩어리(동공)를 찾아 그 둘레를 1.5배 돋보기로 읽는다(가장자리로 갈수록 원래대로)
+  let EYE = null;
+  if (FIX && !O && !/giant/.test(key)) {
+    let best = 1e9;
+    for (let x = Math.round(B.x0 + LB * .66); x <= Math.round(B.x0 + LB * .97); x++) { const {c, rt} = bodyAt(x); for (let y = Math.round(c - rt * .7); y <= Math.round(c + rt * .7); y++) { let l = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) l += lumOf(px(x + dx, y + dy)); if (l < best) { best = l; EYE = [x, y, rt]; } } }
+    if (process.env.CEPH_LOG && EYE) console.log(key, 'eye', ((EYE[0] - B.x0) / LB).toFixed(2), ((EYE[1] - bodyAt(EYE[0]).c) / EYE[2]).toFixed(2), (best / 25).toFixed(0));
+  }
+  const lens = (x, y) => { if (!EYE) return px(x, y); const R = EYE[2] * .95, dx = x - EYE[0], dy = y - EYE[1], d = Math.hypot(dx, dy); if (d >= R) return px(x, y); const m = 1 - .34 * smooth(1, .35, d / R); return px(EYE[0] + dx * m, EYE[1] + dy * m); };
+  const bodyTex = (x, phi) => {
+    const {c, rt} = bodyAt(x), fx = (x - B.x0) / LB;
+    if (!FIX) return px(x, texY(c, rt, phi));
+    // 오징어류: 그림의 지느러미(옅은 살색)가 외투막 꼬리의 등 · 배 쪽에 겹쳐 그려져 있어, 그대로 굽으면 위에서 꼬리에 옅은 달걀 덩어리가 앉았다 — 꼬리 쪽은 옆줄(외투막 색) 둘레만 읽는다
+    if (!O) { if (fx >= TAIL) return lens(x, texY(c, rt, phi)); const xm = B.x0 + LB * (TAIL + (TAIL - fx) * Math.min(.6, .25 / TAIL)), m = bodyAt(xm); return px(xm, texY(m.c, m.rt, phi)); } // 꼬리는 그 앞 외투막 살갗을 되비춰 입힌다
+    // 문어 · 크라켄: 옆모습 한 장을 양옆에 거울로 굽어 위에서 보면 등 가운데에 대칭 무늬 · 솔기가 보였다 — 외투막에서만 양옆이 그림의 서로 다른 자리를 읽게 민다(sin φ: 등 · 배 가운데선에선 0 이라 이어진다, 눈 · 머리는 그대로)
+    // 거울 축(등 가운데선) 자체도 잡음으로 구불구불 옮긴다 — 둘레 각 · 앞뒤 자리를 (cos φ, sin φ) 의 잡음으로 밀어 곧은 대칭선이 안 남는다(둘레로 이어지는 잡음이라 솔기 없음)
+    const s = Math.sin(phi), keep = smooth(0, .08, fx) * smooth(.72, .56, fx), cp = Math.cos(phi);
+    const n1 = noise3(x / (LB * .11), cp * 1.7 + 3.1, s * 1.7) - .5, n2 = noise3(x / (LB * .07) + 9.2, cp * 2.3, s * 2.3 + 5.5) - .5;
+    const w1 = noise3(x / (LB * .16) + 2.7, cp * 1.3 + 6.1, s * 1.3 + 1.9) - .5, w2 = noise3(x / (LB * .2) + 7.7, cp * 1.1 + .4, s * 1.1 + 3.3) - .5;
+    const ph = ((phi + keep * (.55 * w1 + .2 * s)) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+    // 등 가운데선은 그림 윗가장자리(테두리 음영)를 읽어 위에서 곧은 줄로 보였다 — 외투막에서는 가장자리 14% 를 읽지 않는다(머리 · 눈 자리는 그대로)
+    const hN = (c - texY(c, rt, ph)) / (rt * .9), yy = c - hN * (1 - .14 * keep * smooth(.35, 1, hN)) * rt * .9;
+    const col = px(x + keep * LB * (s * (.05 + .06 * n1) + .05 * w2), yy + keep * s * rt * .15 * n2);
+    // 얼룩(문어 살갗의 얼룩덜룩함): 큰 얼룩 + 잔 얼룩 — 양옆이 서로 달라 거울로 안 읽힌다
+    const g = 1 + keep * (.3 * (noise3(x / (LB * .12) + 4.4, cp * 1.6 + 1.3, s * 1.6 + 8.8) - .5) + .14 * (noise3(x / (LB * .035) + 1.4, cp * 5.1 + 2.3, s * 5.1 + 4.8) - .5));
+    return col.map((t) => t * g);
+  };
+  for (let v = 0; v < rowsBody; v++) for (let u = 0; u < SZ; u++) { const x = B.x0 + LB * u / (SZ - 1), phi = (v + .5) / rowsBody * Math.PI * (O ? 2 : 1); atlas.set(u8(bodyTex(x, phi)), (v * SZ + u) * 3); }
+  for (let v = rowsBody; v < Math.round(CEPH_UV.band0 * SZ); v++) {
+    if (FIX && !O) { // 지느러미 띠: 뿌리(외투막 옆 색) → 끝(그림의 지느러미 색) — 예전에 지느러미가 읽던 몸 그림 자리 그대로
+      const f = Math.max(0, Math.min(1, ((v + .5) / SZ - FIN_V[0]) / FIN_V[1]));
+      for (let u = 0; u < SZ; u++) { const x = B.x0 + LB * u / (SZ - 1), xi = Math.max(B.x0, Math.min(B.x1, Math.round(x))); atlas.set(px(x, C0[xi] - Math.cos(Math.PI / 2 * (1 - f * .8)) * RT0[xi] * .9), (v * SZ + u) * 3); }
+    } else atlas.copy(atlas, v * SZ * 3, (rowsBody - 1) * SZ * 3, rowsBody * SZ * 3);
+  }
   // 팔 색: 팔 고리에서 떨어지고 외투막 밖인 불투명 픽셀 — 밝기 순으로 등 쪽(가운데) · 빨판 쪽(밝은 쪽) · 어두운 쪽
   const sample = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (data[i * 4 + 3] < 200) continue; if (Math.hypot(x - B.hx, y - B.hy) < B.cr * 1.6) continue; if (((x - B.mx) / (B.mrx * 1.2)) ** 2 + ((y - B.my) / (B.mry * 1.25)) ** 2 < 1) continue; if (!O && x < B.hx) continue; sample.push([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]); }
   sample.sort((a, b) => (a[0] * .3 + a[1] * .59 + a[2] * .11) - (b[0] * .3 + b[1] * .59 + b[2] * .11));
@@ -408,14 +460,15 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
   const args = process.argv.slice(2), install = args.includes('--install'), keys = args.filter((a) => !a.startsWith('--'));
   // 2026-11-18 — 게임에 켠 건 오징어 · 대왕오징어(1차)와 문어 3모습(2차 — 그림 팔 길 · 그림 팔 띠 · 빨판 구슬로 수조 카메라에서도 옛 판만큼 풍성해졌다).
   // 크라켄 3모습은 수조 카메라에서 옛 판(그림의 빽빽한 촉수 덩어리)보다 여전히 성겨 늘 후보 폴더에만 쓴다(검수 시트 ceph-v3/review-kraken-2.webp)
-  const dirOf = (key) => install ? 'public/aqua/models/fish' : octo(key) ? 'design/aqua3d-review/ceph-v3/octopus-candidates' : 'design/aqua3d-review/ceph-v3/stage';
+  const outDir = args.find((a) => a.startsWith('--out='))?.slice(6); // --out=<폴더> — 후보를 그 폴더에(아틀라스 png 도 같이). 게임 폴더를 건드리지 않고 나란히 찍어 보려고(2026-12-25)
+  const dirOf = (key) => outDir ? outDir : install ? 'public/aqua/models/fish' : octo(key) ? 'design/aqua3d-review/ceph-v3/octopus-candidates' : 'design/aqua3d-review/ceph-v3/stage';
   for (const key of keys.length ? keys : CEPH_KEYS) {
     const dir = dirOf(key); await mkdir(dir, {recursive: true});
     const {glb, tris, verts, png} = await build(key);
     if (tris > (key.startsWith('fry_') ? 3000 : 6000)) throw Error(`${key} tris ${tris}`);
     if (glb.length > 400000) throw Error(`${key} bytes ${glb.length}`);
     await writeFile(`${dir}/${key}.glb`, glb);
-    if (process.env.ATLAS) await writeFile(`design/aqua3d-review/ceph-v3/stage/${key}-atlas.png`, png);
+    if (outDir) await writeFile(`${dir}/${key}-atlas.png`, png); else if (process.env.ATLAS) await writeFile(`design/aqua3d-review/ceph-v3/stage/${key}-atlas.png`, png);
     console.log(key, tris, 'tris', verts, 'verts', glb.length, 'bytes');
   }
 }
