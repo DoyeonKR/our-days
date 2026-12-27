@@ -67,10 +67,11 @@ test("every marine mammal has its own trick", () => {
   assert.equal(trickOf("sea_otter"), "float");
   assert.equal(trickOf("otter"), "twirl");
   assert.equal(trickOf("manatee"), "roll");
+  assert.equal(trickOf("dugong"), "roll");
   assert.equal(trickOf("beluga"), "loop", "벨루가는 물 밖으로 나오지 않고 물속에서 한 바퀴(2026-12-13 사용자 요청)");
   assert.equal(trickOf("goldfish"), null);
   // 돌고래는 날렵하게, 대형 고래 · 매너티는 묵직하게
-  assert.ok(trickSlow("bottlenose_dolphin") < 1.2 && trickSlow("blue_whale") >= 2.0 && trickSlow("manatee") >= 2.0);
+  assert.ok(trickSlow("bottlenose_dolphin") < 1.2 && trickSlow("blue_whale") >= 2.0 && trickSlow("manatee") >= 2.0 && trickSlow("dugong") >= 2.0);
   assert.ok(familyEcho("bottlenose_dolphin").delay < familyEcho("blue_whale").delay);
 });
 
@@ -104,7 +105,7 @@ test("tricks stay in the tank, move smoothly and end on the path", () => {
 });
 
 test("포유류 재주는 실제 빠르기 — 어디서 눌러도 몸길이 2배/초 안팎(2026-11-20, 예전엔 뛸 자리로 날아가 6.5배/초)", () => {
-  for (const [kind, fam] of [["hop", "fur_seal"], ["spyhop", "spotted_seal"], ["float", "sea_otter"], ["twirl", "otter"], ["fluke", "blue_whale"], ["roll", "manatee"], ["loop", "beluga"]] as const) for (const sx of [-10, 0, 9]) for (const sy of [-6, 2]) {
+  for (const [kind, fam] of [["hop", "fur_seal"], ["spyhop", "spotted_seal"], ["float", "sea_otter"], ["twirl", "otter"], ["fluke", "blue_whale"], ["roll", "manatee"], ["roll", "dugong"], ["loop", "beluga"]] as const) for (const sx of [-10, 0, 9]) for (const sy of [-6, 2]) {
     const L = 2.8, p = planTrick(kind, { x: sx, y: sy, z: 0, hx: 1 }, 7.3, -7, 11, L, 4, trickSlow(fam));
     let vmax = 0, prev = p.at(0);
     for (let t = 1 / 60; t < p.total; t += 1 / 60) { const c = p.at(t); if (c.phase !== "back" && prev.phase !== "back") vmax = Math.max(vmax, Math.hypot(c.x - prev.x, c.y - prev.y, c.z - prev.z) * 60 / L); prev = c; }

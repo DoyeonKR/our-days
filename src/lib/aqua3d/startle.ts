@@ -20,7 +20,7 @@ export const STARTLE_S = 3.6;
 const PINNIPEDS = new Set(["yujin", "kappa", "polar_bear", "spotted_seal", "fur_seal", "steller_sea_lion", "japanese_sea_lion", "sea_otter", "otter", "walrus", "emperor_penguin", "gentoo_penguin", "chinstrap_penguin", "adelie_penguin",
   // 갈라파고스(2026-12-04) — 예전엔 모두 물고기처럼 옆으로 튀었다
   "galapagos_sea_lion", "galapagos_fur_seal", "galapagos_penguin", "marine_iguana"]);
-const WHALES = new Set(["manatee", "bottlenose_dolphin", "beluga", "orca", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "spotted_dolphin", "pilot_whale", "brydes_whale"]);
+const WHALES = new Set(["manatee", "dugong", "bottlenose_dolphin", "beluga", "orca", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "spotted_dolphin", "pilot_whale", "brydes_whale"]);
 const MAMMALS = new Set([...PINNIPEDS, ...WHALES]);
 export const isMammal = (family: string) => MAMMALS.has(family);
 const CEPH = new Set(["octopus", "squid", "giant_squid", "kraken", "cuttlefish", "blue_ringed_octopus"]);

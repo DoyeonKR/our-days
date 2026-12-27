@@ -20,7 +20,7 @@ const ALL_MAMMALS = [
   "beluga", "bottlenose_dolphin", "spotted_dolphin", "pilot_whale", "brydes_whale",
   "spotted_seal", "fur_seal", "steller_sea_lion", "japanese_sea_lion",
   "galapagos_fur_seal", "galapagos_sea_lion", "walrus",
-  "sea_otter", "otter", "manatee", "polar_bear",
+  "sea_otter", "otter", "manatee", "dugong", "polar_bear",
 ] as const;
 
 const NON_MAMMALS = [

@@ -2689,6 +2689,18 @@
     "fry_geumbi_mandarin": {
       "sourceHash": "fc77c4742ca7172f2dc6f57578995cc2f2bc23f407bd4ceebcdfda7d42ebcfa8",
       "sheet": "design/aqua3d-review/galapagos/sculpt/review-sheets2-1213.webp"
+    },
+    "dugong": {
+      "sourceHash": "e56366bbdc676e0b7b242a8ff4d017fe6ca0d2789cda1604ff1b1856399020a5",
+      "sheet": "design/aqua3d-review/dugong/review-dugong.webp"
+    },
+    "juv_dugong": {
+      "sourceHash": "78c661ec3c9bb82ebc675c8c8734672ca391ad4f5af0b35462b4da40be3b7a36",
+      "sheet": "design/aqua3d-review/dugong/review-dugong.webp"
+    },
+    "fry_dugong": {
+      "sourceHash": "efe27835245e35fc0357d05ff2c024abd3ed3dd37568adb489578779868bf5af",
+      "sheet": "design/aqua3d-review/dugong/review-dugong.webp"
     }
   }
 }

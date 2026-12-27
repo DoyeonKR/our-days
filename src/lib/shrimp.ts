@@ -89,6 +89,11 @@ export const SHRIMP_FAMILIES: readonly StagedFamily[] = [
   //   숨 쉬러 가끔(100초) 수면에 코를 내민다. 주걱 꼬리를 위아래로 천천히 친다(anatomy 의 CETACEAN). 기울기 상한 22°(level 0.4). 누르면 머리를 내밀어 살핀다(spyhop)
   { key: "manatee", name: "매너티", grade: "전설", price: 51200, hours: 310.5, minTank: 5, size: 40, cm: 350, fresh: true, ornamental: false,
     spots: [], habit: { lo: -3.6, hi: 1.4, speed: 0.07, reach: 0.85, depth: 1.7, breathe: 100, breathOnly: true, pace: 0.4, tilt: 0.2, level: 0.4, forage: true, school: true, pod: true } },
+  // 듀공(2026-12-28 [사용자: "듀공도 만들어서 배포해"]) — 공개 사진을 눈으로 보고 SDF 로 조각한 모델(design/aqua3d-review/dugong/dugong-build.mjs · 사진 출처 SOURCES.md), 카드 그림은 모델을 찍은 것.
+  //   서귀포 문섬 낮의 때 손님(곁 칸)으로만. 매너티의 바다 친척: 주둥이가 아래로 꺾여 바닥의 바다풀을 뜯고(forage), 주걱 대신 돌고래 같은 갈라진 꼬리를 위아래로 쳐 매너티보다 조금 빠르다.
+  //   짠물에 살고 숨은 80초마다. 사냥하지 않는다(predation 의 PREDATORS 에 없다)
+  { key: "dugong", name: "듀공", grade: "전설", price: 51800, hours: 311.2, minTank: 5, size: 38, cm: 280, fresh: false, ornamental: false,
+    spots: [], habit: { lo: -3.5, hi: 1.6, speed: 0.12, reach: 0.9, depth: 1.8, breathe: 80, breathOnly: true, pace: 0.5, tilt: 0.24, level: 0.4, forage: true, school: true, pod: true } },
   // 큰돌고래(2026-11-26 [사용자: "만들었고 여기에 움직임과 색상 입혀서 배포해"]) — 사용자가 Tripo 로 만든 모델을 게임 형식으로 구웠다
   //   (design/aqua3d-review/dolphin/dolphin-build.mjs — 꼬리를 펴고 줄이고 꼬리지느러미를 붙여 색을 입혔다), 카드 그림은 모델을 찍은 것. 서귀포 문섬 낮의 때 손님(곁 칸)으로만.
   //   빠르고 장난스러운 이빨고래: 무리 지어(school) 가운데 · 위 물을 빠르게 돌고, 9초 남짓마다 꼬리를 세차게 쳐 내달리며(burst),

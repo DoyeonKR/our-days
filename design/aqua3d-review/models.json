@@ -44924,6 +44924,67 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
     },
+    "dugong": {
+      "kind": "fish",
+      "family": "dugong",
+      "form": "adult",
+      "file": "public/aqua/models/fish/dugong.glb",
+      "triangles": 7700,
+      "bytes": 122948,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip",
+        "tail_1"
+      ],
+      "anatomyKind": "mammal",
+      "textureSize": [
+        768,
+        768
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "e56366bbdc676e0b7b242a8ff4d017fe6ca0d2789cda1604ff1b1856399020a5",
+      "sha256": "0fb4144f48f9258a4620d9741b4c94ba17bda3b01fcd67b7ea2c7a0f31a0e544",
+      "geometryAuthoring": "design/aqua3d-review/dugong/dugong-build.mjs",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-28",
+      "approval": "user_requested_2026-12-28",
+      "activation": "not enabled",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 768,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "added": "2026-12-28 [사용자: \"듀공도 만들어서 배포해 그리고 기준이미지에 머델 나한테 보여줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
+    },
     "juv_manatee": {
       "kind": "fish",
       "family": "manatee",
@@ -45007,6 +45068,67 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
     },
+    "juv_dugong": {
+      "kind": "fish",
+      "family": "dugong",
+      "form": "juvenile",
+      "file": "public/aqua/models/fish/juv_dugong.glb",
+      "triangles": 7700,
+      "bytes": 124248,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip",
+        "tail_1"
+      ],
+      "anatomyKind": "mammal",
+      "textureSize": [
+        768,
+        768
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "78c661ec3c9bb82ebc675c8c8734672ca391ad4f5af0b35462b4da40be3b7a36",
+      "sha256": "e003bbe9a496f56e85e9ff8bcc1ee76ed976eea7330fc170d6923dfb8490f534",
+      "geometryAuthoring": "design/aqua3d-review/dugong/dugong-build.mjs",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-28",
+      "approval": "user_requested_2026-12-28",
+      "activation": "not enabled",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 768,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "added": "2026-12-28 [사용자: \"듀공도 만들어서 배포해 그리고 기준이미지에 머델 나한테 보여줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
+    },
     "fry_manatee": {
       "kind": "fish",
       "family": "manatee",
@@ -45089,6 +45211,67 @@
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
+    },
+    "fry_dugong": {
+      "kind": "fish",
+      "family": "dugong",
+      "form": "fry",
+      "file": "public/aqua/models/fish/fry_dugong.glb",
+      "triangles": 7700,
+      "bytes": 123188,
+      "bones": [
+        "spine_0",
+        "spine_1",
+        "spine_2",
+        "spine_3",
+        "spine_4",
+        "spine_5",
+        "fin_L",
+        "fin_L_tip",
+        "fin_R",
+        "fin_R_tip",
+        "tail_1"
+      ],
+      "anatomyKind": "mammal",
+      "textureSize": [
+        768,
+        768
+      ],
+      "materials": 1,
+      "skinMeshes": 1,
+      "animations": 0,
+      "sourceSHA256": "efe27835245e35fc0357d05ff2c024abd3ed3dd37568adb489578779868bf5af",
+      "sha256": "628fb466250cd07fe933df22575936e2d51a3e89879d1cb0aec672496c8a9856",
+      "geometryAuthoring": "design/aqua3d-review/dugong/dugong-build.mjs",
+      "coordinateSystem": {
+        "up": "+Y",
+        "front": "+X",
+        "origin": "body center"
+      },
+      "visualApproval": "user_requested_2026-12-28",
+      "approval": "user_requested_2026-12-28",
+      "activation": "not enabled",
+      "limits": {
+        "triangles": 8000,
+        "bytes": 300000
+      },
+      "compression": {
+        "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
+        "tool": "design/aqua3d-review/glb-compress.mjs",
+        "settings": {
+          "textureSize": 768,
+          "webpQuality": 82,
+          "positionBits": 14,
+          "normalBits": 8,
+          "uvBits": 12
+        }
+      },
+      "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
+      "added": "2026-12-28 [사용자: \"듀공도 만들어서 배포해 그리고 기준이미지에 머델 나한테 보여줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "fry_kissing_gourami": {
       "kind": "fish",

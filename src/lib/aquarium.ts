@@ -1099,7 +1099,7 @@ export const FOOD_CARE_H = 3;
 export const FOOD_GROW = 0.02;
 export const foodOf = (key: string) => FOODS.find((x) => x.key === key);
 const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish"]);
-const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw"]);
+const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong"]);
 /** 이 계열이 좋아하는 먹이(별빛은 누구나) */
 export const likedFood = (family: string): string => (PLANKTON.has(family) ? "plankton" : KELP.has(family) ? "kelp" : "shrimp");
 export const likesFood = (family: string, food: string) => food === "star" || (food !== "flake" && likedFood(family) === food);

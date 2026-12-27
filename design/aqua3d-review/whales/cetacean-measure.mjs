@@ -6,7 +6,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {fishMotion} from '../../../src/lib/aqua3d/glb.ts';
-const ALL = ['manatee', 'bottlenose_dolphin', 'spotted_dolphin', 'beluga', 'orca', 'pilot_whale', 'minke_whale', 'gray_whale', 'humpback_whale', 'sperm_whale', 'blue_whale', 'brydes_whale'];
+const ALL = ['manatee', 'dugong', 'bottlenose_dolphin', 'spotted_dolphin', 'beluga', 'orca', 'pilot_whale', 'minke_whale', 'gray_whale', 'humpback_whale', 'sperm_whale', 'blue_whale', 'brydes_whale'];
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args.splice(i, 2)[1] : d; }, speed = +opt('speed', .45), sec = +opt('sec', 24), dir = opt('dir', 'public/aqua/models/fish'), keys = args.length ? args : ALL;
 await MeshoptDecoder.ready;
 const webp = {name: 'EXT_texture_webp', loadTexture: () => Promise.resolve(new T.Texture())}, f2 = (x) => Number.isFinite(x) ? x.toFixed(2) : '-', span = (a) => Math.max(...a) - Math.min(...a), deg = (x) => (x * 180 / Math.PI).toFixed(0);

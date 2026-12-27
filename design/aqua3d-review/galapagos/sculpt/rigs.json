@@ -3,6 +3,7 @@
   "galapagos_sea_lion": { "bones": 22, "texture": 1024 },
   "galapagos_fur_seal": { "bones": 22, "texture": 1024 },
   "walrus": { "bones": 22, "texture": 1024 },
+  "dugong": { "bones": 11, "texture": 768 },
   "fur_seal": { "bones": 22, "texture": 1024 },
   "steller_sea_lion": { "bones": 22, "texture": 1024 },
   "japanese_sea_lion": { "bones": 22, "texture": 1024 },
@@ -71,7 +72,8 @@
   "starfish": { "bones": 25, "texture": 1024 },
   "moon_jelly": { "bones": 85, "texture": 1024 },
   "sea_otter": { "bones": 22, "texture": 1024 },
-  "spotted_seal": { "bones": 22, "texture": 1024 },
+  "spotted_seal": { "bones": 22, "texture": 1024 }
+,
   "fleshy_prawn": { "bones": 51, "texture": 1024 },
   "dokdo_shrimp": { "bones": 51, "texture": 1024 },
   "giant_isopod": { "bones": 50, "texture": 1024 },

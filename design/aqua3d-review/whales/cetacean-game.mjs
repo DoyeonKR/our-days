@@ -13,7 +13,7 @@ import {tankAxes} from '../../../src/lib/aqua3d/tiers.ts';
 import {tankDeep} from '../../../src/lib/aqua3d/tunnel.ts';
 import {WORLD, fishLength, schoolsOf, tankTall, wideScale} from '../../../src/lib/aqua3d/world.ts';
 import {FISH_BASE_CM} from '../../../src/lib/aquarium.ts';
-const ALL = ['manatee', 'bottlenose_dolphin', 'spotted_dolphin', 'beluga', 'orca', 'pilot_whale', 'minke_whale', 'gray_whale', 'humpback_whale', 'sperm_whale', 'blue_whale', 'brydes_whale'];
+const ALL = ['manatee', 'dugong', 'bottlenose_dolphin', 'spotted_dolphin', 'beluga', 'orca', 'pilot_whale', 'minke_whale', 'gray_whale', 'humpback_whale', 'sperm_whale', 'blue_whale', 'brydes_whale'];
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args.splice(i, 2)[1] : d; }, tier = +opt('tier', 9), sec = +opt('sec', 240), keys = args.length ? args : ALL;
 await MeshoptDecoder.ready; const webp = {name: 'EXT_texture_webp', loadTexture: () => Promise.resolve(new T.Texture())}, f2 = (x) => Number.isFinite(x) ? x.toFixed(2) : '-', q = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }, deg = 180 / Math.PI;
 console.log(`${tier}단계 · ${sec}초 — 꼬리 폭(3초 창 가운데 · 큰 쪽) │ 가슴지느러미 끝 폭 │ 멈춘 몫 │ 한 프레임 최대 회전 │ 길: 빠르기 가운데 · 95% │ 도는 빠르기 95% │ 기울기 95% · 바뀌는 빠르기 95% │ 떠 있는 몫 · 폭 가운데`);

@@ -131,7 +131,7 @@ export function breachAt(p: BreachPlan, t: number): BreachState {
  *  모두 같은 틀(TrickPlan)이다: 시각 → 자리 · 몸 방향 · 원래 길과 섞는 몫, 그리고 물보라를 터뜨릴 때 목록. 순수 · 같은 입력 = 같은 길. */
 export type TrickKind = "breach" | "spin" | "fluke" | "hop" | "spyhop" | "float" | "twirl" | "roll" | "loop";
 const TRICK_OF: Record<string, TrickKind> = {
-  orca: "breach", bottlenose_dolphin: "spin", manatee: "roll", polar_bear: "spyhop",
+  orca: "breach", bottlenose_dolphin: "spin", manatee: "roll", dugong: "roll", polar_bear: "spyhop",
   humpback_whale: "breach", minke_whale: "breach", blue_whale: "fluke", gray_whale: "fluke", sperm_whale: "fluke",
   fur_seal: "hop", emperor_penguin: "hop", gentoo_penguin: "hop", chinstrap_penguin: "hop", adelie_penguin: "hop",
   walrus: "spyhop", beluga: "loop", kappa: "twirl", yujin: "twirl",
@@ -150,7 +150,7 @@ export function familyEcho(family: string): { delay: number; max: number } {
   if (family === "sea_otter" || family === "otter") return { delay: 0.22, max: 3 };
   if (/seal$|sea_lion$/.test(family) && family !== "spotted_seal") return { delay: 0.25, max: 3 };
   if (family === "blue_whale" || family === "sperm_whale" || family === "humpback_whale" || family === "gray_whale" || family === "brydes_whale") return { delay: 0.65, max: 2 };
-  if (family === "minke_whale" || family === "manatee") return { delay: 0.55, max: 2 };
+  if (family === "minke_whale" || family === "manatee" || family === "dugong") return { delay: 0.55, max: 2 };
   if (family === "polar_bear") return { delay: 0.5, max: 2 };
   return { delay: 0.42, max: 3 };
 }
@@ -178,6 +178,7 @@ const TRICK_SLOW: Readonly<Record<string, number>> = {
   walrus: 2.0,
   blue_whale: 2.1,
   manatee: 2.2,
+  dugong: 2,
 };
 export const trickSlow = (family: string) => TRICK_SLOW[family] ?? (/whale$/.test(family) ? 1.7 : 1.6);
 export function planTrick(kind: TrickKind, start: { x: number; y: number; z: number; hx: number; /** 가족이 같이 돌 때 앞뒤로 나눠 설 깊이(loop) */ lane?: number }, surface: number, floor: number, halfW: number, L: number, zFront: number, slow = 1): TrickPlan {

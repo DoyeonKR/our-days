@@ -2,6 +2,9 @@
  * Hashes are of the delivered GLB bytes, not a guessed app/deployment version.
  */
 export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
+ fry_dugong:'628fb466250c',
+ juv_dugong:'e003bbe9a496',
+ dugong:'0fb4144f48f9',
  megamouth:'d5c068773012',
  fry_geumbi_mandarin:'5bedec205bd1',
  juv_geumbi_mandarin:'97e3357d8c89',
