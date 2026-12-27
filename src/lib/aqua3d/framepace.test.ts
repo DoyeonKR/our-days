@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MIN_FRAME_MS, POST_LEVELS, createPacer, framesPerDraw, ratioFloor, type Pacer } from "./framepace.ts";
+import { MIN_FRAME_MS, POST_LEVELS, createPacer, framesPerDraw, ratioFloor, screenCadence, type Pacer } from "./framepace.ts";
 
 function run(p: Pacer, ms: number, seconds: number) {
   const changes: number[] = [];
@@ -203,4 +203,119 @@ test("probe — 바닥이어야 겨우 60인 폰은 덜어 낸 채 머물고, �
   const saver = createPacer(2, 1, true); const drops = run(saver, 33.3, 600).filter((r) => r < 2);
   assert.equal(saver.ratio(), 2); assert.equal(saver.level(), 0); assert.ok(drops.length <= 4, String(drops.length));
   const fine = createPacer(2, 1, true); assert.deepEqual(run(fine, 16.7, 120), []);
+});
+
+// 2026-12-27 [사용자: "게임을 들어가면 모자이크 처럼 되어있다가 일정시간 지나면 다시 해상도가 좋아지고"] — 들어갈 때의 끊김을 느린 기기로 잘못 알았다
+/** 끊김 무늬를 loadMs 동안 넣고, 그 뒤로는 60으로 고르게 — 지나간 자리(해상도 · 계단)를 돌려준다 */
+function entry(p: Pacer, pattern: readonly number[], loadMs: number, seconds = 60) {
+  const seen: { t: number; ratio: number; level: number }[] = [];
+  let t = 0, i = 0;
+  const step = (ms: number) => { p.feed(ms, 1000 / 60); t += ms; const l = seen[seen.length - 1]; if (!l || l.ratio !== p.ratio() || l.level !== p.level()) seen.push({ t, ratio: p.ratio(), level: p.level() }); };
+  while (t < loadMs) step(pattern[i++ % pattern.length]);
+  while (t < seconds * 1000) step(1000 / 60);
+  return seen.slice(1);
+}
+/** 화면 없는 크롬(390x844 · 배율 3 · CPU 6배 느리게)으로 바다에 들어가 잰 첫 구간 — 250ms 를 넘는 멈춤(2817 · 350)은 조절기가 원래 버려서 뺐다 */
+const MEASURED_ENTRY = [50, 249.9, 250, ...Array<number>(39).fill(16.7), 166.5, 33.4];
+const JANK = [16.7, 50, 33.3, 120, 16.7, 66.7, 33.3, 16.7, 200, 33.3];
+
+test("calm — 들어갈 때의 끊김은 느린 기기가 아니다: 해상도를 건드리지 않는다(예전 조절기는 내렸다)", () => {
+  const before = entry(createPacer(2, 1, true), MEASURED_ENTRY, 1400);
+  assert.ok(before.some((s) => s.ratio < 2), "예전 조절기는 잰 그대로의 진입에서 해상도를 내렸다(고친 까닭)");
+  const mosaic = entry(createPacer(2, 1, true), JANK, 4000);
+  assert.ok(mosaic.some((s) => s.ratio === 1 && s.level === POST_LEVELS), "끊김이 4초 이어지면 예전 조절기는 바닥 + 계단 3 까지 갔다");
+  assert.ok(mosaic[mosaic.length - 1].t > 35000, "그리고 되찾는 데 35초 넘게 걸렸다");
+  assert.deepEqual(entry(createPacer(2, 1, true, true), MEASURED_ENTRY, 1400), []);
+  assert.deepEqual(entry(createPacer(2, 1, true, true), JANK, 4000), []);
+  assert.deepEqual(entry(createPacer(2, 1, true, true), [...Array<number>(84).fill(16.7), 180, 16.7, 16.7], 1600), [], "모델 하나가 올 때의 한 번 끊김");
+});
+
+test("calm — 끊김이 길게 이어져도 모자이크(바닥 · 계단 3)까지는 가지 않고, 끝없이 미루지도 않는다", () => {
+  const long = entry(createPacer(2, 1, true, true), JANK, 20000, 120);
+  assert.ok(long.every((s) => s.level < POST_LEVELS), JSON.stringify(long));
+  assert.ok(long.length > 0 && long[0].t >= 7000, "8초쯤은 미룬 뒤에 판정한다");
+  const p = createPacer(2, 1, true, true); entry(p, JANK, 20000, 240);
+  assert.equal(p.ratio(), 2); assert.equal(p.level(), 0);
+});
+
+test("calm — 진짜 느린 기기는 여전히 60을 찾는다(바닥에 내려 볼 땐 계단 2 까지만)", () => {
+  const cost = (r: number, l: number) => 6 * r * r - l * 0.6;
+  const p = createPacer(2, 1, true, true); const first = locked(p, cost, 60);
+  assert.ok(first.every((f) => f.level < POST_LEVELS), "바닥 시험이 계단 3(캔버스째 0.75배)까지 내려가지 않는다");
+  const log = locked(p, cost, 600);
+  assert.ok(slowShare(log) < 0.03, `느린 시간 ${slowShare(log)}`);
+  assert.ok(p.ratio() >= 1.4, `괜히 흐리지 않다 ${p.ratio()}`);
+  assert.ok(log.filter((f, i) => i && f.ratio !== log[i - 1].ratio).length <= 16, "10분 동안 해상도가 오르내리지 않는다");
+  const weak = createPacer(2, 1, true, true); locked(weak, (r, l) => 17.5 * r - l * 0.6, 60);
+  assert.ok(slowShare(locked(weak, (r, l) => 17.5 * r - l * 0.6, 600)) < 0.03); assert.equal(weak.ratio(), 1); assert.ok(weak.level() >= 2);
+  const fine = createPacer(2, 1, true, true); assert.deepEqual(run(fine, 16.7, 120), []);
+  const slow20 = createPacer(2, 1, true, true); const down = run(slow20, 50, 20);
+  assert.ok(down.length > 0 && down[0] < 2, "초당 20장으로 계속 느린 기기는 끊김으로 치지 않고 내린다");
+});
+
+/** 장면처럼 돈다 — 조절기가 물으면(asking) 그리기를 쉬고 화면 박자(vsync)로 답한다. 지나간 자리를 돌려준다 */
+function scene(p: Pacer, cost: (ratio: number, level: number) => number, vsync: number, seconds: number, hz: (asked: number) => number | null = () => vsync) {
+  const log: { t: number; ms: number; ratio: number; level: number }[] = []; let asked = 0;
+  for (let t = 0; t < seconds * 1000; ) {
+    if (p.asking()) { t += vsync * 7; p.answer(hz(asked++)); continue; }
+    const ms = Math.max(1, Math.ceil(cost(p.ratio(), p.level()) / vsync - 1e-9)) * vsync; p.feed(ms, vsync); t += ms; log.push({ t, ms, ratio: p.ratio(), level: p.level() });
+  }
+  return Object.assign(log, { asked });
+}
+const moved = (log: { ratio: number; level: number }[]) => log.filter((f, i) => i && (f.ratio !== log[i - 1].ratio || f.level !== log[i - 1].level)).length;
+
+test("calm — 저전력 30Hz: 내려 보기 전에 화면 박자를 물어서, 화면이 30Hz 면 해상도를 건드리지 않는다", () => {
+  assert.equal(screenCadence([33.3, 33.4, 33.3, 33.3, 33.2, 33.4]), 33.3);
+  assert.equal(screenCadence([33.3, 50, 33.3, 33.3, 33.2, 33.4]), 33.3, "한 번 밀린 것은 봐준다");
+  assert.ok(Math.abs(screenCadence([16.7, 16.6, 16.7, 16.7, 16.7, 16.7])! - 16.7) < 0.01);
+  assert.equal(screenCadence([50, 350, 250, 250, 16.7, 16.7]), null, "불러오기로 밀린 간격은 박자가 아니다");
+  assert.equal(screenCadence([33.3, 33.3, 33.3]), null, "여섯 번은 재야 한다");
+  const p = createPacer(2, 1, true, true), log = scene(p, () => 5, 33.3, 600);
+  assert.equal(moved(log), 0, "한 번도 안 내린다"); assert.equal(log[0].ratio, 2); assert.equal(log.asked, 1, "한 번만 묻는다");
+  // 저전력이 풀려 60 이 돼도 건드릴 게 없다
+  assert.equal(moved(scene(p, () => 5, 16.7, 60)), 0); assert.ok(Math.abs(p.vsync() - 16.7) < 0.1, "더 짧은 간격이 오면 그쪽을 따른다");
+  // 예전 조절기는 같은 화면에서 들어갈 때마다 바닥 + 계단 3 까지 내려 봤다(고친 까닭)
+  const old = createPacer(2, 1, true), was = scene(old, () => 5, 33.3, 30);
+  assert.ok(was.some((f) => f.ratio === 1 && f.level === POST_LEVELS));
+  // 답을 못 받으면(화면이 숨었다 · 옛 장면) 1초 뒤 모르는 것으로 치고 내려 보지만, 계단 3 은 안 가고 제자리로 돌아온다
+  const mute = createPacer(2, 1, true, true); const seen: number[] = [];
+  for (let t = 0; t < 600000; t += 33.3) { mute.feed(33.3); seen.push(mute.level()); }
+  assert.ok(seen.every((l) => l < POST_LEVELS)); assert.equal(mute.ratio(), 2); assert.equal(mute.level(), 0);
+});
+
+test("calm — 정말 느린 폰: 처음 한 번만 찾고, 자리 잡은 곳을 기억해 다음엔 거기서 시작한다(들어갈 때마다 흐려지지 않는다)", () => {
+  const cost = (r: number, l: number) => 6 * r * r - l * 0.6;
+  const first = createPacer(2, 1, true, true), a = scene(first, cost, 1000 / 60, 180);
+  assert.ok(a.some((f) => f.ratio === 1), "처음엔 바닥까지 내려 본다(예전과 같다)"); assert.ok(a.every((f) => f.level < POST_LEVELS));
+  const memo = first.settled(); assert.ok(memo, "3분이면 자리 잡는다"); assert.ok(memo.ratio >= 1.4 && memo.ratio < 2, JSON.stringify(memo));
+  assert.equal(createPacer(2, 1, true, true).settled(), null, "막 시작한 조절기는 아직 모른다");
+  // 두 번째 들어가기 — 기억한 자리에서 시작하고, 한 칸 넘게 내려가지 않는다
+  const again = createPacer(2, 1, true, true, memo), b = scene(again, cost, 1000 / 60, 180);
+  assert.equal(again.ratio(), memo.ratio); assert.equal(b[0].ratio, memo.ratio);
+  assert.ok(b.every((f) => f.ratio >= memo.ratio - 0.11 && f.level <= memo.level), "기억한 자리 아래로 한 칸 넘게 안 내려간다");
+  assert.ok(slowShare(b) < 0.03, `느린 시간 ${slowShare(b)}`); assert.ok(moved(b) <= 4, `오르내림 ${moved(b)}`);
+  assert.ok(b.findIndex((f) => f.ratio > memo.ratio) < 0 || b.find((f) => f.ratio > memo.ratio)!.t >= 20000, "올려 보는 것도 20초는 지난 뒤");
+});
+
+test("calm — 기억이 낡았다(그때만 느렸다): 빠른 기기는 다시 끝까지 되찾는다. 틀린 기억 · 수조는 무시", () => {
+  const fast = createPacer(2, 1, true, true, { ratio: 1, level: 2, wait: 300000 }), log = scene(fast, () => 5, 1000 / 60, 240);
+  assert.equal(log[0].ratio, 1); assert.equal(fast.ratio(), 2); assert.equal(fast.level(), 0);
+  assert.ok(log.find((f) => f.ratio === 2)!.t < 200000, "3분 남짓 안에");
+  assert.ok(log.every((f, i) => !i || f.ratio >= log[i - 1].ratio), "되찾는 동안 내려가지 않는다");
+  // 계단 3(모자이크)에서는 시작하지 않는다 · 범위 밖 값은 범위 안으로 · 숫자가 아니면 버린다
+  const odd = createPacer(2, 1, true, true, { ratio: 0.2, level: 9 }); assert.equal(odd.ratio(), 1); assert.equal(odd.level(), POST_LEVELS - 1);
+  const nan = createPacer(2, 1, true, true, { ratio: Number.NaN, level: 0 }); assert.equal(nan.ratio(), 2);
+  // calm 이 아니면(수조) 기억을 받지도, 묻지도, 내놓지도 않는다
+  const tank = createPacer(2, 1, false, false, { ratio: 1, level: 2 }); assert.equal(tank.ratio(), 2); assert.equal(tank.level(), 0);
+  run(tank, 33.3, 60); assert.equal(tank.asking(), false); assert.equal(tank.settled(), null);
+});
+
+test("장면 — 바다만 calm · 기억을 켜고, 조절기가 물으면 그리지 않고 박자를 재서 답한다. 수조는 예전 그대로", () => {
+  const strip = (f: string) => readFileSync(join(process.cwd(), f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  const sea = strip("src/lib/voyage3d/scene.ts");
+  assert.match(sea, /createPacer\(Math\.min\(RENDER_RATIO_MAX, dpr\), ratioFloor\(dpr\), true, true, paceMemo\)/);
+  assert.match(sea, /if \(pacer\.asking\(\) && !contextLost && !document\.hidden && !paused\) \{ beat\.push\(raw\); last = at;/);
+  assert.match(sea, /pacer\.answer\(hz\);[^\n]*return; \}/);
+  assert.match(sea, /const m = pacer\.settled\(\); if \(m && [^\n]*localStorage\.setItem\(paceKey, JSON\.stringify\(m\)\)/);
+  assert.match(strip("src/lib/aqua3d/scene.ts"), /createPacer\(Math\.min\(dpr, RENDER_RATIO_MAX\), ratioFloor\(dpr\)\)/);
 });

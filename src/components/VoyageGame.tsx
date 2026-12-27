@@ -49,6 +49,7 @@ import type { IslandState } from "@/lib/island";
 import { josa } from "@/lib/josa";
 import { kstDate } from "@/lib/kst";
 import { seasonAdd } from "@/lib/season";
+import { logDebug } from "@/lib/debug";
 import { useBackClose } from "@/lib/useBackClose";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 import { BOATS, CRATES_A_DAY, HOME_KEY, boatBars, boatBlock, boatOf, buyBoat, crateCoins, cratesOf, cratesTaken, noteTrip, pickBoat, dressUp, isNewcomer, mateLook, outfitOf, placeAt, placeOf, voyageFor, voyageOf } from "@/lib/voyage";
@@ -301,7 +302,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     if (back) { const c = fishRef.current; if (c && back.mode === "fish" && back.round.phase !== "idle") g.target(prey(c), lineRef.current); } else if (v.found.every((k) => k === HOME_KEY)) g.course(FIRST_STOP); // 처음 나온 사람에겐 첫 낚시터까지 물길을 놓아 준다
     queueMicrotask(() => setGlDown(false)); game.current = g; g.setOthers(() => [...seaMap.current.values()], seaTag()); g.setCannon(gunRef.current); g.setGunGuard(guardRef.current); if (followRef.current) { followRef.current = null; queueMicrotask(() => { setFollow(null); setAuto(false); }); } /* 장면을 다시 지으면 따라가기는 꺼져 있다 — 표시도 맞춘다 */ if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
     const tick = () => { const n = gameNow(); setClock(`${gameClockText(n)}${gameWxAt(n) ? ` · ${WX_NAME[gameWxAt(n) as Exclude<FishWx, null>]}` : ""}`); }; tick(); const id = window.setInterval(tick, 5000), keep = window.setInterval(() => void saveRef.current(true), 90_000), hide = () => { if (document.hidden) void saveRef.current(true); else rebuild(); }; document.addEventListener("visibilitychange", hide);
-    return () => { alive.current = false; resume.current = g.snapshot(); window.clearTimeout(waiting); window.clearInterval(id); window.clearInterval(keep); document.removeEventListener("visibilitychange", hide); void saveRef.current(true); game.current = null; g.dispose(); };
+    /* 해상도 조절이 이 기기에서 어떻게 움직였는지 한 번 남긴다(들어가서 45초 뒤 — 기억한 자리 · 가장 낮았던 값 · 잰 화면 박자). 모자이크 신고(2026-12-27)의 원인을 실제 폰에서 가르려고 */
+    const paceLog = window.setTimeout(() => { if (alive.current && !document.hidden) void logDebug("voy_pace", g.info().pace); }, 45000);
+    return () => { alive.current = false; window.clearTimeout(paceLog); resume.current = g.snapshot(); window.clearTimeout(waiting); window.clearInterval(id); window.clearInterval(keep); document.removeEventListener("visibilitychange", hide); void saveRef.current(true); game.current = null; g.dispose(); };
   }, [ready, fresh, onHud, say, gen, act, coupleId, seaApi]);
   /* 대결 상대 찌 — 장면을 새로 지으면(gen) 새 장면에도 다시 건다(2026-12-21). 장면을 짓는 효과보다 아래에 둔다 — 위에 있으면 다시 지을 때
      이 효과가 먼저 돌아 game.current 가 비어 있었다(대결 중 다시 지으면 상대 찌가 사라졌다) */
