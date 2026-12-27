@@ -175,3 +175,13 @@ test("수조 조명 — 값이 오르기만 하고, 합이 다 산 뒤 1년 잔�
   assert.ok(AQUA_LIGHTS[0].price <= 10_316 * 3);
   assert.ok(AQUA_LIGHTS[AQUA_LIGHTS.length - 1].price <= 19_800 * 46);
 });
+
+// 바다에서 할 거리(2026-12-27, lib/sealog) — 날마다 받는 하트는 전부 상한이 있고, 그 합이 대충 하는 커플 하루 순수입(§10.25 — 10,316)의 5% 안이다.
+import { BADGES, DECO_TOTAL, EVENT_COINS, LIGHT_COINS, SEA_DAILY_MAX, SEA_ONCE_TOTAL, SIDE_COINS, TRIAL_COINS, WRECKS_A_DAY, WRECK_COINS } from "./sealog.ts";
+import { PLACES } from "./voyage.ts";
+test("바다 콘텐츠 — 하루 하트 상한 410 은 하루 순수입의 5% 안 · 한 번뿐인 보상과 꾸미기 값 고정", () => {
+  assert.equal(SEA_DAILY_MAX, WRECKS_A_DAY * WRECK_COINS[2] + EVENT_COINS + TRIAL_COINS + SIDE_COINS); assert.equal(SEA_DAILY_MAX, 410);
+  assert.ok(SEA_DAILY_MAX * 2 <= 10_316 * 0.05 * 2 && SEA_DAILY_MAX <= 10_316 * 0.05, `한 사람이 다 받아도 ${SEA_DAILY_MAX} ≤ ${Math.floor(10_316 * 0.05)}`);
+  assert.equal(SEA_ONCE_TOTAL, BADGES.reduce((n, b) => n + b.coins, 0) + PLACES.length * LIGHT_COINS); assert.equal(SEA_ONCE_TOTAL, 10_300, "훈장 21 + 등대 18 — 한 번뿐");
+  assert.ok(SEA_ONCE_TOTAL <= 10_316 * 1.05, "한 번뿐인 보상을 다 합쳐도 하루치 수입 안팎"); assert.equal(DECO_TOTAL, 534_000, "꾸미기는 쓰는 곳(소모처) — 능력치 없음");
+});

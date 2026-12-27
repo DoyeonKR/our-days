@@ -420,6 +420,9 @@
 /* 낮은 세로 화면(높이 719 이하 — 예전엔 640 이하): 단추가 가로 한 줄이다. 세로 줄이 옆줄로 넘어가면 둘째 줄이 가운데의 닻 단추(윗선 = 아래에서 222px)와 만난다 —
    안전 영역 59/34 · 칩 줄 셋일 때 높이 718 까지 그렇다. 그래서 그 아래 높이는 모두 가로 한 줄로 두고, 칩 줄이 길어져도 닻 단추 위에서 멈춘다 */
 @media (max-height: 719px) and (orientation: portrait) { .voy-side, .voy-shell.is-look2 .voy-side { grid-auto-flow: column; top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 287px)); } }
+/* 2026-12-27 옆 단추가 여섯(일지)이 되어 한 줄(345px)이 좁은 폰(폭 374px 아래)에서는 왼쪽 밖으로, 낮은 가로 화면(폭 640px 아래)에서는 자리 이름 칸 위로 나갔다 — 한 줄은 그대로 두고 단추 폭 · 사이만 줄인다(두 줄로 접으면 방향 화살표를 덮는다) */
+@media (max-height: 719px) and (orientation: portrait) and (max-width: 374px) { .voy-side:not(.is-fish), .voy-shell.is-look2 .voy-side:not(.is-fish) { gap: 5px; } .voy-side:not(.is-fish) button, .voy-shell.is-look2 .voy-side:not(.is-fish) button { width: min(50px, calc((100vw - 58px) / 6)); } }
+@media (max-height: 480px) and (orientation: landscape) and (max-width: 640px) { .voy-side:not(.is-fish), .voy-shell.is-look2 .voy-side:not(.is-fish) { gap: 5px; } .voy-side:not(.is-fish) button, .voy-shell.is-look2 .voy-side:not(.is-fish) button { width: 42px; } }
 /* 눕힌 화면: 새 화면의 자리 규칙(오른쪽 20 · 위 204)이 눕힌 화면 규칙을 덮어, 단추 줄이 질주 단추 위에 걸쳤다 — 작은 지도 왼쪽 옆 한 줄로 되돌린다(낚시 중엔 작은 지도가 없어 오른쪽 끝) */
 @media (max-height: 480px) and (orientation: landscape) { .voy-shell.is-look2 .voy-side { right: 136px; top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); } .voy-shell.is-look2 .voy-side.is-fish { right: 20px; } }
 .voy-say > .voy-chat-note { grid-column: 1 / -1; margin: -2px 2px 0; color: #ffe07a; }
@@ -460,3 +463,54 @@
 .voy-shell.is-look2 .voy-cannon { border-width: 1.5px; background: rgba(14, 22, 30, .5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .voy-shell.is-helping > .voy-cannon { visibility: hidden; }
 @media (max-width: 340px) { .voy-cannon { width: 52px; height: 52px; right: 114px; font-size: 11px; gap: 3px; } .voy-cannon svg { display: none; } .voy-cannon i { width: 30px; } }
+
+/* ── 바다에서 할 거리(2026-12-27, lib/sealog) — 왼쪽 칩 · 난파선 인양 · 항해 일지 ── */
+.voy-play { position: absolute; z-index: 4; left: 12px; top: calc(var(--game-safe-top, 0px) + 300px + var(--voy-drop, 0px)); display: grid; justify-items: start; gap: 6px; max-width: calc(100% - 96px); pointer-events: none; }
+.voy-play-chip { pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; min-height: 40px; padding: 5px 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--edge); color: #fff; font-size: 14px; font-weight: 800; text-align: left; font-variant-numeric: tabular-nums; }
+.voy-play-chip > span { white-space: nowrap; } .voy-play-chip > span:first-child { grid-column: 1 / -1; }
+.voy-play-chip small { grid-column: 1 / -1; font-size: 12px; font-weight: 600; opacity: .86; }
+.voy-play-chip i { display: grid; place-items: center; width: 22px; height: 22px; } .voy-play-chip i svg { width: 18px; height: 18px; fill: currentColor; transform: rotate(0deg); }
+.voy-play-chip > svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.voy-play-chip.is-event { border-color: rgba(141, 252, 216, .55); } .voy-play-chip.is-event.is-live { color: #b8ffe9; } .voy-play-chip.is-stars.is-live { color: #fff3c2; border-color: rgba(255, 243, 194, .6); }
+.voy-play-chip.is-trial { border-color: rgba(255, 214, 92, .6); color: #ffe07a; }
+.voy-play-chip.is-light { background: #ffe07a; border-color: #ffe07a; color: #3b2c00; box-shadow: 0 6px 18px rgba(0, 20, 40, .4); animation: voy-rise .35s ease-out; }
+.voy-anchor.is-wreck { background: #62f0dc; color: #06323a; } .voy-anchor.is-wreck svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.voy-winch { position: absolute; inset: 0; z-index: 9; display: grid; align-items: end; background: linear-gradient(180deg, rgba(3, 20, 34, 0) 30%, rgba(3, 20, 34, .55)); touch-action: none; }
+.voy-winch-card { display: grid; gap: 12px; padding: 14px 14px calc(var(--game-safe-bottom, 0px) + 14px); border-radius: 24px 24px 0 0; background: #0b3048; border-top: 1px solid var(--edge); color: #fff; }
+.voy-winch-head { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; } .voy-winch-head strong { font-size: 17px; } .voy-winch-head span { display: flex; gap: 10px; font-weight: 800; font-variant-numeric: tabular-nums; } .voy-winch-head span b { color: #8ff7e6; } .voy-winch-head span i { font-style: normal; color: #ffe07a; }
+.voy-winch-head button { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--edge); background: none; color: #fff; font-weight: 700; font-size: 13px; }
+.voy-winch-body { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; }
+.voy-winch-depth { position: relative; height: 152px; border-radius: 12px; background: linear-gradient(180deg, #2aa7c9, #0a2a44 70%, #061a2c); overflow: hidden; }
+.voy-winch-depth i { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .5); }
+.voy-winch-depth b { position: absolute; left: 50%; top: 2px; width: 26px; height: 20px; margin-left: -13px; border-radius: 5px; background: #c58a3c; border: 2px solid #ffe07a; box-shadow: 0 0 10px rgba(255, 224, 122, .7); }
+.voy-winch-meters { display: grid; gap: 6px; } .voy-winch-meters p { margin: 0; font-size: 13px; font-weight: 700; } .voy-winch-meters em { font-style: normal; color: #ff9a8f; margin-left: 6px; }
+.voy-winch-bar { height: 14px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; } .voy-winch-bar b { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: #6fe08a; }
+.voy-winch-bar b[data-hot="2"] { background: #ffd27a; } .voy-winch-bar b[data-hot="1"] { background: #ff6b5e; } .voy-winch-bar.is-swell b { background: #7ad8ff; }
+.voy-winch-warn { opacity: .35; } .voy-winch-warn[data-on="1"] { opacity: 1; color: #7ad8ff; }
+.voy-winch-btn { min-height: 76px; border-radius: 20px; border: 0; background: #62f0dc; color: #06323a; font-size: 18px; font-weight: 900; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.voy-winch-btn.is-on { background: #ffe07a; color: #3b2c00; transform: scale(.98); }
+.voy-log { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: #fff; }
+.voy-log section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .voy-log h3 { margin: 0; font-size: 15px; font-weight: 900; color: #ffe98a; } .voy-log h3 small { font-size: 12px; font-weight: 600; color: #fff; opacity: .8; margin-left: 4px; }
+.voy-log ul { list-style: none; margin: 0; padding: 0; }
+.voy-log-today { display: grid; gap: 6px; } .voy-log-today li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); }
+.voy-log-today b { font-size: 15px; } .voy-log-today span { font-weight: 800; color: #ffe07a; font-variant-numeric: tabular-nums; white-space: nowrap; } .voy-log-today small { grid-column: 1 / -1; font-size: 12px; line-height: 1.45; opacity: .86; } .voy-log-today .voy-autobtn { grid-column: 1 / -1; margin: 6px 0 0; min-height: 44px; }
+.voy-log-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; } .voy-log-stats div { padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, .07); text-align: center; }
+.voy-log-stats dt { font-size: 12px; opacity: .8; } .voy-log-stats dd { margin: 2px 0 0; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.voy-log-badges { display: grid; gap: 6px; } .voy-log-badges li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 5px; padding: 9px 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); }
+.voy-log-badges b { font-size: 14px; } .voy-log-badges span { font-size: 12px; opacity: .86; font-variant-numeric: tabular-nums; white-space: nowrap; } .voy-log-badges .is-ready { background: rgba(255, 224, 122, .16); border: 1px solid rgba(255, 224, 122, .5); }
+.voy-log-badges i { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: rgba(255, 255, 255, .14); overflow: hidden; } .voy-log-badges u { display: block; height: 100%; background: #ffe07a; transform-origin: left; }
+.voy-log .aqua-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.voy-log-relics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .voy-log-relics li { padding: 9px 4px; border-radius: 12px; background: rgba(255, 255, 255, .05); text-align: center; font-size: 13px; font-weight: 700; opacity: .5; }
+.voy-log-relics .is-has { opacity: 1; background: rgba(98, 240, 220, .14); } .voy-log-relics .is-has.is-t1 { background: rgba(122, 216, 255, .2); } .voy-log-relics .is-has.is-t2 { background: rgba(255, 224, 122, .22); color: #ffe98a; }
+.voy-log-deco p { margin: 0 0 6px; font-size: 13px; font-weight: 800; opacity: .9; } .voy-log-deco ul { display: grid; gap: 6px; } .voy-log-deco + .voy-log-deco { margin-top: 4px; }
+.voy-log-deco li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 14px; background: rgba(255, 255, 255, .07); } .voy-log-deco li.is-on { border: 1px solid rgba(255, 224, 122, .6); }
+.voy-log-deco li i { width: 30px; height: 22px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, .5); } .voy-log-deco li b { font-size: 14px; }
+@media (max-width: 340px) { .voy-log-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .voy-log-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 낮은 화면: 칩 둘(이벤트 + 등대)이 조이스틱 · 항구 단추를 덮었다 — 한 줄짜리로 줄이고, 누르는 칩(등대)을 맨 위로. 세로는 옆 단추 줄 바로 아래, 가로는 조이스틱 오른쪽 아래 빈 곳 */
+@media (max-height: 719px) { .voy-play { gap: 4px; } .voy-play-chip { display: flex; min-height: 30px; padding: 3px 10px; border-radius: 12px; font-size: 12px; white-space: nowrap; } .voy-play-chip small { display: none; } .voy-play-chip.is-light { order: -1; } .voy-play-chip.is-light small { display: inline; } }
+@media (max-height: 719px) and (orientation: portrait) { .voy-play { top: calc(var(--game-safe-top, 0px) + 268px + var(--voy-drop, 0px)); } }
+/* 더 낮은 화면(세로 619 이하 · 낮은 가로): 칩 하나 자리뿐이다 — 누르는 등대 > 코스 > 이벤트 순으로 하나만 */
+@media (max-height: 619px) { .voy-play:has(.is-light) > :not(.is-light), .voy-play:has(.is-trial) > .is-event { display: none; } .voy-play-chip { min-height: 28px; } .voy-play-chip i, .voy-play-chip > svg { width: 16px; height: 16px; } }
+@media (max-height: 619px) and (orientation: portrait) { .voy-play { top: calc(var(--game-safe-top, 0px) + 262px + var(--voy-drop, 0px)); } }
+@media (orientation: landscape) and (max-height: 520px) { .voy-play { top: auto; bottom: calc(var(--game-safe-bottom, 0px) + 10px); left: 138px; max-width: 162px; } .voy-play-chip { padding: 3px 8px; column-gap: 4px; gap: 4px; } .voy-play-chip i { width: 16px; height: 16px; } .voy-winch-card { max-width: 460px; justify-self: center; width: 100%; } .voy-winch-depth { height: 96px; } .voy-winch-btn { min-height: 56px; } }
+@media (prefers-reduced-motion: reduce) { .voy-play-chip.is-light { animation: none; } .voy-winch-btn.is-on { transform: none; } }

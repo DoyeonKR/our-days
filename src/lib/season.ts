@@ -25,21 +25,28 @@ import { kstDate } from "./kst.ts";
 
 export type SeasonGame = "fish" | "aqua" | "merge" | "island";
 /** 함께 세는 수 */
-export type CountStat = "landed" | "boss" | "kick" | "hatch" | "water" | "guest" | "feed" | "mergeGames" | "harvest" | "evolve";
+/** sail(항해 km) · salvage(건진 난파선) · rings(지난 물길 고리)는 바다 여행이 센다(2026-12-27, lib/sealog) */
+export type CountStat = "landed" | "boss" | "kick" | "hatch" | "water" | "guest" | "feed" | "mergeGames" | "harvest" | "evolve" | "sail" | "salvage" | "rings";
 /** 이번 달 최고값 */
 export type MaxStat = "mergeScore" | "mergeTop";
 export type SeasonStat = CountStat | MaxStat | "kinds";
 
-export type Mission = { id: string; game: SeasonGame; stat: SeasonStat; goal: number; label: string };
+/** from — 이 달("YYYY-MM")부터 뽑힌다. 달 중간에 풀에 줄을 더해도 그 달의 열두 미션이 바뀌지 않게(이미 단계를 받은 커플 · 옛 앱을 쓰는 상대와 같은 미션을 센다) */
+export type Mission = { id: string; game: SeasonGame; stat: SeasonStat; goal: number; label: string; from?: string };
 
 export const GAME_NAME: Readonly<Record<SeasonGame, string>> = { fish: "낚시", aqua: "수조", merge: "합치기", island: "섬" };
 
+/** 바다 미션이 뽑히기 시작하는 달 — 넣은 달(2026-12)의 열두 미션은 그대로 둔다 */
+export const SEA_MISSIONS_FROM = "2027-01";
 /** 미션 풀 — 달마다 게임별 몫(SEASON_QUOTA)만큼 뽑는다. 줄을 더해도 이미 뽑힌 달의 다른 미션이 흔들리지 않게 미션마다 따로 해시로 줄 세운다. */
 export const MISSION_POOL: readonly Mission[] = [
   { id: "fish_kinds", game: "fish", stat: "kinds", goal: 15, label: "서로 다른 물고기 15종 낚기" },
   { id: "fish_landed", game: "fish", stat: "landed", goal: 40, label: "물고기 40마리 끌어올리기" },
   { id: "fish_boss", game: "fish", stat: "boss", goal: 1, label: "낚시터 주인 1번 토벌하기" },
   { id: "fish_kick", game: "fish", stat: "kick", goal: 10, label: "바나나킥 10번 던지기" },
+  { id: "sea_sail", game: "fish", stat: "sail", goal: 30, label: "바다 30km 항해하기", from: SEA_MISSIONS_FROM },
+  { id: "sea_salvage", game: "fish", stat: "salvage", goal: 8, label: "난파선 8척 건지기", from: SEA_MISSIONS_FROM },
+  { id: "sea_rings", game: "fish", stat: "rings", goal: 80, label: "물길 고리 80개 지나기", from: SEA_MISSIONS_FROM },
   { id: "aqua_hatch", game: "aqua", stat: "hatch", goal: 1, label: "수조 알에서 치어 1마리 태어나기" },
   { id: "aqua_water", game: "aqua", stat: "water", goal: 5, label: "수조 물갈이 5번 하기" },
   { id: "aqua_guest", game: "aqua", stat: "guest", goal: 3, label: "수조 손님 부탁 3번 들어주기" },
@@ -50,7 +57,7 @@ export const MISSION_POOL: readonly Mission[] = [
   { id: "island_harvest", game: "island", stat: "harvest", goal: 30, label: "섬 밭 30번 수확하기" },
   { id: "island_evolve", game: "island", stat: "evolve", goal: 1, label: "펫 1번 진화시키기" },
 ];
-/** 게임마다 몇 개 — 합이 12. 섬은 풀이 둘이라 늘 둘 다. 낚시는 넷 다(모험 몫 둘을 낚시 · 합치기로 — 2026-11-15 모험을 걷었다) */
+/** 게임마다 몇 개 — 합이 12. 섬은 풀이 둘이라 늘 둘 다. 낚시는 2026-12 까지 넷 다, 2027-01 부터 바다 미션 셋이 풀에 들어 일곱 중 넷이 달마다 바뀐다(몫은 그대로 — 합 12 는 서버 submit_season 의 상한이다) */
 export const SEASON_QUOTA: Readonly<Record<SeasonGame, number>> = { fish: 4, aqua: 3, merge: 3, island: 2 };
 export const GAME_ORDER: readonly SeasonGame[] = ["fish", "aqua", "merge", "island"];
 /** 단계 — 미션을 이만큼 채우면 그 단계 보상(1: 수조 장식 · 2: 시즌 찌 · 3: 펫 칭호). 하트는 없다(§10.25 경제 표를 건드리지 않는다) */
@@ -100,7 +107,7 @@ function hash(s: string): number {
 export function missionsFor(month: string): Mission[] {
   const out: Mission[] = [];
   for (const g of GAME_ORDER) {
-    const pool = MISSION_POOL.filter((x) => x.game === g);
+    const pool = MISSION_POOL.filter((x) => x.game === g && (!x.from || month >= x.from));
     const keep = new Set([...pool].sort((a, b) => hash(`season:${month}:${a.id}`) - hash(`season:${month}:${b.id}`) || (a.id < b.id ? -1 : 1)).slice(0, SEASON_QUOTA[g]).map((x) => x.id));
     out.push(...pool.filter((x) => keep.has(x.id)));
   }

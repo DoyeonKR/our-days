@@ -1661,6 +1661,9 @@ export type IslandState = {
   aquaLight?: Record<string, unknown>;
   /** 이무기의 못(2026-12-08) — 오늘 사람마다 던진 수 · 개체마다 놓친 인연 · 정하지 않은 개체. 옵셔널. 읽기 · 쓰기는 lib/imugi 한 곳 */
   imugi?: Record<string, unknown>;
+  /** 바다에서 할 거리(2026-12-27) — 난파선 · 이벤트 도장 · 등대 · 훈장 · 기록 코스 · 사람마다 배 꾸미기. 옵셔널. 읽기 · 쓰기는 lib/sealog 한 곳.
+   *  fishPlus.voyage 안이 아니라 맨 위 칸인 이유: 옛 앱이 voyage 를 아는 칸으로 다시 지어 모르는 칸을 버린다 */
+  seaLog?: Record<string, unknown>;
   log: string[];
 };
 

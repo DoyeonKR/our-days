@@ -7,7 +7,7 @@ import { bossOpen, bossWon, fishingOf } from "./fishing.ts";
 import { BOSSES } from "./fishingworld.ts";
 import { imugiUnlocked } from "./imugi.ts";
 import { createIsland, type IslandState } from "./island.ts";
-import { MISSION_POOL, SEASON_QUOTA } from "./season.ts";
+import { MISSION_POOL, SEASON_QUOTA, SEA_MISSIONS_FROM, missionsFor } from "./season.ts";
 import { PLACES, buyBoat, groundAt, noteTrip, pickBoat, placeAt, startPose, voyageFor, voyageOf, zoneOf } from "./voyage.ts";
 import { BOTTLE_FLOAT_MS, IMUGI_GATE, bossLength, bossesOut, bottleSpot, floatingBottle, metBoss, openFloating } from "./voyagemeet.ts";
 import { charge, idleRound, release } from "./voyageround.ts";
@@ -61,8 +61,12 @@ test("바나나킥 — 빙글빙글 돌려 가득 찬 순간 휙 튕기면 더 �
   assert.ok(k.kick && !n.kick, "튕겨야 바나나킥"); assert.ok(k.meters > n.meters * 1.2); assert.ok(k.score <= 1); assert.ok(k.meters >= 85, `던지기 목표 85m 에 닿는다 ${k.meters}`);
 });
 test("시즌의 낚시 미션은 모두 바다 여행에서 채울 수 있다", () => {
-  const fish = MISSION_POOL.filter((m) => m.game === "fish"); assert.equal(fish.length, SEASON_QUOTA.fish, "풀과 몫이 같아 달마다 넷 다 나온다");
-  const all = game + raid; for (const m of fish) assert.match(all, m.stat === "kinds" ? /\{ kind: c\.family \}/ : new RegExp(`\\{ ${m.stat}: 1 \\}`), m.id);
+  /* 2026-12-27 바다 미션 셋(항해 · 인양 · 고리)이 풀에 들어왔다 — 2027-01 부터만 뽑힌다(from). 그 전 달은 예전처럼 넷이 그대로 나온다 */
+  const fish = MISSION_POOL.filter((m) => m.game === "fish"), base = fish.filter((m) => !m.from), sea = fish.filter((m) => m.from);
+  assert.equal(base.length, SEASON_QUOTA.fish, "from 없는 미션은 몫과 같아 2026 년 달마다 넷 다 나온다"); assert.deepEqual(sea.map((m) => [m.stat, m.from]), [["sail", SEA_MISSIONS_FROM], ["salvage", SEA_MISSIONS_FROM], ["rings", SEA_MISSIONS_FROM]]);
+  assert.deepEqual(missionsFor("2026-12").filter((m) => m.game === "fish").map((m) => m.id).sort(), base.map((m) => m.id).sort(), "이번 달 미션은 그대로"); assert.equal(missionsFor("2027-01").filter((m) => m.game === "fish").length, SEASON_QUOTA.fish);
+  const all = game + raid; for (const m of base) assert.match(all, m.stat === "kinds" ? /\{ kind: c\.family \}/ : new RegExp(`\\{ ${m.stat}: 1 \\}`), m.id);
+  const log = readFileSync(new URL("./sealog.ts", import.meta.url), "utf8"); assert.ok(log.includes("seasonAdd(next, at, { salvage: 1 })"), "인양"); assert.ok(log.includes("{ sail: km }") && log.includes("{ rings }"), "항해 · 고리"); assert.ok(game.includes("noteSeaTrip(x, take, kstDate(gameNow()), whoRef.current, gameNow())"), "항해 저장이 바다 미션을 센다");
 });
 test("타는 배 · 있던 곳은 사람마다 — 상대가 갈아타도 내 배는 그대로다", () => {
   let s = at(50); for (const [k, who] of [["fisher", "a"], ["yacht", "b"]] as const) { const r = buyBoat(s, k, who); assert.ok(r.ok); s = r.state; }
