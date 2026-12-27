@@ -125,6 +125,23 @@ export function tally(list: Iterable<Catch>): Tally {
   for (const c of list) { sum += c.cm; n++; if (!best || c.cm > best.cm) best = c; }
   return { sum: Math.round(sum * 10) / 10, n, best };
 }
+/* 대결 연출 둘(2026-12-27) — 점수 · 판정은 건드리지 않는다(그리기만). 옛 앱과 붙어도 판정이 같다.
+ *  ① 역전: 앞서던 쪽이 바뀌는 순간. 각 폰이 자기 점수판(같은 잡은 소식으로 쌓인다)에서 스스로 안다 — 새 소식 종류가 없다.
+ *  ② 막판 스퍼트: 남은 FINAL_S 초부터, 마지막 FINAL_COUNT_S 초는 큰 숫자. 두 폰이 같은 대결 시계(left)로 켠다 — 소식이 닿는 때와 무관하다 */
+export type Lead = 1 | 0 | -1;
+/** 누가 앞서나 — 1 나 · -1 상대 · 0 동점. 문턱은 판정(verdict)과 같다 */
+export function leadOf(mine: number, theirs: number): Lead { const d = mine - theirs; return Math.abs(d) < 0.05 ? 0 : d > 0 ? 1 : -1; }
+/** 역전인가 — held 는 마지막으로 앞섰던 쪽(동점은 넘긴다: 동점을 거쳐 뒤집혀도 역전이다). 첫 리드(held 0)는 역전이 아니다 */
+export function leadTurn(held: Lead, now: Lead): { turn: "up" | "down" | null; held: Lead } {
+  if (now === 0) return { turn: null, held };
+  return { turn: held !== 0 && held !== now ? (now > 0 ? "up" : "down") : null, held: now };
+}
+export const FINAL_S = 15, FINAL_COUNT_S = 5;
+/** 막판 — 남은 초(left)로만 정한다. on: 막판인가 · fresh: 막 들어섰나(알림 띠, 첫 1.8초) · count: 마지막 큰 숫자(5 ~ 1, 아니면 0) */
+export function finalOf(left: number | null): { on: boolean; fresh: boolean; count: number } {
+  if (left === null || left <= 0 || left > FINAL_S) return { on: false, fresh: false, count: 0 };
+  return { on: true, fresh: left > FINAL_S - 1.8, count: left <= FINAL_COUNT_S ? Math.ceil(left) : 0 };
+}
 export function verdict(mine: Tally, theirs: Tally): "win" | "lose" | "draw" {
   if (Math.abs(mine.sum - theirs.sum) < 0.05) return "draw";
   return mine.sum > theirs.sum ? "win" : "lose";

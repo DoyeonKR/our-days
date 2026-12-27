@@ -98,5 +98,5 @@ export class SeaLife {
 /** 지어 둔 배의 복사본 — 모양 · 재질은 같이 쓰고(밤 등도 같이 켜진다), 도는 부품만 복사본 안에서 다시 찾는다 */
 export function copyBoat(m: BoatModel): BoatModel {
   const root = m.root.clone(true), at = (o: T.Object3D): T.Object3D => { const path: number[] = []; for (let c = o; c !== m.root && c.parent; c = c.parent) path.unshift(c.parent.children.indexOf(c)); let x: T.Object3D = root; for (const i of path) x = x.children[i]; return x; };
-  return { ...m, root, spin: m.spin.map(at), sails: m.sails.map(at), oars: m.oars.map(at), puff: m.puff?.clone() ?? null };
+  return { ...m, root, spin: m.spin.map(at), sails: m.sails.map(at), oars: m.oars.map(at), rails: m.rails.map((r) => (r ? at(r) as T.Mesh : null)) /* 난간도 복사본 것 — 원본 것을 가리키면 대결 화면에서 상대 배 난간을 내릴 수 없다(2026-12-27) */, puff: m.puff?.clone() ?? null };
 }

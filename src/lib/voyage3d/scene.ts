@@ -67,6 +67,10 @@ const HOIST_S = 0.9, FLEE_S = 1.2, HOLD_MIN = 0.56;
 const RAIL_S = 0.22, RAIL_DROP = 1.3;
 /** 높은 갑판에서 가까이 내려다볼 때 카메라의 옆 비킴을 줄이는 몫 · 대결 반쪽 화면에서 점수판 아래로 비워 두는 알림 글 줄 높이(px) */
 const TALL_IN = 0.65, DUEL_HEAD = 62;
+/** 대결 화면 카메라(2026-12-27) — 주인공이 던지는 쪽 물 위에서 3/4 앞모습을 본다: 앞으로 out, 옆으로 side, 발에서 위로 up(m), 눈길은 발에서 at 위(가슴).
+ *  예전엔 주인공 뒤(배 안쪽) 4.9 m 에 서서, 넓은 배는 선실 · 돛 안에 카메라가 들어가 벽만 보였고(요트 · 크루즈) 옷은 뒷모습뿐이었다.
+ *  나(왼쪽 반)는 화면 오른쪽을, 상대(오른쪽 반)는 화면 왼쪽을 보게 서로 반대쪽 옆에 선다 — 가운데 나눔선을 두고 마주 본다 */
+const FACE = { out: 3, side: 1.9, up: 1.9, at: 0.95 };
 /** 놓친 물고기 그림자를 따라 카메라가 주인공 둘레를 도는 한도(rad) */
 const FLEE_TURN = 0.9;
 /** 1m 넘는 물고기를 든 장면 — 세로 화면에서 길이 1m 마다 카메라가 더 물러서는 거리(m) · 길이 1m 마다 더 낮춰 드는 높이(m) */
@@ -113,7 +117,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   let auto = false, autoEnd: { x: number; z: number } | null = null, autoBoost = false, autoChk = { t: 0, d: Infinity, tries: 0 };
   /* 사람 따라가기(2026-12-22) — at() 은 그 사람의 지금 자리(바다를 떠났으면 null). way 는 섬을 돌아가는 길의 점들, planned 는 길을 짤 때 그 사람이 있던 자리 */
   let chase: { at: () => { x: number; z: number } | null; way: { x: number; z: number }[]; i: number; planned: { x: number; z: number }; t: number; chk: { t: number; x: number; z: number; tries: number } } | null = null;
-  let dest: Place | null = null, rings: Ring[] = [], passed = new Set<number>(), t = 0, last = 0, raf = 0, hudAt = 0, gone = false, contextLost = false, frames = 0, fps = 60, fpsAt = 0, view = { w: 1, h: 1 }, orbit = { yaw: 0, pitch: 0, idle: 9 }, shake = 0, fov = 58, first = true, furl = 0, show3 = 0, showing = false, dressing: Focus | null = null, turn = 0, turned = 9, streamAt = -99, rush = 0, look0 = 0, bobK = 1, camLift = 0, camShift = 0, camSide = 1, camTurn = 0, camReach = 7, arc = 0, arcCut = 0, lineHot = 0, hoist = false, lostWas: Round["phase"] = "idle", lostShade = false, lostU = 0, hudFloor = 0, hudCeil = 0, hudX0 = 0, hudX1 = 0, railOff = 0, chaseK = 0;
+  let dest: Place | null = null, rings: Ring[] = [], passed = new Set<number>(), t = 0, last = 0, raf = 0, hudAt = 0, gone = false, contextLost = false, frames = 0, fps = 60, fpsAt = 0, view = { w: 1, h: 1 }, orbit = { yaw: 0, pitch: 0, idle: 9 }, shake = 0, fov = 58, first = true, furl = 0, show3 = 0, showing = false, dressing: Focus | null = null, turn = 0, turned = 9, streamAt = -99, rush = 0, look0 = 0, bobK = 1, camLift = 0, camShift = 0, camSide = 1, camTurn = 0, camReach = 7, arc = 0, arcCut = 0, lineHot = 0, hoist = false, lostWas: Round["phase"] = "idle", lostShade = false, lostU = 0, hudFloor = 0, hudCeil = 0, hudX0 = 0, hudX1 = 0, railOff = 0, chaseK = 0, splitWas = false;
   const crates = new Map(start.crates.map((c) => [c.id, c])), found = new Set(start.found), camPos = new T.Vector3(), camLook = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3(), pj = new T.Vector3(), seatW = new T.Vector3(), bobAt = new T.Vector3(), lostAt = new T.Vector3(), fishAt = new T.Vector3(), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), one = new T.Vector3(1, 1, 1), col = new T.Color(), tilt = { pitch: 0, roll: 0 };
   /* 바다 시계(seaT) — 물결 · 거품 · 하늘 · 오가는 배가 서버 시각으로 정해져 모든 폰이 같은 바다를 본다(voyage.seaClock). 장면 타이머(t)와 따로 둔다 —
      t 는 'slowAt · bubbleAt' 처럼 빼기로 재는 타이머라 접히면 안 된다. wxk = 날씨 몫(물결 높이는 자리마다 swellBase × wxk) */
@@ -479,6 +483,14 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     else if (mode === "sail") { const a = s.heading + orbit.yaw, d = c.dist * (portrait ? 1.16 : 1) * (1 + Math.min(0.16, v * 0.005)), h = c.high * (1 + orbit.pitch), drift = -s.yaw * 0.12; tmp.set(s.x - Math.cos(a + drift) * d, Math.max(0.9, s.y * 0.5 + h), s.z - Math.sin(a + drift) * d); tmp2.set(s.x + Math.cos(a) * c.dist * 0.55, c.look + s.y * 0.6, s.z + Math.sin(a) * c.dist * 0.55); wantFov += start.reduced ? Math.min(2, v * 0.05) : Math.min(13, v * 0.34) + rush * 9; /* 움직임 줄이기면 빠를 때 화면이 넓어지지 않는다 */ rate = 5.5; }
     else {
       const o = heroSeat.getWorldPosition(seatW), a0 = castYaw(), a = a0 + orbit.yaw, P = round.phase;
+      if (split !== splitWas) { splitWas = split; first = true; arc = 0; } /* 화면을 나누거나 합칠 땐 카메라를 한 번에 옮긴다 — 뒤 ↔ 앞을 미끄러지면 주인공을 뚫고 지나간다 */
+      if (split) {
+        /* 대결 — 앞모습(FACE). 찌는 카메라 뒤라 안 보인다: 입질은 머리 위 느낌표 · 진동 · 글로, 줄다리기는 다이얼로 한다 */
+        const cx = Math.cos(a0), cz = Math.sin(a0), big = P === "landed" ? Math.max(0, (fishObj?.len ?? 0.6) - 1) : 0, out = FACE.out + big * 1.1;
+        tmp.set(o.x + cx * out - cz * FACE.side, o.y + FACE.up, o.z + cz * out + cx * FACE.side); tmp2.set(o.x, o.y + FACE.at, o.z); rate = 9; railTo = 1; arc = 0;
+        /* 줄다리기 다이얼이 왼쪽 반 아래를 덮는다 — 발이 다이얼 윗선(hudFloor) 위에 오게 화면을 올린다. 머리는 점수판 밑 알림 줄 아래까지만. 자리는 올림을 뺀 값으로 잰다 */
+        if (portrait && hudFloor > 0 && (P === "fight" || P === "bite")) { const th = Math.tan(camera.fov * Math.PI / 360), Y = (y: number) => { pj.set(o.x, y, o.z).applyMatrix4(camera.matrixWorldInverse); return pj.z < -0.1 ? (1 - pj.y / (-pj.z * th)) * 0.5 * view.h : view.h; }, more = Math.min(Y(o.y) - hudFloor + 10, Y(o.y + 1.78) - (hudCeil > 0 ? hudCeil + DUEL_HEAD : view.h * 0.2), view.h * 0.3) / view.h; if (more > 0) liftTo = more; }
+      } else {
       /* 카메라는 주인공 기준 배 한가운데의 반대쪽에 선다 — 한쪽 뱃전에서만 돛대 · 밧줄이 물 앞을 가렸다(2026-12-22). 옮겨 갈 땐 천천히 */
       camSide += ((model.spot.x * side > 0.3 ? -1 : 1) - camSide) * ease(dt, first ? 99 : 2.5); /* 배 기준 자리로 정한다 — 조준(aim)을 돌려도 안 뒤집힌다 */
       let sideways = (split ? 0.4 : portrait ? 0.62 : 1.15) * camSide; /* 반쪽 화면도 조금 비켜 선다 — 0 이면 찌가 주인공 머리 바로 뒤에 숨는다 */ let back = portrait ? 4.5 : 4.1, up = 2.5, look = portrait ? 7 : 8, ly = 0.75, turnTo2 = 0; liftTo = portrait && !split ? 0.05 : 0;
@@ -504,6 +516,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       /* 그림자를 따라갈 땐 고개만 돌리지 않고 주인공을 축으로 카메라 자리도 같이 돈다(chaseK) — 고개만 0.6 rad 돌리면 주인공이 화면 밖으로 밀려났다 */
       const ap = a + camTurn * chaseK; tmp.set(o.x - Math.cos(ap) * back - Math.sin(ap) * sideways, o.y + up + orbit.pitch * 2, o.z - Math.sin(ap) * back + Math.cos(ap) * sideways); tmp2.set(o.x + Math.cos(al) * look, o.y * 0.4 + ly, o.z + Math.sin(al) * look);
       duo += ((crew.root.visible ? 1 : 0) - duo) * ease(dt, 3); const gap = Math.abs(crewAt.x - model.spot.x); if (P === "landed") { const k = Math.min(1, Math.max(0, round.t - 0.35) / (start.reduced ? 0.9 : 1.15)), big = Math.max(0, (fishObj?.len ?? 0.6) - 1), f = a + camSide * 0.35 * (1 - duo * 0.8) + (start.reduced ? 0 : Math.sin(t * 0.3) * 0.12), d = (portrait ? 2.9 : 2.5) + big * (portrait && !split ? LONG_BACK : 1.1) /* 세로 화면은 가로 시야가 좁다(반각 0.24) — 1m 넘는 물고기는 1.1 로 물러서선 꼬리가 화면 밖으로 잘렸다 */ + duo * (portrait ? 0.95 + (gap - 0.82) * 1.5 : 0.3); if (duo > 0.01) { o.x -= Math.sin(castYaw()) * gap * 0.5 * duo; o.z += Math.cos(castYaw()) * gap * 0.5 * duo; } if (k > 0) { /* 뒤 → 옆 → 앞으로 천천히 출발해 돈다(목표 자리가 호를 따라간다) — 눈길은 먼저 주인공에게 */ const e2 = start.reduced ? 1 : k * k * (3 - 2 * k), sg = camSide < 0 ? -1 : 1, from = a + sg * (Math.PI - Math.atan2(Math.abs(sideways), back)), g2 = from + wrap(f - from) * e2, r2 = Math.hypot(back, sideways) + (d - Math.hypot(back, sideways)) * e2; tmp.set(o.x + Math.cos(g2) * r2, o.y + up + (1.45 - up) * e2, o.z + Math.sin(g2) * r2); tmp2.set(o.x, o.y + (portrait ? 0.95 : 1.12), o.z); rate = start.reduced ? 3.2 : 8; wantFov = portrait ? 56 : 44; arc = 1.3; railTo = e2 > 0.3 ? 1 : 0; /* 카메라가 옆으로 돌아 나올 때 난간을 내린다 — 앞에 왔을 땐 이미 없다 */ shiftTo = duelSpec ? 0 : e2; /* 눕힌 화면은 잡은 카드가 오른쪽 절반을 덮는다 — 주인공과 손에 든 물고기를 왼쪽으로 비켜 세운다(아래 shift). 대결은 카드가 왼쪽이라 뺀다 */ } }
+      }
       const g = groundAt(tmp.x, tmp.z); if (tmp.y < g + 1) tmp.y = g + 1;
     }
     tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7); if (first) { camPos.copy(tmp); camLook.copy(tmp2); first = false; }
@@ -516,7 +529,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       /* 닻을 내린 직후(카메라가 제자리에서 1.2 m 넘게 떨어져 있는 동안)엔 눈길을 주인공에게 둔다 — 눈길이 자리보다 빨리 물 쪽으로 가서 주인공이 0.2초쯤 화면 밖(1.17)으로 나갔다. 다 오면 물 쪽으로 푼다 */
       if (mode === "fish" && !dressing && !showing) { const far = Math.max(0, Math.min(1, (camPos.distanceTo(tmp) - 1.2) / 2.5)); if (far > 0) tmp2.set(tmp2.x + (seatW.x - tmp2.x) * far, tmp2.y + (seatW.y + 1 - tmp2.y) * far, tmp2.z + (seatW.z - tmp2.z) * far); }
       camPos.lerp(tmp, ease(dt, rate)); camLook.lerp(tmp2, ease(dt, rate * 1.5)); }
-    { const to = mode === "fish" && !dressing && !showing && round.phase === "landed" ? railTo : 0; railOff = start.reduced ? to : Math.max(0, Math.min(1, railOff + Math.sign(to - railOff) * dt / RAIL_S)); const k = railOff * railOff * (3 - 2 * railOff); model.rails.forEach((m, i) => { if (!m) return; const mine = i === (side > 0 ? 1 : 0); m.position.y = mine ? -RAIL_DROP * k : 0; m.visible = !mine || railOff < 0.999; }); }
+    { const to = mode === "fish" && !dressing && !showing && (round.phase === "landed" || split) ? railTo : 0; /* 대결 화면은 늘 물 쪽에서 본다 — 낚시하는 쪽 난간을 내내 내려 둔다 */ railOff = start.reduced ? to : Math.max(0, Math.min(1, railOff + Math.sign(to - railOff) * dt / RAIL_S)); const k = railOff * railOff * (3 - 2 * railOff); model.rails.forEach((m, i) => { if (!m) return; const mine = i === (side > 0 ? 1 : 0); m.position.y = mine ? -RAIL_DROP * k : 0; m.visible = !mine || railOff < 0.999; }); }
     camera.position.copy(camPos); camera.lookAt(camLook); if (shake > 0.002 && !start.reduced) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake *= Math.exp(-dt * 6); } fov += (wantFov - fov) * ease(dt, 3); camLift += (liftTo - camLift) * ease(dt, first ? 99 : 4); camShift += (shiftTo - camShift) * ease(dt, first || start.reduced ? 99 : 5); /* 낚시가 아닐 땐 0 으로 천천히 — 닻을 올리는 순간 화면이 한 번에 내려앉지 않게 */ const wide = view.w > view.h && view.h <= 480, lift = wide ? 0 : Math.round(view.h * ((dressing ? 0.235 : 0.31) * show3 + camLift * (1 - show3))), shift = wide ? Math.round(view.w * (0.29 * show3 + 0.17 * camShift * (1 - show3))) : 0, vo = camera.view?.enabled ? camera.view : null; if (nearer || Math.abs(camera.fov - fov) > 0.02 || lift !== (vo?.offsetY ?? 0) || shift !== (vo?.offsetX ?? 0)) { camera.fov = fov; if (lift > 0 || shift > 0) camera.setViewOffset(view.w, view.h, shift, lift, view.w, view.h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
   }
   // 하늘이 비추는 빛 — 하늘을 작은 그림에 담아 모든 물체의 둘레 빛으로 쓴다. 시각 · 날씨가 바뀔 때만 다시 굽는다
@@ -555,8 +568,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const hw = Math.floor(view.w / 2), a1 = hw / view.h, a2 = (view.w - hw) / view.h, fv = view.h > view.w ? 74 : 54;
     /* 반쪽 화면도 줄다리기 올림(camLift)을 쓴다 — 예전엔 여기서 올림을 지워, 주인공 다리가 왼쪽 반을 다 차지한 다이얼 뒤에 숨었다(2026-12-22 4차) */
     const up = view.h > view.w ? Math.round(view.h * camLift) : 0; camera.fov = Math.max(camera.fov, fv); if (up > 0) camera.setViewOffset(hw, view.h, 0, up, hw, view.h); else { if (camera.view?.enabled) camera.clearViewOffset(); camera.aspect = a1; } camera.updateProjectionMatrix();
-    const portrait = view.h > view.w, back = portrait ? 4.9 : 4.3;
-    tmp.set(f.x - f.dx * back, f.y + 2.5, f.z - f.dz * back); tmp2.set(f.x + f.dx * 7, f.y * 0.4 + 0.6, f.z + f.dz * 7); tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7);
+    /* 상대도 앞모습(FACE) — 내 쪽과 반대쪽 옆에 서서 나눔선을 두고 마주 본다 */
+    tmp.set(f.x + f.dx * FACE.out + f.dz * FACE.side, f.y + FACE.up, f.z + f.dz * FACE.out - f.dx * FACE.side); tmp2.set(f.x, f.y + FACE.at, f.z); tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7);
     if (cam2First) { cam2Pos.copy(tmp); cam2Look.copy(tmp2); cam2First = false; } else { cam2Pos.lerp(tmp, ease(dt, 12)); cam2Look.lerp(tmp2, ease(dt, 14)); } // 상대 사람을 바로 따라간다 — 늦게 따라가면 상대 배가 움직이는 동안 사람이 오른쪽 화면 왼쪽 끝으로 밀려 안 보였다(2026-12-19)
     cam2.position.copy(cam2Pos); cam2.lookAt(cam2Look); cam2.aspect = a2; cam2.fov = camera.fov; cam2.updateProjectionMatrix();
     renderer.setScissorTest(true);

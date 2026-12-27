@@ -4,7 +4,7 @@
  * 규칙은 lib/seaduel, 소켓은 lib/useSeaDuel. 화면 왼쪽이 나, 오른쪽이 상대다(장면은 voyage3d/scene 의 setDuel 이 나눈다). */
 import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/AppButtons";
-import { ASK_MS, DUEL_S, type DuelPhase } from "@/lib/seaduel";
+import { ASK_MS, DUEL_S, FINAL_S, finalOf, leadOf, leadTurn, type DuelPhase, type Lead } from "@/lib/seaduel";
 import { duelFishName } from "@/lib/seaphrases";
 import { fmtCm } from "@/lib/fishingworld";
 import { haptic } from "@/lib/haptic";
@@ -26,13 +26,15 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
 
   const [peerFeed, setPeerFeed] = useState<{ k: number; text: string } | null>(null);
   const [mineFeed, setMineFeed] = useState<{ k: number; text: string } | null>(null);
-  const seen = useRef({ id: "", mn: 0, tn: 0, cnt: 0, go: false, doneId: "" });
+  const [turn, setTurn] = useState<{ k: number; dir: "up" | "down" } | null>(null);
+  const seen = useRef({ id: "", mn: 0, tn: 0, cnt: 0, go: false, doneId: "", held: 0 as Lead, turns: 0, fin: false, last: 0 });
+  const fin = finalOf(s.k === "play" ? left : null), lead = leadOf(sc.mine.sum, sc.theirs.sum);
   const id = "id" in s ? s.id : "", sResult = s.k === "done" ? s.result : "";
 
   useEffect(() => {
     if (seen.current.id !== id) {
-      seen.current = { id, mn: 0, tn: 0, cnt: 0, go: false, doneId: "" };
-      setPeerFeed(null); setMineFeed(null);
+      seen.current = { id, mn: 0, tn: 0, cnt: 0, go: false, doneId: "", held: 0, turns: 0, fin: false, last: 0 };
+      setPeerFeed(null); setMineFeed(null); setTurn(null);
     }
     const lat = s.k === "play" || s.k === "end" ? duel.latest() : null;
     if (lat?.theirs && lat.theirs.i + 1 > seen.current.tn) {
@@ -53,11 +55,25 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
       if (n > 0 && seen.current.cnt !== n) { seen.current.cnt = n; haptic(14); }
     }
     if (s.k === "play" && goFlash && !seen.current.go) { seen.current.go = true; haptic([25, 35, 60]); }
+    // 역전 — 앞서던 쪽이 바뀐 순간 한 번(내가 뒤집으면 길게, 뒤집히면 묵직하게 두 번)
+    if (s.k === "play") {
+      const t = leadTurn(seen.current.held, lead); seen.current.held = t.held;
+      if (t.turn) { seen.current.turns += 1; setTurn({ k: seen.current.turns, dir: t.turn }); haptic(t.turn === "up" ? [30, 30, 30, 30, 110] : [80, 50, 80]); }
+      // 막판 — 들어서는 순간 한 번, 마지막 5초는 초마다(마지막 1초는 세게)
+      if (fin.on && !seen.current.fin) { seen.current.fin = true; haptic([20, 40, 20, 40, 60]); }
+      if (fin.count > 0 && seen.current.last !== fin.count) { seen.current.last = fin.count; haptic(fin.count === 1 ? 60 : 22); }
+    }
     if (s.k === "done" && seen.current.doneId !== id) {
       seen.current.doneId = id;
       haptic(sResult === "win" ? [40, 40, 40, 40, 140] : sResult === "draw" ? [25, 35, 25] : 50);
     }
-  }, [api.rev, id, s.k, sResult, duel, say, left, goFlash]);
+  }, [api.rev, id, s.k, sResult, duel, say, left, goFlash, lead, fin.on, fin.count]);
+
+  useEffect(() => {
+    if (!turn) return;
+    const t = window.setTimeout(() => setTurn((v) => (v?.k === turn.k ? null : v)), 1900);
+    return () => window.clearTimeout(t);
+  }, [turn]);
 
   useEffect(() => {
     if (!peerFeed) return;
@@ -104,7 +120,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
   const meLead = diff >= 0.05, youLead = diff <= -0.05;
   const diffTxt = total === 0 ? "첫 물고기를 노려요" : meLead ? `+${fmtCm(diff)} 앞섬` : youLead ? `${fmtCm(-diff)} 뒤짐` : "동점";
 
-  const board = <div className="voy-duel-board" aria-live="off">
+  const board = <div className={`voy-duel-board ${fin.on ? "is-final" : ""}`} aria-live="off">
     <div className={`is-me ${meLead ? "is-lead" : ""}`}><small>나{mineFeed && <em key={mineFeed.k} className="voy-duel-delta">{mineFeed.text}</em>}</small><strong key={sc.mine.n}>{fmtCm(sc.mine.sum)}</strong><span>{sc.mine.n}마리</span></div>
     <b className={left !== null && left >= 0 && left < 10 ? "is-hot" : ""}>{left === null ? "끝" : left < 0 ? "준비" : clock(left)}</b>
     <div className={`is-you ${youLead ? "is-lead" : ""}`}><small>{peer}</small><strong key={sc.theirs.n}>{fmtCm(sc.theirs.sum)}</strong><span>{sc.theirs.n}마리</span></div>
@@ -116,7 +132,11 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
   const peerSt = tm.phase === "fight" && tm.tension > 0.7 ? "팽팽한 힘겨루기!" : PEER_LABEL[tm.phase];
 
   if (s.k === "count" || s.k === "play" || s.k === "end") return <>
-    {board}<i className="voy-duel-split" aria-hidden />
+    {board}<i className={`voy-duel-split ${turn ? `is-${turn.dir}` : ""}`} key={turn ? `t${turn.k}` : "t"} aria-hidden />
+    {fin.on && <i className={`voy-duel-heat ${lead > 0 ? "is-me" : lead < 0 ? "is-you" : ""}`} aria-hidden />}
+    {s.k === "play" && turn && <div className={`voy-duel-turn is-${turn.dir}`} key={`turn${turn.k}`} role="status"><b>{turn.dir === "up" ? "역전!" : "역전당했어요"}</b><small>{turn.dir === "up" ? `${peer}님을 앞질렀어요` : "다시 뒤집어 봐요"}</small></div>}
+    {fin.fresh && !turn && <div className="voy-duel-turn is-final" key="final" role="status"><b>막판 {FINAL_S}초!</b><small>{lead > 0 ? "끝까지 지켜요" : lead < 0 ? "한 마리면 뒤집을 수 있어요" : "먼저 낚는 쪽이 앞서요"}</small></div>}
+    {fin.count > 0 && <div className="voy-duel-count is-last" key={`l${fin.count}`} aria-hidden>{fin.count}</div>}
     {(s.k === "count" || s.k === "play") && <button type="button" className="voy-duel-quit" onClick={() => void quitSafe()}>그만두기</button>}
     {s.k === "count" && left !== null && <div className="voy-duel-count" key={`c${Math.ceil(-left)}`} aria-live="assertive">{Math.ceil(-left)}<small>잠시 후 시작해요</small></div>}
     {s.k === "play" && goFlash && <div className="voy-duel-count is-go" key="go" aria-live="assertive">시작!</div>}
