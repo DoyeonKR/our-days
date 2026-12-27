@@ -161,6 +161,7 @@ test("★ 도트를 회전시키지 않는다 — rotate 는 픽셀 격자를 �
     "hero-v2-tall", // 고해상도 래스터 기린의 고개 흔들기
     "hero-v2-ear-twitch", // 고해상도 래스터 고양잇과의 귀 움직임
     "crop-legend-glint", // 전설 작물 반짝임 — ✦ 글자(텍스트). 괄호 짝 파서로 바꾸자 처음 검사된 블록
+    "voy-winch-slip", // 바다 난파선 인양 — 줄이 미끄러질 때 흔들리는 상자. 인라인 SVG 벡터 그림(도트 아님, 2026-12-27)
   ]);
   for (const b of blocks) {
     if (ROTATE_OK.has(b.name)) continue;

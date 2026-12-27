@@ -8,16 +8,17 @@ type RGB = readonly [number, number, number];
 type Key = { h: number; top: number; mid: number; low: number; sun: number; light: number; amb: number; ground: number; deep: number; shoal: number; cloud: number; shade: number; li: number; ai: number; star: number };
 // 실제 하늘 사진의 밝기 비를 따른다 — 하늘은 위가 짙고 아래가 뿌옇다, 바다는 파랑이 아니라 어두운 청록이고 파란 기는 하늘이 비쳐서 난다
 const KEYS: readonly Key[] = [
-  { h: 0, top: 0x0a1526, mid: 0x1a2c48, low: 0x33475e, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x3c5c94, ground: 0x16243c, deep: 0x02070d, shoal: 0x08222b, cloud: 0x46586f, shade: 0x1a2636, li: 1.5, ai: 1.5, star: 1 },
-  { h: 4.4, top: 0x0f1b33, mid: 0x2a3b58, low: 0x56616f, sun: 0xb9cdf0, light: 0x98b2de, amb: 0x47659c, ground: 0x1c2c46, deep: 0x040d16, shoal: 0x0c2c36, cloud: 0x56657c, shade: 0x243144, li: 1.5, ai: 1, star: 0.6 },
+  // 밤(2026-12-27) — 달빛이 닿은 섬 · 배 · 물결이 읽히게 달빛 · 둘레 빛 · 물빛을 올렸다(예전엔 섬과 배가 검은 그림자였고 바다는 거의 검정이었다). 하늘은 그대로 어둡다
+  { h: 0, top: 0x0a1526, mid: 0x1c3050, low: 0x3a5070, sun: 0xb9cdf0, light: 0x9db8e6, amb: 0x4f72ac, ground: 0x24364f, deep: 0x061826, shoal: 0x0f3442, cloud: 0x4c5f78, shade: 0x1d2a3c, li: 2.25, ai: 1.95, star: 1 },
+  { h: 4.4, top: 0x0f1b33, mid: 0x2a3b58, low: 0x56616f, sun: 0xb9cdf0, light: 0x98b2de, amb: 0x52709f, ground: 0x263850, deep: 0x071a2a, shoal: 0x113642, cloud: 0x56657c, shade: 0x243144, li: 2.1, ai: 1.45, star: 0.6 },
   { h: 6, top: 0x27446f, mid: 0x7d8ea6, low: 0xe2a888, sun: 0xffb27a, light: 0xffac72, amb: 0x90a6cc, ground: 0x5f6670, deep: 0x0a2330, shoal: 0x2c6468, cloud: 0xffcba6, shade: 0x737a90, li: 2.8, ai: 0.95, star: 0.04 },
   { h: 8.2, top: 0x2d5c96, mid: 0x7ea4c8, low: 0xc6d5dc, sun: 0xffeecb, light: 0xffe7c6, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x0a2a36, shoal: 0x2f7774, cloud: 0xfffaf0, shade: 0x8aa0ba, li: 4.8, ai: 0.95, star: 0 },
   { h: 12, top: 0x2a5893, mid: 0x76a0c8, low: 0xc3d4dd, sun: 0xfff6e2, light: 0xfff4e0, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x082c3a, shoal: 0x317d7a, cloud: 0xffffff, shade: 0x8fa5c0, li: 5.4, ai: 1, star: 0 },
   { h: 15.5, top: 0x2c5a94, mid: 0x7ca2c6, low: 0xc6d4d9, sun: 0xfff0d0, light: 0xffe9c8, amb: 0xaad0f0, ground: 0x7c8a7a, deep: 0x0a2a36, shoal: 0x2f7774, cloud: 0xfffaf0, shade: 0x8a9fb9, li: 4.9, ai: 0.95, star: 0 },
   { h: 17.6, top: 0x2b4d82, mid: 0x8f92a6, low: 0xe9ab7c, sun: 0xffbb74, light: 0xffb06a, amb: 0xa996bd, ground: 0x6a5c66, deep: 0x0d2532, shoal: 0x35686a, cloud: 0xffcf9f, shade: 0x76748c, li: 3.5, ai: 0.9, star: 0 },
   { h: 18.9, top: 0x1b2b50, mid: 0x665f78, low: 0xcf7650, sun: 0xff8a4c, light: 0xff8a52, amb: 0x7d74a6, ground: 0x47425a, deep: 0x0a1a26, shoal: 0x224a50, cloud: 0xe88a66, shade: 0x443f58, li: 2.2, ai: 0.85, star: 0.12 },
-  { h: 20.3, top: 0x0d1830, mid: 0x233350, low: 0x465266, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x42609a, ground: 0x18263f, deep: 0x030a12, shoal: 0x0a2730, cloud: 0x4c5c74, shade: 0x1e2a3c, li: 1.5, ai: 1.4, star: 0.75 },
-  { h: 24, top: 0x0a1526, mid: 0x1a2c48, low: 0x33475e, sun: 0xb9cdf0, light: 0x8fabdc, amb: 0x3c5c94, ground: 0x16243c, deep: 0x02070d, shoal: 0x08222b, cloud: 0x46586f, shade: 0x1a2636, li: 1.5, ai: 1.5, star: 1 },
+  { h: 20.3, top: 0x0d1830, mid: 0x233350, low: 0x465a74, sun: 0xb9cdf0, light: 0x9db8e6, amb: 0x4d6ea8, ground: 0x24354f, deep: 0x071928, shoal: 0x103642, cloud: 0x4c5c74, shade: 0x1e2a3c, li: 2.15, ai: 1.8, star: 0.75 },
+  { h: 24, top: 0x0a1526, mid: 0x1c3050, low: 0x3a5070, sun: 0xb9cdf0, light: 0x9db8e6, amb: 0x4f72ac, ground: 0x24364f, deep: 0x061826, shoal: 0x0f3442, cloud: 0x4c5f78, shade: 0x1d2a3c, li: 2.25, ai: 1.95, star: 1 },
 ];
 export type Palette = Record<"top" | "mid" | "low" | "sun" | "light" | "amb" | "ground" | "deep" | "shoal" | "cloud" | "shade", T.Color> & { li: number; ai: number; star: number; dir: T.Vector3; night: number; cover: number };
 export const makePalette = (): Palette => ({ top: new T.Color(), mid: new T.Color(), low: new T.Color(), sun: new T.Color(), light: new T.Color(), amb: new T.Color(), ground: new T.Color(), deep: new T.Color(), shoal: new T.Color(), cloud: new T.Color(), shade: new T.Color(), li: 1, ai: 1, star: 0, dir: new T.Vector3(0, 1, 0), night: 0, cover: 0.4 });
@@ -28,7 +29,7 @@ export function setPalette(out: Palette, hour: number, wx: "rain" | "snow" | "cl
   const a = KEYS[i], b = KEYS[i + 1], t = Math.max(0, Math.min(1, (hour - a.h) / (b.h - a.h)));
   for (const k of NAMES) out[k].setHex(a[k]).lerp(B.setHex(b[k]), t);
   out.li = a.li + (b.li - a.li) * t; out.ai = a.ai + (b.ai - a.ai) * t; out.star = a.star + (b.star - a.star) * t; out.cover = wx === "clear" ? 0.36 : wx === null ? 0.5 : 0.95;
-  if (wx === "rain" || wx === "snow") { const g = wx === "rain" ? 0.72 : 0.6; for (const k of ["top", "mid", "low", "cloud", "shade", "deep", "shoal", "light"] as const) { const l = out[k].r * 0.3 + out[k].g * 0.55 + out[k].b * 0.15; out[k].lerp(GREY.setRGB(l * 0.9, l * 0.98, l * 1.06), g); } out.li *= 0.22; out.ai *= 0.9; out.star *= 0.15; }
+  if (wx === "rain" || wx === "snow") { const g = wx === "rain" ? 0.72 : 0.6, nk = out.star; /* 밤인 정도(별 세기 — 아래에서 깎기 전 값) */ for (const k of ["top", "mid", "low", "cloud", "shade", "deep", "shoal", "light"] as const) { const l = out[k].r * 0.3 + out[k].g * 0.55 + out[k].b * 0.15; out[k].lerp(GREY.setRGB(l * 0.9, l * 0.98, l * 1.06), g); } /* 낮비는 해를 78% 가린다. 밤비는 이미 어두워 그만큼 또 깎고 잿빛으로 섞으면 바다 · 섬이 검정이 됐다 — 밤일수록 빛을 덜 깎고 물 · 수평선 빛을 되올린다 */ for (const k of ["deep", "shoal", "low", "mid"] as const) out[k].multiplyScalar(1 + nk * 0.75); out.li = Math.max(out.li * 0.22, Math.min(out.li, 0.95 + nk * 0.6)); out.ai *= 0.9 + nk * 0.2; out.star *= 0.15; }
   // 해는 6 ~ 18.6시, 나머지는 달 — 너무 낮아지지 않게 해서 그림자가 길게 찢어지지 않는다
   const day = hour > 5.4 && hour < 19.3, u = day ? (hour - 5.4) / 13.9 : ((hour + 24 - 19.3) % 24) / 10.1, el = Math.sin(Math.PI * u);
   out.dir.set(Math.cos(Math.PI * u) * 0.9, 0.12 + el * 0.95, -0.42 + 0.2 * Math.cos(Math.PI * u)).normalize(); out.night = day ? Math.max(0, 1 - el * 4) * 0.5 : 1;

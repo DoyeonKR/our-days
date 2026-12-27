@@ -148,6 +148,8 @@ export function eventPos(e: SeaEvent, now: number): { x: number; z: number; head
   const R = e.kind === "ghost" ? 150 : 95, w = (e.kind === "ghost" ? 5.5 : 3.2) / R, a = hash(Math.floor(e.start / 60_000), 4, 9) * Math.PI * 2 + (now - e.start) / 1000 * w;
   return { x: e.x + Math.cos(a) * R, z: e.z + Math.sin(a) * R, heading: a + Math.PI / 2 };
 }
+/** 별똥별이 주로 쏟아지는 쪽(라디안, 바다 좌표) — 이벤트마다 정해져 있어 칩의 화살표와 하늘이 같은 곳을 가리킨다 */
+export const starsAzimuth = (e: SeaEvent): number => hash(Math.floor(e.start / 60_000), 6, 9) * Math.PI * 2;
 /** 내가 이 이벤트를 보고 있나 — 별똥별은 바다에 있기만 하면, 나머지는 EVENT_NEAR 안 */
 export const eventSeen = (e: SeaEvent, now: number, me: { x: number; z: number }): boolean => { if (now < e.start || now >= e.end) return false; if (e.kind === "stars") return true; const p = eventPos(e, now); return Math.hypot(p.x - me.x, p.z - me.z) < EVENT_NEAR; };
 /** 도장 — 이벤트 하나에 한 번. 하트는 하루 한 번(EVENT_COINS) */

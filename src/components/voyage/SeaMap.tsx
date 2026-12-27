@@ -1,8 +1,10 @@
 "use client";
 
 /* 바다 지도 — 작은 지도(배가 늘 위를 본다)와 큰 지도(누르면 그리로 물길이 놓인다) */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CrownIcon } from "@/components/FishingIcons";
+import { gameNow } from "@/lib/islandsync";
+import { EVENT_NAME, WRECKS_A_DAY, eventPos, nextSeaEvent, seaEventAt, type Gate } from "@/lib/sealog";
 import { PLACES, lanesOf, placeHeight, type Place } from "@/lib/voyage";
 import type { Hud } from "@/lib/voyage3d/scene";
 
@@ -61,20 +63,35 @@ const LABELS: ReadonlyMap<string, Side> = (() => {
   return out;
 })();
 
-export default function SeaMap({ at, level, found, crowns, dest, spots, onPick, people, follow, onPerson, schools }: { /** 지금 물고기 떼가 떠 있는 낚시터(2026-12-23) — 하늘색 고리 */ schools?: ReadonlySet<string>; /** 바다의 다른 사람들(2026-12-22) — 분홍 핀. 누르면 따라간다 */ people?: readonly { t: string; n: string; x: number; z: number }[]; follow?: string | null; onPerson?: (t: string) => void; /** 오늘 겨룰 수 있는 주인이 나와 있는 곳 */ crowns?: ReadonlySet<string>; at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
+/** 바다 놀거리(2026-12-27) — 지도가 이것들을 하나도 안 보여 줘서 난파선 · 코스를 찾을 길이 없었다 */
+export type MapPlay = { /** 오늘 아직 안 건진 난파선 */ wrecks: readonly { x: number; z: number }[]; /** 오늘(또는 도전 중인) 기록 코스의 문 */ gates: readonly Gate[]; armed: boolean; /** 불 켠 등대 */ lit: ReadonlySet<string> };
+const clock = (ms: number) => { const d = new Date(ms + 9 * 3600_000); return `${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+
+export default function SeaMap({ at, level, found, crowns, dest, spots, onPick, people, follow, onPerson, schools, play }: { play?: MapPlay; /** 지금 물고기 떼가 떠 있는 낚시터(2026-12-23) — 하늘색 고리 */ schools?: ReadonlySet<string>; /** 바다의 다른 사람들(2026-12-22) — 분홍 핀. 누르면 따라간다 */ people?: readonly { t: string; n: string; x: number; z: number }[]; follow?: string | null; onPerson?: (t: string) => void; /** 오늘 겨룰 수 있는 주인이 나와 있는 곳 */ crowns?: ReadonlySet<string>; at: { x: number; z: number; heading: number }; level: number; found: ReadonlySet<string>; dest: string | null; spots: ReadonlyMap<string, number>; onPick: (key: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  /* 이벤트(유령선 · 고래 떼)는 움직인다 — 지도를 연 동안 1초마다 자리를 다시 잰다 */
+  const [now, setNow] = useState(() => gameNow()); useEffect(() => { const id = window.setInterval(() => setNow(gameNow()), 1000); return () => window.clearInterval(id); }, []);
+  const ev = play ? seaEventAt(now) : null, evAt = ev && ev.kind !== "stars" ? eventPos(ev, now) : null, nx = play && !ev ? nextSeaEvent(now) : null;
   useEffect(() => {
     const c = ref.current, g = c?.getContext("2d"); if (!c || !g) return;
     const W = c.width, px = (x: number, z: number): [number, number] => { const [a, b] = spread(x, z); return [a * W, b * W]; };
     const sea = g.createRadialGradient(W / 2, W / 2, 40, W / 2, W / 2, W * 0.62); sea.addColorStop(0, "#1c86b8"); sea.addColorStop(1, "#0c3f6e"); g.fillStyle = sea; g.fillRect(0, 0, W, W);
     g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; for (const r of [300, 700, 1250, 1800]) { const R = Math.abs(px(r, 0)[0] - W / 2); g.beginPath(); g.arc(W / 2, W / 2, R, 0, 7); g.stroke(); }
     islands(g, px, () => true, (p) => (spots.get(p.key) ?? 1) > level);
+    if (play) {
+      for (const p of PLACES) if (play.lit.has(p.key)) { const [x, y] = px(p.x, p.z), gl = g.createRadialGradient(x, y, 4, x, y, 44); gl.addColorStop(0, "rgba(255,224,122,.75)"); gl.addColorStop(1, "rgba(255,224,122,0)"); g.fillStyle = gl; g.beginPath(); g.arc(x, y, 44, 0, 7); g.fill(); }
+      if (play.gates.length) { g.globalAlpha = play.armed ? 1 : 0.6; g.strokeStyle = "#ffd65c"; g.lineWidth = 3; g.setLineDash([4, 9]); g.beginPath(); play.gates.forEach((q, i) => { const [x, y] = px(q.x, q.z); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); play.gates.forEach((q, i) => { const [x, y] = px(q.x, q.z); g.fillStyle = "#ffd65c"; g.strokeStyle = "#4a3800"; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, i ? 6 : 11, 0, 7); g.fill(); g.stroke(); }); g.globalAlpha = 1; }
+      for (const w of play.wrecks) { const [x, y] = px(w.x, w.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = "#62f0dc"; g.strokeStyle = "#06323a"; g.lineWidth = 3; g.shadowColor = "#62f0dc"; g.shadowBlur = 14; g.fillRect(-9, -9, 18, 18); g.shadowBlur = 0; g.strokeRect(-9, -9, 18, 18); g.restore(); }
+    }
     const to = PLACES.find((p) => p.key === dest), [sx, sy] = px(at.x, at.z); if (to) { const [x, y] = px(to.x, to.z); g.setLineDash([10, 10]); g.strokeStyle = "#ffe07a"; g.lineWidth = 4; g.beginPath(); g.moveTo(sx, sy); g.lineTo(x, y); g.stroke(); g.setLineDash([]); } ship(g, sx, sy, at.heading, 2.4);
-  }, [at, dest, found, level, spots]);
+  }, [at, dest, found, level, spots, play]);
+  const evXY = evAt ? spread(evAt.x, evAt.z) : null;
   return (
+    <>
     <div className="voy-map">
       <canvas ref={ref} width={760} height={760} aria-hidden />
       {/* 사람 핀은 낚시터 핀보다 먼저(아래에) 둔다 — 낚시터에서 낚는 사람의 핀이 그 낚시터 핀을 덮어, 낚시터를 눌러도 따라가기가 됐다(2026-12-22). 겹친 사람은 목록에서 따라간다 */}
+      {ev && evXY && <span className={`voy-mark is-${ev.kind}`} style={{ left: `${evXY[0] * 100}%`, top: `${evXY[1] * 100}%` }}><i aria-hidden />{EVENT_NAME[ev.kind]}</span>}
       {people?.map((p) => { const [x, y] = spread(p.x, p.z); return (
         <button key={p.t} type="button" onClick={() => onPerson?.(p.t)} className={`voy-pin is-person ${x > 0.7 ? "is-left" : "is-right"} ${follow === p.t ? "is-on" : ""}`} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-label={`${p.n}님${follow === p.t ? ", 따라가는 중 — 누르면 멈춰요" : ", 누르면 따라가요"}`} aria-pressed={follow === p.t}><i aria-hidden /><span>{p.n}</span></button>); })}
       {PLACES.map((p) => { const need = spots.get(p.key) ?? 1, locked = need > level, seen = found.has(p.key), [x, y] = spread(p.x, p.z); return (
@@ -82,5 +99,12 @@ export default function SeaMap({ at, level, found, crowns, dest, spots, onPick, 
           <i aria-hidden /><span style={/down|up/.test(LABELS.get(p.key) ?? "") ? { marginLeft: nudge(x * 290, labelW(p)) } : undefined}>{shortName(p)}{locked && <small>Lv.{need}</small>}</span>{crowns?.has(p.key) && <em><CrownIcon /></em>}
         </button>); })}
     </div>
+    {play && <ul className="voy-map-key" aria-label="바다 놀거리">
+      <li className="is-wreck"><i aria-hidden />난파선 {play.wrecks.length ? `${play.wrecks.length}곳 남음` : `오늘 ${WRECKS_A_DAY}척 다 건짐`}</li>
+      {play.gates.length > 0 && <li className="is-course"><i aria-hidden />{play.armed ? "도전 중인 코스" : "오늘의 기록 코스"} · 큰 점이 출발</li>}
+      <li className="is-lit"><i aria-hidden />켠 등대 {play.lit.size}/{PLACES.length}</li>
+      <li className="is-event"><i aria-hidden />{ev ? (ev.kind === "stars" ? "지금 별똥별이 쏟아져요" : `지금 ${EVENT_NAME[ev.kind]}`) : nx ? `${clock(nx.start)} ${EVENT_NAME[nx.kind]}` : "이벤트"}</li>
+    </ul>}
+    </>
   );
 }
