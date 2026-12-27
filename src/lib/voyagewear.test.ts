@@ -56,6 +56,20 @@ test("깨진 저장을 읽어도 차림이 되고, 안 산 옷은 입고 있지 
   for (const wear of [null, 3, "x", [], { a: null }, { a: { hat: "straw", body: "x" } }, { a: { hat: ["없는모자", 99], skin: -3, top: ["tee", 1e9] } }]) { const o = read({ wear, closet: [1, null, "hat:없는모자"] }); assert.ok(sameOutfit(o, BARE.m)); for (const s of SLOTS) assert.equal(wearOf(s, o[s][0]).key, o[s][0]); }
   const wear = { a: { ...LOOKS[0].outfit, body: "f" } }, o = read({ wear, closet: ["hat:straw"] }); assert.equal(o.body, "f"); assert.equal(o.hat[0], "straw"); for (const s of ["top", "vest", "bottom", "shoes"] as const) assert.equal(o[s][0], "none");
 });
-test("옷값 — 위 · 아래 · 신발 한 벌은 첫날 사고, 다 모으는 데는 대충 하는 커플도 한 달 남짓이다(하루 10,316 하트 · README §10.25)", () => {
-  const total = WEARS.reduce((n, w) => n + w.price, 0); const first = (["top", "bottom", "shoes"] as const).reduce((n, s) => n + Math.min(...wearsOf(s).filter((w) => w.price > 0).map((w) => w.price)), 0); assert.ok(first <= 600, `${first}`); assert.ok(cheap.price <= 150, "새 섬의 하트 150 으로 하나는 바로 산다"); assert.ok(total / 10_316 > 20 && total / 10_316 < 60, `${(total / 10_316).toFixed(1)}일`); assert.ok(Math.max(...WEARS.map((w) => w.price)) < 10_316 * 8);
+// 2026-12-27 다시 고정: 칸마다 10가지 이상으로 늘리며(사용자 요청) 표가 52 → 101줄, 값 합이 438,850 → 771,550 이 됐다.
+// 예전 상한(60일)은 '한 달 남짓'이라는 뜻이었고 지금은 두 달 반(약 75일)이다 — 상한을 그냥 푼 게 아니라 새 합에 맞춰 60 ~ 90일로 다시 묶는다.
+// 첫날 한 벌(600 이하) · 새 섬의 150 하트 · 가장 비싼 한 벌(8일치 미만)은 그대로다.
+test("옷값 — 위 · 아래 · 신발 한 벌은 첫날 사고, 다 모으는 데는 대충 하는 커플이 두 달 반 안팎이다(하루 10,316 하트 · README §10.25)", () => {
+  const total = WEARS.reduce((n, w) => n + w.price, 0); const first = (["top", "bottom", "shoes"] as const).reduce((n, s) => n + Math.min(...wearsOf(s).filter((w) => w.price > 0).map((w) => w.price)), 0); assert.ok(first <= 600, `${first}`); assert.ok(cheap.price <= 150, "새 섬의 하트 150 으로 하나는 바로 산다"); assert.ok(total / 10_316 > 60 && total / 10_316 < 90, `${(total / 10_316).toFixed(1)}일`); assert.ok(Math.max(...WEARS.map((w) => w.price)) < 10_316 * 8);
+});
+/** 2026-12-27 전부터 있던 열쇠 — 저장된 차림이 가리키므로 이름 · 순서를 바꾸지 않는다(새 물건은 뒤에만 붙인다) */
+const OLD_KEYS: Record<string, string[]> = { hair: ["short", "bob", "pony", "long", "curl", "bun"], hat: ["none", "straw", "cap", "bucket", "beanie", "rain", "captain", "bandana", "crown"], face: ["none", "round", "sun", "goggle"], top: ["none", "tee", "stripe", "check", "hoodie", "knit", "rain"], vest: ["none", "life", "pocket", "puffer", "captain"], bottom: ["none", "shorts", "jeans", "cargo", "wader"], shoes: ["none", "sandal", "sneaker", "boots", "hike"], back: ["none", "pack", "net", "cooler", "guitar", "shell"], rod: ["classic", "bamboo", "carbon", "coral", "gold"] };
+test("칸마다 고를 것이 열 가지 이상이고('안 입기' 빼고), 한 칸 안에서 열쇠 · 이름이 안 겹치고, 예전 열쇠는 그 순서 그대로 앞에 있다", () => {
+  for (const s of SLOTS) { const ws = wearsOf(s), keys = ws.map((w) => w.key); assert.ok(ws.filter((w) => w.key !== "none").length >= 10, `${s} ${ws.length}`); assert.equal(new Set(keys).size, keys.length, s); assert.equal(new Set(ws.map((w) => w.name)).size, ws.length, `${s} 이름`); assert.deepEqual(keys.slice(0, OLD_KEYS[s].length), OLD_KEYS[s], s); }
+  assert.ok(LOOKS.length >= 12); for (const name of ["하와이 휴가", "항구 멋쟁이", "방파제 산책", "해적 선장"]) assert.ok(LOOKS.some((l) => l.name === name), name);
+  for (const w of WEARS) { assert.ok(w.price >= 0 && w.price <= 80_000, wearId(w)); if (w.slot === "hair") assert.equal(w.price, 0, wearId(w)); }
+});
+test("모르는 열쇠(새 옷을 모르는 옛 앱 · 지워진 옷)는 그 칸의 기본으로 돌아가고 나머지 칸은 그대로다", () => {
+  const o = outfitFrom({ ...LOOKS[0].outfit, hat: ["없는모자", 0], back: ["cape2", 3] }, BARE.m); assert.equal(o.hat[0], BARE.m.hat[0]); assert.equal(o.back[0], BARE.m.back[0]); assert.deepEqual(o.top, LOOKS[0].outfit.top);
+  for (const s of SLOTS) for (const w of wearsOf(s)) { const one = outfitFrom({ ...BARE.f, [s]: [w.key, w.dye ?? 0] }, BARE.m); assert.equal(one[s][0], w.key, wearId(w)); }
 });

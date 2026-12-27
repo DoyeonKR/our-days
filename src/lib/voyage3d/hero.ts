@@ -5,7 +5,7 @@ import { untoned } from "./post.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
-import { ARM, HIP, LEG, NECK, RODS, SHOULDER, armKits, headKit, legKits, torsoKit } from "./figure.ts";
+import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit } from "./figure.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
 import { asset } from "../base.ts";
 import { Kit, clad, solid } from "./kit.ts";
@@ -62,8 +62,19 @@ export class Hero {
     const limb = (a: Kit, b: Kit, e: Kit, l1: number, l2: number): Limb => { const l = { up: mesh(a), low: mesh(b), end: mesh(e), l1, l2 }; this.root.add(l.up, l.low, l.end); return l; };
     this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.root.add(this.body); this.card.visible = false; this.card.renderOrder = 2; this.root.add(this.card);
     // 낚싯대 — 손잡이 · 릴은 그대로, 대는 매 프레임 휜다
-    const [ringC, shaft, tipC, gripC, reelC] = RODS[look.rod[0]] ?? RODS.classic, grip = new Kit().as("wood").rod([-0.28, 0, 0], [0.02, 0, 0], 0.0145, gripC, 0.0135, 12).rod([0.18, 0, 0], [0.34, 0, 0], 0.0135, gripC, 0.011, 12).as("metal").rod([0.02, 0, 0], [0.18, 0, 0], 0.0105, reelC, 0.0105, 12).rod([-0.295, 0, 0], [-0.275, 0, 0], 0.017, 0x1d1d20, 0.017, 12).cyl(0.034, 0.034, 0.05, 22, reelC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.027, 0.027, 0.054, 22, ringC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.036, 0.036, 0.006, 22, reelC, { p: [0.143, -0.075, 0], r: [0, 0, Math.PI / 2] }).rod([0.1, 0, 0], [0.105, -0.05, 0], 0.006, reelC).ring(0.04, 0.003, 0xb9b4a6, { p: [0.15, -0.075, 0], r: [0, Math.PI / 2, 0] }, 22, Math.PI).as(null); this.rod.add(mesh(grip));
-    this.crank = mesh(new Kit().as("metal").rod([0, 0, 0.02], [0, 0, 0.06], 0.005, 0xb9b4a6).rod([0, 0, 0.06], [0, 0.052, 0.062], 0.0045, 0xb9b4a6).as("wood").ball(0.011, gripC, { p: [0, 0.052, 0.076], s: [1, 1, 1.4] }, 10)); this.crank.position.set(0.115, -0.075, 0); this.rod.add(this.crank);
+    const [ringC, shaft, tipC, gripC, reelC] = RODS[look.rod[0]] ?? RODS.classic, form = ROD_FORM[look.rod[0]] ?? {}, rs = form.reel ?? 1, grip = new Kit().as("wood").rod([-0.28, 0, 0], [0.02, 0, 0], 0.0145, gripC, 0.0135, 12).rod([0.18, 0, 0], [0.34, 0, 0], 0.0135, gripC, 0.011, 12).as("metal").rod([0.02, 0, 0], [0.18, 0, 0], 0.0105, reelC, 0.0105, 12).rod([-0.295, 0, 0], [-0.275, 0, 0], 0.017, form.butt ?? 0x1d1d20, 0.017, 12);
+    if (rs > 0) grip.cyl(0.034 * rs, 0.034 * rs, 0.05 * rs, 22, reelC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.027 * rs, 0.027 * rs, 0.054 * rs, 22, ringC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.036 * rs, 0.036 * rs, 0.006, 22, reelC, { p: [0.115 + 0.028 * rs, -0.075, 0], r: [0, 0, Math.PI / 2] }).rod([0.1, 0, 0], [0.105, -0.05, 0], 0.006, reelC).ring(0.04 * rs, 0.003, 0xb9b4a6, { p: [0.115 + 0.035 * rs, -0.075, 0], r: [0, Math.PI / 2, 0] }, 22, Math.PI);
+    // 대마다 다른 모양 — 손잡이 감개 · 밑동 마개 · 밑동에 달린 장식(figure.ts ROD_FORM)
+    if (form.wrap !== undefined) for (const x of [-0.215, -0.12, 0.245]) grip.as("cloth").rod([x - 0.012, 0, 0], [x + 0.012, 0, 0], 0.0153, form.wrap, 0.0153, 10);
+    if (form.butt !== undefined) grip.as("metal").ball(0.021, form.butt, { p: [-0.301, 0, 0] }, 10);
+    if (form.charm === "tuft") { grip.as("leaf"); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; grip.rod([-0.292, 0, 0], [-0.375 - (i % 2) * 0.02, Math.cos(a) * 0.022, Math.sin(a) * 0.022], 0.0045, 0xd9cf8a, 0.0012, 5); } }
+    else if (form.charm) { const cx = -0.262, cy = -0.062; grip.as("cloth").rod([cx, -0.012, 0], [cx, cy + 0.012, 0], 0.0016, 0xe9e6de, 0.0016, 4);
+      if (form.charm === "float") grip.as("paint").ball(0.015, 0xf2efe8, { p: [cx, cy, 0] }, 10).ball(0.0153, 0xc24a3d, { p: [cx, cy - 0.004, 0], s: [1, 0.72, 1] }, 10).rod([cx, cy + 0.012, 0], [cx, cy + 0.026, 0], 0.003, 0xc24a3d, 0.002, 5);
+      else if (form.charm === "petal") { grip.as("paint").ball(0.0055, 0xe0b23a, { p: [cx, cy, 0] }, 8); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; grip.ball(0.0085, 0xf4b8c8, { p: [cx + Math.cos(a) * 0.011, cy + Math.sin(a) * 0.011, 0], s: [1, 1, 0.45] }, 8); } }
+      else if (form.charm === "star") grip.as("metal").add(new T.OctahedronGeometry(0.015), 0xcda14a, { p: [cx, cy, 0], s: [1, 1.5, 0.5] }).add(new T.OctahedronGeometry(0.015), 0xcda14a, { p: [cx, cy, 0], s: [1.5, 1, 0.5] });
+      else for (let i = 0; i < 3; i++) grip.as("paint").ball(0.0095 - i * 0.002, 0xf7f3ee, { p: [cx, cy + 0.008 - i * 0.017, 0] }, 10); }
+    grip.as(null); this.rod.add(mesh(grip));
+    this.crank = mesh(new Kit().as("metal").rod([0, 0, 0.02], [0, 0, 0.06], 0.005, 0xb9b4a6).rod([0, 0, 0.06], [0, 0.052, 0.062], 0.0045, 0xb9b4a6).as("wood").ball(0.011, gripC, { p: [0, 0.052, 0.076], s: [1, 1, 1.4] }, 10)); this.crank.position.set(0.115, -0.075, 0); this.crank.visible = rs > 0; this.rod.add(this.crank);
     const N = 18, R = 6; this.rodGeo = new T.BufferGeometry(); this.rodGeo.setAttribute("position", new T.BufferAttribute(new Float32Array((N + 1) * R * 3), 3)); const col = new Float32Array((N + 1) * R * 3), c = new T.Color(), idx: number[] = []; for (let i = 0; i <= N; i++) for (let j = 0; j < R; j++) { c.setHex(i % 5 === 1 ? ringC : i > 13 ? tipC : shaft); c.toArray(col, (i * R + j) * 3); if (i < N) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, b, a + R, b, b + R, a + R); } } this.rodGeo.setAttribute("color", new T.BufferAttribute(col, 3)); this.rodGeo.setIndex(idx); clad(this.rodGeo, "paint"); const rodMesh = new T.Mesh(this.rodGeo, m); rodMesh.frustumCulled = false; rodMesh.castShadow = true; this.rod.add(rodMesh); this.root.add(this.rod);
   }
   /** pull — 줄이 당기는 방향(주인공 좌표). dt 초 */
