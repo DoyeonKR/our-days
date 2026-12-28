@@ -415,7 +415,11 @@ export function fishShading(root: T.Object3D): void {
  *  복제는 원래 재질의 셰이더 덧붙이기(물빛 · 몸 둘레 빛)를 그대로 이어받는다 */
 export type Jaw = { set: (open: number) => void; restore: () => void; count: number };
 /** 종마다 이빨 · 입 크기(hunt.ts 의 HUNT) — 없으면 상어 톱니 */
-export type JawShape = { teeth: number; density: number; height: number; open: number; hinge: number };
+export type JawShape = { teeth: number; density: number; height: number; open: number; hinge: number;
+  /** 입이 주둥이 끝에서 시작하는 몸(물고기) — 입 높이를 머리 상자가 아니라 코끝에서 재고(값 = 코끝보다 이만큼 아래, 몸길이의 몫), 입 길이를 hinge 의 JAW_TIP 만 쓴다.
+   *  머리 상자엔 지느러미가 들어가 눈높이가 찢어지고, 입이 아가미까지 갈라져 보였다(2026-12-28). 없으면 예전 그대로(바다사자 · 수달) */ tip?: number };
+/** 코끝에서 잰 입 — hinge(사냥 표의 값)의 몇 할까지 갈라지나 · 입꼬리가 코끝보다 처지는 기울기 */
+const JAW_TIP = 0.55, JAW_SLOPE = 0.2;
 export function addJaw(root: T.Object3D, look: JawShape = { teeth: 0, density: 44, height: 0.28, open: 1, hinge: 0.24 }): Jaw {
   const anatomical=faceJaw(root);if(anatomical)return anatomical;
   const lookV = new T.Vector4(look.density, look.height, look.open, look.teeth);
@@ -434,6 +438,13 @@ export function addJaw(root: T.Object3D, look: JawShape = { teeth: 0, density: 4
     let hy0 = Infinity, hy1 = -Infinity;
     if (pos) for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); if (x > bb.max.x - L * 0.3) { const y = pos.getY(i); if (y < hy0) hy0 = y; if (y > hy1) hy1 = y; } }
     if (!(hy1 > hy0)) { hy0 = bb.min.y; hy1 = bb.max.y; }
+    let hx = bb.max.x - L * look.hinge, hy = hy0 + (hy1 - hy0) * 0.44, ty = hy;
+    if (look.tip !== undefined && pos) {
+      let sum = 0, n = 0;
+      for (let i = 0; i < pos.count; i++) if (pos.getX(i) > bb.max.x - L * 0.012) { sum += pos.getY(i); n++; }
+      const long = look.hinge * JAW_TIP;
+      hx = bb.max.x - L * long; ty = (n ? sum / n : hy) - L * look.tip; hy = ty - L * long * JAW_SLOPE;
+    }
     const orig = mesh.material, clones: T.Material[] = [];
     const next = (Array.isArray(orig) ? orig : [orig]).map((src) => {
       if (!(src instanceof T.MeshStandardMaterial)) return src;
@@ -443,7 +454,7 @@ export function addJaw(root: T.Object3D, look: JawShape = { teeth: 0, density: 4
       clones.push(m);
       {
         const u = { value: 0 };
-        const hinge = new T.Vector4(bb.max.x - L * look.hinge, hy0 + (hy1 - hy0) * 0.44, bb.max.x, L);
+        const hinge = new T.Vector4(hx, hy, bb.max.x, L), tip = { value: ty };
         // 벌린 틈으로 보이는 안쪽 면 = 입속 — 뒷면도 그린다(닫혀 있을 땐 몸 껍질에 가려 안 보인다)
         m.side = T.DoubleSide;
         const prev = m.onBeforeCompile;
@@ -452,12 +463,13 @@ export function addJaw(root: T.Object3D, look: JawShape = { teeth: 0, density: 4
           shader.uniforms.jawOpen = u!;
           shader.uniforms.jawHinge = { value: hinge };
           shader.uniforms.jawLook = { value: lookV };
+          shader.uniforms.jawTip = tip;
           shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float jawOpen;uniform vec4 jawLook;varying float vJaw;varying float vLow;varying float vJawX;varying float vThick;")
             .replace("#include <dithering_fragment>", `#include <dithering_fragment>
             if (jawOpen > 0.001 && vJaw > 0.3) {
               float band = 1.0 - abs(vLow * 2.0 - 1.0);
               float open = smoothstep(0.0, 0.12, jawOpen);
-              float maw = smoothstep(0.32, 0.62, band) * open;
+              float maw = smoothstep(0.04, 0.14, band) * open;
               // 이빨 — 종마다(jawLook.w): 0 톱니 · 1 드문 송곳니 · 2 촘촘한 바늘(길고 짧은 게 번갈아) · 3 자잘한 돌기 두 줄 · 4 없음.
               // 아래턱 이빨은 반 칸 어긋나 윗니 사이에 맞물린다. 이빨 길이 = 틈의 몇 할(jawLook.y)
               float kind = jawLook.w, H = jawLook.y;
@@ -469,23 +481,24 @@ export function addJaw(root: T.Object3D, look: JawShape = { teeth: 0, density: 4
               else if (kind < 2.5) saw = 0.03 + H * pow(tri, 7.0) * (0.55 + 0.45 * step(0.5, fract(vJawX * 0.5 + step(0.5, vLow) * 0.25)));
               else if (kind < 3.5) saw = 0.03 + H * (0.45 + 0.55 * tri) * (0.75 + 0.25 * step(0.5, fract(vJawX * 0.5)));
               float teeth = kind > 3.5 ? 0.0 : smoothstep(0.015, 0.04, band) * (1.0 - smoothstep(saw - 0.025, saw, band)) * smoothstep(0.15, 0.35, jawOpen);
-              // 이빨 없는 입(풍선장어 · 두족류) — 입술 가장자리에 옅은 잇몸 빛
-              float gum = kind > 3.5 ? (1.0 - smoothstep(0.0, 0.12, band)) * open : 0.0;
-              gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(0.17, 0.01, 0.03), vec3(0.03, 0.0, 0.005), smoothstep(0.35, 0.8, band)), maw);
-              gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.55, 0.12, 0.16), gum * 0.8);
+              // 이빨 없는 입(풍선장어 · 두족류) — 입술 가장자리에 옅은 잇몸 빛. band 0(틈에서 먼 살갗 전부)에서 1 이던 식이 머리 전체를 분홍으로 칠했다(2026-12-28)
+              float gum = kind > 3.5 ? smoothstep(0.02, 0.08, band) * (1.0 - smoothstep(0.1, 0.22, band)) * open : 0.0;
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(0.075, 0.012, 0.018), vec3(0.008, 0.001, 0.003), smoothstep(0.12, 0.6, band)), maw);
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.55, 0.12, 0.16), gum * 0.5);
               // 뿌리는 누렇고 끝은 희다
               gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(0.86, 0.8, 0.62), vec3(0.97, 0.96, 0.9), smoothstep(0.0, max(0.05, saw), band)), teeth * 0.92);
             }
             // 벌린 틈으로 보이는 몸 안쪽(뒷면)은 어디든 어두운 목구멍 빛 — 몸통 껍질의 안쪽이 물고기 색 그대로 비쳐 청록 조각처럼 보였다
-            if (jawOpen > 0.001 && !gl_FrontFacing && vJaw > 0.05 && vThick > 0.012) gl_FragColor.rgb = mix(vec3(0.2, 0.015, 0.035), vec3(0.05, 0.0, 0.01), smoothstep(0.3, 0.9, vJaw));`);
-          shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float jawOpen;uniform vec4 jawHinge;uniform vec4 jawLook;varying float vJaw;varying float vLow;varying float vJawX;varying float vThick;")
+            if (jawOpen > 0.001 && !gl_FrontFacing && vJaw > 0.05 && vThick > 0.012) gl_FragColor.rgb = mix(vec3(0.075, 0.012, 0.018), vec3(0.02, 0.001, 0.005), smoothstep(0.3, 0.9, vJaw));`);
+          shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float jawOpen;uniform float jawTip;uniform vec4 jawHinge;uniform vec4 jawLook;varying float vJaw;varying float vLow;varying float vJawX;varying float vThick;")
             .replace("#include <begin_vertex>", `#include <begin_vertex>
             vJaw = 0.0; vLow = 0.0; vJawX = 0.0; vThick = abs(transformed.z) / max(1e-6, jawHinge.w);
             if (jawOpen > 0.001) {
-              float L = jawHinge.w, hx = jawHinge.x, hy = jawHinge.y;
-              float front = smoothstep(hx - L * 0.04, hx + L * 0.06, transformed.x);
+              float L = jawHinge.w, hx = jawHinge.x, hy = jawHinge.y, run = max(1e-6, jawHinge.z - hx);
+              float front = smoothstep(hx - min(L * 0.04, run * 0.18), hx + min(L * 0.06, run * 0.3), transformed.x);
+              float line = mix(hy, jawTip, clamp((transformed.x - hx) / run, 0.0, 1.0));
               vJaw = front;
-              float low = smoothstep(hy + L * 0.004, hy - L * 0.004, transformed.y);
+              float low = smoothstep(line + L * 0.004, line - L * 0.004, transformed.y);
               vLow = low; vJawX = (transformed.x - hx) / L * jawLook.x;
               float a = (-jawOpen * 0.78 * front * low + jawOpen * 0.22 * front * (1.0 - low)) * jawLook.z;
               vec2 p = transformed.xy - vec2(hx, hy);

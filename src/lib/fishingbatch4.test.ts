@@ -2,6 +2,7 @@
 // 낚시터 대표 물고기가 밀렸다(행운 5 · 시작 미끼: 우포늪 붕어 37% → 13% · 블루길 19% 1등, 섬진강 은어 38% → 18%, 생태원 테트라 · 베타 · 구피 26% → 8%).
 // 미끼 1% 규칙(BAIT_STEP)과 rollCatch 의 식은 그대로 — 고친 건 pool 순서 · 무게, 오스카 · 피라루쿠 · 전기뱀장어 등급, 집어등 밤 물고기, 때 손님 칸.
 import assert from "node:assert/strict";
+import { SPOT_FAMILY_KEYS } from "./spotfamilies.ts";
 import { test } from "node:test";
 import { BAITS, NIGHT_FAMILIES, SPOTS, baitIndex, catchTable, familyBaitTier, rollCatch, spotMinBait, type FishSpot } from "./fishing.ts";
 import { FAMILIES, familyOf } from "./aquarium.ts";
@@ -27,6 +28,10 @@ const PRE: Record<string, [string, number][]> = {
   starsea: [["rising", 38], ["anglerfish", 32], ["hammerhead", 26], ["astral", 70]],
   abyss: [["gulper_eel", 40], ["octopus", 32], ["blue_shark", 26], ["anglerfish", 30], ["oarfish", 20], ["coelacanth", 12], ["giant_squid", 10], ["kraken", 3]],
 };
+/** 113종(2026-12-28 — spotfamilies.ts)을 뺀 pool — 4차의 약속은 113종이 들어오기 전 pool 로 그대로 재고, 113종의 몫은 맨 아래 시험이 따로 잰다 */
+const ADDED = new Set(SPOT_FAMILY_KEYS);
+const beforeSpots = (s: FishSpot): FishSpot => ({ ...s, pool: s.pool.filter(([k]) => !ADDED.has(k)) });
+const SPOTS_B4 = SPOTS.map(beforeSpots);
 const spot = (k: string) => SPOTS.find((s) => s.key === k)!;
 /** 2026-11-14 다시 지은 낚시터 — 용궁사 · 거진항은 전설 · 신화 계열뿐이라 무엇을 낚든 100% 전설이었다. 영웅급 바다 물고기를 기본으로 깔았다(대표 물고기가 바뀐 게 의도) */
 // sejong(남극 세종기지 앞바다, 2026-11-18)은 4차 뒤에 새로 연 낚시터라 4차 전 pool 이 없다
@@ -34,7 +39,7 @@ const REBUILT = new Set(["palace", "starsea", "sejong", "galapagos"]);
 
 test("4차 뒤에도 낚시터의 원래 흔한 물고기가 몫을 지킨다 — 행운 5 · 가장 싼 미끼(열대관 · 항구는 민물새우도)에서 4차 전 몫의 80% 이상", () => {
   const rows: string[] = [];
-  for (const s of SPOTS) {
+  for (const s of SPOTS_B4) {
     if (REBUILT.has(s.key)) continue;
     const pre = PRE[s.key];
     assert.ok(pre, `${s.key} 의 4차 전 pool`);
@@ -55,7 +60,7 @@ test("4차 뒤에도 낚시터의 원래 흔한 물고기가 몫을 지킨다 �
 });
 
 test("4차 새 흔한 계열은 원래 흔한 물고기 바로 뒤(귀한 계열 앞)에 있고 여전히 잡힌다 — 대표 물고기 자리(pool[0])는 그대로", () => {
-  for (const s of SPOTS) {
+  for (const s of SPOTS_B4) {
     if (REBUILT.has(s.key)) continue;
     const pre = PRE[s.key];
     assert.equal(s.pool[0][0], pre[0][0], `${s.key} 대표 물고기 자리`);
@@ -171,4 +176,28 @@ test("곰치 — 수조 한 프레임(stepFish)에서도 두 곰치가 포개지
     closest = Math.min(closest, Math.hypot(b.positions[0] - b.positions[3], b.positions[2] - b.positions[5]));
   }
   assert.ok(closest > 1.5, `두 곰치 사이 ${closest}`);
+});
+
+test("113종(2026-12-28) — 어느 낚시터든 원래 흔한 물고기가 113종 전 몫의 75% 이상을 지키고, 새 흔한 종은 합쳐 25% 아래 · 하나하나 1% 넘게 잡힌다", () => {
+  for (const s of SPOTS) {
+    const min = baitIndex(spotMinBait(s).key), was0 = beforeSpots(s), mine = s.pool.filter(([k]) => ADDED.has(k)).map(([k]) => k);
+    // 세종기지 앞바다 · 심해는 넷 — 쓸 만한 실제 사진이 없는 한 종씩을 뺐다(2026-12-28)
+    assert.ok(mine.length >= (s.key === "sejong" || s.key === "abyss" ? 4 : 5), `${s.key} 새 종 ${mine.length}`);
+    assert.equal(baitIndex(spotMinBait(was0).key), min, `${s.key} 시작 미끼는 그대로`);
+    assert.equal(s.pool[0][0], was0.pool[0][0], `${s.key} 대표 물고기 자리`);
+    for (const b of new Set([min, Math.max(min, s.common ?? min)])) {
+      const isBase = (k: string) => familyBaitTier(k) <= b;
+      const was = catchTable(was0, 5, b, "float", undefined, 12000), now = catchTable(s, 5, b, "float", undefined, 12000);
+      const share = (k: string) => now.find((x) => x.family === k)?.chance ?? 0;
+      for (const r of was.filter((x, i) => i === 0 || (isBase(x.family) && x.chance > 0.08))) assert.ok(share(r.family) >= r.chance * 0.75, `${s.key} ${BAITS[b].name} ${r.family}: ${(r.chance * 100).toFixed(1)}% → ${(share(r.family) * 100).toFixed(1)}%`);
+      const fresh = mine.filter(isBase);
+      assert.ok(fresh.reduce((a, k) => a + share(k), 0) < 0.25, `${s.key} 새 종 합`);
+      for (const k of fresh) assert.ok(share(k) > 0.01, `${s.key} ${BAITS[b].name} ${k} ${(share(k) * 100).toFixed(2)}%`);
+    }
+    // 흔한 새 종은 원래 흔한 계열 뒤 · 귀한 계열 앞(원래 자리의 무게가 안 바뀐다), 귀한 새 종은 끝
+    const top = Math.max(min, s.common ?? min), kinds = s.pool.map(([k]) => (familyBaitTier(k) <= top ? (ADDED.has(k) ? 1 : 0) : ADDED.has(k) ? 3 : 2));
+    const firstNew = kinds.indexOf(1), lastNew = kinds.lastIndexOf(1);
+    if (firstNew >= 0) { assert.ok(kinds.slice(firstNew, lastNew + 1).every((x) => x === 1), `${s.key} 새 흔한 종이 한데`); assert.ok(!kinds.slice(lastNew + 1).includes(0), `${s.key} 원래 흔한 계열 뒤`); }
+    assert.ok(!kinds.slice(kinds.indexOf(3)).some((x) => x !== 3) || !kinds.includes(3), `${s.key} 새 귀한 종은 끝`);
+  }
 });

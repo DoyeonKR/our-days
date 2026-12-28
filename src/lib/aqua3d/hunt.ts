@@ -134,7 +134,7 @@ export const HUNT: Readonly<Record<string, HuntProfile>> = {
   spanish_mackerel: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.2) },
   cod: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.26) },
   scorpionfish: { style: "ambush", jaw: J("needle", 40, 0.14, 0.95, 0.28) },
-  goosefish: { style: "ambush", jaw: J("needle", 40, 0.14, 0.95, 0.4) },
+  goosefish: { style: "gulp", jaw: J("none", 0, 0, 1.45, 0.45) }, // 진짜 아귀처럼 통째로 삼킨다
   swordfish: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.18) },
   barracuda: { style: "strike", jaw: J("fang", 18, 0.4, 1, 0.22) },
   dolphinfish: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.2) },
@@ -161,6 +161,29 @@ export const HUNT: Readonly<Record<string, HuntProfile>> = {
   galapagos_fur_seal: { style: "charge", jaw: J("fang", 22, 0.32, 1, 0.18) },
   galapagos_sea_lion: { style: "charge", jaw: J("fang", 20, 0.34, 1, 0.2) },
   blue_ringed_octopus: { style: "wrap", jaw: J("none", 0, 0, 0, 0) },
+  // 낚시터마다 더한 113종(2026-12-28 — spotfamilies.ts 의 hunts)
+  channel_catfish: { style: "gulp", jaw: J("rasp", 80, 0.07, 1.25, 0.18) },
+  brown_trout: { style: "charge", jaw: J("needle", 40, 0.14, 0.95, 0.22) },
+  clown_knifefish: { style: "ambush", jaw: J("needle", 44, 0.14, 1.05, 0.2) },
+  ornate_bichir: { style: "gulp", jaw: J("needle", 44, 0.12, 0.95, 0.14) },
+  alligator_gar: { style: "strike", jaw: J("fang", 30, 0.3, 0.7, 0.2) }, // 긴 주둥이를 옆으로 홱 휘둘러 문다
+  korean_piscivorous_chub: { style: "charge", jaw: J("rasp", 50, 0.08, 1, 0.22) },
+  fat_greenling: { style: "ambush", jaw: J("needle", 40, 0.12, 0.95, 0.18) },
+  hong_kong_grouper: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.3) },
+  okhotsk_atka_mackerel: { style: "charge", jaw: J("needle", 40, 0.12, 0.85, 0.16) },
+  elkhorn_sculpin: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.24) },
+  yellowtail_amberjack: { style: "charge", jaw: J("needle", 52, 0.1, 0.75, 0.2) },
+  striped_bonito: { style: "charge", jaw: J("needle", 36, 0.2, 0.9, 0.2) },
+  john_dory: { style: "gulp", jaw: J("rasp", 60, 0.06, 1.3, 0.24) }, // 살금살금 다가가 입을 앞으로 내밀어 빨아들인다
+  striped_jewfish: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.28) },
+  black_rockcod: { style: "ambush", jaw: J("needle", 40, 0.14, 1, 0.24) },
+  marbled_rockcod: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.15, 0.24) },
+  antarctic_dragonfish: { style: "ambush", jaw: J("needle", 44, 0.16, 1, 0.24) },
+  shaggy_sea_raven: { style: "ambush", jaw: J("needle", 44, 0.12, 1.2, 0.26) },
+  broadbanded_thornyhead: { style: "ambush", jaw: J("rasp", 60, 0.08, 1.2, 0.26) },
+  common_fangtooth: { style: "ambush", jaw: J("fang", 14, 0.55, 1.2, 0.3) },
+  hieroglyphic_hawkfish: { style: "ambush", jaw: J("needle", 36, 0.16, 0.95, 0.2) },
+  sailfin_grouper: { style: "gulp", jaw: J("rasp", 62, 0.1, 1.25, 0.3) },
 };
 const FALLBACK: HuntProfile = { style: "charge", jaw: J("saw", 40, 0.24, 0.9, 0.24) };
 export const huntOf = (family: string): HuntProfile => HUNT[family] ?? FALLBACK;

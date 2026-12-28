@@ -17,6 +17,7 @@ import { isEventFamily } from "./eventfish.ts";
 import { ACTIVE_SHRIMP } from "./shrimp.ts";
 import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES } from "./galapagos.ts";
+import { SPOT_FAMILIES, SPOT_KELP, SPOT_PLANKTON } from "./spotfamilies.ts";
 import { mealPairs, nextMealTime, pickMeal } from "./predation.ts";
 import { adoptMorphs, morphOf as bookMorph, noteMorph, readMorphBook, rollMorph, type Morph, type MorphBook } from "./aquamorph.ts";
 import { checkFishName, lifeLeave, lifeLog, lifeName, lifeSettle, lifeTime, readLife, type AquaLife, type LifeEntry, type LifeRef } from "./aqualife.ts";
@@ -177,8 +178,8 @@ const BASE_FAMILIES: readonly AquaFamily[] = [
   { key: "astral", name: "별무리어", price: 120000, hours: 504, minTank: 6, size: 34, finals: [s("moon_jelly", "달빛 해파리", "신화"), s("aurora_ray", "오로라 가오리", "신화"), s("galaxy_fish", "은하수어", "태초"), s("genesis_fish", "태초의 물고기", "태초")] },
   { key: "kraken", name: "크라켄", price: 150000, hours: 600, minTank: 6, size: 48, youngName: "새끼", finals: [s("kraken", "크라켄", "태초")] },
 ];
-/** 계열 표 — 새우류 · 갈라파고스 50종을 값어치 순서로 끼운다(뒤 계열일수록 비싸다) */
-export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES, ...ACTIVE_IMUGI].reduce<AquaFamily[]>((list, f) => {
+/** 계열 표 — 새우류 · 갈라파고스 50종 · 이무기의 못 · 낚시터마다 더한 113종(spotfamilies.ts)을 값어치 순서로 끼운다(뒤 계열일수록 비싸다) */
+export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES, ...ACTIVE_IMUGI, ...SPOT_FAMILIES].reduce<AquaFamily[]>((list, f) => {
   const fam: AquaFamily = { key: f.key, name: f.name, price: f.price, hours: f.hours, minTank: f.minTank, size: f.size, youngName: "새끼", finals: [s(f.key, f.name, f.grade)] };
   const i = list.findIndex((x) => x.price > f.price);
   list.splice(i < 0 ? list.length : i, 0, fam);
@@ -190,6 +191,7 @@ export const FISH_BASE_CM: Readonly<Record<string, number>> = {
   ...Object.fromEntries(ACTIVE_SHRIMP.map((f) => [f.key, f.cm])),
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.cm])),
   ...Object.fromEntries(ACTIVE_IMUGI.map((f) => [f.key, f.cm])),
+  ...Object.fromEntries(SPOT_FAMILIES.map((f) => [f.key, f.cm])),
   // 해양 포유류(2026-11-13) — 다 큰 몸길이
   spotted_seal: 160, fur_seal: 150, steller_sea_lion: 280, japanese_sea_lion: 230, sea_otter: 130, otter: 110, orca: 650,
   guppy: 5, tetra: 4, goldfish: 22, betta: 7, angel: 15, clown: 9, discus: 18, koi: 65, ray: 45, arowana: 85,
@@ -1098,8 +1100,8 @@ export const FOOD_BATCH = 3;
 export const FOOD_CARE_H = 3;
 export const FOOD_GROW = 0.02;
 export const foodOf = (key: string) => FOODS.find((x) => x.key === key);
-const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish"]);
-const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong"]);
+const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish", ...SPOT_PLANKTON]);
+const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong", ...SPOT_KELP]);
 /** 이 계열이 좋아하는 먹이(별빛은 누구나) */
 export const likedFood = (family: string): string => (PLANKTON.has(family) ? "plankton" : KELP.has(family) ? "kelp" : "shrimp");
 export const likesFood = (family: string, food: string) => food === "star" || (food !== "flake" && likedFood(family) === food);

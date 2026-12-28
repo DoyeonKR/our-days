@@ -15,6 +15,7 @@ import { useDialogFocus } from "@/lib/useDialogFocus";
 import { getAuthInfo } from "@/lib/auth";
 import { josa } from "@/lib/josa";
 import { aquaLightRec, buyAquaLight, setAquaLight } from "@/lib/aqualight";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DecorArt, FishArt } from "@/components/AquaArt";
 import Aquarium3D from "@/components/Aquarium3D";
@@ -22,6 +23,7 @@ import DecorPreview from "@/components/DecorPreview";
 import { Coin } from "@/components/island/UiIcon";
 import { confirmDialog } from "@/lib/confirm";
 // 먹이를 줄 때마다 뿌리는 자리가 다르다(같은 횟수 = 같은 자리) — 늘 가운데라 터널 축 · 돔 한가운데로 몰렸다(2026-11-11)
+import { gimmickText } from "@/lib/aqua3d/gimmicks";
 import { feedSpot } from "@/lib/aqua3d/world";
 import { MEAL_END_EVENT, MEAL_LONGEST, MEAL_WAIT_MAX, TEMP_LINGER, eatenCardWaits, mealEndOf } from "@/lib/aqua3d/hunt";
 import { ALL_FORMS, AQUA_COMBOS, BEAUTY_GROW_CAP, DECOR, FAMILIES, FOODS, GOOD_HUNGER, GOOD_WATER, GRADES, MIN_WATER, NET_MAX, TANKS, WIDE_STEPS, DEEP_STEPS, SINK_STEPS, aquaDangers, aquaEffects, buyDecor, netKeyOf, EATEN_REPLAY_MS, eatenReplays, fishMorph, fishNick, nameFish, careHoursLeft, careToOpen, claimRequest, cleanWater, decorBeauty, decorOf, decorPose, feedFish, fishArtKey, fishCm, fishCount, fishName, fishRoom, gearOutclassed, growBlock, hoursLeft, junkCoupons, makeFood, moveDecor, netHoursLeft, netToTank, placeDecor, releaseReward, requestMet, requestText, seeNews, sellNet, speciesOf, storeDecor, syncAqua, tankGate, tankOf, unseenNews, upgradeTank, waterPrice, widenTank, deepenTank, sinkTank, type AquaFish, type AquaNews, type AquaResult, type DecorKind, type Grade, type PlacedDecor } from "@/lib/aquarium";
@@ -36,6 +38,9 @@ import { claimBlock, claimEventDecor, eventSaveOf, eventTints, hasClaimed, tinte
 import type { IslandState } from "@/lib/island";
 import { BreedCard, EventCard, FishCard, FullCompare, LightShop, MemorialCard, Meter, MorphDexCard, MorphTag } from "@/components/aquarium/AquaCards";
 import { AQUA_TRAIT_FILTERS, matchAquaTrait, matchFishQuery, type AquaTraitFilter } from "@/lib/fishfilter";
+
+/** 도감 맨 아래 '사진 출처' — 펼칠 때만 받는다(2026-12-28) */
+const PhotoCredits = dynamic(() => import("@/components/PhotoCredits"), { ssr: false, loading: () => <p className="aqua-note">불러오는 중…</p> });
 
 type Tab = "tank" | "grow" | "decor" | "dex";
 // 넓히기(2026-11-21 리뷰 ⑨) — 늘리기 네 줄 · 다음 수조 조건이 수조 칸 맨 아래를 길게 늘였다. 따로 한 칸으로 뺐다
@@ -124,6 +129,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
   const [dexFilter, setDexFilter] = useState<DexFilter>("all");
   const [dexTrait, setDexTrait] = useState<AquaTraitFilter>("all");
   const [dexQuery, setDexQuery] = useState("");
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [tankTrait, setTankTrait] = useState<AquaTraitFilter>("all");
   const [tankQuery, setTankQuery] = useState("");
   const [localSeen, setLocalSeen] = useState(0);
@@ -801,6 +807,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
               return (
                 <details key={fam.key} className="aqua-card aqua-dex-fam" open={filtering ? true : undefined}>
                   <summary><strong>{fam.name}</strong><small>{met}/{forms.length}{a.released?.[fam.key] ? ` · 보내 줌 ${a.released[fam.key]}` : ""}</small></summary>
+                  {met > 0 && gimmickText(fam.key) && <p className="aqua-note aqua-gimmick"><b>특기</b> {gimmickText(fam.key)}</p>}
                   <div className="aqua-dex">
                     {shown.map((form) => {
                       const seen = seenForms.has(form.key);
@@ -823,6 +830,10 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
               ? <p className="aqua-note mt-2">조건에 맞는 물고기가 없어요. 필터나 검색어를 바꿔 보세요.</p>
               : <div className="aqua-dex-fams">{cards}</div>;
           })()}
+          <details className="aqua-card aqua-foodshop" onToggle={(e) => { if (e.currentTarget.open) setCreditsOpen(true); }}>
+            <summary>물고기 사진 출처</summary>
+            {creditsOpen && <PhotoCredits />}
+          </details>
         </>
       )}
       </div>

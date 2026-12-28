@@ -1,4 +1,4 @@
-import { ATTACK_PITCH, blockedBy, clearShot, type Blocker, type ShotPick, huntOf, huntPass, huntPlan, huntShot, mealEndEvent, mouthReach, mealPose, mealReady, replayHunter, replayShot, tailBeat, TEETH_CODE, TEMP_HUNTER_ID, tempHunterGone, type HuntStyle } from "./hunt.ts";
+import { ATTACK_PITCH, blockedBy, clearShot, type Blocker, type ShotPick, HUNT, huntOf, huntPass, huntPlan, huntShot, mealEndEvent, mouthReach, mealPose, mealReady, replayHunter, replayShot, tailBeat, TEETH_CODE, TEMP_HUNTER_ID, tempHunterGone, type HuntStyle } from "./hunt.ts";
 import { isPredator } from "../predation.ts";
 import { SIDE_HOLD, SIDE_HOLD_OF, SIDE_SWITCH_OF, SIDE_SWITCH_S, faceSide, limitPitch, sideOnOf } from "./sideon.ts";
 import * as T from "three";
@@ -13,6 +13,9 @@ import { makeSplash } from "./splash.ts";
 import { bossLookOf } from "./bosslook.ts";
 import { turtleGlbMotion } from "./turtle.ts";
 import { startleDir, startleDuration, startleKind, startlePose, type StartleKind, type StartlePose } from "./startle.ts";
+import { BACK_SLOTS, BELLY_SLOTS } from "./rider.ts";
+import { gimmickAt, gimmickClash, gimmickDur, gimmickFree, gimmickOf, gimmickPose, newGimmickPose, pathLag, trickDue, CATCH_UP, type GimmickNow, type GimmickPose } from "./gimmicks.ts";
+import { findSkin, gripAlive, skinAt, skinLocal, type Grip } from "./skinstick.ts";
 import { anticAt, anticFree, anticPose, newAnticPose, type Antic, type AnticPose } from "./antics.ts";
 import { addJaw, type Jaw, calmSpecular, fishShading, makePost, repairNormals, underwaterEnvironment, type Post } from "./post.ts";
 import { makeGiants, type Giants } from "./giants.ts";
@@ -30,7 +33,7 @@ import { bodyMeasure, glbUpright } from "./anatomy.ts";
 import { materialTweak } from "./appearance.ts";
 import { makeHabitat, rockObstacles, softShadowTexture, habitatScenery, HABITAT_THEMES, type Habitat } from "./habitat.ts";
 import { DECOR_GLB, FISH_GLB, GlbLibrary, bodyBounds, decorMotion, fishMotion, swapBody } from "./glb.ts";
-import {disposeFishFace,faceMouth} from './faces.ts';
+import {disposeFishFace,faceJaw,faceMouth} from './faces.ts';
 import {mealSurface} from './meal-surface.ts';
 import {mealGrip as makeMealGrip} from './meal-grip.ts';
 import { WATER_LIGHT, releaseWaterMaps, waterLitTree } from "./waterlight.ts";
@@ -331,7 +334,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     for(const o of motion.obstacles)if(o.kind!=="hall")put(o.x,WORLD.floor-1,o.z*deep,o.r,WORLD.floor+o.h*tall);
     mealBlockers.length=n;}
   /** 종마다 턱 모양(hunt.ts 의 HUNT) */
-  const jawFor=(family:string)=>{const j=huntOf(family).jaw;return{teeth:TEETH_CODE[j.teeth],density:j.density,height:j.height,open:j.open,hinge:j.hinge};};
+  const OPEN_MOUTH=/goosefish|megamouth/; // 입이 벌어진 채 지어진 모델 — 셰이더 입을 더하면 그 아래에 입이 하나 더 생긴다
+  const jawFor=(family:string)=>{const j=huntOf(family).jaw;return{teeth:TEETH_CODE[j.teeth],density:j.density,height:j.height,open:j.open,hinge:j.hinge,tip:/seal|sea_lion|otter/.test(family)?undefined:.006};};
   /** 두족류(문어 · 오징어 · 크라켄)는 턱이 없다 — 팔로 감싸 몸 밑으로 끌어안고 조인다(머리에 턱을 열면 팔이 찢어진 것처럼 보였다) */
   /** 물빛 붉게(피가 퍼진 정도 0~1, 천천히 가신다) · 화면 흔들림(뜯은 때) · 남은 뼈 */
   let bloodLevel=0,shakeAt=-9;const fogBase=new T.Color(0x063949),BLOOD_FOG=new T.Color(0x4a0710);
@@ -351,7 +355,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
    *  살점: 살빛 조각이 튀어 나갔다가 빙글 가라앉는다 · 빨아들임(통째로 삼키기): 입 앞의 물 알갱이가 입속으로 빨려 든다.
    *  예전 피는 안개를 안 받고 가장자리가 딱딱한 분홍 점 44개라 물빛 위에 분홍 물방울 무늬로 떠 보였다.
    *  점 묶음 하나씩 · 재질은 종류마다 하나를 장면 동안 나눠 쓴다(장면을 열 때 지어 둬서 첫 뜯기에 셰이더를 짓느라 멈추지 않는다) */
-  type BurstKind="blood"|"chunk"|"suck"|"ink"|"sand";
+  type BurstKind="blood"|"chunk"|"suck"|"ink"|"sand"|"glint"|"mist";
   type Burst={p:T.Points;t0:number;x:number;y:number;z:number;kind:BurstKind};
   const lingeringBursts:Burst[]=[];
   const remains=lingeringBursts; // diagnostic count: residual water effects, not instant bones
@@ -360,9 +364,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const burstMats=new Map<BurstKind,T.ShaderMaterial>();let burstWarm:T.Points|null=null;
   function burstMat(kind:BurstKind){let m=burstMats.get(kind);if(m)return m;
     // 먹물(놀란 두족류) · 모래(놀란 바닥 물고기) — 2026-11-14, 피와 같은 번짐
-    const c1=kind==="blood"?new T.Color(.07,0,.004):kind==="chunk"?new T.Color(.36,.02,.035):kind==="ink"?new T.Color(.01,.008,.02):kind==="sand"?new T.Color(.55,.48,.36):new T.Color(.5,.66,.72);
-    const c2=kind==="blood"?new T.Color(.3,.008,.02):kind==="chunk"?new T.Color(.74,.22,.2):kind==="ink"?new T.Color(.06,.05,.1):kind==="sand"?new T.Color(.85,.78,.62):new T.Color(.86,.95,1);
-    m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:true,
+    const c1=kind==="blood"?new T.Color(.07,0,.004):kind==="chunk"?new T.Color(.36,.02,.035):kind==="ink"?new T.Color(.01,.008,.02):kind==="sand"?new T.Color(.55,.48,.36):kind==="glint"?new T.Color(1,.72,.28):new T.Color(.5,.66,.72);
+    const c2=kind==="blood"?new T.Color(.3,.008,.02):kind==="chunk"?new T.Color(.74,.22,.2):kind==="ink"?new T.Color(.06,.05,.1):kind==="sand"?new T.Color(.85,.78,.62):kind==="glint"?new T.Color(1,.97,.78):new T.Color(.86,.95,1);
+    m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:true,blending:kind==="glint"?T.AdditiveBlending:T.NormalBlending,
       uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{scale:{value:1},c1:{value:c1},c2:{value:c2},hard:{value:kind==="chunk"?1:0}}]),
       vertexShader:"#include <fog_pars_vertex>\nattribute float alpha;attribute float size;attribute float tone;uniform float scale;varying float vA;varying float vT;void main(){vA=alpha;vT=tone;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=size*scale/max(.1,-mvPosition.z);\n#include <fog_vertex>\n}",
       // 피 · 빨아들임은 가우스로 부드럽게(겹칠수록 짙어진다), 살점은 가장자리가 또렷한 조각
@@ -375,7 +379,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   function dropBurstMats(){if(burstWarm){burstWarm.removeFromParent();burstWarm.geometry.dispose();burstWarm=null;}for(const m of burstMats.values())m.dispose();burstMats.clear();}
   /** dir(빨아들임만) — 입이 보는 쪽, len — 사냥꾼 몸길이 */
   function makeBurst(x:number,y:number,z:number,size:number,kind:BurstKind,tint:T.Color,t0:number,dir?:{x:number;y:number;z:number},len=1):Burst{
-    const N=kind==="blood"||kind==="ink"?24:kind==="sand"?20:kind==="chunk"?6:18;
+    const N=kind==="blood"||kind==="ink"?24:kind==="sand"?20:kind==="chunk"?6:kind==="glint"||kind==="mist"?12:18;
     const pos=new Float32Array(N*3),alpha=new Float32Array(N),sz=new Float32Array(N),tone=new Float32Array(N),seed=new Float32Array(N*5);
     for(let i=0;i<N;i++){const h1=((i*37)%11)/11,h2=((i*53)%9)/9,h3=((i*29)%7)/7,a=i*2.399+t0*7;
       if(kind==="suck"&&dir){
@@ -383,7 +387,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         const d=(.3+h1)*len,side=(h2-.5)*.7*d,up=(h3-.5)*.5*d,px=-dir.z,pz=dir.x;
         seed.set([dir.x*d+px*side,dir.y*d+up,dir.z*d+pz*side,(.09+h3*.09)*size,h2*.55],i*5);
       }else{const r=.35+h1*.65,el=h2-.5,sp=kind==="blood"?.75:1.6;
-        const soft=kind==="blood"||kind==="ink"||kind==="sand";
+        const soft=kind==="blood"||kind==="ink"||kind==="sand"||kind==="mist";
         seed.set([Math.cos(a)*r*size*sp,el*.6*size*sp+(soft?.04:.25),Math.sin(a)*r*size*.6*sp,(soft?(.22+h3*.5):(.08+h3*.09))*size,soft?(i%10)*.02:0],i*5);}
       tone[i]=.55+h1*.45;pos.set([x,y,z],i*3);}
     // Subtle reference-colour variation, without pink opaque debris.
@@ -398,6 +402,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     for(let i=0;i<N;i++){const vx=seed[i*5],vy=seed[i*5+1],vz=seed[i*5+2],s0=seed[i*5+3],dl=seed[i*5+4],t=Math.max(0,age-dl);
       // 피 — 처음엔 상처에 짙게 뭉쳤다가 바깥으로 느려지며 번지고, 물살에 조금씩 말리며 아주 천천히 가라앉는다(피는 물보다 조금 무겁다)
       if(bu.kind==="ink"){const spread=1-Math.exp(-t*1.6),curl=Math.sin(t*.9+i*1.7)*.03*t;P.setXYZ(i,bu.x+vx*spread+curl,bu.y+vy*spread+t*.02,bu.z+vz*spread-curl*.6);S.setX(i,s0*(.6+spread*2.4+t*.15));A.setX(i,t<=0?0:Math.min(.8,t*5)*Math.max(0,1-t/4.5));}
+      // 반짝임 — 몸 둘레에서 깜빡이며 떠오른다 · 물안개 — 느리게 부풀어 옅어진다
+      else if(bu.kind==="glint"){const e=1-Math.exp(-t*1.5),tw=.55+.45*Math.sin(t*11+i*2.3);P.setXYZ(i,bu.x+vx*(.35+e*.5),bu.y+vy*(.4+e*.4)+t*.16,bu.z+vz*(.35+e*.5));S.setX(i,s0*(.35+.35*tw));A.setX(i,t<=0?0:Math.min(1,t*6)*Math.max(0,1-t/2.2)*tw);}
+      else if(bu.kind==="mist"){const e=1-Math.exp(-t*1.1);P.setXYZ(i,bu.x+vx*(.3+e*.8),bu.y+vy*(.3+e*.6)+t*.05,bu.z+vz*(.3+e*.8));S.setX(i,s0*(.6+e*1.6));A.setX(i,t<=0?0:Math.min(.2,t*.5)*Math.max(0,1-t/3.6));}
       else if(bu.kind==="sand"){const spread=1-Math.exp(-t*2.2);P.setXYZ(i,bu.x+vx*spread,bu.y+Math.max(0,vy)*spread*1.4-t*t*.05,bu.z+vz*spread);S.setX(i,s0*(.5+spread*1.6));A.setX(i,t<=0?0:Math.min(.4,t*4)*Math.max(0,1-t/2.4));}
       else if(bu.kind==="blood"){const spread=1-Math.exp(-t*.8),curl=Math.sin(t*.8+i*1.7)*.025*t;P.setXYZ(i,bu.x+vx*spread+curl+t*.025,bu.y+vy*spread-t*.025,bu.z+vz*spread-curl*.6);S.setX(i,s0*(.45+spread*2+t*.12));A.setX(i,t<=0?0:Math.min(.32,t*2)*Math.max(0,1-t/5));}
       // 살점 — 튀어 나갔다가 물속에서 느려지고 천천히 가라앉는다
@@ -417,6 +424,26 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 만지면 놀란다(startle.ts, 2026-11-14) — 물고기마다 놀란 때 · 종류 · 꺾는 쪽 · 달아나는 방향. 이번 프레임 모습은 startleNow(그리는 고리가 C 자 · 부풀기를 쓴다)
   const startles=new Map<number,{t0:number;kind:StartleKind;side:number;dir:{x:number;y:number;z:number}}>(),startleNow=new Map<Swimmer,StartlePose>();
   const anticNow=new Map<Swimmer,AnticPose>(),anticK=new WeakMap<Swimmer,number>(),rollLatch=new WeakMap<Swimmer,number>(),anticPoses:AnticPose[]=[],ANTIC:Antic={kind:"glide",u:0,dur:1,side:1,gain:1};
+  // 종마다 하나씩 가진 특기(gimmicks.ts, 2026-12-28) — 저절로도 하고 누르면 바로 한다. gimForced 는 눌러서 시작한 때(물고기 시계)들 — 길 시간(pathLag)이 다 돌아올 때까지 든다
+  type GimState={p:GimmickPose;k:number;climb:number;pitch:number;yaw:number;roll:number;t:number;kind:GimmickNow["kind"]};
+  const gimNow=new Map<Swimmer,GimState>(),gimPool:GimState[]=[],GIM:GimmickNow={kind:"sway",t0:0,dur:1},gimForced=new Map<number,number[]>(),gimK=new WeakMap<Swimmer,number>(),gimOff=new WeakMap<Swimmer,{x:number;y:number;z:number;vx:number;vy:number;vz:number}>(),gimSand=new WeakMap<Swimmer,number>(),gimBub=new WeakMap<Swimmer,number>(),gimSpit=new WeakMap<Swimmer,boolean>(),gimJaws=new Set<Swimmer>(),trickDone=new Map<number,number>();
+  /** 앞선 몸짓에서 넘어올 때 — 몸짓이 옮겨 둔 자리를 0.5초에 걸쳐 놓는다 */
+  const anticOff=new WeakMap<Swimmer,{x:number;y:number;z:number}>(),gimCross=new WeakMap<Swimmer,{t:number;x:number;y:number;z:number}>();
+  const wrapPi=(a:number)=>{const t=((a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return t;},UP_AXIS=new T.Vector3(0,1,0);
+  /** 입을 벌릴 수 있는 몸(물고기 · 상어) — 껍데기 · 팔 · 거북 · 가오리는 앞머리가 입이 아니다 */
+  // 턱뼈(faces)가 없는 몸은 셰이더 턱으로 여는데, 입을 크게 여는 기믹만 — 바닥을 헤집거나 머리를 휘두를 땐 다문 채가 낫다
+  const GAPES=new Set<string>(["gape","gulp","strike","rear","spit"]);
+  const JAWLESS=/crab|lobster|octopus|squid|kraken|clam|nautilus|turtle|iguana|seahorse|seadragon|salp|clione|ray$|manta|sole|flounder|imugi|megamouth|goosefish/;
+  /** 눌러서 특기 시작 — 이미 하는 중이거나 할 수 없는 자리면 false(예전 놀람으로) */
+  function forceGimmick(id:number,m:Swimmer):boolean{
+    const row=gimmickOf(m.family);if(!row||m.visit||id<0)return false;
+    if(gimNow.has(m))return true;
+    const sw=(m as unknown as StepFish).swim,ap=anticNow.get(m);
+    if(sw?.host||(ap&&ap.roll)||gimmickFree(m.course,sw?.haul&&!sw.float?sw.rest:0)<.8)return false;
+    const list=gimForced.get(id)??[];list.push(fishT+.001);gimForced.set(id,list);
+    const o=ap&&anticOff.get(m);if(o)gimCross.set(m,{t:elapsed,x:o.x,y:o.y,z:o.z});
+    if(!active)draw(0);return true;
+  }
   // 범고래 뛰어오르기(breach.ts · splash.ts, 2026-11-15) — 누르면 잠수 → 솟구쳐 수면을 박차고 나가 → 포물선 → 다시 들어와 원래 길로. 나갈 때 · 들어올 때 물보라 · 물결 고리 · 거품
   const splash=makeSplash();scene.add(splash.points);scene.add(splash.rings);
   // 2026-11-15 — 범고래만이 아니라 포유류마다 재주 하나(breach.ts 의 planTrick): 물개류 세 번 뛰기 · 물범 머리 내밀기 · 해달 누워 조개 깨기 · 수달 빙글 돌기
@@ -437,9 +464,55 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         warmBursts();lingeringBursts.push(makeBurst(p.x+plankFwd.x*L*.48,p.y+plankFwd.y*L*.48-L*.03,p.z+plankFwd.z*L*.48,Math.max(.5,L*.3),"suck",plankTint,elapsed,{x:plankFwd.x,y:plankFwd.y,z:plankFwd.z},L*.55));}
     }
   }
+  /** 특기의 곁 효과 — 입 벌리기 · 모래 · 거품 · 물총 · 반짝임 · 물안개. 움직임 줄이기면 특기 자체를 안 한다 */
+  const gimFwd=new T.Vector3(),gimTint=new T.Color(0xffffff);
+  function gimmickFx(dt:number){
+    for(const m of gimJaws){const g=gimNow.get(m);if(!g||g.p.jaw*g.k<=.02){m.feedJaw?.restore();m.feedJaw=undefined;gimJaws.delete(m);batchesDirty=true;}}
+    for(const[m,g]of gimNow){const{p,k}=g,L=shownLength(m),at=m.root.position,row=gimmickOf(m.family)!;gimFwd.set(1,0,0).applyQuaternion(m.root.quaternion);
+      const hx=at.x+gimFwd.x*L*.46,hy=at.y+gimFwd.y*L*.46,hz=at.z+gimFwd.z*L*.46;
+      if(p.jaw*k>.02&&m.glb&&!JAWLESS.test(m.family)&&(m.feedJaw||GAPES.has(g.kind)||faceJaw(m.root))){
+        if(!m.feedJaw){m.feedJaw=addJaw(m.root,Object.hasOwn(HUNT,m.family)?jawFor(m.family):{teeth:TEETH_CODE.none,density:20,height:.3,open:g.kind==="gape"?1.25:1,hinge:g.kind==="gape"?.24:.16,tip:.006});gimJaws.add(m);batchesDirty=true;}
+        m.feedJaw.set(p.jaw*k*(faceJaw(m.root)?1:.75));}
+      if(dt<=0)continue;
+      if(p.sand*k>.25&&elapsed>=(gimSand.get(m)??0)){const gy=heightAt(hx,hz);if(at.y-gy<L*1.1){gimSand.set(m,elapsed+.55);warmBursts();lingeringBursts.push(makeBurst(hx,gy+.05,hz,clamp(L*.5,.25,1.4),"sand",gimTint,elapsed));}}
+      if(p.bubble*k>.25&&elapsed>=(gimBub.get(m)??0)){gimBub.set(m,elapsed+.1);splash.trail(hx,hy,hz,Math.max(.4,L*.8),elapsed,waterTop());}
+      const spit=p.spit*k>.5&&waterTop()-hy<L*1.1;if(spit&&!gimSpit.get(m)){const fl=Math.hypot(gimFwd.x,gimFwd.z)||1;splash.jet(hx,hz,waterTop(),gimFwd.x/fl,gimFwd.z/fl,L,elapsed);}gimSpit.set(m,spit);
+      if(row.fx&&elapsed>=(m.feedNext??0)&&k>.4&&g.t<gimmickDur(g.kind)-.6&&g.t>.4){m.feedNext=elapsed+(row.fx==="suck"?.7:.38);warmBursts();
+        if(row.fx==="suck")lingeringBursts.push(makeBurst(hx,hy,hz,Math.max(.5,L*.3),"suck",plankTint,elapsed,{x:gimFwd.x,y:gimFwd.y,z:gimFwd.z},L*.55));
+        else lingeringBursts.push(makeBurst(at.x-gimFwd.x*L*.1,at.y,at.z-gimFwd.z*L*.1,clamp(L*.8,.4,2.4),row.fx,gimTint,elapsed));}
+    }
+  }
+  // 큰 물고기에 붙어 다니는 몸(빨판상어 — rider.ts, 2026-12-28) — 길은 fishstep 의 rideAlong 이 숙주 곁까지 데려오고, 여기서 머리 위 빨판을 숙주 살갗의 한 점(skinstick.ts)에 댄다.
+  //   숙주의 몸짓 · 재주 · 물살까지 다 끝난 뒤에 붙이므로 숙주가 구르거나 뛰어올라도 함께 간다. 눌러서 놀라거나 먹이가 오면 떨어졌다가 다시 붙는다
+  type Ride={k:number;host:Swimmer|null;slot:number;grip:Grip|null;disc:T.Vector3|null;top:T.Object3D|null};
+  const rides=new WeakMap<Swimmer,Ride>(),rideAt=new T.Vector3(),rideDisc=new T.Vector3(),rideQ=new T.Quaternion(),rideTurn=new T.Quaternion(),rideUp=new T.Vector3(0,1,0);
+  const rideK=(m:Swimmer)=>{const v=rides.get(m)?.k??0;return v*v*(3-2*v);};
+  function stickRiders(dt:number){
+    for(const[id,m]of swimmers){const st=(m as unknown as StepFish).swim;if(!st?.rider)continue;
+      let r=rides.get(m);if(!r)rides.set(m,r={k:0,host:null,slot:-1,grip:null,disc:null,top:null});
+      const host=st.host as unknown as Swimmer|null,L=shownLength(m);
+      if(host&&host!==r.host){if(r.k>0&&r.host&&swimmers.get(r.host.root.userData.id as number)===r.host)r.k=0;r.host=host;r.grip=null;}
+      const on=r.host;if(!on||swimmers.get(on.root.userData.id as number)!==on){r.k=0;r.host=null;r.grip=null;continue;}
+      const want=host===on&&on.root.visible&&st.ride.on&&!startles.has(id),HL=shownLength(on);
+      on.root.updateWorldMatrix(true,true);
+      if(want&&(r.k<=0||!r.grip||!gripAlive(r.grip,on.root))){const s=(st.back?BACK_SLOTS:BELLY_SLOTS)[st.ride.slot];r.slot=st.ride.slot;r.grip=findSkin(on.root,s.x,s.a,HL);}
+      const s=(st.back?BACK_SLOTS:BELLY_SLOTS)[Math.max(0,r.slot)];
+      if(r.grip)skinAt(r.grip,rideAt);else rideAt.set(s.x*HL,-Math.cos(s.a)*HL*.13,Math.sin(s.a)*HL*.13).applyQuaternion(on.root.quaternion).add(on.root.position);
+      // 빨판 자리 — 붙는 물고기 머리 위(몸 가운데에서 앞으로 .34)
+      if(!r.disc||(r.top&&r.top.parent!==m.root)){const g=findSkin(m.root,.34,Math.PI,L);r.disc=g?skinLocal(g,m.root,L,new T.Vector3()):new T.Vector3(.34,.06,0);r.top=g&&g.top!==m.root?g.top:null;}
+      // 몸을 숙주와 같은 쪽으로 두고, 빨판이 살갗을 보게 몸 축 둘레로 돌린다. 물살에 꼬리가 살짝 흔들린다
+      rideQ.copy(on.root.quaternion).multiply(rideTurn.setFromAxisAngle(FORWARD,-s.a)).multiply(rideTurn.setFromAxisAngle(rideUp,Math.sin(elapsed*1.7+id)*.05)).normalize();
+      rideDisc.copy(r.disc).multiplyScalar(L).applyQuaternion(rideQ);rideAt.sub(rideDisc);
+      if(reduced.matches||dt<=0){if(reduced.matches)r.k=want?1:0;}
+      else if(want){if(r.k>0||m.root.position.distanceTo(rideAt)<L*1.7+HL*.12)r.k=Math.min(1,r.k+dt/1.3);}
+      else r.k=Math.max(0,r.k-dt/.7);
+      if(r.k<=0)continue;
+      const e=r.k*r.k*(3-2*r.k);m.root.position.lerp(rideAt,e);m.root.quaternion.slerp(rideQ,e);
+    }
+  }
   const SPOUTERS=/^(orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|pilot_whale|brydes_whale)$/,spouted=new Map<number,number>(),spoutFwd=new T.Vector3(),burstAt=new Map<number,number>();
   const activeBreach=(id:number)=>{const br=breaches.get(id);return !!br&&elapsed>=br.t0;};
-  function startBreach(id:number,m:Swimmer,delay=0,echo=true,nthIn=0){
+  function startBreach(id:number,m:Swimmer,delay=0,echo=true,nthIn=0,quiet=false){
     if(breaches.has(id))return true;
     const p=m.root.position,L=shownLength(m),h=motion.hall,hallTop=h?WORLD.floor+h.h*tall+.4+L*.3:-Infinity;
     const kind=trickOf(m.family);if(!kind)return false;
@@ -456,11 +529,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         const osw=(om as unknown as StepFish).swim;
         if(osw?.haul&&!osw.float&&osw.rest>.5)continue;
         nth++;
-        startBreach(oid,om,nth*fe.delay,false,nth);
+        startBreach(oid,om,nth*fe.delay,false,nth,quiet);
         if(nth>=fe.max)break;
       }
     }
-    if(!active)draw(0);return true;
+    if(!active&&!quiet)draw(0);return true;
   }
   /** 행사 손님 물고기(2026-11-18) — 지금 열린 행사(view.season.keys)의 손님이 시간표(aquaevent.visitWindow — 게임 시각 · 커플 seed)대로 잠깐 들른다.
    *  저장 · 정산 · 물고기 목록과 무관한 그림이다: 음수 id(사냥 장면 유령 −n · 임시 사냥꾼 −800000 대와 안 겹치는 −3000000)라 update 가 지우지 않고 무리에도 안 낀다.
@@ -521,6 +594,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 뭍의 북극곰은 달아나지 않는다 — 고개를 돌려 이쪽을 본다(2026-12-03)
     if(sw?.quad){glances.set(id,elapsed);if(!active)draw(0);return;}
     const kind=startleKind(m.family,m.key,onLand),side=Math.random()<.5?-1:1,p=m.root.position;
+    // 평범하게 달아나는 종은 그 종의 특기를 보여 준다(2026-12-28) — 부풀기 · 먹물 · 파고들기처럼 제 놀람이 있는 종은 그대로
+    if(kind==="dart"&&!onLand&&forceGimmick(id,m))return;
+    if(gimNow.has(m))return;
     const dir=kind==="galumph"?{x:0,y:0,z:side}:startleDir(kind,p.x-camera.position.x,p.z-camera.position.z,m.course.dx,m.course.dz,side);
     startles.set(id,{t0:elapsed,kind,side,dir});
     // 먹물 · 모래 — 놀란 자리에 한 번 피어오른다
@@ -1021,6 +1097,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     guestTick(dt);
     // 모래사장(8단계부터) — 물고기는 물가 안쪽, 포유류는 모래사장에서 쉰다(fishstep 이 buffers 에서 읽는다)
     motion.shore=habitat?.shoreX;motion.beach=habitat?.beachRest?{x:habitat.beachRest.x*wide,z:3*deep*BEACH_REST_FRONT,r:2,h:habitat.beachRest.top-WORLD.floor,kind:"beach",maxX:(habitat.beachRest.right??5)*wide}:undefined;
+    // 특기로 머무는 물고기는 제 길의 시간을 늦췄다가 따라잡는다(gimmicks.ts 의 pathLag)
+    for(const[id,m]of swimmers)(m as unknown as StepFish).lag=m.visit||id<0?0:pathLag(id,m.family,fishT,gimForced.get(id));
     stepFish(swimmers,schools,id=>swimmers.get(id)?.length,fishT,dt,{wide,tall,deep,heightAt,obstacles:motion.obstacles,feed:fishFeed,hall:motion.hall},motion);
     // 순서가 바뀐 뒤 첫 프레임 — 지난 화면 자리와 새 길의 차이를 남기고 1초에 걸쳐 줄인다(relayoutMotion). 멈춘 그리기 · 움직임 줄이기는 바로 새 자리
     if(hand.armed){hand.armed=false;hand.left=0;if(dt>0&&!reduced.matches){const n=Math.min(motion.count,hand.has.length);for(let j=0;j<n;j++)for(let c=0;c<3;c++)hand.d[j*3+c]=hand.has[j]?hand.from[j*3+c]-motion.positions[j*3+c]:0;hand.left=1;}}
@@ -1062,12 +1140,49 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       // 놀라 튀어 나간 몸도 다른 물고기와 닿지 않게(사냥 장면의 둘은 빼고)
       resolveContacts(motion.positions,motion.lengths,motion.count,{heading:motion.heading,pinned:motion.pinned,skip:motion.busy,scale:wide,deep,top:tallY(4.7,tall),iters:2,rocks:motion.obstacles,tall,ground:heightAt});
       if(habitat?.shoreX){let j=0;for(const m of swimmers.values()){if(j>=motion.count)break;const sw=(m as unknown as StepFish).swim;if(!sw?.quad&&!(sw?.haul&&!sw.float&&(sw.rest>.01||(m.course.land??0)>.01))){const k=j*3,L=motion.lengths[j],lim=habitat.shoreX(motion.positions[k+1]-L*.2,motion.positions[k+2])-L*.45;if(motion.positions[k]>lim)motion.positions[k]=lim;}j++;}}}
+    // 종의 특기(gimmicks.ts) — 놀람 · 재주보다 뒤, 흔한 몸짓보다 앞. 길 위의 자리에 더하고 몸을 기울인다
+    gimNow.clear();
+    if(!reduced.matches&&motion.count){let j=0;const surf=waterTop();for(const[id,m]of swimmers){if(j>=motion.count)break;
+      const sw=(m as unknown as StepFish).swim,fc=gimForced.get(id);
+      if(fc&&fishT-fc[0]>CATCH_UP+40){fc.shift();if(!fc.length)gimForced.delete(id);}
+      const gn=m.visit||id<0||sw?.host||startles.has(id)||breaches.has(id)||(meal&&(id===meal.predId||id===meal.ghostId))?null:gimmickAt(id,m.family,fishT,GIM,fc);
+      if(gn){const c=m.course,free=gimmickFree(c,sw?.haul&&!sw.float?sw.rest:0)*(1-clamp(((motion.fear[j]??0)-.6)*4,0,1)),was=gimK.get(m)??(fishT-gn.t0<.3?free:0),k=dt>0?was+clamp(free-was,-dt*2.5,dt*2.5):was;gimK.set(m,k);
+        const g=gimPool[j]??={p:newGimmickPose(),k:0,climb:0,pitch:0,yaw:0,roll:0,t:0,kind:gn.kind},p=gimmickPose(gn.kind,fishT-gn.t0,g.p);
+        g.k=k;g.t=fishT-gn.t0;g.kind=gn.kind;g.pitch=wrapPi(p.pitch)*k;g.yaw=wrapPi(p.yaw)*k;g.roll=wrapPi(p.roll)*k;
+        const L=shownLength(m),P=motion.positions,H=motion.heading,q=j*3,hl=Math.hypot(H[q],H[q+2])||1,fx=H[q]/hl,fz=H[q+2]/hl,sx=-fz,sz=fx,x0=P[q],y0=P[q+1],z0=P[q+2];
+        let po=motion.hall?0:k,ground=heightAt(x0,z0);
+        if(po>0)for(const o of motion.obstacles){if(o.kind==="hall")continue;const d=Math.hypot(x0-o.x,z0-o.z*deep)-o.r-L*.5,topY=WORLD.floor+o.h*tall;
+          if(d<L*.4)ground=Math.max(ground,ground+(topY-ground)*(d<=0?1:1-d/(L*.4))); // 바위 · 장식 위에선 그 꼭대기가 바닥이다
+          if(y0-L*.3<=topY&&d<L*.6)po*=d<=0?0:(d/(L*.6))**2*(3-2*d/(L*.6));}
+        let x=x0+(fx*p.fwd+sx*p.side)*L*po,z=z0+(fz*p.fwd+sz*p.side)*L*po,y=y0+p.lift*L*po;
+        if(p.top)y+=(surf-L*(.1+.5*Math.max(0,Math.sin(p.pitch)))-y)*p.top*(motion.hall?0:k);
+        if(p.floor){const thin=.16+(clamp((y0-ground)/L,.02,.16)-.16)*Math.min(1,c.ground);y+=(ground+L*(thin*Math.abs(Math.cos(p.roll))+.07*Math.abs(Math.sin(p.roll))+.42*Math.max(0,-Math.sin(p.pitch)))-y)*p.floor*(motion.hall?0:k);}
+        const mx=5*wide-L*.5,mz=3*deep-L*.4;x=clamp(x,Math.min(-mx,x0),Math.max(mx,x0));z=clamp(z,Math.min(-mz,z0),Math.max(mz,z0));
+        if(habitat?.shoreX)x=Math.min(x,Math.max(x0,habitat.shoreX(y-L*.2,z)-L*.45));
+        if(!p.floor)y=Math.max(y,Math.min(y0,ground+L*.12));if(!p.top)y=Math.min(y,Math.max(y0,tallY(4.6,tall)));
+        const cr=gimCross.get(m);if(cr){const e=(elapsed-cr.t)/.5;if(e>=1||e<0)gimCross.delete(m);else{const w=1-e*e*(3-2*e);x+=cr.x*w;y+=cr.y*w;z+=cr.z*w;}}
+        // 머리는 실제로 가는 쪽 — 옮기는 빠르기를 재서 옆은 방향에, 위아래는 몸 기울기에 더한다(제 자세가 큰 특기 · 옆으로 누운 몸은 덜)
+        let of=gimOff.get(m);if(!of){of={x:x-x0,y:y-y0,z:z-z0,vx:0,vy:0,vz:0};gimOff.set(m,of);}
+        else if(dt>0){const a=1-Math.exp(-dt/.15);of.vx+=((x-x0-of.x)/dt-of.vx)*a;of.vy+=((y-y0-of.y)/dt-of.vy)*a;of.vz+=((z-z0-of.z)/dt-of.vz)*a;of.x=x-x0;of.y=y-y0;of.z=z-z0;}
+        const v=Math.max(L*.3,sw?.v??0),mag=Math.hypot(H[q],H[q+1],H[q+2])||1,vs=Math.tanh((of.vx*sx+of.vz*sz)/(v*.9))*v*.6,nx=fx*v+sx*vs,nz=fz*v+sz*vs,ny=H[q+1]/hl*v,nl=Math.hypot(nx,ny,nz)||1;
+        H[q]=nx/nl*mag;H[q+1]=ny/nl*mag;H[q+2]=nz/nl*mag;
+        g.climb=Math.atan2(of.vy,v+Math.hypot(of.vx,of.vz)*.5)*Math.max(0,1-Math.abs(g.pitch)*1.2)*Math.max(0,1-Math.abs(g.roll)*(gn.kind==="ascend"?0:1));if(g.climb<0)g.climb=Math.max(g.climb,-Math.asin(clamp((y-ground-L*.16)/(L*.5),0,1))); // 바닥에 닿기 전엔 머리를 든다(모래에 박지 않게)
+        P[q]=x;P[q+1]=y;P[q+2]=z;
+        if(dt>0)m.phase+=dt*Math.max(.6,c.effort)*(p.beat-1)*k;
+        if(g.roll)motion.rolls[j]=(motion.rolls[j]??0)+g.roll;
+        gimNow.set(m,g);}
+      else{gimK.delete(m);gimOff.delete(m);gimCross.delete(m);}
+      j++;}}
+    // 물 밖 재주도 저절로 — 개체마다 1분쯤에 한 번(trickDue). 한꺼번에 둘까지만, 쉬거나 뭍이거나 먹는 중이면 이번 차례는 넘긴다
+    if(dt>0&&!reduced.matches&&!inTunnel&&!inDome)for(const[id,m]of swimmers){if(id<0||!trickOf(m.family))continue;const n=trickDue(id,fishT);if(n<0||trickDone.get(id)===n)continue;trickDone.set(id,n);
+      const sw=(m as unknown as StepFish).swim,c=m.course;if(m.visit||sw?.quad||breaches.size>1||startles.has(id)||(c.feed??0)>.05||(c.land??0)>.01||(sw?.haul&&sw.rest>.05)||(meal&&(id===meal.predId||id===meal.ghostId)))continue;
+      startBreach(id,m,0,/dolphin$/.test(m.family),0,true);}
     // 혼자 하는 몸짓(2026-12-24 수조 v2, antics.ts) — 길 위의 자리에 종다운 몸짓(횡전 · 급가속 · 활공 · 갈지자 · 파르르)을 얹는다.
     //   언제 · 무엇을 하는지는 물고기 시계(fishT)와 id 만으로 정해진다(프레임 간격과 무관). 쉬는 중 · 땅 위 · 먹이 · 놀람 · 재주 · 사냥 장면 · 손님은 안 한다
     anticNow.clear();
     if(!reduced.matches&&motion.count){let j=0;for(const[id,m]of swimmers){if(j>=motion.count)break;
-      const an=m.visit||startles.has(id)||breaches.has(id)||(meal&&(id===meal.predId||id===meal.ghostId))?null:anticAt(id,m.family,m.key,fishT,ANTIC);
-      if(an){const sw=(m as unknown as StepFish).swim,c=m.course,kf=anticFree(an.kind,c,sw?.haul?sw.rest:0,sw?.v??0)*(1-Math.min(1,Math.abs(motion.fear[j]??0)*3));
+      const an=(m as unknown as StepFish).swim?.host||gimNow.has(m)||m.visit||startles.has(id)||breaches.has(id)||(meal&&(id===meal.predId||id===meal.ghostId))?null:anticAt(id,m.family,m.key,fishT,ANTIC);
+      if(an&&!gimmickClash(id,m.family,fishT-an.u*an.dur,fishT+(1-an.u)*an.dur,gimForced.get(id))){const sw=(m as unknown as StepFish).swim,c=m.course,kf=anticFree(an.kind,c,sw?.haul?sw.rest:0,sw?.v??0)*(1-Math.min(1,Math.abs(motion.fear[j]??0)*3));
         // 구르기는 시작할 때 정한다 — 헤엄치던 중에 시작했으면 끝까지 한 바퀴를 돌고(중간에 멈추면 뒤집힌 채 남거나 툭 되돌아온다), 아니면 이번엔 안 구른다
         let rollOn=false;if(an.kind==="roll"){const t0=fishT-an.u*an.dur,lt=rollLatch.get(m);rollOn=lt!==undefined&&Math.abs(lt-t0)<.5;if(!rollOn&&an.u<.12&&kf>.85){rollLatch.set(m,t0);rollOn=true;}}
         if(kf>.02||rollOn){const p=anticPose(an,anticPoses[j]??=newAnticPose()),L=motion.lengths[j],P=motion.positions,H=motion.heading,k=j*3;
@@ -1079,7 +1194,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
             const mx=5*wide-L*.5,mz=3*deep-L*.4;x=clamp(x,Math.min(-mx,x0),Math.max(mx,x0));z=clamp(z,Math.min(-mz,z0),Math.max(mz,z0));
             if(habitat?.shoreX)x=Math.min(x,Math.max(x0,habitat.shoreX(y-L*.2,z)-L*.45));
             if(p.lift)y=clamp(y,Math.min(y0,heightAt(x,z)+L*.2),Math.max(y0,tallY(4.6,tall)));
-            P[k]=x;P[k+1]=y;P[k+2]=z;}
+            let ao=anticOff.get(m);if(!ao)anticOff.set(m,ao={x:0,y:0,z:0});ao.x=x-x0;ao.y=y-y0;ao.z=z-z0;P[k]=x;P[k+1]=y;P[k+2]=z;}
           // 머리는 실제로 가는 쪽 — 길의 빠르기에 벗어나는 빠르기를 더한다
           const v=Math.max(.35,sw?.v??0),mag=Math.hypot(H[k],H[k+1],H[k+2])||1,hy=H[k+1]/hl;
           //   벗어나는 빠르기는 길 빠르기의 .7(옆) · .6(위)배에서 부드럽게 눕힌다 — 느린 몸이 큰 몸짓을 하면 머리가 60° 넘게 꺾였다(수조 v2 다듬기)
@@ -1114,7 +1229,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         if(b.trail&&elapsed>=br.trailAt){br.trailAt=elapsed+.05;splash.trail(P[k]-b.hx*L*.45,P[k+1]-b.hy*L*.45,P[k+2],L,elapsed,pl.surface);}}}j++;}}
     // 고래 숨(2026-11-18 [사용자: "고래들 움직임 특성을 줘야해"]) — 숨 쉬러 수면에 머리가 닿으면 숨구멍에서 물안개 기둥이 솟는다. 고래마다 10초에 한 번까지.
     //   혹등 · 귀신고래는 두 갈래(V 자), 향유고래는 앞 왼쪽으로 비스듬히, 나머지는 곧게. 움직임 줄이기 · 터널 · 돔 안에선 안 한다
-    feedWhaleSharks();
+    feedWhaleSharks();gimmickFx(dt);
     if(dt>0&&!reduced.matches&&!inTunnel&&!inDome){const top=waterTop();for(const[id,m]of swimmers){if(!SPOUTERS.test(m.family))continue;const L=shownLength(m),p=m.root.position;spoutFwd.set(1,0,0).applyQuaternion(m.root.quaternion);
       const hx=p.x+spoutFwd.x*L*.32,hy=p.y+spoutFwd.y*L*.32+L*.08,hz=p.z+spoutFwd.z*L*.32;
       if(hy>top-L*.12&&hy<top+L*.6&&elapsed-(spouted.get(id)??-99)>10){spouted.set(id,elapsed);splash.spout(hx,hz,top,L,elapsed,m.family==="sperm_whale"?-.35:0,m.family==="humpback_whale"||m.family==="gray_whale");}}}
@@ -1131,7 +1246,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(!pred||!ghost||reduced.matches)finishMeal();
       else{
         // 두 모델(GLB)이 다 온 뒤에 연다 — 임시 모델에 턱을 달면 갈아 끼울 때 턱이 사라지고 첫 1초를 임시 몸으로 놀았다(최대 MEAL_WAIT_MAX 초 기다린다)
-        if(meal.t0<0){meal.wait+=dt;if(mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;mealSurfaces.set(ghost.root,mealSurface(ghost.root,meal.style==="gulp"));warmBursts();if(!meal.wrap)meal.jaw=addJaw(pred.root,jawFor(pred.family));if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}}
+        if(meal.t0<0){meal.wait+=dt;if(mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;mealSurfaces.set(ghost.root,mealSurface(ghost.root,meal.style==="gulp"));warmBursts();if(!meal.wrap&&!OPEN_MOUTH.test(pred.family))meal.jaw=addJaw(pred.root,jawFor(pred.family));if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}}
         if(meal.t0>=0){const pose=mealPose(elapsed-meal.t0,meal.style);let pi=-1,gi=-1,j=0;for(const id of swimmers.keys()){if(id===meal.predId)pi=j;if(id===meal.ghostId)gi=j;j++;}
         if(pi>=0&&gi>=0){const P=motion.positions,H=motion.heading,calm=reduced.matches;
           // 쫓기 — 먹이는 제 길(달아나는 중)을 가고 사냥꾼이 따라붙는다
@@ -1228,6 +1343,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(m.course.stand)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,m.course.stand*1.4));
       // 바다코끼리가 모래에서 먹이를 찾는 동안 주둥이를 박는다(habits 의 nose — 머리가 아래로, 약 29°)
       if(m.course.nose)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,-m.course.nose*.5));
+      // 특기의 몸 방향(gimmicks.ts) — 왼쪽으로 돌기 · 머리 들기(+)
+      const gp=gimNow.get(m);if(gp){if(gp.yaw)targetQuat.multiply(standQ.setFromAxisAngle(UP_AXIS,gp.yaw));const tip=gp.pitch+gp.climb;if(tip)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,tip));}
       targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,bankAngle(m.course.turn)+(motion.rolls[i]??0)));
       // 사냥 장면의 둘은 계산한 몸 방향 그대로 — 옆모습 돌리기(sideon)와 느린 따라 돌기(초당 2.8)가 머리 흔들기를 10% 로 죽이고 입 자리를 옮겨, 먹이가 입 옆에 떠 있었다
       const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*((m as unknown as StepFish).swim?.quad?12:2.8); // 북극곰은 길 방향 그대로(늦게 돌면 발이 옆으로 미끄러진다)
@@ -1236,8 +1353,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(dt>0&&breaches.has(m.root.userData.id))m.root.quaternion.slerp(targetQuat,Math.min(1,dt*7));
       const sp=startleNow.get(m),ap=anticNow.get(m);
       // 구르는 몸짓은 몸이 바로 따라 돈다(느린 따라 돌기로는 반 바퀴쯤 늦는다)
-      if(dt>0&&ap&&ap.roll)m.root.quaternion.slerp(targetQuat,Math.min(1,dt*6));
-      if(m!==mealGhost){if(sp&&sp.bend)m.animate(m.phase,1,{...m.course,turn:m.course.turn+sp.bend});else if(ap&&(ap.bend||ap.amp!==1)){const ak=anticK.get(m)??1;m.animate(m.phase,1,{...m.course,turn:m.course.turn+ap.bend*ak,amp:m.course.amp*(1+(ap.amp-1)*ak)});}else m.animate(m.phase,1,m.course);}
+      if(dt>0&&(ap&&ap.roll||gp))m.root.quaternion.slerp(targetQuat,Math.min(1,dt*(gp?8:6)));
+      if(m!==mealGhost){if(sp&&sp.bend)m.animate(m.phase,1,{...m.course,turn:m.course.turn+sp.bend});else if(gp)m.animate(m.phase,1,{...m.course,turn:m.course.turn+(gp.kind==="coil"?0:gp.p.bend*gp.k),curl:gp.p.bend*gp.k*(gp.kind==="coil"?1:.35),amp:m.course.amp*(1+(gp.p.amp-1)*gp.k)});else if(ap&&(ap.bend||ap.amp!==1)){const ak=anticK.get(m)??1;m.animate(m.phase,1,{...m.course,turn:m.course.turn+ap.bend*ak,amp:m.course.amp*(1+(ap.amp-1)*ak)});}else m.animate(m.phase,1,m.course);}
       else if(mealVitality>0)m.animate(m.phase,1,{...m.course,dt:dt*mealVitality,turn:0,speed:mealVitality,effort:mealVitality,amp:mealVitality,hover:0});
       // 자란 물고기 — 새 몸을 기다리는 동안은 옛 몸이 그 자리 · 방향으로 헤엄치고, 바꾼 뒤엔 옛 크기에서 1초에 걸쳐 새 크기로(멈춘 그리기는 바로)
       if(m.grow){const g=m.grow;
@@ -1245,13 +1362,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         else{g.k=dt>0?Math.min(1,g.k+dt/GROW_S):1;const e=g.k*g.k*(3-2*g.k);m.root.scale.setScalar(m.scale*(g.from+(1-g.from)*e));if(g.k>=1){m.root.scale.setScalar(m.scale);m.grow=undefined;}}}
       // 놀란 복어는 부푼다(startle.ts — 끝나면 원래 크기)
       else if(sp&&sp.puff!==1){m.root.scale.setScalar(m.scale*sp.puff);m.puffed=true;}
+      else if(gp&&gp.p.puff!==1){m.root.scale.setScalar(m.scale*(1+(gp.p.puff-1)*gp.k));m.puffed=true;}
       else if(m.puffed){m.root.scale.setScalar(m.scale);m.puffed=false;}
       // 원래 크기를 유지한다. 소멸은 복제 재질에서만 처리한다.
       if(m===mealGhost)m.root.scale.setScalar(m.scale);
       // 행사 손님 — 유리 밖에서 들어오는 동안 몸이 자란다(w 0.35 까지) · 나갈 땐 거꾸로. 유리 밖에 걸친 몸이 거의 안 보인다
       if(m.visit&&m.root.visible)m.root.scale.setScalar(m.scale*guestSize(x,m.length));
       if(i<fishShadows.instanceMatrix.count){const floorY=habitat?.heightAt(x,z)??WORLD.floor,h=Math.max(0,y-floorY),s=shownLength(m)*(.75+h*.06);
-        shadowDummy.position.set(x,floorY+.02,z);shadowDummy.rotation.set(0,Math.atan2(-direction.z,direction.x),0);const visibility=m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1;shadowDummy.scale.set(s*visibility*gv,1,s*.5*visibility*gv);shadowDummy.updateMatrix();fishShadows.setMatrixAt(i,shadowDummy.matrix);
+        shadowDummy.position.set(x,floorY+.02,z);shadowDummy.rotation.set(0,Math.atan2(-direction.z,direction.x),0);const visibility=m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1-rideK(m); // 숙주 몸에 붙어 있으면 그림자는 숙주 것 하나다
+        shadowDummy.scale.set(s*visibility*gv,1,s*.5*visibility*gv);shadowDummy.updateMatrix();fishShadows.setMatrixAt(i,shadowDummy.matrix);
         fishShadows.setColorAt(i,shadowTint.setRGB(0,clamp(1-h*.1,.15,1),0));}
       i++;
     }
@@ -1280,6 +1399,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(wdt>0)for(const m of swimmers.values()){if(!m.root.visible)continue;bodyDir.set(1,0,0).applyQuaternion(m.root.quaternion);const L=shownLength(m),p=m.root.position,k=.42*L;waterAt(p.x+bodyDir.x*k,p.y+bodyDir.y*k,p.z+bodyDir.z*k,washA);waterAt(p.x-bodyDir.x*k,p.y-bodyDir.y*k,p.z-bodyDir.z*k,washB);sideV.set(0,0,1).applyQuaternion(m.root.quaternion);
         (m.course as {wash?:number}).wash=((washB[0]-washA[0])*sideV.x+(washB[1]-washA[1])*sideV.y+(washB[2]-washA[2])*sideV.z)/Math.max(.3,L);}
       for(const[id,m]of swimmers){water.nudge(id,nudged);m.root.position.add(nudged);}
+      stickRiders(dt);
       motes?.stir(waterAt,wdt,elapsed,GLOW_LIGHTS[lightKey??""]??0);}
     // 계절 행사 — 거품은 시계로, 빗방울 물결은 움직임 줄이기면 숨긴다(멈춘 물결 고리는 얼룩으로 보인다)
     heat?.update(elapsed);if(seasonLayer)seasonLayer.points.visible=!(seasonLayer.kind==="rain"&&reduced.matches);
@@ -1315,7 +1435,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     }
   }
   // 개발 전용: 창이 숨겨져 rAF 가 멈춰도 시간을 흘려 움직임을 확인한다(host.__aquaStep(초)) — 배포 빌드엔 없다
-  if(process.env.NODE_ENV!=="production"){const dev=new Map<Swimmer,Jaw>();(host as HTMLElement&{__aquaJaw?:(v:number)=>void}).__aquaJaw=(v:number)=>{for(const m of swimmers.values()){if(!isPredator(m.family)||huntOf(m.family).style==="wrap")continue;let j=dev.get(m);if(!j){j=addJaw(m.root,jawFor(m.family));dev.set(m,j);}if(v<=0){j.restore();dev.delete(m);}else j.set(v);}};}
+  if(process.env.NODE_ENV!=="production"){const dev=new Map<Swimmer,Jaw>();(host as HTMLElement&{__aquaJaw?:(v:number)=>void}).__aquaJaw=(v:number)=>{for(const m of swimmers.values()){if(!isPredator(m.family)||huntOf(m.family).style==="wrap"||OPEN_MOUTH.test(m.family))continue;let j=dev.get(m);if(!j){j=addJaw(m.root,jawFor(m.family));dev.set(m,j);}if(v<=0){j.restore();dev.delete(m);}else j.set(v);}};}
   // 개발 전용: 사냥 장면을 바로 다시 본다(host.__aquaHunt("great_white","goldfish"[, true])) — 임시 사냥꾼(id 900000+)을 넣고 가짜 소식으로 장면을 연다. 셋째 값 true 면 다시 보기 카메라(어깨 너머).
   //   이 기기의 '본 소식 번호'는 안 건드린다. 임시 사냥꾼은 음수 id 라 수조 갱신에 안 지워지고 장면이 끝나면 빠진다. 배포 빌드엔 없다
   if(process.env.NODE_ENV!=="production"){let devN=0;(host as HTMLElement&{__aquaHunt?:(pred:string,prey:string,pov?:boolean)=>string}).__aquaHunt=(pred:string,prey:string,pov=false)=>{
@@ -1328,6 +1448,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaAntics?:(sec?:number,all?:boolean)=>unknown}).__aquaAntics=(sec=0,all=false)=>[...swimmers].map(([id,m])=>{const a=anticAt(id,m.family,m.key,fishT+sec);return all?{id,family:m.family,L:m.length,kind:a?.kind??"",on:anticNow.has(m),p:m.root.position.toArray(),q:m.root.quaternion.toArray()}:a?{id,family:m.family,kind:a.kind,u:+a.u.toFixed(2),on:anticNow.has(m),k:+(anticK.get(m)??0).toFixed(2),upY:+new T.Vector3(0,1,0).applyQuaternion(m.root.quaternion).y.toFixed(2),pos:[+m.root.position.x.toFixed(1),+m.root.position.y.toFixed(1),+m.root.position.z.toFixed(1)]}:null;}).filter(Boolean);
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaTime?:()=>number;__aquaCourse?:()=>unknown}).__aquaTime=()=>elapsed;(host as HTMLElement&{__aquaCourse?:()=>unknown}).__aquaCourse=()=>[...swimmers.values()].map((m)=>({family:m.family,jet:m.course.jet??0,rev:m.course.rev??0,amp:m.course.amp,stand:m.course.stand??0,nose:+(m.course.nose??0).toFixed(2),burst:+(m.course.burst??0).toFixed(2),puff:+(m.course.puff??-1).toFixed(2),pos:m.root.position.toArray().map(v=>+v.toFixed(2)),len:+m.length.toFixed(2)}));if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaRocks?:()=>unknown}).__aquaRocks=()=>motion.obstacles.map(o=>({...o})); // 개발 전용: 지금 수조 시각(장면을 정해진 순간으로 넘겨 찍을 때)
   // 개발 전용: 범고래(등 뛰어오르는 물고기)를 누른 것처럼 — host.__aquaBreach() 는 뛰어오른 물고기 id, 없으면 -1
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaGimmick?:(family?:string)=>unknown}).__aquaGimmick=(family?:string)=>[...swimmers].filter(([,m])=>!family||m.family===family).map(([id,m])=>{const ok=family?forceGimmick(id,m):gimNow.has(m),g=gimNow.get(m);return{id,family:m.family,ok,kind:g?.kind??"",t:g?.t??0,k:g?.k??0,lag:(m as unknown as StepFish).lag??0,p:m.root.position.toArray().map(v=>+v.toFixed(2)),h:new T.Vector3(1,0,0).applyQuaternion(m.root.quaternion).toArray().map(v=>+v.toFixed(3)),len:+shownLength(m).toFixed(2),jaw:!!m.feedJaw};});
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaBreach?:(family?:string)=>number}).__aquaBreach=(family?:string)=>{for(const[id,m]of swimmers)if(trickOf(m.family)&&(!family||m.family===family)){startleFish(id);events.fish(id);return id;}return -1;};(host as HTMLElement&{__aquaBreachPlan?:()=>unknown}).__aquaBreachPlan=()=>({tall,wide,deep,plans:[...breaches.values()].map(b=>b.plan)});
   // 개발 빌드 — 그 계열 첫 물고기를 누른 것처럼 놀라게 한다(땅에서 쉬는 중이면 통통 걷기). 돌려주는 값은 놀란 몸짓 종류
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaStartle?:(family:string)=>string}).__aquaStartle=(family:string)=>{for(const[id,m]of swimmers)if(m.family===family){startleFish(id);return startles.get(id)?.kind??(breaches.has(id)?"trick":"none");}return "missing";};

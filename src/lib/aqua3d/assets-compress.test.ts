@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import * as T from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { SPOT_FAMILY_KEYS } from "../spotfamilies.ts";
 
 /** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
 const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
@@ -43,7 +44,7 @@ const webpSize = (b: Buffer): [number, number] => {
   throw new Error(`모르는 WebP ${chunk}`);
 };
 
-test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이하 WebP 내장)이고 압축을 풀면 뼈 · 가중치 · 위치가 말이 된다", async () => {
+test("수조 GLB 전부 배포 형식(meshopt · 양자화 · 512px 이하 WebP 내장)이고 압축을 풀면 뼈 · 가중치 · 위치가 말이 된다", async () => {
   await MeshoptDecoder.ready;
   const mammalKeys=JSON.parse(readFileSync('design/aqua3d-review/mammals-status.json','utf8')).keys as string[];
   assert.equal(new Set(mammalKeys).size,18);
@@ -62,7 +63,9 @@ test("수조 GLB 502개 전부 배포 형식(meshopt · 양자화 · 512px 이�
   const polarKeys=['polar_bear','walrus','emperor_penguin','beluga','kappa','yujin','gentoo_penguin','chinstrap_penguin','adelie_penguin','toothfish','icefish','clione','sea_pig','giant_isopod','antarctic_urchin','salp','bottlenose_dolphin','manatee','dugong'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of polarKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
   // 이무기의 못 6계열(2026-12-08 — V4, 스위치는 아직 꺼짐 · §10.44)
   const imugiKeys=['water_imugi','sansin_sturgeon','unmu_trout','yeouiju_goldfish','baengnyeon_koi','geumbi_mandarin','dokkaebi_ricefish','angae_catfish'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of imugiKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
-  assert.equal(files.filter(f=>f.kind==='fish').length,384+mammalKeys.length+shrimpKeys.length+orcaKeys.length+crabKeys.length+whaleKeys.length+polarKeys.length+150+imugiKeys.length);
+  // 낚시터마다 더한 113종(2026-12-28 — spots170/build170.mjs)
+  const spotKeys=SPOT_FAMILY_KEYS.flatMap(k=>['fry_'+k,'juv_'+k,k]);assert.equal(spotKeys.length,339);for(const key of spotKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
+  assert.equal(files.filter(f=>f.kind==='fish').length,384+mammalKeys.length+shrimpKeys.length+orcaKeys.length+crabKeys.length+whaleKeys.length+polarKeys.length+150+imugiKeys.length+spotKeys.length);
   assert.equal(files.filter(f=>f.kind==='decor').length,37);
   for (const { key, path } of files) {
     const b = readFileSync(path), { json: j, bin } = parse(b);

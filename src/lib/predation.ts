@@ -6,6 +6,7 @@
  *  · 화면은 소식(news 의 ate)을 보고 3D 수조에서 사냥 장면을 다시 그린다(scene.ts — 다가가 물고 피가 번진다). 순수 · three 없음. */
 
 import { isImugiFamily } from "./imugifamilies.ts";
+import { SPOT_HUNTERS, SPOT_RIDERS } from "./spotfamilies.ts";
 
 /** 사냥하는 계열 — 실제로 물고기를 잡아먹는 종(상어 · 가물치 · 쏘가리 · 메기 · 뱀장어 · 아로와나 · 두족류 · 심해 포식자 · 대형 회유어 …). 걸러 먹는 고래상어 · 넓은주둥이상어 · 만타는 아니다 */
 export const PREDATORS: ReadonlySet<string> = new Set([
@@ -17,6 +18,8 @@ export const PREDATORS: ReadonlySet<string> = new Set([
   "spotted_seal", "fur_seal", "steller_sea_lion", "japanese_sea_lion", "otter",
   // 톱상어(2026-11-18) — 톱 주둥이로 모래 속 작은 물고기를 쳐서 잡는다. 고래(수염고래 · 향유고래)는 수조의 물고기를 안 먹는다
   "sawshark",
+  // 낚시터마다 더한 113종 가운데 물고기를 잡아먹는 종(2026-12-28 — spotfamilies.ts 의 hunts)
+  ...SPOT_HUNTERS,
 ]);
 /** 먹이 크기 — 사냥꾼 몸 길이의 이 비율 이하 */
 export const PREY_RATIO = 0.5;
@@ -38,6 +41,8 @@ export function canEat(pred: MealFish, prey: MealFish): boolean {
   if (pred.id === prey.id || !isPredator(pred.family) || pred.stage === 0) return false;
   // 이무기의 못 개체는 안 먹힌다(2% 로 어렵게 담은 것 — lib/imugifamilies)
   if (prey.crown || prey.family === pred.family || isImugiFamily(prey.family)) return false;
+  // 큰 물고기에 붙어 사는 종(빨판상어 — aqua3d/rider.ts)은 제 숙주에게 안 먹힌다. 붙어 다니는 상어가 잡아먹으면 특성이 거꾸로 된다
+  if (SPOT_RIDERS.has(prey.family)) return false;
   return prey.cm > 0 && pred.cm > 0 && prey.cm <= pred.cm * PREY_RATIO;
 }
 /** 수조 안의 상성이 안 맞는 짝(사냥꾼, 먹이) — id 순으로 정렬(두 기기가 같은 순서) */

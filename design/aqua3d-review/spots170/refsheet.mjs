@@ -1,0 +1,7 @@
+// 기준 사진만 한 장에(눈으로 보는 용도 · 커밋하지 않는 out/ 에) — node refsheet.mjs <이름> key…   줄마다 한 종 · 많아야 6장, 왼쪽 숫자가 refpick.json 의 번호
+import {existsSync, readdirSync} from 'node:fs'; import sharp from 'sharp';
+const HERE = 'design/aqua3d-review/spots170', OUT = 'design/aqua3d-review/out', [name, ...keys] = process.argv.slice(2), W = 330, H = 190, N = 6, comp = [];
+await Promise.all(keys.map(async (k, r) => { const ph = [`${HERE}/ref/${k}`, `${OUT}/spots170-eyes/${k}`].flatMap((d) => existsSync(d) ? readdirSync(d).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)).map((f) => `${d}/${f}`) : []).slice(0, N);
+  await Promise.all(ph.map(async (f, i) => { try { comp.push({input: await sharp(f).rotate().resize(W - 4, H - 4, {fit: 'inside'}).flatten({background: '#222'}).toBuffer(), left: i * W, top: r * H + 2}); } catch { /* 깨진 사진은 건너뛴다 */ } }));
+  comp.push({input: Buffer.from(`<svg width="${W}" height="20"><rect width="${k.length * 7.6 + 8}" height="18" fill="#000" opacity=".75"/><text x="4" y="13" font-size="13" fill="#fff" font-family="Menlo">${k}</text></svg>`), left: 0, top: r * H}); }));
+await sharp({create: {width: W * N, height: H * keys.length, channels: 3, background: '#222'}}).composite(comp.sort((a, b) => a.top - b.top || a.left - b.left).sort((a, b) => (a.top % H ? 0 : 1) - (b.top % H ? 0 : 1))).jpeg({quality: 86}).toFile(`${OUT}/spots170-pilot/_ref-${name}.jpg`); console.log(`${OUT}/spots170-pilot/_ref-${name}.jpg`);

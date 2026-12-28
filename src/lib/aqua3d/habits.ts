@@ -5,6 +5,7 @@
 import { ACTIVE_SHRIMP } from "../shrimp.ts";
 import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
 import { ACTIVE_IMUGI } from "../imugifamilies.ts";
+import { SPOT_FAMILIES } from "../spotfamilies.ts";
 import type { HaulTempo } from "./haultraits.ts";
 export type FishHabit = {
   /** 몸 중심이 오가는 높이 */
@@ -113,6 +114,8 @@ const BASE_HABITS: Readonly<Record<string, FishHabit>> = {
   // 새우류 · 갈라파고스 50종
   ...Object.fromEntries(ACTIVE_SHRIMP.map((f) => [f.key, f.habit])),
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.habit])),
+  // 낚시터마다 더한 113종(2026-12-28)
+  ...Object.fromEntries(SPOT_FAMILIES.map((f) => [f.key, f.habit])),
   // 작은 물고기는 무리 지어 위쪽을 빠르게 — 구피 · 은어는 수면 가까이, 테트라는 가운데
   guppy: SCHOOL_TOP,
   tetra: SCHOOL_MID,

@@ -1,0 +1,11 @@
+// 무늬를 칠할 때 쓰는 작은 도구(2026-12-27) — specs170.mjs 가 쓴다. derive170.mjs 와 따로 둔 까닭: 종 표가 derive170 을 다시 부르면 서로 기다리다 멈춘다.
+import {lum, mix, clamp} from '../cardfish/tuna-art.mjs'; import {smooth, noise} from '../cardfish/sheet-art.mjs';
+export {lum, mix, clamp, smooth, noise};
+const len = Math.hypot;
+export const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, cell2 = (x, y) => { let a = 9, b = 9; const X = Math.floor(x), Y = Math.floor(y); for (let j = Y - 1; j <= Y + 1; j++) for (let i = X - 1; i <= X + 1; i++) { const d = len(i + .15 + .7 * hash(i, j) - x, j + .15 + .7 * hash(j + 9, i) - y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return [a, b]; }, seg = (px, py, ax, ay, bx, by) => { const t = clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)); return [len(px - ax - (bx - ax) * t, py - ay - (by - ay) * t), t]; };
+/** 비싼 무늬 함수를 한 번만 — 화소 격자에서 처음 부를 때 계산해 두고 사이는 잇는다(기울기를 재느라 같은 자리를 여러 번 부르는 무늬가 1분 걸리던 것) */
+export const grid = (fn, w = 1024) => { const m = new Float32Array(w * w).fill(NaN), at = (i, j) => { i = clamp(i, 0, w - 1); j = clamp(j, 0, w - 1); const k = j * w + i; return Number.isNaN(m[k]) ? (m[k] = fn(i, j)) : m[k]; }; return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
+/** 비늘 그물 — 엇갈린 비늘 줄에서 비늘 뒤 가장자리(초승달)까지의 거리 0(가장자리) … 1(가운데). sx · sy 비늘 크기(화소) */
+export const scales = (x, y, sx, sy) => { const j = Math.round(y / sy), xx = x / sx - (j & 1 ? .5 : 0), i = Math.round(xx), dx = (xx - i) * 2, dy = (y / sy - j) * 2, r = len(dx * .92 + .32, dy * .9); return [clamp(Math.abs(r - .98) / .42), i, j]; };
+/** 부드러운 얼룩 잡음 −1 … 1 (sheet-art 의 noise 는 사인 둘의 합이라 넓게 쓰면 바둑판이 된다) */
+export const vnoise = (x, y) => { const f = (X, Y) => { const i = Math.floor(X), j = Math.floor(Y), a = X - i, b = Y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }; return (f(x, y) * .65 + f(x * 2.3 + 7.1, y * 2.3 + 3.3) * .35) * 2 - 1; };

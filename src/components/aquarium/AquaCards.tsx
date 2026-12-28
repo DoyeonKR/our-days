@@ -10,6 +10,7 @@ import { fmtCm } from "@/lib/fishingworld";
 import { josa } from "@/lib/josa";
 import { AQUA_LIGHTS } from "@/lib/aqualight";
 import { haulNature, haulRole, isHaulSpecies } from "@/lib/aqua3d/haultraits";
+import { gimmickText } from "@/lib/aqua3d/gimmicks";
 import { asset } from "@/lib/base";
 import { useState } from "react";
 import { FishArt } from "@/components/AquaArt";
@@ -145,6 +146,7 @@ export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName
           <p className="aqua-note">하루 두 번 먹이를 주고 물을 깨끗하게 하면 정성이 올라요 · 둘이 같은 날 돌보면 조금 더.</p>
         </>
       )}
+      {gimmickText(f.family) && <p className="aqua-note aqua-gimmick"><b>특기</b> {gimmickText(f.family)}</p>}
       <p className="aqua-note">
         좋아하는 먹이 {foodOf(likedFood(f.family))?.name}
         {fav ? ` · 좋아하는 장식 ${decorOf(fav)?.name}${favOn ? "(놓여 있어요 — 정성이 더 빨리 차요)" : "(놓아 주면 정성이 더 빨리 차요)"}` : ""}

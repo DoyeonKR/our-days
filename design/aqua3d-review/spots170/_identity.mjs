@@ -1,0 +1,3 @@
+// 확인용: 아무것도 안 바꾼 morph 가 바탕 카드와 같은가(지느러미 뿌리 겹침 · 좌표 어긋남)
+import {baseGeom, morph} from './derive170.mjs'; import {save} from '../cardfish/tuna-art.mjs';
+for (const k of process.argv.slice(2)) { const b = await baseGeom(k), {img} = morph(b.img, b.G, {map: [[b.G.ped, b.G.ped], [b.G.nose, b.G.nose]]}); await save(b.img, 1024, 640, `design/aqua3d-review/out/spots170-pilot/_id-${k}-a.webp`); await save(img, 1024, 640, `design/aqua3d-review/out/spots170-pilot/_id-${k}-b.webp`); let d = 0, n = 0; for (let i = 0; i < img.px.length; i += 4) { if (b.img.px[i + 3] > .5 || img.px[i + 3] > .5) { n++; d += Math.abs(b.img.px[i] - img.px[i]) + Math.abs(b.img.px[i + 3] - img.px[i + 3]) * 255; } } console.log(k, 'mean abs diff', (d / n).toFixed(2)); }

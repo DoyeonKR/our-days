@@ -140,6 +140,9 @@ const TRICK_OF: Record<string, TrickKind> = {
   galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop",
   spotted_dolphin: "spin", pilot_whale: "spyhop", brydes_whale: "breach",
   mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
+  // 뛰어오르는 물고기(2026-12-28 — 높은 등급엔 꼭 기믹이 있게, gimmicks.ts 의 OWN). 백상아리는 실제로 머리를 내밀고 둘러본다
+  marlin: "breach", great_white: "spyhop", arowana: "breach", unmu_trout: "breach", lenok: "breach", arapaima: "breach", dolphinfish: "breach", giant_trevally: "breach",
+  sturgeon: "breach", yellowfin_tuna: "breach", salmon: "breach", masu_salmon: "breach", japanese_flyingfish: "hop",
 };
 export const trickOf = (family: string): TrickKind | null => TRICK_OF[family] ?? null;
 /** 포유류 가족 동시 재주 간격(초) · 최대 동참 수(2026-12-11) — 돌고래는 거의 동시 군무, 큰 고래는 묵직한 시간차, 기각류·해달·수달은 연쇄 반응 */

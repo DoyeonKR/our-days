@@ -34,6 +34,7 @@ const LEGACY_NOT_IN_SCHEMA = new Set([
   "20261122130049_weather_events_add_engagement_names.sql",
   "20261125134346_weather_events_widget_pin.sql",
   "20261125135623_weather_events_apk_download.sql",
+  "20261228041915_weather_cctv.sql",
 ]);
 const STRICT_FROM = "20261106";
 

@@ -691,6 +691,10 @@ html:has(.aqua-shell), html:has(.aqua-shell) body { background: #03121f !importa
 .aqua-net-row small { display: block; }
 .aqua-foodshop { margin-top: 10px; }
 .aqua-foodshop > summary { cursor: pointer; font-size: 12px; font-family: var(--font-micro); line-height: 18px; font-weight: 800; color: #cfe6f5; }
+.aqua-credits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+.aqua-credits li { display: flex; flex-direction: column; min-width: 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); font-size: 12px; font-family: var(--font-micro); line-height: 18px; color: #cfe6f5; overflow-wrap: anywhere; }
+.aqua-credits strong { font-size: 15px; font-family: var(--font-body); line-height: 24px; color: #fff; }
+.aqua-credits a { display: inline-flex; align-items: center; min-height: 36px; margin-right: 14px; color: #7dd3fc; text-decoration: underline; text-underline-offset: 3px; }
 .aqua-req header small { display: inline-flex; align-items: center; gap: 3px; }
 /* 계절 수조 행사(2026-11-13, lib/aquaevent) — 행사 카드 · 한정 장식 받기 · 다음 행사 한 줄 · 보관함의 '한정' 표 · 행사 손님 */
 .aqua-event { border: 1px solid rgba(255, 255, 255, .12); }

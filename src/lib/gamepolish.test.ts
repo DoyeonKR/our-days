@@ -174,7 +174,10 @@ test("미끼 — 한 단계 오를 때 귀한 계열 확률이 1% 안팎만 는�
   assert.ok(reefBase > 55, `맨 위 미끼여도 산호초는 대부분 흔한 셋 — ${reefBase}%`);
   assert.ok(share("reef", 6, "clown") > share("reef", 6, "sea_turtle"), "흰동가리가 귀한 계열보다 흔하다");
   // 2026-11-14 — 거진항은 영웅급 바다 물고기(문어 · 청새리상어 · 방어)가 기본, 전설은 귀한 몫으로만
-  assert.ok(share("starsea", 5, "octopus") + share("starsea", 5, "blue_shark") + share("starsea", 5, "yellowtail") > 90);
+  // 2026-12-28 — 기본 몫에 새 영웅 셋(뚝지 · 삼세기 · 미거지)이 함께 든다. 영웅급이 90% 넘게, 전설은 귀한 몫이라는 약속은 그대로
+  const starBase = ["octopus", "blue_shark", "yellowtail", "smooth_lumpsucker", "shaggy_sea_raven", "okhotsk_snailfish"].map((k) => share("starsea", 5, k));
+  assert.ok(starBase.reduce((a, b) => a + b, 0) > 90);
+  assert.ok(starBase[0] + starBase[1] + starBase[2] > 70, "원래 셋이 여전히 대부분");
 });
 
 test("뒤로 가기 — 링크로 들어와도 Next 의 기록 표시를 지우지 않는다(지우면 시트를 닫을 때 페이지가 새로고침된다)", () => {

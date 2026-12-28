@@ -388,8 +388,8 @@ test("잡을 수 있는 물고기 — 실제 뽑기로 잰 표 · 때 손님이 
   assert.match(panel, /모든 물고기/);
 });
 
-test("모든 어종 — 249종이 도감에 있고, 낚시터에서 실제로 잡히고, 상어 · 횟감이 빠지지 않는다", () => {
-  assert.equal(ALL_SPECIES.length, 249); // 240 + 이무기의 못 8(2026-12-09) + 듀공(2026-12-28)
+test("모든 어종 — 362종이 도감에 있고, 낚시터에서 실제로 잡히고, 상어 · 횟감이 빠지지 않는다", () => {
+  assert.equal(ALL_SPECIES.length, 362); // 240 + 이무기의 못 8(2026-12-09) + 듀공 + 낚시터마다 더한 113(2026-12-28)
   for (const k of ["nurse_shark", "leopard_shark", "blue_shark", "hammerhead", "great_white", "megamouth", "flounder", "rockfish", "sea_bream", "sea_bass", "salmon", "yellowtail", "croaker", "striped_jack"]) {
     assert.ok(speciesOf(k), k);
     assert.ok(SPOTS.some((s) => s.pool.some(([f]) => f === k)), k);
@@ -400,9 +400,9 @@ test("모든 어종 — 249종이 도감에 있고, 낚시터에서 실제로 �
   assert.doesNotMatch(code("src/components/FishRank.tsx"), /SPOTS/);
 });
 
-test("모델 하나 = 물고기 하나 — 675폼이 도감에 있고, 낚시로 전부 만날 수 있다", () => {
-  assert.equal(ALL_FORMS.length, 675); // 648 + 이무기의 못 8 × 3 + 듀공 3
-  assert.equal(new Set(ALL_FORMS.map((x) => x.key)).size, 675);
+test("모델 하나 = 물고기 하나 — 1,014폼이 도감에 있고, 낚시로 전부 만날 수 있다", () => {
+  assert.equal(ALL_FORMS.length, 1014); // 648 + 이무기의 못 8 × 3 + 듀공 3 + 낚시터마다 더한 113 × 3
+  assert.equal(new Set(ALL_FORMS.map((x) => x.key)).size, 1014);
   for (const f of ALL_FORMS) if (f.family !== "sea_turtle") assert.ok(FISH_GLB.has(f.key), f.key);
   const seen = new Set<string>();
   const times = ["dawn", "day", "dusk", "night"] as const, wxs = ["rain", "snow", "clear", null] as const;
@@ -418,7 +418,7 @@ test("모델 하나 = 물고기 하나 — 675폼이 도감에 있고, 낚시로
   const missing = ALL_FORMS.filter((x) => !seen.has(x.key)).map((x) => x.key);
   assert.deepEqual(missing, [], "낚시로 못 만나는 모습");
 });
-test("다 큰 모습이 예전보다 자주 온다 · 첫 낚시터부터 네 계열 — 그래도 치어가 가장 많다", () => {
+test("다 큰 모습이 예전보다 자주 온다 · 첫 낚시터부터 원래 네 계열 + 새 흔한 다섯 — 그래도 치어가 가장 많다", () => {
   let adult = 0, fry = 0;
   const fams = new Set<string>();
   for (let i = 0; i < 6000; i++) {
@@ -429,7 +429,8 @@ test("다 큰 모습이 예전보다 자주 온다 · 첫 낚시터부터 네 �
   }
   assert.ok(adult / 6000 > 0.05 && adult / 6000 < 0.14, String(adult / 6000));
   assert.ok(fry > adult * 4);
-  assert.equal(fams.size, 4);
+  // 2026-12-28 청계천에 흔함 · 보통 다섯(참붕어 · 돌고기 · 밀어 · 몰개 · 민물검정망둑)이 더해졌다 — 고급 셋은 시작 미끼로 안 나온다
+  assert.equal(fams.size, 9);
 });
 test("피버 — 오래 안 나오면 꼭 나온다 · 평소엔 3%", () => {
   assert.equal(rollFever(0.5, FEVER_PITY - 1), false);

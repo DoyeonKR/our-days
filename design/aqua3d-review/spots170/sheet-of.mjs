@@ -1,0 +1,5 @@
+// 그림 여러 장을 한 장으로 — node design/aqua3d-review/spots170/sheet-of.mjs out.jpg 칸폭 줄마다 [--bg #hex] 파일[=라벨]…
+import sharp from 'sharp'; import path from 'node:path';
+const a = process.argv.slice(2), bi = a.indexOf('--bg'), bg = bi >= 0 ? a.splice(bi, 2)[1] : '#8fa9b4', [out, cw, per, ...files] = a, C = +cw, P = +per, CH = Math.round(C * .72), parts = [];
+for (let k = 0; k < files.length; k++) { const [f, lab = path.basename(f)] = files[k].split('='), x0 = k % P * C, y0 = Math.floor(k / P) * CH; const im = await sharp(f).rotate().resize(C - 8, CH - 24, {fit: 'inside'}).png().toBuffer({resolveWithObject: true}); parts.push({input: im.data, left: x0 + 4 + Math.round((C - 8 - im.info.width) / 2), top: y0 + 20 + Math.round((CH - 24 - im.info.height) / 2)}, {input: Buffer.from(`<svg width="${C - 6}" height="18"><text x="2" y="13" font-size="13" font-family="Arial" fill="#111">${lab.replace(/[<&>]/g, '')}</text></svg>`), left: x0, top: y0 + 1}); }
+await sharp({create: {width: P * C, height: Math.ceil(files.length / P) * CH, channels: 3, background: bg}}).composite(parts).jpeg({quality: 88}).toFile(out); console.log(out, files.length);

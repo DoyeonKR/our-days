@@ -24,8 +24,8 @@ const WHALES = new Set(["manatee", "dugong", "bottlenose_dolphin", "beluga", "or
 const MAMMALS = new Set([...PINNIPEDS, ...WHALES]);
 export const isMammal = (family: string) => MAMMALS.has(family);
 const CEPH = new Set(["octopus", "squid", "giant_squid", "kraken", "cuttlefish", "blue_ringed_octopus"]);
-const FLAT = new Set(["flounder", "ray", "skate", "manta", "stingray", "eagle_ray", "marble_ray"]);
-const INFLATE = new Set(["puffer", "porcupinefish"]);
+const FLAT = new Set(["flounder", "marbled_flounder", "roughscale_sole", "ray", "skate", "manta", "stingray", "eagle_ray", "marble_ray"]);
+const INFLATE = new Set(["puffer", "porcupinefish", "guineafowl_puffer"]);
 const TUCK = new Set(["sea_turtle", "starfish", "hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle", "nautilus", "giant_clam", "garden_eel", "sally_lightfoot_crab", "giant_isopod", "sea_pig", "antarctic_urchin"]);
 const JELLY = new Set(["jellyfish", "moon_jelly"]);
 

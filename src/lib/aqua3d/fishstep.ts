@@ -9,8 +9,10 @@ import { haulTempo, newTempo, type HaulTempo } from "./haultraits.ts";
 import { WORLD, floorPose, resolveContacts, schoolCourse, separate, swimObstacles, tallY, type SeparateOptions } from "./world.ts";
 const SEP: SeparateOptions = {};
 import { tunnelSpan } from "./tunnel.ts";
+import { BACK_SLOTS, BELLY_SLOTS, RIDERS_PER_HOST, hostLow, hostScore, isRider, ridePhase, slotOffset, type RidePhase } from "./rider.ts";
 
 export type StepFish = { family: string; key: string; length: number; phase: number; course: Course;
+  /** 그려지는 몸길이(실제 비율 — scene.ts). 없으면 length */ shown?: number; /** 길 시간을 늦춘 만큼(초 — 특기, gimmicks.ts 의 pathLag) */ lag?: number;
   /** 프레임 사이에 이어 가는 값 — stepFish 가 처음 볼 때 만든다(엔진은 안 넘겨도 된다). 물고기가 바뀌면 새 객체라 새로 시작한다 */
   swim?: SwimState;
   /** 행사 손님 물고기(2026-11-18, aquaevent.visitWeight) — 있으면 수조 물고기가 아니다: 먹이에 안 모이고 · 고래상어를 안 따르고 · 겹침 밀기 · 몸 밀어내기에
@@ -41,12 +43,14 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   cx: number; cy: number; cz: number; corr: boolean; /** 지난 프레임의 보정 목표 — 한 프레임에 확 바뀌었나(순간 이동)를 본다 */ ptx: number; pty: number; ptz: number;
   /** 고래상어 대형 자리를 천천히 따라간 값(2026-11-20, ESCORT_TAU)과 대형에 낀 정도(0~1) */
   ex: number; ey: number; ez: number; ew: number; eok: boolean;
+  /** 큰 물고기에 붙어 다니는 몸인가(rider.ts — 빨판상어) · 물고기 번호 · 지금 붙을 숙주(없으면 null) · 붙는 때와 자리 · 등에 붙나 */
+  rider: boolean; rid: number; host: StepFish | null; ride: RidePhase; back: boolean;
   /** 몸 단계(BODY) — 화면에 그리는 몸의 자리 · 빠르기, 지난 목표 자리, 몸을 잡았던 수조 크기 */
   bx: number; by: number; bz: number; bvx: number; bvy: number; bvz: number; tpx: number; tpy: number; tpz: number; bok: boolean; bw: number; bt: number; bd: number };
 const swimStateOf = (m: StepFish): SwimState => {
   const a = anatomy(m.family, m.key), h = habitOf(habitKey(m.family, m.key));
   return {
-    x: 0, y: 0, z: 0, v: 0, yaw: 0, ready: false, cx: 0, cy: 0, cz: 0, corr: false, ptx: 0, pty: 0, ptz: 0, ex: 0, ey: 0, ez: 0, ew: 0, eok: false, bx: 0, by: 0, bz: 0, bvx: 0, bvy: 0, bvz: 0, tpx: 0, tpy: 0, tpz: 0, bok: false, bw: 0, bt: 0, bd: 0, fvx: 0, fvy: 0, fvz: 0, fpx: 0, fpy: 0, fpz: 0, fok: false, lift: 0, ohx: 1, ohy: 0, ohz: 0, oh: false, ceph: !!h.ceph || a.kind === "jelly",
+    x: 0, y: 0, z: 0, v: 0, yaw: 0, ready: false, cx: 0, cy: 0, cz: 0, corr: false, ptx: 0, pty: 0, ptz: 0, ex: 0, ey: 0, ez: 0, ew: 0, eok: false, rider: isRider(m.family), rid: 0, host: null, ride: { on: true, slot: 0, off: 0 }, back: false, bx: 0, by: 0, bz: 0, bvx: 0, bvy: 0, bvz: 0, tpx: 0, tpy: 0, tpz: 0, bok: false, bw: 0, bt: 0, bd: 0, fvx: 0, fvy: 0, fvz: 0, fpx: 0, fpy: 0, fpz: 0, fok: false, lift: 0, ohx: 1, ohy: 0, ohz: 0, oh: false, ceph: !!h.ceph || a.kind === "jelly",
     stride: bendProfile(m.family, m.key).stride, freq: a.frequency,
     // 박자를 빠르기로 바꾸지 않는 몸 — 해파리(갓 박자는 길의 jet) · 불가사리 · 거북(turtle.ts 가 따로 젓는다 — 쉬는 동안은 habits 가 effort 를 줄인다)
     own: m.family === "starfish" || m.family === "sea_turtle" || a.kind === "jelly",
@@ -162,7 +166,7 @@ let MASS = new Float32Array(64);
 const massAt = (n: number) => { if (MASS.length <= n) MASS = new Float32Array(Math.max(n + 1, MASS.length * 2)); return MASS; };
 let CPREV = new Float32Array(192);
 const contactPrev = (n: number) => { if (CPREV.length < n) CPREV = new Float32Array(Math.max(n, CPREV.length * 2)); return CPREV; };
-const CONTACT = { heading: new Float32Array(0) as ArrayLike<number>, mass: MASS as ArrayLike<number>, pinned: undefined as ArrayLike<number> | undefined, disc: undefined as ArrayLike<number> | undefined, scale: 1, deep: 1, top: 4.7, rocks: undefined as readonly Obstacle[] | undefined, tall: 1, ground: undefined as ((x: number, z: number) => number) | undefined, beachMaxX: undefined as number | undefined };
+const CONTACT = { heading: new Float32Array(0) as ArrayLike<number>, mass: MASS as ArrayLike<number>, pinned: undefined as ArrayLike<number> | undefined, disc: undefined as ArrayLike<number> | undefined, skip: undefined as ArrayLike<number> | undefined, scale: 1, deep: 1, top: 4.7, rocks: undefined as readonly Obstacle[] | undefined, tall: 1, ground: undefined as ((x: number, z: number) => number) | undefined, beachMaxX: undefined as number | undefined };
 const discAt = (n: number) => { if (DISC.length <= n) { const d = new Float32Array(DISC.length * 2); d.set(DISC); DISC = d; } return DISC; };
 // 길 옵션 — 프레임마다 · 물고기마다 새 객체를 안 만든다(2026-11-12)
 const OPTS = { obstacles: undefined as readonly Obstacle[] | undefined, feed: null as Feed | null, deep: 1, tall: 1, hall: null as Hall | null, leaderLength: 0 as number | undefined, out: undefined as Course | undefined, haul: undefined as HaulTempo | undefined };
@@ -183,7 +187,7 @@ export function escortSlot(i: number, whaleL: number, L: number, elapsed: number
 function whaleEscort(n: number, fishes: StepFish[], b: StepBuffers, elapsed: number, dt: number, wide: number, deep: number, tall: number) {
   let wk = -1;
   for (let k = 0; k < n; k++) if (fishes[k].family === "whale_shark" && !fishes[k].visit && (wk < 0 || b.lengths[k] > b.lengths[wk])) wk = k;
-  if (wk < 0) { for (let k = 0; k < n; k++) { const st = fishes[k].swim; if (st) { st.ew = 0; st.eok = false; } } return; }
+  if (wk < 0) { for (let k = 0; k < n; k++) { const st = fishes[k].swim; if (st && !st.rider) { st.ew = 0; st.eok = false; } } return; }
   const W = b.courses[wk], WL = b.lengths[wk], hx = W.dx, hz = W.dz, hl = Math.sqrt(hx * hx + hz * hz) || 1, fx = hx / hl, fz = hz / hl;
   const top = tallY(4.7, tall);
   // 2026-11-18 [사용자: "크기작은 개체 오름차순 최대 5마리만"] — 따를 수 있는 몸 중 가장 작은 것부터 WHALE_ESCORT_MAX 마리만(같은 크기면 수조 순서)
@@ -191,6 +195,8 @@ function whaleEscort(n: number, fishes: StepFish[], b: StepBuffers, elapsed: num
   for (let k = 0; k < n; k++) {
     if (k === wk) continue;
     const m = fishes[k], st = m.swim!, L = b.lengths[k];
+    // 빨판상어는 뒤를 따르지 않고 몸에 붙는다(아래 rideAlong)
+    if (st.rider) continue;
     if (L >= WL || m.family === "starfish" || st.den || (st.haul && st.rest > 0.05)) continue;
     // 행사 손님은 잠깐 들르는 그림 — 고래상어 무리에 안 낀다
     if (m.visit) continue;
@@ -205,6 +211,7 @@ function whaleEscort(n: number, fishes: StepFish[], b: StepBuffers, elapsed: num
   for (let k = 0; k < n; k++) {
     if (k === wk) continue;
     const st = fishes[k].swim!, L = b.lengths[k], slot = ESCORT.indexOf(k), c = b.courses[k];
+    if (st.rider) continue;
     if (slot < 0 && st.ew <= 0) continue;
     if (slot >= 0) {
       const s = escortSlot(slot, WL, L, elapsed);
@@ -235,6 +242,64 @@ function whaleEscort(n: number, fishes: StepFish[], b: StepBuffers, elapsed: num
   }
   void dt;
 }
+/** 큰 물고기에 붙어 다니기(rider.ts, 2026-12-28) — 붙는 물고기의 길을 숙주 곁으로 옮긴다. 살갗에 딱 붙이는 것은 화면(scene.ts stickRiders)이 몸짓까지 다 끝난 숙주 몸을 보고 한다.
+ *  여기서 숙주를 정해 두는(st.host) 까닭: 물속을 헤엄쳐 숙주에게 다가가 붙고, 떨어질 때도 그 곁에서 떨어지게(수조 반대편 제 길에서 순간 이동하지 않게).
+ *  고르는 순서는 물고기 번호 순 — 두 기기의 배열 순서가 달라도 같은 숙주를 고른다 */
+const RIDING: number[] = [], RIDER_OFF = { x: 0, y: 0, z: 0 };
+let HOSTED = new Int8Array(64), RIDER_SKIP = new Uint8Array(64);
+/** 숙주 곁 자리를 따라가는 시간(초) */
+export const RIDE_TAU = 0.3;
+function rideAlong(n: number, fishes: StepFish[], b: StepBuffers, elapsed: number, dt: number, wide: number, deep: number, tall: number) {
+  RIDING.length = 0;
+  for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.rider && !fishes[k].visit) RIDING.push(k); }
+  if (!RIDING.length) return;
+  if (HOSTED.length < n) HOSTED = new Int8Array(Math.max(n, HOSTED.length * 2));
+  HOSTED.fill(0, 0, n);
+  RIDING.sort((p, q) => fishes[p].swim!.rid - fishes[q].swim!.rid);
+  const top = tallY(4.7, tall), step = Math.min(dt, 0.25), a = dt > 0 ? 1 - Math.exp(-step / RIDE_TAU) : 0, ain = dt > 0 ? 1 - Math.exp(-step / ESCORT_IN) : 0;
+  for (const k of RIDING) {
+    const m = fishes[k], st = m.swim!, L = m.shown ?? b.lengths[k], c = b.courses[k];
+    let best = -1, score = 0;
+    for (let j = 0; j < n; j++) {
+      const o = fishes[j], os = o.swim!;
+      if (j === k || o.visit || HOSTED[j] >= RIDERS_PER_HOST) continue;
+      const v = hostScore(o.family, o.key, o.shown ?? b.lengths[j], L);
+      if (v > score || (v > 0 && v === score && os.rid < fishes[best].swim!.rid)) { best = j; score = v; }
+    }
+    // 먹이가 오면 숙주에게서 떨어져 먹으러 간다
+    if (best < 0 || (c.feed ?? 0) > 0.25) {
+      st.host = null; st.ew -= st.ew * ain;
+      if (st.ew < 0.01) { st.ew = 0; st.eok = false; continue; }
+    } else {
+      const h = fishes[best], hs = h.swim!, W = b.courses[best], HL = h.shown ?? b.lengths[best], nth = HOSTED[best]++;
+      st.host = h; st.back = hostLow(h.family, h.key); ridePhase(st.rid, nth, elapsed, st.ride);
+      const hl = Math.sqrt(W.dx * W.dx + W.dz * W.dz) || 1, fx = W.dx / hl, fz = W.dz / hl;
+      const o = slotOffset((st.back ? BACK_SLOTS : BELLY_SLOTS)[st.ride.slot], HL, L, st.ride.off, RIDER_OFF);
+      const P = b.positions, mx = 5 * wide - 0.1 - L / 2, mz = 3 * deep - 0.1 - L / 2;
+      let tx = Math.max(-mx, Math.min(mx, P[best * 3] + fx * o.x - fz * o.z)), ty = P[best * 3 + 1] + o.y;
+      const tz = Math.max(-mz, Math.min(mz, P[best * 3 + 2] + fz * o.x + fx * o.z));
+      if (b.shore) tx = Math.min(tx, b.shore(ty - L * 0.2, tz) - L * 0.45);
+      ty = Math.max(WORLD.floor + 0.15 + L * 0.12, Math.min(top - L * 0.1, ty));
+      // 수조를 처음 켤 때는 이미 붙어 있다 — 매번 헤엄쳐 가는 장면부터 보이지 않게
+      if (!st.eok) { if (st.ready) { st.ex = c.x; st.ey = c.y; st.ez = c.z; } else { st.ex = tx; st.ey = ty; st.ez = tz; st.ew = 1; } st.eok = true; }
+      const mxs = (tx - st.ex) * a, mys = (ty - st.ey) * a, mzs = (tz - st.ez) * a, go = Math.sqrt(mxs * mxs + mys * mys + mzs * mzs);
+      // 숙주보다 빨라야 따라잡는다 — 몸길이의 4배/초 또는 숙주 빠르기의 1.6배
+      const cap = Math.max(4 * L, hs.v * HL * 1.6, 1.2) * step, q = go > cap && go > 1e-9 ? cap / go : 1;
+      st.ex += mxs * q; st.ey += mys * q; st.ez += mzs * q;
+      st.ew += (1 - st.ew) * ain; if (st.ew > 0.995) st.ew = 1;
+      const mag = Math.sqrt(c.dx * c.dx + c.dz * c.dz) || 1;
+      c.dx += (fx * mag - c.dx) * st.ew; c.dz += (fz * mag - c.dz) * st.ew; c.dy += (W.dy * mag / hl - c.dy) * st.ew;
+      c.turn += (W.turn * 0.5 - c.turn) * st.ew;
+    }
+    const w = st.ew;
+    c.x += (st.ex - c.x) * w; c.y += (st.ey - c.y) * w; c.z += (st.ez - c.z) * w; c.ground *= 1 - w;
+    st.yaw = Math.atan2(-c.dz, c.dx);
+    b.positions[k * 3] = c.x; b.positions[k * 3 + 1] = c.y; b.positions[k * 3 + 2] = c.z;
+    b.heading[k * 3] = c.dx; b.heading[k * 3 + 1] = c.dy; b.heading[k * 3 + 2] = c.dz; b.pinned[k] = c.ground;
+  }
+}
+/** 숙주 곁에 있나 — 겹침 밀기 · 몸 닿기 · 몸 따라가기를 거치지 않는다(작은 몸이 숙주를 밀어내지 않게) */
+const riding = (st: SwimState) => st.rider && st.ew > 0.01;
 /** 물가 쪽으로 길 줄이기(2026-11-18 [사용자: "수조 안의 개체들이 해변 절벽에서 계속 군집하는 경향이 있어 수영 알고리즘의 변경이 필요"]) —
  *  길(habits)은 수조 가로 전체를 쓰는데, 모래사장 단계(8단계부터)는 오른쪽이 모래라 예전엔 물가(shore)를 넘은 자리를 물가 선에 그대로 붙였다.
  *  그 결과 물가 너머로 가는 길은 전부 경사면 한 줄에 쌓였다(8 · 9단계 물고기-프레임의 44% 가 물가 몸길이 0.3 안 — 2026-11-18 측정).
@@ -263,6 +328,9 @@ export function visitBlend(c: Course, L: number, wide: number, v: { w: number; d
   if (Math.abs(c.dx) + Math.abs(c.dy) + Math.abs(c.dz) < 1e-6) c.dx = v.dw < 0 ? -0.1 : 0.1;
   c.feed = 0;
 }
+/** 길 시간을 늦춘 물고기(특기 — gimmicks.ts 의 pathLag)도 먹이는 제때 온다 — 먹이를 준 때를 같이 늦춘다 */
+const LAG_FEED = { t: 0, x: 0 };
+const lagFeed = (f: { t: number; x: number }, lag: number) => { LAG_FEED.t = f.t - lag; LAG_FEED.x = f.x; return LAG_FEED; };
 /** 한 프레임 — swimmers 의 순서가 buffers 의 순서다. elapsed 는 수조 시계(초), dt 는 이번 프레임(초, 0 이면 멈춘 그리기) */
 export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: ReadonlyMap<number, { leader: number; slot: number }>, lengthOf: (id: number) => number | undefined,
   elapsed: number, dt: number, w: StepWorld, b: StepBuffers) {
@@ -304,7 +372,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       const leadLen = lengthOf(sc?.leader ?? id);
       // 잠수가 쉼터를 오가는 때를 피하도록 길에도 같은 뭍 시계를 준다 — 무리는 대장 길을 따르므로 대장의 시계
       { const s0 = m.swim!; opts.haul = s0.haul ? (s0.school && sc && sc.leader !== id ? TEMPOS.get(sc.leader) ?? s0.tempo : s0.tempo) : undefined; }
-      opts.leaderLength = leadLen; opts.out = c; opts.feed = m.visit ? null : w.feed; schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed, m.length, habitKey(m.family, m.key), wide, opts);
+      opts.leaderLength = leadLen; opts.out = c; const lag = m.lag ?? 0; opts.feed = m.visit ? null : w.feed; if (lag && opts.feed) opts.feed = lagFeed(opts.feed, lag); schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed - lag, m.length, habitKey(m.family, m.key), wide, opts);
       // 해양 포유류 — 헤엄 길을 바위 · 모래사장 · 수면 쉼터와 섞는다(가족이면 어미와 같은 시각 · 이웃 자리)
       const sw = m.swim!;
       if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, m.length, wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
@@ -319,7 +387,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     //   높이 · 깊이는 제 길 그대로라 그 높이로 옆에서 헤엄쳐 들어오고 나간다. 머리 방향은 섞은 자리의 빠르기(들어올 땐 오른쪽, 나갈 땐 왼쪽)
     if (m.visit) visitBlend(c, m.length, wide, m.visit);
     // 몸이 도는 빠르기 — 무리 따라가는 물고기는 대장 길의 turn 이 아니라 제 머리 방향이 실제로 돈 빠르기(예전엔 대장의 C 자를 그대로 따라 했다)
-    const st = (m.swim ??= swimStateOf(m));
+    const st = (m.swim ??= swimStateOf(m)); st.rid = id;
     let yaw = Math.atan2(-c.dz, c.dx);
     const follower = !!sc && sc.slot > 0 && st.school;
     // 무리 따라가는 물고기의 머리 — 제가 실제로 가는 쪽을 보게 한 뒤로(world.schoolCourse) 거의 멈춰 있을 때(먹이가 끝나 돌아설 때 · 대장 둘레를 맴돌 때)
@@ -348,17 +416,20 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   }
   b.count = n;
   whaleEscort(n, fishes, b, elapsed, dt, wide, deep, tall);
+  rideAlong(n, fishes, b, elapsed, dt, wide, deep, tall);
+  if (RIDER_SKIP.length < n) RIDER_SKIP = new Uint8Array(Math.max(n, RIDER_SKIP.length * 2));
+  for (let k = 0; k < n; k++) RIDER_SKIP[k] = riding(fishes[k].swim!) ? 1 : 0;
   // 2) 물고기끼리 깊이 겹치지 않게 — 보정값이 천천히 따라간다(떨림 없음, world.separate). 깊은 수조는 앞뒤 유리도 깊다
   const off = b.offsets.length >= n * 3 ? b.offsets : null;
   // 몸 방향(heading) · 둥근 판(DISC)을 주면 긴 몸 · 바닥 물고기는 몸통 캡슐 사이 거리로도 본다. 장애물을 주면 장식 · 바위 속으로는 안 민다
   SEP.obstacles = w.obstacles; SEP.tall = tall;
   if (off) {
-    SEP.n = n; SEP.pinned = b.pinned; SEP.scale = wide; SEP.deep = deep; SEP.heading = b.heading; SEP.disc = DISC; separate(b.positions, b.lengths, off, dt, SEP);
+    SEP.n = n; SEP.pinned = b.pinned; SEP.scale = wide; SEP.deep = deep; SEP.heading = b.heading; SEP.disc = DISC; SEP.skip = RIDER_SKIP; separate(b.positions, b.lengths, off, dt, SEP);
     // 굴에 사는 물고기(곰치)는 겹침 밀기로 굴 밖에 끌려 나오지 않는다 — 비키는 건 다른 물고기 몫
     for (let k = 0; k < n; k++) if (fishes[k].swim!.den) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     for (let k = 0; k < n; k++) if (fishes[k].swim!.quad) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     // 행사 손님도 — 유리 밖에서 들어오고 나가는 길이 겹침 밀기로 흐트러지지 않게(비키는 건 수조 물고기 몫)
-    for (let k = 0; k < n; k++) if (fishes[k].visit) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
+    for (let k = 0; k < n; k++) if (fishes[k].visit || RIDER_SKIP[k]) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     // 바위 위에서 쉬는 포유류는 바위에서 떨어지지 않게 밀지 않고, 넓은 해변 위에 완전히 올라선 뒤(lk > 0.85)에는 수평(x, z)으로만 부드럽게 비켜 엉킴을 막는다(y 는 0)
     for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? 0.35 : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
   }
@@ -431,7 +502,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     const M = massAt(n);
     for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.quad ? 0 : st.haul && st.rest > 0.5 ? (b.beach && !st.float ? 0.45 : 0.15) : 1 - 0.6 * Math.min(1, b.pinned[k])) / (1 + (b.lengths[k] / 1.5) ** 2); }
     // ↑ 몸이 클수록 덜 밀린다(2026-11-19 — 무게는 몸길이의 세제곱이라 고래가 구피와 똑같이 밀려 옆으로 미끄러졌다; 제곱으로 누름)
-    CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt; CONTACT.beachMaxX = b.beach ? (b.beach.maxX ?? BEACH_RIGHT_X * wide) : undefined;
+    CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.skip = RIDER_SKIP; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt; CONTACT.beachMaxX = b.beach ? (b.beach.maxX ?? BEACH_RIGHT_X * wide) : undefined;
     // __noContacts — 테스트가 밀어내기 없는 기준을 재는 스위치(contacts.test)
     if (!(globalThis as { __noContacts?: boolean }).__noContacts) {
       // 밀어낸 만큼을 겹침 밀기 보정값(offsets)에도 남긴다 — 다음 프레임이 원래 길에서 다시 시작하면 매 프레임 파고들었다 튕겨 나와 한 칸에 몸길이 반씩 튀었다
@@ -499,7 +570,7 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
     const m = fishes[k], st = m.swim!, c = b.courses[k], L = Math.max(0.05, b.lengths[k]);
     const tx = P[k * 3], ty = P[k * 3 + 1], tz = P[k * 3 + 2];
     if (b.targets && b.targets.length >= (k + 1) * 3) { b.targets[k * 3] = tx; b.targets[k * 3 + 1] = ty; b.targets[k * 3 + 2] = tz; }
-    const exempt = st.den || st.quad || !!m.visit;
+    const exempt = st.den || st.quad || !!m.visit || RIDER_SKIP[k] === 1;
     const resized = st.bw !== wide || st.bt !== tall || st.bd !== deep;
     let bx = st.bx, by = st.by, bz = st.bz;
     if (!st.bok || resized || dt > 0.25 || exempt) {

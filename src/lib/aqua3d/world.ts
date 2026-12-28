@@ -292,6 +292,8 @@ export type SeparateOptions = {
   n?: number;
   /** 1 이면 바닥에 붙어 사는 물고기 — 위아래로는 안 밀고 옆으로만 */
   pinned?: ArrayLike<number>;
+  /** 1 이면 이 물고기는 밀지도 밀리지도 않는다(숙주 몸에 붙은 빨판상어 — rider.ts) */
+  skip?: ArrayLike<number>;
   /** 넓힌 어항의 가로 배율 — 민 자리도 유리 안에 있게 */
   scale?: number;
   /** 밀어내는 정도(1 = 딱 안 겹칠 만큼) */
@@ -383,6 +385,7 @@ export function separate(pos: ArrayLike<number>, lengths: ArrayLike<number>, off
   nearC.fill(0, 0, n);
   if (obs && obs.length) for (let i = 0; i < n; i++) nearOf(obs, pos, i, lengths[i], hd, deep, tall);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (opts.skip && (opts.skip[i] || opts.skip[j])) continue;
     const dx = pos[i * 3] - pos[j * 3], dy = (pos[i * 3 + 1] - pos[j * 3 + 1]) * 2, dz = pos[i * 3 + 2] - pos[j * 3 + 2];
     // 몸은 길고 납작하다 — 옆으로 몸길이 0.3 배, 위아래는 그 절반이면 겹친 것으로 본다(위아래 차이를 2배로 쳐서)
     const need = 0.3 * (lengths[i] + lengths[j]);

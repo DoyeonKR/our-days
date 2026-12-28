@@ -8,6 +8,8 @@ import expansion4 from "../design/aqua3d-review/expansion4-prompts.json" with { 
 import mammals from "../design/aqua3d-review/mammals-prompts.json" with { type: "json" };
 import shrimp from "../design/aqua3d-review/shrimp-prompts.json" with { type: "json" };
 import { GALAPAGOS_FAMILIES } from "../src/lib/galapagos.ts";
+import { SPOT_FAMILIES } from "../src/lib/spotfamilies.ts";
+import spotSpecies from "../design/aqua3d-review/spots170/species.json" with { type: "json" };
 // 갈라파고스 50종(2026-11-30) — 종마다 학명 · 몸 · 무늬 설명. 3D 기준 시트 프롬프트도 같은 파일에 있다(galapagos/REMAKE.md)
 import { GALAPAGOS_ART } from "../design/aqua3d-review/galapagos/galapagos-prompts.mjs";
 
@@ -60,6 +62,13 @@ const CRAB = {
 const ORCA_FRY = "Real newborn killer whale calf (Orcinus orca): short rounded body, proportionally large head and flippers, small curved dorsal fin, the white areas tinged pale orange-peach as in real newborn calves, black elsewhere, faint fetal fold lines on the flank. Exact side view, head RIGHT.";
 const ORCA_JUV = "Real juvenile killer whale (Orcinus orca), about one third grown: longer body than the calf, white patches now clean white, small upright dorsal fin not yet tall, faint grey saddle. Exact side view, head RIGHT.";
 
+// 낚시터마다 더한 113종(2026-12-28) — 지금 그림은 실제 사진에서 살갗을 옮긴 모델을 찍은 것(design/aqua3d-review/spots170). 다시 그릴 때 쓰는 설명은 species.json 의 성체 설명에서 만든다
+const SPOT_SHEET = new Map(Object.values(spotSpecies).flat().map((r) => [r.key, r.sheet]));
+const spotSubject = (key) => { const s = SPOT_SHEET.get(key); if (!s) throw Error(`${key} 설명이 없다`); return s; };
+const spotYoung = (key, stage) => { const s = spotSubject(key).replace(/^Real adult /, "Real "); return stage === "fry"
+  ? `Newly free-swimming fry of ${s} Short juvenile trunk, proportionately fuller head and natural larval eyes, delicate developing fins, markings only beginning to show.`
+  : `Immature juvenile of ${s} Recognizably younger body proportions, relatively larger head than adult, markings softer than the adult.`; };
+
 // [계열 key, 한국어, 치어 설명, 어린 물고기 설명]
 export const YOUNG = [
   ...native.species.map(({key, name}) => [key, name,
@@ -76,6 +85,7 @@ export const YOUNG = [
   ["orca", "범고래", ORCA_FRY, ORCA_JUV],
   ...Object.entries(CRAB).map(([key, [name, , , f, j]]) => [key, name, f, j]),
   ...GALAPAGOS_FAMILIES.map(({ key, name }) => [key, name, GALAPAGOS_ART[key][1], GALAPAGOS_ART[key][2]]),
+  ...SPOT_FAMILIES.map(({ key, name }) => [key, name, spotYoung(key, "fry"), spotYoung(key, "juv")]),
   ...expansion4.species.map(({key, name}) => [key, name,
     expansion4.items.find(i => i.key === `fry_${key}`).subject,
     expansion4.items.find(i => i.key === `juv_${key}`).subject]),
@@ -112,6 +122,7 @@ export const FINALS = [
   ...shrimp.species.map(({key, name}) => [key, name, SHRIMP_GRADE[key], shrimpSubject(key)]),
   ...Object.entries(CRAB).map(([key, [name, grade, adult]]) => [key, name, grade, adult]),
   ...GALAPAGOS_FAMILIES.map(({ key, name, grade }) => [key, name, grade, GALAPAGOS_ART[key][0]]),
+  ...SPOT_FAMILIES.map(({ key, name, grade }) => [key, name, grade, spotSubject(key)]),
   ["orca", "범고래", "신화", "Real adult killer whale (Orcinus orca): powerful streamlined black body, rounded blunt head with closed mouth, white oval eye patch behind and above a tiny dark eye, white lower jaw and belly with sweeping flank marking, grey saddle patch behind a tall dorsal fin, broad paddle-shaped pectoral flippers, horizontal tail flukes. Exact side view, head RIGHT, neutral straight swimming pose, matte skin with no white specular streaks."],
   ...expansion.species.map(([key, name, grade]) => [key, name, grade, expansion.items.find(i => i.key === key).subject]),
   ["catfish", "메기", "고급", "Real adult Korean Amur catfish (Silurus asotus), long flat dark-olive scaleless body, broad flattened head, one long maxillary barbel pair and one short mandibular barbel pair, small natural eyes, tiny dorsal fin and long anal fin. Exact side view, head RIGHT, neutral straight swimming pose."],

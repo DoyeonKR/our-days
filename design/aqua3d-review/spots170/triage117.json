@@ -1,0 +1,882 @@
+{
+ "about": "117종을 기준 사진과 나란히 놓고 본 분류(2026-12-28). shape 모양이 틀림 · pattern 무늬/색 또는 가벼운 모양 · painted 모양은 대체로 맞지만 그린 티 · noref 옆모습 사진 없음. ref 는 ref/<key> 다음 out/spots170-eyes/<key> 순서의 사진 번호(첫째가 기준).",
+ "species": {
+  "alligator_gar": {
+   "class": "shape",
+   "ref": [
+    4
+   ],
+   "note": "주둥이 · 등 · 뒷지느러미 자리"
+  },
+  "amur_goby": {
+   "class": "painted",
+   "ref": [
+    1,
+    2
+   ],
+   "note": ""
+  },
+  "antarctic_dragonfish": {
+   "class": "shape",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "납작한 오리 주둥이"
+  },
+  "antarctic_spiny_plunderfish": {
+   "class": "shape",
+   "ref": [
+    1,
+    2
+   ],
+   "note": "옆모습 없음",
+   "noLateral": true
+  },
+  "asian_sheepshead_wrasse": {
+   "class": "shape",
+   "ref": [
+    3,
+    1
+   ],
+   "note": "이마 혹 · 턱"
+  },
+  "banded_archerfish": {
+   "class": "shape",
+   "ref": [
+    3
+   ],
+   "note": "지느러미가 너무 크다"
+  },
+  "barbel_chub": {
+   "class": "painted",
+   "ref": [
+    2,
+    3
+   ],
+   "note": ""
+  },
+  "barbel_steed": {
+   "class": "pattern",
+   "ref": [
+    1,
+    3
+   ],
+   "note": "지느러미 점이 진하다"
+  },
+  "barberfish": {
+   "class": "shape",
+   "ref": [
+    0,
+    3
+   ],
+   "note": "오목한 이마"
+  },
+  "barcheek_goby": {
+   "class": "painted",
+   "ref": [
+    3,
+    1
+   ],
+   "note": ""
+  },
+  "bigfin_bitterling": {
+   "class": "painted",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "bighead_eightbarbel_gudgeon": {
+   "class": "painted",
+   "ref": [
+    1
+   ],
+   "note": ""
+  },
+  "black_rockcod": {
+   "class": "painted",
+   "ref": [
+    2,
+    0
+   ],
+   "note": ""
+  },
+  "black_swallower": {
+   "class": "shape",
+   "ref": [
+    1,
+    0
+   ],
+   "note": "몸 비율"
+  },
+  "blue_and_gold_snapper": {
+   "class": "painted",
+   "ref": [
+    4,
+    2
+   ],
+   "note": ""
+  },
+  "bluestriped_angelfish": {
+   "class": "shape",
+   "ref": [
+    4
+   ],
+   "note": "레몬처럼 뾰족 — 둥근 네모에 등 · 뒷지느러미가 감싸야"
+  },
+  "broadbanded_thornyhead": {
+   "class": "pattern",
+   "ref": [
+    5,
+    0
+   ],
+   "note": "너무 붉다"
+  },
+  "brown_trout": {
+   "class": "pattern",
+   "ref": [
+    3,
+    2
+   ],
+   "note": "머리가 밋밋하고 눈이 크다"
+  },
+  "channel_catfish": {
+   "class": "painted",
+   "ref": [
+    1
+   ],
+   "note": ""
+  },
+  "chinese_bleak": {
+   "class": "painted",
+   "ref": [
+    1,
+    2
+   ],
+   "note": ""
+  },
+  "chinese_false_gudgeon": {
+   "class": "painted",
+   "ref": [
+    0,
+    1,
+    3
+   ],
+   "note": ""
+  },
+  "clown_knifefish": {
+   "class": "shape",
+   "ref": [
+    2,
+    3
+   ],
+   "note": "등 혹"
+  },
+  "clown_loach": {
+   "class": "shape",
+   "ref": [
+    1,
+    5
+   ],
+   "note": "등이 솟고 띠 자리"
+  },
+  "common_fangtooth": {
+   "class": "shape",
+   "ref": [
+    1,
+    0
+   ],
+   "note": "큰 머리 · 입"
+  },
+  "common_sharpbelly": {
+   "class": "painted",
+   "ref": [
+    3,
+    5
+   ],
+   "note": ""
+  },
+  "dotted_gizzard_shad": {
+   "class": "shape",
+   "ref": [
+    0
+   ],
+   "note": "노란 꼬리 · 등지느러미 실이 틀림"
+  },
+  "eightbarbel_loach": {
+   "class": "painted",
+   "ref": [
+    1,
+    2
+   ],
+   "note": ""
+  },
+  "elephantnose_fish": {
+   "class": "shape",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "너무 높다"
+  },
+  "elkhorn_sculpin": {
+   "class": "shape",
+   "ref": [
+    3
+   ],
+   "note": "몸 비율"
+  },
+  "emerald_rockcod": {
+   "class": "painted",
+   "ref": [
+    1,
+    3
+   ],
+   "note": ""
+  },
+  "eurasian_minnow": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "fat_greenling": {
+   "class": "pattern",
+   "ref": [
+    2,
+    1
+   ],
+   "note": "머리가 뾰족 · 가슴지느러미가 작다"
+  },
+  "flathead_grey_mullet": {
+   "class": "painted",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "fourline_spined_loach": {
+   "class": "painted",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "glass_catfish": {
+   "class": "painted",
+   "ref": [
+    0,
+    2
+   ],
+   "note": ""
+  },
+  "goldeye_rockfish": {
+   "class": "shape",
+   "ref": [
+    2
+   ],
+   "note": "등 혹 · 안장 무늬"
+  },
+  "guineafowl_puffer": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "half_lined_cardinalfish": {
+   "class": "pattern",
+   "ref": [
+    3,
+    2
+   ],
+   "note": "줄 자리"
+  },
+  "hangang_bitterling": {
+   "class": "pattern",
+   "ref": [
+    0,
+    2
+   ],
+   "note": ""
+  },
+  "hankuk_spined_loach": {
+   "class": "painted",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "harlequin_rasbora": {
+   "class": "pattern",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "harlequin_wrasse": {
+   "class": "pattern",
+   "ref": [
+    4
+   ],
+   "note": ""
+  },
+  "hieroglyphic_hawkfish": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "hong_kong_grouper": {
+   "class": "pattern",
+   "ref": [
+    1
+   ],
+   "note": "너무 붉다"
+  },
+  "japanese_dace": {
+   "class": "painted",
+   "ref": [
+    1,
+    0
+   ],
+   "note": ""
+  },
+  "japanese_flyingfish": {
+   "class": "shape",
+   "ref": [
+    0
+   ],
+   "note": "접은 날개"
+  },
+  "japanese_horse_mackerel": {
+   "class": "pattern",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "japanese_white_crucian": {
+   "class": "painted",
+   "ref": [
+    0,
+    4
+   ],
+   "note": ""
+  },
+  "japanese_whiting": {
+   "class": "pattern",
+   "ref": [
+    4,
+    0,
+    2
+   ],
+   "note": "지느러미가 이어짐"
+  },
+  "jeon_stone_gudgeon": {
+   "class": "painted",
+   "ref": [
+    1
+   ],
+   "note": ""
+  },
+  "john_dory": {
+   "class": "shape",
+   "ref": [
+    0
+   ],
+   "note": "머리 길이 · 꼬리자루 · 몸 높이"
+  },
+  "kanehira_bitterling": {
+   "class": "painted",
+   "ref": [
+    0,
+    4
+   ],
+   "note": ""
+  },
+  "khanka_spiny_bitterling": {
+   "class": "painted",
+   "ref": [
+    2
+   ],
+   "note": ""
+  },
+  "korean_gudgeon": {
+   "class": "painted",
+   "ref": [
+    2
+   ],
+   "note": ""
+  },
+  "korean_oily_shiner": {
+   "class": "pattern",
+   "ref": [
+    2,
+    3
+   ],
+   "note": ""
+  },
+  "korean_piscivorous_chub": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "korean_sand_gudgeon": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_sculpin": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_slender_gudgeon": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_spined_loach": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_spotted_barbel": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_striped_bitterling": {
+   "class": "shape",
+   "ref": [
+    2
+   ],
+   "note": "너무 높고 지느러미가 크고 붉다"
+  },
+  "korean_stumpy_bullhead": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "korean_torrent_catfish": {
+   "class": "painted",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "large_striped_bitterling": {
+   "class": "pattern",
+   "ref": [
+    0
+   ],
+   "note": "조금 높다"
+  },
+  "largescale_blackfish": {
+   "class": "pattern",
+   "ref": [
+    3
+   ],
+   "note": "너무 검다"
+  },
+  "live_sharksucker": {
+   "class": "pattern",
+   "ref": [
+    4,
+    5
+   ],
+   "note": "빨판이 없다"
+  },
+  "longfin_stone_gudgeon": {
+   "class": "painted",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "longnose_barbel": {
+   "class": "painted",
+   "ref": [
+    1
+   ],
+   "note": ""
+  },
+  "longsnout_prickleback": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "lutheri_spined_loach": {
+   "class": "painted",
+   "ref": [
+    2
+   ],
+   "note": ""
+  },
+  "marbled_flounder": {
+   "class": "shape",
+   "ref": [
+    1
+   ],
+   "note": "타원에 둘레 지느러미여야"
+  },
+  "marbled_rockcod": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "multicolor_rainbowfish": {
+   "class": "pattern",
+   "ref": [
+    4,
+    5
+   ],
+   "note": "지느러미가 붉다"
+  },
+  "naktong_barbel_gudgeon": {
+   "class": "painted",
+   "ref": [
+    2
+   ],
+   "note": ""
+  },
+  "naktong_nose_loach": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "neon_damselfish": {
+   "class": "pattern",
+   "ref": [
+    5,
+    4
+   ],
+   "note": "조금 높다"
+  },
+  "okhotsk_atka_mackerel": {
+   "class": "pattern",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "okhotsk_snailfish": {
+   "class": "pattern",
+   "ref": [
+    1,
+    0
+   ],
+   "note": ""
+  },
+  "opah": {
+   "class": "shape",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "뾰족한 주둥이"
+  },
+  "ornate_bichir": {
+   "class": "pattern",
+   "ref": [
+    2,
+    0
+   ],
+   "note": ""
+  },
+  "pacific_herring": {
+   "class": "painted",
+   "ref": [
+    3,
+    5
+   ],
+   "note": ""
+  },
+  "pearl_spot_chromis": {
+   "class": "shape",
+   "ref": [
+    3,
+    5
+   ],
+   "note": "몸 비율"
+  },
+  "rainbow_gudgeon": {
+   "class": "painted",
+   "ref": [
+    1,
+    3
+   ],
+   "note": ""
+  },
+  "razor_surgeonfish": {
+   "class": "pattern",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "river_tripletooth_goby": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "rosy_bitterling": {
+   "class": "painted",
+   "ref": [
+    3,
+    4
+   ],
+   "note": ""
+  },
+  "roughscale_sole": {
+   "class": "shape",
+   "ref": [
+    2,
+    1
+   ],
+   "note": "더 둥글다"
+  },
+  "roundtail_paradise_fish": {
+   "class": "shape",
+   "ref": [
+    3,
+    2
+   ],
+   "note": "너무 높고 지느러미가 크다"
+  },
+  "sailfin_grouper": {
+   "class": "painted",
+   "ref": [
+    2,
+    3
+   ],
+   "note": ""
+  },
+  "salmon_snailfish": {
+   "class": "pattern",
+   "ref": [
+    1,
+    0
+   ],
+   "note": ""
+  },
+  "sea_goldie": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "shaggy_sea_raven": {
+   "class": "shape",
+   "ref": [
+    1,
+    0,
+    2
+   ],
+   "note": "살갗 자락"
+  },
+  "short_barbel_gudgeon": {
+   "class": "painted",
+   "ref": [
+    3,
+    4
+   ],
+   "note": ""
+  },
+  "shortbarbel_gudgeon": {
+   "class": "painted",
+   "ref": [
+    1,
+    3
+   ],
+   "note": ""
+  },
+  "siberian_stone_loach": {
+   "class": "painted",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "silver_carp": {
+   "class": "pattern",
+   "ref": [
+    4,
+    3
+   ],
+   "note": ""
+  },
+  "slender_catfish": {
+   "class": "noref",
+   "ref": [],
+   "note": "깨끗한 옆모습 사진이 없다"
+  },
+  "smooth_lumpsucker": {
+   "class": "shape",
+   "ref": [
+    2,
+    4
+   ],
+   "note": "공 같은 몸"
+  },
+  "somjin_torrent_catfish": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "southern_torrent_catfish": {
+   "class": "painted",
+   "ref": [
+    0,
+    3
+   ],
+   "note": ""
+  },
+  "spiny_red_gurnard": {
+   "class": "shape",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "머리 · 부채 가슴지느러미 · 손가락 줄기 · 따로 선 등지느러미"
+  },
+  "spotfin_bitterling": {
+   "class": "painted",
+   "ref": [
+    2,
+    3
+   ],
+   "note": ""
+  },
+  "stone_gudgeon": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "stone_moroko": {
+   "class": "painted",
+   "ref": [
+    1
+   ],
+   "note": ""
+  },
+  "striped_bonito": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "striped_jewfish": {
+   "class": "pattern",
+   "ref": [
+    4,
+    2
+   ],
+   "note": "너무 어둡다"
+  },
+  "striped_shiner": {
+   "class": "painted",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "stripey": {
+   "class": "pattern",
+   "ref": [
+    3,
+    5,
+    2
+   ],
+   "note": "가시 등지느러미 · 주둥이"
+  },
+  "swinhoe_sleeper": {
+   "class": "pattern",
+   "ref": [
+    4,
+    0
+   ],
+   "note": "줄이 너무 고르다"
+  },
+  "swordtail": {
+   "class": "pattern",
+   "ref": [
+    3,
+    4
+   ],
+   "note": ""
+  },
+  "tachanovsky_gudgeon": {
+   "class": "painted",
+   "ref": [
+    0
+   ],
+   "note": ""
+  },
+  "temminck_surfperch": {
+   "class": "shape",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "너무 높고 머리가 크다"
+  },
+  "tiger_barb": {
+   "class": "shape",
+   "ref": [
+    1
+   ],
+   "note": "마름모 몸 · 뾰족한 머리"
+  },
+  "tripod_fish": {
+   "class": "pattern",
+   "ref": [
+    0,
+    1
+   ],
+   "note": ""
+  },
+  "white_nose_loach": {
+   "class": "painted",
+   "ref": [
+    3
+   ],
+   "note": ""
+  },
+  "yellowtail_amberjack": {
+   "class": "pattern",
+   "ref": [
+    0,
+    1
+   ],
+   "note": "너무 노랗다"
+  }
+ }
+}

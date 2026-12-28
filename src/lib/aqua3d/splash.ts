@@ -18,6 +18,8 @@ export type Splash = {
   /** 고래 숨 — 수면에 오른 머리(숨구멍)에서 물안개 기둥이 솟는다. lean 은 기울기(향유고래는 앞 왼쪽으로 비스듬히), twin 은 두 갈래(귀신고래 · 혹등고래는 V 자) */
   spout(x: number, z: number, surface: number, size: number, now: number, lean?: number, twin?: boolean): void;
   /** 물속 거품 줄 — 몸이 지나간 자리에 */
+  /** 입으로 쏘는 물줄기(물총고기) — (dx, dz) 쪽으로 포물선을 그린다 */
+  jet(x: number, z: number, surface: number, dx: number, dz: number, L: number, now: number): void;
   trail(x: number, y: number, z: number, size: number, now: number, surface: number): void;
   /** 수면의 잔물결 고리 하나(헤엄치는 북극곰의 가슴 앞 · 2026-12-03) — r 은 퍼지는 반지름 */
   ripple(x: number, z: number, surface: number, r: number, now: number): void;
@@ -108,6 +110,13 @@ export function makeSplash(): Splash {
       }
       // 흩날리는 물방울
       for (let n = 0; n < 26; n++) { const s = seq++, a = h(s, 1) * Math.PI * 2; add(0, now + .15 + h(s, 2) * .3, x, surface + H * (.5 + .4 * h(s, 3)), z, Math.cos(a) * .6 + lean * 2, .6 + h(s, 4), Math.sin(a) * .4, (.012 + .018 * h(s, 5)) * L, 1.8, surface); }
+    },
+    jet(x, z, surface, dx, dz, L, now) {
+      const v = 2.6 * Math.sqrt(Math.max(.5, L));
+      for (let n = 0; n < 44; n++) {
+        const s = seq++, w = 1 + (h(s, 1) - .5) * .07;
+        add(0, now + n / 43 * .26, x, surface + .03, z, dx * v * .62 * w, v * 1.25 * w, dz * v * .62 * w, (.05 + .04 * h(s, 2)) * Math.max(.8, L), 2.2, surface);
+      }
     },
     trail(x, y, z, L, now, surface) {
       for (let n = 0; n < 4; n++) {

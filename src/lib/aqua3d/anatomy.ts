@@ -1,4 +1,5 @@
 import { GALAPAGOS_ANATOMY } from "../galapagos.ts";
+import { SPOT_ANATOMY } from "../spotfamilies.ts";
 export type Anatomy = {
   kind: "fish" | "ray" | "jelly" | "dragon" | "star" | "cephalopod";
   /** Body volume prior in the cropped source image; fins keep their actual source outline. */
@@ -88,6 +89,7 @@ const families: Record<string, Partial<Anatomy>> = {
   rising: { cx: .56, rx: .41, ry: .20, depth: .24, frequency: 2.6, flex: .14 },
   astral: { cx: .70, rx: .28, ry: .22, depth: .22, frequency: 2.5, flex: .20 },
   ...GALAPAGOS_ANATOMY,
+  ...SPOT_ANATOMY,
 };
 
 export function anatomy(family: string, key: string): Anatomy {
@@ -238,13 +240,17 @@ export type SwimPose = { turn?: number; amp?: number; pulse?: number; hover?: nu
   upright?: number;
   /** 꼬리 쪽 물이 머리 쪽보다 옆(+Z, 몸 틀)으로 흐르는 몫(몸길이/초) — 지나간 물고기의 물살(flow.ts) */
   wash?: number;
+  /** 몸을 말고 버티는 정도(라디안, 꼬리 쪽일수록 많이) — turn 은 도는 빠르기라 금방 풀린다. 특기(gimmicks.ts)의 '몸 말기'가 쓴다 */
+  curl?: number;
   /** 허리를 등 쪽으로 젖힌 정도 0~1(벨루가 공중제비 — breach.ts 의 loop) */
   arch?: number };
 /** 물속에 떠서 멈춘 정도 — 바닥에 앉아 쉬는 물고기(course.ground)는 노 젓기 · 끄덕임을 안 한다(habits 는 바닥에서 쉬어도 hover 를 준다) */
 export const floating = (pose?: SwimPose) => Math.max(0, Math.min(1, pose?.hover ?? 0)) * (1 - Math.max(0, Math.min(1, pose?.ground ?? 0)));
 /** 넙치처럼 옆으로 누워 사는 몸(2026-11-11) — GLB(어린 · 다 큰 광어)는 xz 평면에 누워 있다(높이 ÷ 길이 0.08). 치어는 아직 서서 헤엄친다(0.29).
  *  누운 몸은 위아래(+Z 축)로 물결친다 — 옛 식은 Y 축으로 굽혀 모래 위에서 뱀처럼 좌우로 꿈틀댔다. 도는 C 자는 그대로 Y 축(모래 평면 안). 코드 모델도 같은 판정으로 눕힌다 */
-export const flatBody = (family: string, key = family) => family === "flounder" && !key.startsWith("fry_");
+/** 2026-12-28 문치가자미 · 줄가자미도(치어는 서서 헤엄친다 — 실제로도 자라며 눕는다) */
+const LYING = /^(flounder|marbled_flounder|roughscale_sole)$/;
+export const flatBody = (family: string, key = family) => LYING.test(family) && !key.startsWith("fry_");
 /** 몸 물결을 돌리는 축 — GLB(fishMotion) · 코드 모델(reference-model)이 같이 본다 */
 export const bendAxisFor = (family: string, key = family): "y" | "z" => (flatBody(family, key) ? "z" : "y");
 /** 돌 때 마디 i 를 C 자로 굽히는 몫(rad, +Y 축) — 누운 몸은 물결(Z)과 따로 돌려야 해서 나눠 둔다 */
