@@ -2,6 +2,8 @@
  * three.js(수조와 같은 것) 위에 바다 · 하늘 · 섬 · 배 · 사람을 직접 짓는다. 해상도는 수조의 속도 조절기(framepace)를 같이 쓴다. */
 import * as T from "three";
 import { asset } from "../base.ts";
+import { HOIST_S, handSpot, hoistPath, poseCatch } from "./landing.ts";
+import { disposeFishFace } from "../aqua3d/faces.ts";
 import { FISH_GLB, GlbLibrary, fishMotion, measure } from "../aqua3d/glb.ts";
 import { RENDER_RATIO_MAX, MIN_FRAME_MS, createPacer, ratioFloor, screenCadence, type PaceMemo } from "../aqua3d/framepace.ts";
 import { gameHourOf, type FishWx } from "../fishingworld.ts";
@@ -56,12 +58,14 @@ export type VoyageSnap = { sail: Sail; mode: "sail" | "fish"; side: 1 | -1; aim:
 export type VoyageStart = { resume?: VoyageSnap | null; boat: string; at: string; look: Outfit; crates: readonly { id: number; x: number; z: number }[]; found: readonly string[]; now: () => number; wx: () => FishWx; quality?: "high" | "low"; reduced?: boolean; /** my gun kind (lib/seaguns) */ gun?: string; /** 후처리(빛 번짐 · 색 보정)를 켠다 — 새 화면 미리보기 */ fx?: boolean };
 /** boss — 주인 전용 모델(public/aqua/models/boss) · 없으면 종 모델이나 그림 */
 export type Catchable = { key: string; cm: number; family: string; boss?: string; /** GRADES index (aquarium.ts) - only drives the landing sparkle, never the round rules */ grade?: number };
+/** 대결 상대 — act: 지금 몸짓 · fish: 이번에 던져 낚은 물고기(같은 물고기면 늘 같은 객체 — 바뀌면 모델을 다시 받는다). 모르면 null */
+export type DuelSpec = { tag: string; act: (tag: string) => OtherAct | null; fish?: () => Catchable | null };
 export type VoyageHandle = ReturnType<typeof createVoyage>;
 const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const ease = (dt: number, r: number) => 1 - Math.exp(-dt * r);
 const RING_N = 60;
-/** 낚아 올리는 길이(초) · 놓친 물고기 그림자가 달아나는 길이(초) · 손에 든 물고기가 화면에서 보이는 가장 작은 길이(m) — 전부 그림용. 판 규칙(voyageround)은 그대로 */
-const HOIST_S = 0.9, FLEE_S = 1.2, HOLD_MIN = 0.56;
+/** 놓친 물고기 그림자가 달아나는 길이(초) — 그림용. 낚아 올리는 길이 · 손에 드는 자리는 ./landing(대결 상대 쪽과 같이 쓴다). 판 규칙(voyageround)은 그대로 */
+const FLEE_S = 1.2;
 /** 잡은 장면에서 낚시하는 쪽 뱃전 난간을 뱃몸 속으로 내린다(BoatModel.rails) — 카메라가 난간 밖에 서서 난간이 주인공 허리 앞을 지났다.
  *  RAIL_S 초에 걸쳐 RAIL_DROP m. 4차의 "물러서기 + 가까운 면 자르기" 는 난간이 자리에서 0.3 m 인 탐사선 · 요트에서 난간이 남고 긴 물고기가 잘릴 수 있어 걷어냈다 */
 const RAIL_S = 0.22, RAIL_DROP = 1.3;
@@ -73,8 +77,8 @@ const TALL_IN = 0.65, DUEL_HEAD = 62;
 const FACE = { out: 3, side: 1.9, up: 1.9, at: 0.95 };
 /** 놓친 물고기 그림자를 따라 카메라가 주인공 둘레를 도는 한도(rad) */
 const FLEE_TURN = 0.9;
-/** 1m 넘는 물고기를 든 장면 — 세로 화면에서 길이 1m 마다 카메라가 더 물러서는 거리(m) · 길이 1m 마다 더 낮춰 드는 높이(m) */
-const LONG_BACK = 2.3, LONG_LOW = 0.3;
+/** 1m 넘는 물고기를 든 장면 — 세로 화면에서 길이 1m 마다 카메라가 더 물러서는 거리(m). 더 낮춰 드는 높이는 ./landing 의 LONG_LOW */
+const LONG_BACK = 2.3;
 /** 잡은 물고기를 들 때 얼굴에 드는 따뜻한 빛 */
 const WARM = new T.Color(0xffdcc0), BOUNCE = new T.Color(0xf2dcc0);
 
@@ -99,7 +103,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* 같은 바다의 다른 사람들(2026-12-18) — 배는 오가는 배의 원본을 빌리고 사람은 같은 재질. 이름표는 물에 비치지 않게 따로 */
   const others = new Others(life, heroMat, (o) => life.warm?.(o)); let otherSrc: () => readonly OtherSrc[] = () => [];
   /** 낚시 대결 — 화면을 좌우로 나눠 오른쪽에 상대를 그린다(lib/seaduel) */
-  let duelSpec: { tag: string; act: (tag: string) => OtherAct | null } | null = null, split = false; const cam2 = seesAll(new T.PerspectiveCamera(66, 1, 0.12, 4200)), cam2Pos = new T.Vector3(), cam2Look = new T.Vector3(); let cam2First = true, halfAspect = false;
+  let duelSpec: DuelSpec | null = null, split = false; const cam2 = seesAll(new T.PerspectiveCamera(66, 1, 0.12, 4200)), cam2Pos = new T.Vector3(), cam2Look = new T.Vector3(); let cam2First = true, halfAspect = false;
   /** 내 몸짓 — 시작한 장면 시각(t) */
   let myEmote: { k: EmoteKey; at: number; a?: string } | null = null; const cheerAt = new T.Vector3(), gloryAt = new T.Vector3(), GLORY_HUES = [0xffd86b, 0xff7aa8, 0x7ad8ff, 0xa8ff8a]; scene.add(others.root, others.labels); const beacon = new Beacon(); scene.add(beacon.root);
   /* things to do at sea (2026-12-27, lib/sealog): lighthouses, wreck buoys, surprise events, trial gates, my flag and wake colour */
@@ -213,7 +217,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const surgeSea = (x: number, z: number) => waveAt(x, z, seaT, wxk * swellBase(x, z)).y;
   const ampAt = (x: number, z: number) => wxk * swellBase(x, z) * shoreCalm(groundAt(x, z)), yAt = (x: number, z: number) => waveAt(x, z, seaT, ampAt(x, z)).y + surge.troughAt(x, z);
   // 잡은 물고기 · 돌고래
-  let fishObj: { root: T.Group; move: ((time: number, effort: number) => void) | null; len: number; key: string; kind?: "fish" | "boss" } | null = null, leap = { t: 9, x: 0, z: 0, dir: 0 }, dove = false, glory = { left: 0, next: 0, n: 0 };
+  type CatchObj = { root: T.Group; move: ((time: number, effort: number) => void) | null; len: number; key: string; kind?: "fish" | "boss" };
+  let fishObj: CatchObj | null = null, leap = { t: 9, x: 0, z: 0, dir: 0 }, dove = false, glory = { left: 0, next: 0, n: 0 };
   const pods: { root: T.Group; move: (time: number, effort: number) => void; off: number; side: number }[] = []; let podOn = 0, podHeld = false;
   const wrapModel = (src: T.Group, family: string, key: string, len: number) => { const inner = lib.instance(src), box = new T.Box3().setFromObject(inner), size = measure(box); void size; const dx = Math.max(0.01, box.max.x - box.min.x), dy = box.max.y - box.min.y, k = len / Math.max(dx, dy * 0.8), root = new T.Group(); inner.traverse((o) => { o.castShadow = !low; o.frustumCulled = false; }); root.add(inner); const c = box.getCenter(new T.Vector3()); inner.position.sub(c); const outer = new T.Group(); root.scale.setScalar(k); outer.add(root); return { root: outer, move: fishMotion(inner, family, key) }; };
   let podSrc: T.Group | null = null; const extraPods = new Map<string, { list: typeof pods; on: number; last: { x: number; z: number; h: number; len: number; beam: number } }>(), podFree: (typeof pods)[] = [];
@@ -225,21 +230,33 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const chief = new SeaBoss({ lib, wrap: wrapModel, ready: (o) => { upload(o); return Promise.all([renderer.compileAsync(o, camera, scene), mirror?.warmAsync(renderer, scene, o)]); }, spray, ripple }); scene.add(chief.root);
   let floatB: { id: string; x: number; z: number; root: T.Group } | null = null; const setBottle = (b: { id: string; x: number; z: number } | null) => { if (floatB?.id === b?.id) return; if (floatB) { scene.remove(floatB.root); disposeTree(floatB.root); floatB = null; } if (b) { const root = makeBottle(); root.scale.setScalar(1.7); scene.add(root); floatB = { ...b, root }; } };
   let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; for (let i = 0; i < 2; i++) { const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); w.root.visible = false; scene.add(w.root); life.whales.push({ root: w.root, move: (time, ef) => w.move(time, ef) }); } }); };
-  const clearFish = () => { if (!fishObj) return; scene.remove(fishObj.root); if (!fishObj.move) disposeTree(fishObj.root); else lib.release(fishObj.kind ?? "fish", fishObj.key); fishObj = null; };
+  /** 물고기 한 마리 몫(뼈 그림 · 다듬은 얼굴)만 지운다 — 형상 · 재질은 같은 모델끼리 나눠 써서 lib.release 가 맡는다. 이걸 안 해서 한 마리 들 때마다 그림 1 · 형상 2 가 남았다(2026-12-28 측정) */
+  const scrap = (root: T.Object3D) => { disposeFishFace(root); root.traverse((o) => { if (o instanceof T.SkinnedMesh) o.skeleton.dispose(); }); };
+  const dropCatch = (o: CatchObj) => { scene.remove(o.root); if (!o.move) disposeTree(o.root); else { scrap(o.root); lib.release(o.kind ?? "fish", o.key); } };
+  const clearFish = () => { if (!fishObj) return; dropCatch(fishObj); fishObj = null; };
   /* 그림도 기다리는 동안 미리 올린다 — 처음 보이는 프레임에 올리면 그 프레임이 늦다 */
   const upload = (o: T.Object3D) => o.traverse((m) => { const mat = (m as T.Mesh).material; for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) for (const v of Object.values(x)) if (v instanceof T.Texture) renderer.initTexture(v); });
   /* 던지는 동안(찌가 날아가고 카메라가 움직인다) 물고기 모델을 짓고 셰이더를 짜면 그 프레임이 멈췄다 — 2026-12-18 측정: 던진 직후 한 일에 모델 짓기 · 얼굴 그리기 · 짜기가 몰렸다.
      물고기는 입질 전엔 안 보이니, 던지기가 끝나 기다리는 동안 한 프레임에 한 가지씩 한다 */
-  const chores: (() => void)[] = []; const calm = (f: () => void) => { chores.push(f); };
-  const choreStep = () => { if (chores.length && round.phase !== "power" && round.phase !== "fly") chores.shift()!(); };
-  const setFish = (c: Catchable | null) => { clearFish(); target = c; leap.t = 9; dove = false; glory.left = 0; if (!c) return; const junk = c.key.startsWith("junk_"), len = junk ? 0.62 : c.boss ? Math.max(1.1, Math.min(2.8, c.cm / 100 * 1.25)) : Math.max(0.42, Math.min(2.6, c.cm / 100 * 1.25)); const key = c.key;
-    if (key === "special_bottle" || key === "special_treasure") { const made = key === "special_bottle" ? makeBottle() : makeChest(), g = new T.Group(); made.scale.setScalar(key === "special_bottle" ? 0.5 : 0.46); g.add(made); g.visible = false; scene.add(g); fishObj = { root: g, move: null, len: 0.9, key }; return; }
-    const card = () => { /* 그림이 늦게 오면 그사이 다른 물고기로 바뀌어 지운 그림을 다시 올렸다(2026-12-21) — 아직 이 그림을 쓰는 동안만 올린다 */ const g = new T.Group(), tex = new T.TextureLoader().load(asset(junk ? `/fishing/${key}.webp` : `/aqua/fish/${key}.webp`), (x) => { if (!gone && fishObj?.root === g) renderer.initTexture(x); }); tex.colorSpace = T.SRGBColorSpace; const m = untoned(new T.Mesh(new T.PlaneGeometry(len * 1.1, len * 1.1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: T.DoubleSide, toneMapped: false }))); g.add(m); g.visible = false; scene.add(g); fishObj = { root: g, move: null, len, key }; };
-    const kind = c.boss ? ("boss" as const) : ("fish" as const), glb = c.boss ?? key; if (!c.boss && !FISH_GLB.has(key)) { card(); return; } void lib.load(kind, glb).then((src) => { if (gone || target !== c) { lib.release(kind, glb); return; } if (!src) { if (!fishObj) card(); return; } calm(() => { if (gone || target !== c) { lib.release(kind, glb); return; } const w = wrapModel(src, c.family, key, len); w.root.visible = false;
+  const chores: { f: () => void; foe: boolean }[] = []; const calm = (f: () => void, foe = false) => { chores.push({ f, foe }); };
+  /* 대결 상대의 물고기(foe)는 내가 던지기를 누르고 있는 동안에도 짓는다 — 누른 채 오래 있으면 그동안 상대가 낚은 것이 끝내 안 나왔다(2026-12-28). 찌가 날아가는 1초만 미룬다 */
+  const choreStep = () => { if (round.phase === "fly") return; const i = round.phase === "power" ? chores.findIndex((c) => c.foe) : chores.length ? 0 : -1; if (i >= 0) chores.splice(i, 1)[0].f(); };
+  /** 물고기를 쥘 손 — want: 지금 기다리는 물고기(바뀌면 짓던 것을 버린다) · has: 이미 쥔 것(둘을 쥐지 않는다) · take: 다 지으면 쥔다 */
+  type Grip = { want: () => Catchable | null; has: () => CatchObj | null; take: (o: CatchObj) => void };
+  const setFish = (c: Catchable | null) => { clearFish(); target = c; leap.t = 9; dove = false; glory.left = 0; if (c) bring(c, MINE); };
+  /* 대결 상대가 낚은 물고기(2026-12-28) — 예전엔 상대 쪽 반은 배와 자세만 그려, 상대가 빈손을 들고 서 있었다. 짓는 길은 내 물고기와 같다(bring) */
+  let foeWant: Catchable | null = null, foeObj: CatchObj | null = null, foeBig = 0, foeT = 9;
+  const MINE: Grip = { want: () => target, has: () => fishObj, take: (o) => { fishObj = o; } }, FOE: Grip = { want: () => foeWant, has: () => foeObj, take: (o) => { foeObj = o; } };
+  const setFoe = (c: Catchable | null) => { if (c === foeWant) return; if (foeObj) dropCatch(foeObj); foeObj = null; foeWant = c; foeT = 9; if (c) bring(c, FOE); };
+  /** 물고기를 지어 그 손에 쥐여 준다 — 내 낚싯대와 대결 상대가 같이 쓴다 */
+  const bring = (c: Catchable, hand: Grip) => { const junk = c.key.startsWith("junk_"), len = junk ? 0.62 : c.boss ? Math.max(1.1, Math.min(2.8, c.cm / 100 * 1.25)) : Math.max(0.42, Math.min(2.6, c.cm / 100 * 1.25)); const key = c.key;
+    if (key === "special_bottle" || key === "special_treasure") { const made = key === "special_bottle" ? makeBottle() : makeChest(), g = new T.Group(); made.scale.setScalar(key === "special_bottle" ? 0.5 : 0.46); g.add(made); g.visible = false; scene.add(g); hand.take({ root: g, move: null, len: 0.9, key }); return; }
+    const card = () => { /* 그림이 늦게 오면 그사이 다른 물고기로 바뀌어 지운 그림을 다시 올렸다(2026-12-21) — 아직 이 그림을 쓰는 동안만 올린다 */ const g = new T.Group(), tex = new T.TextureLoader().load(asset(junk ? `/fishing/${key}.webp` : `/aqua/fish/${key}.webp`), (x) => { if (!gone && hand.has()?.root === g) renderer.initTexture(x); }); tex.colorSpace = T.SRGBColorSpace; const m = untoned(new T.Mesh(new T.PlaneGeometry(len * 1.1, len * 1.1), new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: T.DoubleSide, toneMapped: false }))); g.add(m); g.visible = false; scene.add(g); hand.take({ root: g, move: null, len, key }); };
+    const kind = c.boss ? ("boss" as const) : ("fish" as const), glb = c.boss ?? key; if (!c.boss && !FISH_GLB.has(key)) { card(); return; } void lib.load(kind, glb).then((src) => { if (gone || hand.want() !== c) { lib.release(kind, glb); return; } if (!src) { if (!hand.has()) card(); return; } const foe = hand === FOE; calm(() => { if (gone || hand.want() !== c) { lib.release(kind, glb); return; } const w = wrapModel(src, c.family, key, len); w.root.visible = false;
       /* 물고기마다 셰이더가 새로 짜였다(뼈 수가 달라서) — 처음 보일 때 그 자리에서 짜느라 챔질 · 끌어올림에서 한 프레임이 멈췄다.
          보이기 전에 따로 짜 두고(병렬 컴파일 확장이 있으면 기다리는 동안 안 멈춘다) 다 되면 장면에 넣는다. 그동안은 늘 몇 초 걸리는 '기다림'이다 */
-      const put = () => { if (gone || target !== c || fishObj) { lib.release(kind, glb); return; } /* 같은 물고기를 두 번 받으면(target 이 같은 객체) 앞의 것만 둔다 — 뒤의 것이 덮어 앞 모델이 장면에 남았다(2026-12-21) */ upload(w.root); scene.add(w.root); fishObj = { root: w.root, move: (time, ef) => w.move(time, ef), len, key: glb, kind }; };
-      calm(() => { if (gone || target !== c) { lib.release(kind, glb); return; } Promise.all([renderer.compileAsync(w.root, camera, scene), mirror?.warmAsync(renderer, scene, w.root)]).then(put, put); }); }); }); };
+      const put = () => { if (gone || hand.want() !== c || hand.has()) { scrap(w.root); lib.release(kind, glb); return; } /* 같은 물고기를 두 번 받으면(want 가 같은 객체) 앞의 것만 둔다 — 뒤의 것이 덮어 앞 모델이 장면에 남았다(2026-12-21) */ upload(w.root); scene.add(w.root); hand.take({ root: w.root, move: (time, ef) => w.move(time, ef), len, key: glb, kind }); };
+      calm(() => { if (gone || hand.want() !== c) { scrap(w.root); lib.release(kind, glb); return; } Promise.all([renderer.compileAsync(w.root, camera, scene), mirror?.warmAsync(renderer, scene, w.root)]).then(put, put); }, foe); }, foe); }); };
 
   /* 숨겨 둔 것(뜰채 든 상대 · 찌 · 끌어올릴 때만 보이는 것)은 compile 이 건너뛴다 — 보이는 것만 짜기 때문이다. 그래서 처음 낚아 올린 순간
      그 자리에서 셰이더를 짜느라 화면이 멈췄다(2026-12-18 측정: 끌어올림 첫 프레임에 4개). 닻을 내리고 배가 멈춘 뒤(1.5초 — 닻 내리는 탭이 무거워지지 않게) 한 번, 잠깐 켜고 짜 둔다. 고르는 일은 부르는 동안 끝나므로 바로 되돌린다 */
@@ -426,18 +443,23 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (!fishObj) return; const g = fishObj.root; fishObj.move?.(t, P === "landed" ? (hoist && round.t < HOIST_S ? 2.4 : 0.8) : 1.4); g.visible = false;
     if (P === "fight" && leap.t < 0.95) { /* far = draw the leaping fish bigger the farther the float is - at 18 m a small fish was a few pixels (draw-only) */ const far = leapScale(Math.hypot(camera.position.x - leap.x, camera.position.z - leap.z), fishObj.len), u = leap.t / 0.95, h = (1.3 + fishObj.len * 0.9) * (0.7 + far * 0.3), d = (u - 0.5) * (1.8 + fishObj.len) * far; g.visible = true; g.scale.setScalar(far); g.position.set(leap.x + Math.cos(leap.dir) * d, Math.sin(u * Math.PI) * h - 0.25, leap.z + Math.sin(leap.dir) * d); g.rotation.set(Math.sin(t * 20) * 0.3, -leap.dir, Math.atan2(Math.cos(u * Math.PI) * h * Math.PI, 1.8 + fishObj.len), "YZX"); if (u > 0.9 && leap.t - dt < 0.855) spray.burst(g.position.x, 0.1, g.position.z, 36, 6, 0.6); }
     if (P === "landed") { /* 낚아 올리기 — 진짜 물고기 모델을 줄다리기로 건질 때(lively)는 물을 가르고 곧게 솟구치며 퍼덕이다 손으로 휘어 들어온다. 그림 한 장 · 유리병 · 보물 · 레이드 주인 · 움직임 줄이기는 예전 길 그대로 */
-      const u = Math.min(1, round.t / HOIST_S), k = u * u * (3 - 2 * u), lively = hoist && !!fishObj.move && !start.reduced, v = Math.max(0, (u - 0.26) / 0.74), rise = lively ? 1 - v * v * (3 - 2 * v) : 0; g.visible = true; g.position.copy(landPath(round.t, tmp, lively));
-      /* 작은 물고기는 손에 들면 점처럼 보였다 — 다 건진 뒤 손에서 조금 키워 보여 준다(화면에서만 · 길이 기록은 그대로). 프레임마다 정한다(뛰어오를 땐 1) */
-      { const grow = Math.max(1, HOLD_MIN / fishObj.len), w = Math.max(0, Math.min(1, (round.t - 0.5) / 0.6)); g.scale.setScalar(1 + (grow - 1) * w * w * (3 - 2 * w)); }
-      const yaw = castYaw(); g.rotation.set(lively ? Math.sin(t * 27) * 0.42 * (1 - u) : 0, -(yaw + Math.PI / 2) + (1 - k) * 2, 0.08 + Math.sin(t * 9) * 0.05 * Math.max(0, 1 - round.t / 5) + rise * 1.15 * (1 - u * 0.5), "YZX"); if (u < 1 && Math.random() < dt * 60) spray.emit(g.position.x, g.position.y - 0.2, g.position.z, 0, -0.5, 0, 0.16, 0.5);
+      const u = Math.min(1, round.t / HOIST_S), lively = hoist && !!fishObj.move && !start.reduced; g.visible = true; g.position.copy(landPath(round.t, tmp, lively));
+      poseCatch(g, fishObj.len, round.t, t, castYaw(), lively); /* 크기는 프레임마다 정한다(뛰어오를 땐 1) */ if (u < 1 && Math.random() < dt * 60) spray.emit(g.position.x, g.position.y - 0.2, g.position.z, 0, -0.5, 0, 0.16, 0.5);
       if (lively) { const was = round.t - dt; if (u < 0.3 && Math.random() < dt * 45) spray.splash(bobAt.x + (Math.random() - 0.5) * 0.5, 0.15, bobAt.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.6, 3 + Math.random() * 2.6, (Math.random() - 0.5) * 1.6, 0.34, 0.7); if (was < 0.16 && round.t >= 0.16) ripple(bobAt.x, bobAt.z, 5.4); if (was < HOIST_S && round.t >= HOIST_S) { spray.burst(g.position.x, g.position.y - 0.1, g.position.z, 12, 2.2, 0.22); spray.sparkle(g.position.x, g.position.y + 0.1, g.position.z, 9, 0xfff3b8, 1.5); } }
       if (round.t > 0.95 && Math.random() < dt * 5) spray.sparkle(g.position.x, g.position.y, g.position.z, 1, 0xfff3b8, 0.8); } void origin; void cx; void cz;
   }
   /** 건지는 길 — 물(bobAt)에서 손까지 HOIST_S 초. lively 면 먼저 곧게 솟구친 뒤 손으로 휘어 들어온다. 줄 끝과 물고기가 같은 식을 쓴다(줄이 물고기를 놓치지 않게) */
   function landPath(tt: number, out: T.Vector3, lively: boolean) {
-    const u = Math.min(1, tt / HOIST_S), k = u * u * (3 - 2 * u), len = fishObj?.len ?? 0.6, heavy = len > 1.15, hand = hero.root.localToWorld(out.set(heavy ? 0.5 : 0.44, heavy ? 1.12 - Math.min(0.4, (len - 1.15) * LONG_LOW) /* 긴 물고기는 몸통도 높다 — 가슴 높이로 들면 얼굴을 가렸다. 길수록 낮춰 든다 */ : 1.1, 0)), hx = hand.x, hy = hand.y, hz = hand.z;
-    if (!lively) return out.set(bobAt.x + (hx - bobAt.x) * k, (bobAt.y - 0.3) * (1 - k) + hy * k + Math.sin(u * Math.PI) * 1.5, bobAt.z + (hz - bobAt.z) * k);
-    const v = Math.max(0, (u - 0.26) / 0.74), kh = v * v * (3 - 2 * v); return out.set(bobAt.x + (hx - bobAt.x) * kh, (bobAt.y - 0.55) * (1 - k) + hy * k + Math.sin(u * Math.PI) * 1.75, bobAt.z + (hz - bobAt.z) * kh);
+    hero.root.localToWorld(handSpot(fishObj?.len ?? 0.6, out)); return hoistPath(bobAt, out.x, out.y, out.z, tt, lively, out);
+  }
+  /** 대결 상대가 낚은 물고기를 그린다 — 상대의 손 자리가 정해진 뒤(others.update 다음)에 부른다. 때는 상대 몸짓의 흐른 시간(act.t)이라, 모델이 늦게 와도 손에 든 채로 나타난다. 돌려주는 값은 1m 를 넘은 길이(카메라가 그만큼 물러선다) */
+  function foeCatch(dt: number): number {
+    const o = foeObj, was = foeT; foeT = 9; if (!o || !duelSpec) return 0; const g = o.root, a = duelSpec.act(duelSpec.tag); g.visible = false; if (a?.phase !== "landed") return 0;
+    const f = others.focus(), lively = !!o.move && !start.reduced, tt = a.t; if (!f || !others.catchAt(tt, o.len, lively, yAt, tmp)) return 0;
+    foeT = tt; o.move?.(t, lively && tt < HOIST_S ? 2.4 : 0.8); g.visible = true; g.position.copy(tmp); poseCatch(g, o.len, tt, t, Math.atan2(f.dz, f.dx), lively);
+    if (lively && was < HOIST_S && tt >= HOIST_S) { spray.burst(g.position.x, g.position.y - 0.1, g.position.z, 12, 2.2, 0.22); spray.sparkle(g.position.x, g.position.y + 0.1, g.position.z, 9, 0xfff3b8, 1.5); }
+    /* 물방울은 내 쪽보다 잘게 — 카메라 바로 앞이라 크면 렌즈에 번진 얼룩처럼 보인다 */ if (tt < HOIST_S && Math.random() < dt * 60) spray.emit(g.position.x + (Math.random() - 0.5) * 0.3, g.position.y - 0.1 - Math.random() * 0.2, g.position.z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.8, -0.3, (Math.random() - 0.5) * 0.8, 0.02 + Math.random() * 0.025, 0.45); else if (tt > 0.95 && Math.random() < dt * 5) spray.sparkle(g.position.x, g.position.y, g.position.z, 1, 0xfff3b8, 0.8);
+    return Math.max(0, o.len - 1);
   }
   /** 놓친 물고기가 달아나는 쪽 — 배에서 먼 쪽으로 비스듬히(줄다리기에서 쏠리던 쪽) */
   /** 낚시 자리가 물에서 얼마나 높은가(0 = 뗏목 · 고깃배, 0.5 = 탐험선, 1 = 크루즈) */
@@ -458,7 +480,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     chief.update(dt, seaT, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    setFoe(duelSpec?.fish?.() ?? null);
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, holds: !!foeWant, got: !!foeObj, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    foeBig += (foeCatch(dt) - foeBig) * ease(dt, 5);
     gunDraw(dt);
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
     play.update(dt, t, now, s, yAt, pal.night, !!start.reduced); flag?.wave(start.reduced ? 0 : t, Math.min(1, speedOf(s) / 14)); if (ghostT0 >= 0) play.ghostAt(t - ghostT0, yAt);
@@ -569,7 +593,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /* 반쪽 화면도 줄다리기 올림(camLift)을 쓴다 — 예전엔 여기서 올림을 지워, 주인공 다리가 왼쪽 반을 다 차지한 다이얼 뒤에 숨었다(2026-12-22 4차) */
     const up = view.h > view.w ? Math.round(view.h * camLift) : 0; camera.fov = Math.max(camera.fov, fv); if (up > 0) camera.setViewOffset(hw, view.h, 0, up, hw, view.h); else { if (camera.view?.enabled) camera.clearViewOffset(); camera.aspect = a1; } camera.updateProjectionMatrix();
     /* 상대도 앞모습(FACE) — 내 쪽과 반대쪽 옆에 서서 나눔선을 두고 마주 본다 */
-    tmp.set(f.x + f.dx * FACE.out + f.dz * FACE.side, f.y + FACE.up, f.z + f.dz * FACE.out - f.dx * FACE.side); tmp2.set(f.x, f.y + FACE.at, f.z); tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7);
+    const out = FACE.out + foeBig * 1.1; /* 긴 물고기를 들면 내 쪽처럼 물러선다 */ tmp.set(f.x + f.dx * out + f.dz * FACE.side, f.y + FACE.up, f.z + f.dz * out - f.dx * FACE.side); tmp2.set(f.x, f.y + FACE.at, f.z); tmp.y = Math.max(tmp.y, yAt(tmp.x, tmp.z) + 0.7);
     if (cam2First) { cam2Pos.copy(tmp); cam2Look.copy(tmp2); cam2First = false; } else { cam2Pos.lerp(tmp, ease(dt, 12)); cam2Look.lerp(tmp2, ease(dt, 14)); } // 상대 사람을 바로 따라간다 — 늦게 따라가면 상대 배가 움직이는 동안 사람이 오른쪽 화면 왼쪽 끝으로 밀려 안 보였다(2026-12-19)
     cam2.position.copy(cam2Pos); cam2.lookAt(cam2Look); cam2.aspect = a2; cam2.fov = camera.fov; cam2.updateProjectionMatrix();
     renderer.setScissorTest(true);
@@ -639,7 +663,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 같은 바다의 다른 사람들 — 프레임마다 부른다 */
     setOthers: (f: () => readonly OtherSrc[], tag?: string) => { otherSrc = f; if (tag) life.tag = tag; },
     /** 낚시 대결 — 상대 이름표와 그 사람의 몸짓. null 이면 한 화면으로 돌아간다 */
-    setDuel: (d: { tag: string; act: (tag: string) => OtherAct | null } | null) => { duelSpec = d; cam2First = true; if (!d) { split = false; fullAspect(); } },
+    setDuel: (d: DuelSpec | null) => { duelSpec = d; cam2First = true; if (!d) { split = false; fullAspect(); } },
     /** 같은 바다 사람의 말풍선 — 보이는 배가 아니면 false */
     bubble: (tag: string, text: string, ms: number, big = false) => others.bubble(tag, text, ms, big),
     /** 내 사람이 몸짓을 한다(dry 면 할 수 있는지만 본다) — 낚싯줄을 당기는 중(던지기 · 입질 · 싸움 · 끌어올림) · 가라앉는 중이면 false */
@@ -661,6 +685,6 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     /** 확인용 — 느린 기기의 덜어 낸 단계를 눈으로 본다(-1 은 저절로) */
     detail: (n: number) => { forced = n; },
     info: () => ({ pace: { ...pace, now: [pacer.ratio(), pacer.level()], vsync: Math.round(pacer.vsync() * 10) / 10, sec: Math.round(t) }, level, ratio: pacer.ratio(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures }),
-    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); shots.dispose(); beams.dispose(); beacon.dispose(); flag?.dispose(); play.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose: () => { gone = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack); clearFish(); target = null; setFoe(null); surge.dispose(); chief.dispose(); lib.dispose(); hero.dispose(); crew.dispose(); others.dispose(); shots.dispose(); beams.dispose(); beacon.dispose(); flag?.dispose(); play.dispose(); heroMat.dispose(); peg.dispose(); spray.dispose(); wake.dispose(); gulls.dispose(); life.dispose(); rain.dispose(); props.dispose(); ocean.dispose(); scene.environment = null; envMap?.dispose(); pmrem.dispose(); mirror?.dispose(); post?.dispose(); clouds.dispose(); waves.dispose(); foam.dispose(); matter.dispose(); leaves.dispose(); photos.dispose(); baker.dispose(); disposeTree(scene); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

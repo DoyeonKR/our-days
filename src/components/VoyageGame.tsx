@@ -321,7 +321,10 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
      이 효과가 먼저 돌아 game.current 가 비어 있었다(대결 중 다시 지으면 상대 찌가 사라졌다) */
   useEffect(() => {
     const g = game.current; if (!g) return;
-    g.setDuel(dueling && duelPeer && fishingNow ? { tag: duelPeer, act: () => { const m = D.duel.theirMotion; return { ...m, t: (Date.now() - D.duel.theirMotionAt) / 1000 }; } } : null);
+    /* 상대가 낚은 물고기 — 모습은 소식 줄의 이름(duelFishName)과 같은 규칙으로 고른다. 장면이 객체로 바뀐 것을 알아보므로 물고기마다 한 번만 만든다 */
+    let one: { of: object; fish: { key: string; cm: number; family: string } } | null = null;
+    const fish = () => { const c = D.duel.theirFish(); if (!c) return null; if (one?.of !== c) one = { of: c, fish: { key: catchArt({ family: c.family, stage: c.species ? 2 : 1, species: c.species }), cm: c.cm, family: c.family } }; return one.fish; };
+    g.setDuel(dueling && duelPeer && fishingNow ? { tag: duelPeer, act: () => { const m = D.duel.theirMotion; return { ...m, t: (Date.now() - D.duel.theirMotionAt) / 1000 }; }, fish } : null);
   }, [dueling, duelPeer, D.duel, fishingNow, ready, gen]);
 
   const fs = st ? fishingOf(st) : null, spot = SPOTS.find((s) => s.key === seen.place) ?? null, voyage = st ? voyageFor(st, who) : null, level = fs?.level ?? 1;

@@ -153,6 +153,8 @@ export class Duel {
   out: DuelOut[] = [];
   /** 상대의 지금 몸짓(그리기용) · 그 몸짓이 시작된 때 */
   theirMotion: Motion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; theirMotionAt = 0;
+  /** 상대가 이번에 던져 낚은 물고기(그리기용, theirFish) · 그것을 든 몸짓(landed)까지 봤나 */
+  private held: Catch | null = null; private heldUp = false;
   private mine: Catch[] = []; private theirs = new Map<number, Catch>(); private theirEnd: { sum: number; n: number } | null = null;
   private seen = 0; private peerOn = false; private lastAsk = new Map<string, number>(); private heardAsk = new Map<string, number>();
   private relinked = false;
@@ -286,9 +288,11 @@ export class Duel {
         if (mo.phase !== this.theirMotion.phase || this.motionGuess || at > this.theirMotionAt + 400) this.theirMotionAt = at; else this.theirMotionAt = Math.min(this.theirMotionAt, at);
         this.motionGuess = false;
       } else if (mo.phase !== this.theirMotion.phase) { this.theirMotionAt = wall; this.motionGuess = true; }
+      /* 다시 던지면 손을 비운다 — 쓰레기 · 유리병 · 세지 않는 물고기를 건지면 '낚았다'(c)가 안 오므로, 비우지 않으면 지난 물고기를 또 든다 */
+      if (mo.phase === "landed") this.heldUp = !!this.held; else if (mo.phase !== "fight" || this.heldUp) this.held = null;
       this.theirMotion = mo; return;
     }
-    if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) this.theirs.set(m.i, { i: m.i, family: m.f, species: m.s, cm: m.cm }); return; }
+    if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) { const one: Catch = { i: m.i, family: m.f, species: m.s, cm: m.cm }; this.theirs.set(m.i, one); /* 다시 던진 뒤에 늦게 온 소식은 점수만 — 손에 남기면 다음에 건진 쓰레기를 이 물고기로 그린다 */ const ph = this.theirMotion.phase; this.held = ph === "fight" || ph === "landed" ? one : null; this.heldUp = ph === "landed"; } return; }
     if (m.k === "e") {
       // 끝 점수 주고받기 — 받았으면 '받았다'를 실어 답하고, 상대도 내 것을 받았다고 하면(또는 떠나면 · 기다림이 끝나면) 닫는다.
       // 한 번 보내고 바로 닫으면 말 둘이 버려질 때 둘 다 '이겼어요'가 될 수 있었다(2026-12-18 리뷰)
@@ -364,6 +368,9 @@ export class Duel {
   goFlash(now: number): boolean { const s = this.state; return s.k === "play" && now - s.from < 900; }
   /** 마지막으로 잡은 것(상대가 낚으면 한 줄 알린다) */
   latest() { let t: Catch | null = null; for (const c of this.theirs.values()) if (!t || c.i > t.i) t = c; return { mine: this.mine.at(-1) ?? null, theirs: t }; }
+  /** 상대가 이번에 던져 낚은 물고기 — 같은 물고기면 늘 같은 객체다(장면이 모델을 다시 받지 않게). '낚았다'(c)는 몸짓(landed)보다 먼저 오기도 늦게 오기도 해서,
+   *  손에 든 때인지는 부르는 쪽이 theirMotion 으로 본다. 모르는 것(쓰레기 · 세지 않는 물고기 · 놓친 말)은 null */
+  theirFish(): Catch | null { return this.held; }
   /** 지금 점수(겨루는 동안 화면 위) */
   score() { return { mine: tally(this.mine), theirs: tally(this.theirs.values()) }; }
   /** 남은 시간(초) — 셈이면 음수(-3 ~ 0) */
@@ -390,7 +397,7 @@ export class Duel {
     this.out.push({ to: "room", msg: { k: "d", a: "no", t: this.me, to: s.peer, id: s.id } }); this.gaveUp = { id: s.id, peer: s.peer }; this.state = { k: "idle" };
   }
   private link(id: string, peer: string, host: boolean, now: number) {
-    this.mine = []; this.theirs.clear(); this.theirEnd = null; this.acked = false; this.peerOn = false; this.relinked = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
+    this.mine = []; this.theirs.clear(); this.held = null; this.heldUp = false; this.theirEnd = null; this.acked = false; this.peerOn = false; this.relinked = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
     this.signed = false; this.tainted = false; this.base = now; this.rtt = Infinity; this.baseBy = "none"; this.pingAt = -Infinity; this.motionGuess = true;
     this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = this.wall ? this.wall() : now;
     this.state = { k: "linking", id, peer, host, at: now }; this.out.push({ open: id });

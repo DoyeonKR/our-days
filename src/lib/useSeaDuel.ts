@@ -21,13 +21,14 @@ export function duelRecord(): DuelRecord {
 export function duelAccepting(): boolean { try { return localStorage.getItem(ACCEPT_KEY) !== "1"; } catch { return true; } }
 export function setDuelAccepting(v: boolean) { try { localStorage.setItem(ACCEPT_KEY, v ? "0" : "1"); } catch { /* 이번엔 따른다 */ } }
 
-// 가짜 상대 — 정해진 순서로 던지고 · 기다리고 · 싸우고 · 끌어올린다
+// 가짜 상대 — 정해진 순서로 던지고 · 기다리고 · 싸우고 · 끌어올린다. 넷째 판은 쓰레기를 건진 것처럼 '낚았다' 없이 몸짓만 보낸다(상대가 빈손인 때도 보려고)
+const FAKE_CATCH: ({ family: string; species?: string; cm: number } | null)[] = [{ family: "crucian", species: "crucian", cm: 24 }, { family: "yellowfin_tuna", species: "yellowfin_tuna", cm: 150 }, { family: "pale_chub", cm: 9 }, null];
 function fakeStep(duel: Duel, fk: { d: Duel; t0: number; n: number }, now: number) {
   const f = fk.d; f.tick(now); if (f.state.k === "asked") f.answer(true, now);
-  const CYCLE: [DuelPhase, number][] = [["power", 1], ["fly", 0.9], ["wait", 3], ["bite", 0.7], ["fight", 4], ["landed", 1.6], ["idle", 0.8]];
+  const CYCLE: [DuelPhase, number][] = [["power", 1], ["fly", 0.9], ["wait", 3], ["bite", 0.7], ["fight", 4], ["landed", 2.6], ["idle", 0.8]];
   const total = CYCLE.reduce((a, [, d]) => a + d, 0); let u = ((now - fk.t0) / 1000) % total, ph: DuelPhase = "idle";
   for (const [p, d] of CYCLE) { if (u < d) { ph = p; break; } u -= d; }
-  const k = Math.floor((now - fk.t0) / 1000 / total); if (ph === "landed" && k >= fk.n) { fk.n = k + 1; f.caught({ family: ["crucian", "pale_chub", "guppy"][k % 3], cm: 8 + Math.round(Math.random() * 300) / 10 }, now); }
+  const k = Math.floor((now - fk.t0) / 1000 / total); if (ph === "landed" && k >= fk.n) { fk.n = k + 1; const c = FAKE_CATCH[k % FAKE_CATCH.length]; if (c) f.caught(c, now); }
   f.motion({ phase: ph, power: ph === "power" ? Math.min(1, u) : 0.7, tension: ph === "fight" ? 0.4 + 0.4 * Math.sin(now / 300) : 0, hold: ph === "fight", lean: Math.sin(now / 700) * 0.5 }, now);
   for (const o of f.out.splice(0)) if ("to" in o) { if (o.to === "room") duel.room(o.msg, now, true, () => true); else duel.duel(o.msg, now, duelFishKnown); }
   if (f.state.k === "done") { f.reset(); }

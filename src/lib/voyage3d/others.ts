@@ -14,6 +14,7 @@ import type { SeaLife } from "./life.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { loopRate } from "./sealoop.ts";
+import { HOIST_S, handSpot, hoistPath } from "./landing.ts";
 import { farSpot, farText } from "../seafollow.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; /** hull left, percent 0-100 - missing = unknown (an older screen): no bar */ hp?: number; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
@@ -27,11 +28,14 @@ export const HERO_RANGE = 300, BOAT_RANGE = 800;
 /** 품질 단계(0 좋음 ~ 3 낮음)마다 그리는 남의 배 · 사람 수. 사람은 낮은 단계에서도 가장 가까운 몇은 그린다(2026-12-22) —
  *  예전엔 2단계부터 0명이라, 느려진 폰에선 이름표 달린 빈 배만 떠 있어 '같이 접속해도 사람이 안 보였다'. 배는 그대로(3단계 3척) */
 export const otherCap = (level: number): { boats: number; heroes: number } => ({ boats: level > 2 ? 3 : 8, heroes: level > 2 ? 2 : level > 1 ? 3 : 6 });
-const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3(), TIP = new T.Vector3();
+const DOWN = new T.Vector3(0, -1, 0), V = new T.Vector3(), W = new T.Vector3(), TIP = new T.Vector3(), FROM = new T.Vector3();
 /** 가라앉는 데 걸리는 시간 — scene.SINK_S 와 같다(scene 이 이 파일을 부르므로 거꾸로 부르지 않는다) */
 export const SINK_S = 4.2;
 /** 대결 상대 배의 난간을 내리는 깊이(m) — scene.RAIL_DROP 과 같다 */
 const RAIL_DROP = 1.3;
+/** 대결 상대가 물고기를 들어 올리는 물 자리 — 사람 앞으로 out, 카메라가 선 옆으로 side(m). 세로 화면의 반쪽은 좌우 7도 남짓이라
+ *  사람과 카메라(scene.FACE)를 잇는 선 위(side / out = FACE.side / FACE.out)라야 보인다 */
+const LIFT = { out: 1.5, side: 0.95, /** 갑판이 높은 배(탐험선 · 크루즈)에선 물이 아니라 갑판 이만큼 아래에서 솟는다 — 물에서부터 오르면 난간을 넘기 전에 바닥을 뚫고 지났다(그 아래는 화면 밖이다) */ deck: 1 };
 /** 남의 배 프로펠러 · 바퀴 — 바다 시계로 돈다(한 바퀴에 정수 번 — 2시간마다 튀지 않게, 2026-12-21) */
 const SPIN = loopRate(2.4);
 /* 옷 열쇠는 옷 객체마다 한 번만 만든다(2026-12-21 — 예전엔 사람마다 매 프레임 JSON.stringify). useSea 는 옷이 바뀌면 새 객체로 갈아 끼운다 */
@@ -40,7 +44,7 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
+export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 대결 상대가 물고기를 낚아 들고 있나 — 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않고 편하게 선다 */ holds?: boolean; /** 그 물고기 모델이 다 왔나 — 올 때까지는 낚싯대를 치켜든 채 기다린다(빈손을 들지 않는다) */ got?: boolean; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -88,6 +92,8 @@ export class Others {
   /** 대결 상대 줄 · 찌(던진 거리까지) — 매 프레임 새 객체를 만들지 않게 하나를 둔다 */
   private fg: Gear = { line: this.line, bob: this.bob, cast: 12 };
   private fa = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; private focusAt: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
+  /** 이번 프레임에 그린 대결 상대 사람(가라앉아 숨었으면 null) */
+  private fh: Hero | null = null;
   constructor(life: SeaLife, mat: T.Material, warm: (o: T.Object3D) => void) {
     this.life = life; this.mat = mat; this.warm = warm;
     this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
@@ -96,6 +102,15 @@ export class Others {
   seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean; hp?: number }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
+  /** 대결 상대가 건져 올린 물고기의 자리 — 뱃전 앞 물에서 두 손까지. 찌는 카메라 뒤(물 위에서 앞모습을 본다)라 거기서 오면 끝 순간에만 툭 나타났다.
+   *  건지는 동안은 줄도 물고기까지 잇는다. 그릴 사람이 없으면 false */
+  catchAt(tt: number, len: number, lively: boolean, yAt: Y, out: T.Vector3): boolean {
+    const h = this.fh, f = this.focusAt; if (!h || !f) return false;
+    FROM.set(f.x + f.dx * LIFT.out + f.dz * LIFT.side, 0, f.z + f.dz * LIFT.out - f.dx * LIFT.side); FROM.y = Math.max(yAt(FROM.x, FROM.z), f.y - LIFT.deck);
+    h.root.localToWorld(handSpot(len, out)); hoistPath(FROM, out.x, out.y, out.z, tt, lively, out);
+    if (lively && tt < HOIST_S && h.rod.visible) { const tip = h.root.localToWorld(TIP.copy(h.tip)), g = this.line.geometry.getAttribute("position") as T.BufferAttribute; g.setXYZ(0, tip.x, tip.y, tip.z); g.setXYZ(1, out.x, out.y, out.z); g.needsUpdate = true; this.line.visible = true; }
+    return true;
+  }
 
   /** 그 사람 배 위에 말풍선(보이는 사람만 — 멀리 있으면 버린다). big = 자랑(노란 판 · 사람이 기뻐한다) */
   bubble(tag: string, text: string, ms: number, big = false): boolean {
@@ -135,7 +150,7 @@ export class Others {
     // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
     this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.(), hp: e.o.hp });
     const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
-    this.focusAt = null; this.line.visible = this.bob.visible = false; this.seen = [];
+    this.focusAt = null; this.fh = null; this.line.visible = this.bob.visible = false; this.seen = [];
     const keep = new Set(near.map((e) => e.o.t));
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
     this.farTags(all, keep, me, y, cap.hide || !!cap.focus || !!cap.quiet);
@@ -171,9 +186,11 @@ export class Others {
         heroes++; s.t += dt; const fish = o.s === "fish" || isFocus || !!o.fishing?.(), at3 = fish ? m.spot : m.helm;
         s.hero.root.position.copy(at3); if (fish) s.hero.root.position.z = Math.abs(at3.z); s.hero.root.rotation.y = fish ? -Math.PI / 2 : 0;
         s.glad = Math.max(0, s.glad - dt); const act = fish ? (isFocus ? cap.act?.(o.t) ?? null : null) ?? o.act?.() ?? null : null;
-        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? act.phase : fish ? "wait" : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: act?.phase === "landed" ? Math.min(1, act.t * 1.5) : 0, time: t + p.x * 0.01, glad: s.glad > 0 || act?.phase === "landed", emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };
+        // 대결 상대의 두 손(2026-12-28) — 낚은 물고기를 알면 내 쪽과 같은 박자로 뽑아 올려 들고, 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않는다
+        const up = act?.phase === "landed", bare = up && isFocus && !cap.holds, hold = up && isFocus && !!cap.holds, late = hold && !cap.got;
+        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? (bare || (late && cap.still) ? "idle" : act.phase) : fish ? "wait" : "idle", t: act ? (late ? Math.min(0.45, act.t) : act.t) : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: !act || !up || bare || late ? 0 : hold ? Math.min(1, Math.max(0, (act.t - 0.55) / 0.5)) : Math.min(1, act.t * 1.5), haul: hold && !cap.still, time: t + p.x * 0.01, glad: s.glad > 0 || (up && !bare && !late), emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };
         s.hero.update(hs, dt, DOWN);
-        if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); // 몸 · 찌의 흔들림은 바다 시계(t) — 두 화면이 같게. 2시간 넘김에 한 번 살짝 튀는 것은 받아들인다(2026-12-21)
+        if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); if (isFocus) this.fh = m.root.visible ? s.hero : null; // 몸 · 찌의 흔들림은 바다 시계(t) — 두 화면이 같게. 2시간 넘김에 한 번 살짝 튀는 것은 받아들인다(2026-12-21)
       }
       // 이름표 — 멀어도 읽히게 거리만큼 키운다
       const k = Math.max(1.4, Math.min(16, d * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);

@@ -114,9 +114,11 @@ test("남의 줄 · 찌 — 사람을 내리거나 대결 상대가 되면 거�
 
 test("지운 그림 · 두 번 받은 물고기 · 멈춘 동안 돌린 릴", () => {
   const s = src("./voyage3d/scene.ts");
-  assert.match(s, /\(x\) => \{ if \(!gone && fishObj\?\.root === g\) renderer\.initTexture\(x\); \}/);
-  assert.match(s, /const put = \(\) => \{ if \(gone \|\| target !== c \|\| fishObj\) \{ lib\.release\(kind, glb\); return; \}/);
-  assert.match(s, /if \(!src\) \{ if \(!fishObj\) card\(\); return; \}/);
+  // 2026-12-28 — 내 물고기와 대결 상대 물고기가 같은 길(bring)로 지어진다. fishObj · target 자리에 그 손(hand)의 것이 들어갔을 뿐 막는 것은 같다
+  assert.match(s, /\(x\) => \{ if \(!gone && hand\.has\(\)\?\.root === g\) renderer\.initTexture\(x\); \}/);
+  assert.match(s, /const put = \(\) => \{ if \(gone \|\| hand\.want\(\) !== c \|\| hand\.has\(\)\) \{ scrap\(w\.root\); lib\.release\(kind, glb\); return; \}/);
+  assert.match(s, /if \(!src\) \{ if \(!hand\.has\(\)\) card\(\); return; \}/);
+  assert.match(s, /const MINE: Grip = \{ want: \(\) => target, has: \(\) => fishObj, take: \(o\) => \{ fishObj = o; \} \}, FOE: Grip = \{ want: \(\) => foeWant, has: \(\) => foeObj, take: \(o\) => \{ foeObj = o; \} \};/);
   assert.match(s, /pause: \(v: boolean\) => \{ if \(paused && !v\) \{ reelSpin = 0; reelBack = 0; \} paused = v; \}/);
   assert.match(s, /if \(was === "fight" && round\.phase !== "fight"\) hold = false;/, "힘겨루기가 끝나면 릴 손을 뗀다(그대로 둔다)");
   assert.doesNotMatch(s, /getWorldPosition\(new T\.Vector3\(\)\)/);

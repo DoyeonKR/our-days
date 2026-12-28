@@ -361,3 +361,35 @@ test("겨루기 시작 전에 바늘에 건 물고기는 세지 않는다 · 시
   assert.equal(a.caught({ family: "carp", cm: 20 }, 14_000), true, "건 때를 모르면(옛 길) 센다");
   assert.equal(a.score().mine.n, 2);
 });
+
+/* 상대가 든 물고기(2026-12-28) — 예전엔 상대 쪽 반이 배와 자세만 그려, 물고기를 낚아도 빈손을 들고 서 있었다 */
+const PH = ["idle", "power", "fly", "wait", "bite", "fight", "landed", "lost"];
+const foe = () => {
+  const a = new Duel(A); a.state = { k: "play", id: "abcdefghij", peer: B, host: true, from: 0 }; let now = 0;
+  return { a, act: (p: string) => { now += 500; a.duel({ k: "m", p: PH.indexOf(p), w: 0, n: 0, h: 0, l: 0, e: 0, t: B }, now, known); }, got: (i: number, f: string, cm = 20, s?: string) => { now += 10; a.duel(s ? { k: "c", i, f, s, cm, t: B } : { k: "c", i, f, cm, t: B }, now, known); } };
+};
+
+test("상대가 낚은 물고기 — 몸짓보다 먼저 와도 늦게 와도 그 물고기를 들고, 같은 객체로 남는다", () => {
+  const { a, act, got } = foe(); assert.equal(a.theirFish(), null);
+  act("power"); act("fight"); got(0, "carp", 40, "carp"); assert.equal(a.theirFish()?.family, "carp"); assert.equal(a.theirFish()?.species, "carp"); assert.equal(a.theirFish()?.cm, 40);
+  act("landed"); const one = a.theirFish(); assert.equal(one?.i, 0); act("landed"); got(0, "trout"); assert.equal(a.theirFish(), one, "같은 번호가 또 와도 그대로 — 모델을 다시 받지 않는다");
+  act("idle"); assert.equal(a.theirFish(), null, "내려놓았다");
+  act("power"); act("fly"); act("wait"); act("fight"); act("landed"); assert.equal(a.theirFish(), null, "아직 모른다"); got(1, "trout"); assert.equal(a.theirFish()?.family, "trout", "들고 있는 동안 늦게 온 소식");
+});
+
+test("상대가 쓰레기를 건지면 지난 물고기를 다시 들지 않는다 — 말이 버려져도", () => {
+  const { a, act, got } = foe(); act("fight"); got(0, "carp"); act("landed"); assert.ok(a.theirFish());
+  act("power"); act("fight"); act("landed"); assert.equal(a.theirFish(), null, "'낚았다'가 안 온 판");
+  act("fight"); got(1, "carp"); act("landed"); act("fight"); assert.equal(a.theirFish(), null, "사이 단계가 다 버려져도 다음 힘겨루기에서 비운다"); act("landed"); assert.equal(a.theirFish(), null);
+  act("fight"); got(2, "carp"); act("lost"); assert.equal(a.theirFish(), null, "놓쳤다");
+  act("idle"); got(3, "trout"); act("idle"); assert.equal(a.theirFish(), null, "내려놓은 뒤 늦게 온 소식은 점수만");
+  act("power"); act("wait"); got(4, "trout"); act("fight"); act("landed"); assert.equal(a.theirFish(), null, "기다리는 동안 늦게 온 지난 물고기를 다음 판에 들지 않는다");
+  assert.equal(a.score().theirs.n, 5, "점수는 든 것과 상관없이 다 센다");
+});
+
+test("새 대결은 빈손으로 시작한다", () => {
+  const a = new Duel(A), b = new Duel(B), n = net(a, b); let now = 1000; a.ask(B, now); n.step(now); b.answer(true, now); for (let i = 0; i < 10; i++) { now += 200; n.step(now); }
+  now += COUNT_S * 1000 + 50; n.step(now); b.motion({ phase: "fight", power: 0, tension: 0, hold: true, lean: 0 }, now); b.caught({ family: "carp", cm: 30 }, now); b.motion({ phase: "landed", power: 0, tension: 0, hold: false, lean: 0 }, now); n.step(now);
+  assert.equal(a.theirFish()?.family, "carp"); a.quit(now); n.step(now); a.reset(); b.reset(); now += 60_000;
+  assert.ok(a.ask(B, now)); n.step(now); b.answer(true, now); for (let i = 0; i < 6; i++) { now += 200; n.step(now); } assert.equal(st(a).k, "count"); assert.equal(a.theirFish(), null);
+});
