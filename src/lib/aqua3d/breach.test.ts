@@ -64,7 +64,7 @@ test("every marine mammal has its own trick", () => {
   for (const f of ["blue_whale", "sperm_whale", "gray_whale"]) assert.equal(trickOf(f), "fluke", f);
   for (const f of ["fur_seal", "steller_sea_lion", "japanese_sea_lion", "galapagos_fur_seal", "galapagos_sea_lion"]) assert.equal(trickOf(f), "hop", f);
   for (const f of ["spotted_seal", "walrus", "pilot_whale", "polar_bear"]) assert.equal(trickOf(f), "spyhop", f);
-  assert.equal(trickOf("sea_otter"), "float");
+  assert.equal(trickOf("sea_otter"), "roll"); // 2026-12-29 — 누워 가슴을 톡톡 두드리던 float 는 조개를 진짜로 쥐는 특기 crack(gimmicks.ts)이 대신한다
   assert.equal(trickOf("otter"), "twirl");
   assert.equal(trickOf("manatee"), "roll");
   assert.equal(trickOf("dugong"), "roll");
@@ -77,7 +77,7 @@ test("every marine mammal has its own trick", () => {
 
 test("tricks stay in the tank, move smoothly and end on the path", () => {
   const surface = 11, floor = -5.3, halfW = 9, L = 2.6;
-  for (const kind of ["breach", "spin", "fluke", "hop", "spyhop", "float", "twirl", "roll", "loop"] as const) for (const start of [{ x: -8, y: 2, z: 0, hx: -1 }, { x: 0, y: -2, z: 1, hx: 1 }, { x: 8.5, y: 6, z: -1, hx: 1 }]) {
+  for (const kind of ["breach", "spin", "fluke", "hop", "spyhop", "twirl", "roll", "loop"] as const) for (const start of [{ x: -8, y: 2, z: 0, hx: -1 }, { x: 0, y: -2, z: 1, hx: 1 }, { x: 8.5, y: 6, z: -1, hx: 1 }]) {
     const p = planTrick(kind, start, surface, floor, halfW, L, 2.5);
     let prev = p.at(0), above = 0, segments = 0, wasAbove = false, maxRoll = 0, minHy = 1;
     assert.ok(Math.abs(prev.x - start.x) < 1e-6 && Math.abs(prev.y - start.y) < 1e-6, `${kind} starts on the path`);
@@ -97,7 +97,6 @@ test("tricks stay in the tank, move smoothly and end on the path", () => {
     if (kind === "fluke") { assert.equal(p.splashes.length, 2, "fluke surface + dive splashes"); assert.ok(minHy < -0.5, "dives steep head-down so fluke lifts"); }
     if (kind === "hop") { assert.ok(segments >= 1 && segments <= 3, "one to three hops"); assert.equal(p.splashes.length, segments * 2); }
     if (kind === "spyhop") assert.ok(above > 60, "head above water about two seconds");
-    if (kind === "float") { assert.equal(above, 0, "lies at the surface"); assert.ok(Math.abs(maxRoll - Math.PI) < 1e-6, "on its back"); assert.ok(p.splashes.length >= 5, "taps"); }
     if (kind === "twirl") { assert.equal(above, 0, "stays under water"); assert.ok(maxRoll > 3.9 * Math.PI, "two full rolls"); }
     if (kind === "loop") { assert.equal(above, 0, "never leaves the water"); assert.ok(p.peak < surface - .3 * L); assert.equal(p.splashes.length, 0); assert.ok(minHy < -.95, "comes down head first"); }
     if (kind === "roll") { assert.equal(above, 0, "manatee stays underwater"); assert.ok(maxRoll > 1.9 * Math.PI && maxRoll < 2.1 * Math.PI, "one gentle barrel roll"); }
@@ -105,7 +104,7 @@ test("tricks stay in the tank, move smoothly and end on the path", () => {
 });
 
 test("포유류 재주는 실제 빠르기 — 어디서 눌러도 몸길이 2배/초 안팎(2026-11-20, 예전엔 뛸 자리로 날아가 6.5배/초)", () => {
-  for (const [kind, fam] of [["hop", "fur_seal"], ["spyhop", "spotted_seal"], ["float", "sea_otter"], ["twirl", "otter"], ["fluke", "blue_whale"], ["roll", "manatee"], ["roll", "dugong"], ["loop", "beluga"]] as const) for (const sx of [-10, 0, 9]) for (const sy of [-6, 2]) {
+  for (const [kind, fam] of [["hop", "fur_seal"], ["spyhop", "spotted_seal"], ["roll", "sea_otter"], ["twirl", "otter"], ["fluke", "blue_whale"], ["roll", "manatee"], ["roll", "dugong"], ["loop", "beluga"]] as const) for (const sx of [-10, 0, 9]) for (const sy of [-6, 2]) {
     const L = 2.8, p = planTrick(kind, { x: sx, y: sy, z: 0, hx: 1 }, 7.3, -7, 11, L, 4, trickSlow(fam));
     let vmax = 0, prev = p.at(0);
     for (let t = 1 / 60; t < p.total; t += 1 / 60) { const c = p.at(t); if (c.phase !== "back" && prev.phase !== "back") vmax = Math.max(vmax, Math.hypot(c.x - prev.x, c.y - prev.y, c.z - prev.z) * 60 / L); prev = c; }

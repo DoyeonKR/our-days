@@ -62,6 +62,8 @@ export type Post = {
   setLight: (r: number, g: number, b: number) => void;
   /** 수조의 물(2026-12-05) — 물이 찬 상자 · 물빛. 마지막 그리기가 깊이로 물속 거리를 재서 빛을 덜고, 위에서 본 수면(굴절 · 하늘 비침 · 물가 거품)을 그린다. null 이면 끈다 */
   setSea: (sea: Sea | null) => void;
+  /** 물 위로 튄 물보라(splash.ts) — 위에서 보면 마지막 그리기가 뒤의 바닷물로 덮어 하늘 앞에서만 보였다(2026-12-29). 눈이 물 위에 있을 때 그 뒤에 한 번 더, 장면의 깊이에 가려지게 그린다 */
+  setOver: (points: T.Points | null) => void;
   /** 장면 그림 크기 ÷ 화면 그림 크기(계단 3 이면 .75) — 점 입자 크기를 맞춘다 */
   scale: () => number;
   /** 지금 그림들이 쓰는 GPU 바이트(색 · 깊이) — 개발 진단용 */
@@ -253,6 +255,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
   const postScene = new T.Scene();
   postScene.add(quad);
   const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let over: T.Points | null = null;
   let level = 0;
   const sceneScale = () => (level >= 3 ? 0.75 : 1);
   const fit = (t: T.WebGLRenderTarget, w: number, h: number) => { if (t.width !== w || t.height !== h) t.setSize(w, h); };
@@ -283,6 +286,8 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       const bloom = level < 2, dof = aperture > 0.001;
       mat.uniforms.split.value = level < 1 ? 1 : 0;
       mat.uniforms.bloom.value = bloom ? 1 : 0;
+      const ou = over && over.geometry.drawRange.count > 0 && mat.uniforms.sea.value > 0 && (mat.uniforms.camPos.value as T.Vector3).y > (mat.uniforms.seaBox.value as T.Vector4).z ? (over.material as T.ShaderMaterial).uniforms : null;
+      if (ou) ou.over.value = 1;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       // 가려진 물고기 — 물고기 레이어만 깊이로 한 번 더(배경 · 안개 없이). 느린 기기 계단 3 에선 건너뛴다
@@ -302,6 +307,13 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       if (dof) draw(blur, blurT);
       draw(mat, null);
       renderer.setRenderTarget(null);
+      if (ou && over) {
+        ou.over.value = 2; ou.tDepth.value = target.depthTexture; (ou.res.value as T.Vector2).copy(size); (ou.tint.value as T.Vector3).copy(mat.uniforms.lightMul.value as T.Vector3);
+        const clear = renderer.autoClear; renderer.autoClear = false;
+        renderer.render(over, camera);
+        // 깊이 그림을 물린 채 두면 다음 장에서 그 그림에 그리며 읽는 꼴이 된다
+        renderer.autoClear = clear; ou.over.value = 0; ou.tDepth.value = null;
+      }
     },
     compile(scene, camera) {
       // ⚠ 그림(렌더 타깃)을 묶고 지어야 한다(2026-11-11) — 묶지 않고 지으면 톤 매핑 · sRGB 가 화면용으로 붙은 프로그램이 나와,
@@ -335,6 +347,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       (u.seaLoss.value as T.Vector3).set(sea.loss[0], sea.loss[1], sea.loss[2]);
       u.seaShore.value = sea.shore ? 1 : 0; u.seaAir.value = sea.air; u.seaHaze.value = sea.haze ?? 0; (u.seaExt.value as T.Vector3).set(sea.ext?.[0] ?? 0, sea.ext?.[1] ?? 0, sea.ext?.[2] ?? 0);
     },
+    setOver(points) { over = points; },
     setLight(r, g, b) { (mat.uniforms.lightMul.value as T.Vector3).set(r, g, b); },
     setWater(murk, color) { mat.uniforms.murk.value = Math.max(0, Math.min(1, murk)); (mat.uniforms.murkColor.value as T.Color).copy(color); },
     scale: sceneScale,

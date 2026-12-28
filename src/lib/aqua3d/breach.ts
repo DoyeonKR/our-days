@@ -125,24 +125,22 @@ export function breachAt(p: BreachPlan, t: number): BreachState {
  *  · hop(물개 · 큰바다사자 · 독도 강치 · 갈라파고스 바다사자/물개 · 펭귄) — 수면 위로 1~3번 연달아 뛰기(포퍼싱)
  *  · loop(벨루가, 2026-12-13) — 물 밖으로 나가지 않고 물속에서 세로로 크게 한 바퀴(공중제비). 거품이 원을 그린다
  *  · spyhop(점박이물범 · 바다코끼리 · 들쇠고래 · 북극곰) — 수면 아래에서 몸을 세워 머리만 물 밖으로 내밀고 두리번거리기
- *  · float(해달) — 수면에 배를 위로 하고 누워 가슴 위에서 조개를 톡톡 깨기
  *  · twirl(수달) — 물속에서 두 바퀴 빙글 돌며 쏜살같이 앞으로(거품 줄)
- *  · roll(매너티) — 물속에서 느긋하게 배를 보이며 한 바퀴 둥글게 뒤집어 구르기
+ *  · roll(매너티 · 해달 — 해달은 털에 공기를 넣느라 자주 구른다. 조개 까기는 gimmicks.ts 의 crack) — 물속에서 느긋하게 배를 보이며 한 바퀴 둥글게 뒤집어 구르기
  *  모두 같은 틀(TrickPlan)이다: 시각 → 자리 · 몸 방향 · 원래 길과 섞는 몫, 그리고 물보라를 터뜨릴 때 목록. 순수 · 같은 입력 = 같은 길. */
-export type TrickKind = "breach" | "spin" | "fluke" | "hop" | "spyhop" | "float" | "twirl" | "roll" | "loop";
+export type TrickKind = "breach" | "spin" | "fluke" | "hop" | "spyhop" | "twirl" | "roll" | "loop";
 const TRICK_OF: Record<string, TrickKind> = {
   orca: "breach", bottlenose_dolphin: "spin", manatee: "roll", dugong: "roll", polar_bear: "spyhop",
   humpback_whale: "breach", minke_whale: "breach", blue_whale: "fluke", gray_whale: "fluke", sperm_whale: "fluke",
   fur_seal: "hop", emperor_penguin: "hop", gentoo_penguin: "hop", chinstrap_penguin: "hop", adelie_penguin: "hop",
   walrus: "spyhop", beluga: "loop", kappa: "twirl", yujin: "twirl",
-  steller_sea_lion: "hop", japanese_sea_lion: "hop", spotted_seal: "spyhop", sea_otter: "float", otter: "twirl",
+  steller_sea_lion: "hop", japanese_sea_lion: "hop", spotted_seal: "spyhop", sea_otter: "roll", otter: "twirl",
   // 갈라파고스 대형종 · 포유류 · 가오리 · 새치류(2026-12-03)
   galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop",
   spotted_dolphin: "spin", pilot_whale: "spyhop", brydes_whale: "breach",
   mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
-  // 뛰어오르는 물고기(2026-12-28 — 높은 등급엔 꼭 기믹이 있게, gimmicks.ts 의 OWN). 백상아리는 실제로 머리를 내밀고 둘러본다
-  marlin: "breach", great_white: "spyhop", arowana: "breach", unmu_trout: "breach", lenok: "breach", arapaima: "breach", dolphinfish: "breach", giant_trevally: "breach",
-  sturgeon: "breach", yellowfin_tuna: "breach", salmon: "breach", masu_salmon: "breach", japanese_flyingfish: "hop",
+  // 뛰어오르는 물고기(2026-12-28) — 정말 뛰는 것으로 이름난 종만. 나머지는 그날 사는 방식으로 바꿨다(gimmicks.ts)
+  marlin: "breach", salmon: "breach", masu_salmon: "breach", japanese_flyingfish: "hop",
 };
 export const trickOf = (family: string): TrickKind | null => TRICK_OF[family] ?? null;
 /** 포유류 가족 동시 재주 간격(초) · 최대 동참 수(2026-12-11) — 돌고래는 거의 동시 군무, 큰 고래는 묵직한 시간차, 기각류·해달·수달은 연쇄 반응 */
@@ -267,31 +265,6 @@ function planTrickRaw(kind: TrickKind, start: { x: number; y: number; z: number;
         if (t < T3) { const k = ease((t - T2) / (T3 - T2)), [hx, hy, hz] = upright(1 - k); return { x: x + d * .3 * len * k, y: up + (under - up) * k, z, hx, hy: hy - .5 * k, hz, w: 1, air: false, beat: 1.2, roll: 0, phase: "sink", trail: true }; }
         const k = (t - T3) / BACK;
         return { x: x + d * .3 * len, y: under, z, hx: d, hy: 0, hz: 0, w: 1 - ease(k), air: false, beat: 1.2, roll: 0, phase: "back", trail: false };
-      },
-    };
-  }
-  if (kind === "float") {
-    // 수면에 누워(배를 위로) 가슴을 톡톡 — 몸 가운데가 수면 바로 아래, 천천히 떠 간다
-    const x = clampN(start.x + d * .3 * len, -halfW + len, halfW - len), at0 = surface - .08 * len, under = Math.max(lo, surface - .9 * len);
-    const T0 = Math.min(4, 1.3 + Math.abs(at0 - start.y) / (1.4 * len)), T1 = T0 + .6, T2 = T1 + 3.2, T3 = T2 + .6, T4 = T3 + .8, total = T4 + BACK, drift = .05 * len;
-    const splashes: TrickSplash[] = [{ t: T0, x, z, enter: false, scale: .35, amount: .25 }];
-    for (let i = 0; i < 5; i++) { const t = T1 + .3 + i * .55; splashes.push({ t, x: x + d * (.15 * len + drift * (t - T0)), z, enter: false, scale: .22, amount: .2 }); }
-    const ex = x + d * drift * (T3 - T0);
-    return {
-      kind, total, surface, peak: surface + .3 * len, splashes, at: (t) => {
-        if (!(t >= 0) || t >= total) return finished(start.x, start.y, start.z, d);
-        if (t < T0) { const k = ease(t / T0), [hx, hy, hz] = unit(d, .5 * (1 - k), 0); return { x: start.x + (x - start.x) * k, y: start.y + (at0 - start.y) * k, z: start.z + (z - start.z) * k, hx, hy, hz, w: Math.min(1, t / .25), air: false, beat: 1.5, roll: 0, phase: "rise", trail: true }; }
-        const dx = x + d * drift * (Math.min(t, T3) - T0);
-        if (t < T1) { const k = ease((t - T0) / (T1 - T0)); return { x: dx, y: at0, z, hx: d, hy: 0, hz: 0, w: 1, air: false, beat: .4, roll: d * Math.PI * k, phase: "air", trail: false }; }
-        if (t < T2) {
-          // 톡톡 — 0.55초마다 가슴 쪽이 살짝 들렸다 내려온다
-          const s = t - T1, tap = Math.max(0, Math.sin(s / .55 * Math.PI * 2)) ** 3;
-          return { x: dx, y: at0 + tap * .03 * len, z, hx: d, hy: .12 * tap, hz: 0, w: 1, air: true, beat: 0, roll: d * Math.PI, phase: "air", trail: false };
-        }
-        if (t < T3) { const k = ease((t - T2) / (T3 - T2)); return { x: dx, y: at0, z, hx: d, hy: 0, hz: 0, w: 1, air: false, beat: .5, roll: d * Math.PI * (1 - k), phase: "air", trail: false }; }
-        if (t < T4) { const k = ease((t - T3) / (T4 - T3)), [hx, hy, hz] = unit(d, -.6 * (1 - k * .5), 0); return { x: ex + d * .4 * len * k, y: at0 + (under - at0) * k, z, hx, hy, hz, w: 1, air: false, beat: 1.6, roll: 0, phase: "sink", trail: true }; }
-        const k = (t - T4) / BACK;
-        return { x: ex + d * .4 * len, y: under, z, hx: d, hy: 0, hz: 0, w: 1 - ease(k), air: false, beat: 1.3, roll: 0, phase: "back", trail: false };
       },
     };
   }

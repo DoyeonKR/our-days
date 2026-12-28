@@ -3,16 +3,24 @@
  *   - 저절로 한다: 개체마다 30 ~ 42초에 한 번. 누르면 그 자리에서 바로 보여 준다(예전 재주는 눌러야만 나와서 있는 줄 몰랐다)
  *   - (물고기 번호 · 종 · 물고기 시계)만의 함수다 — 난수 없음, 같은 시각 = 두 사람 화면에서 같은 특기
  *   - 자세는 '길 위의 자리에 더할 값'이다. 시작과 끝은 모두 0 이라 헤엄에서 이어지고 헤엄으로 돌아간다
- *  물 밖으로 뛰는 재주(breach.ts)를 가진 종은 그 재주를 저절로도 하게 한다(trickDue). 순수 — three 없음. */
+ *  물 밖으로 뛰는 재주(breach.ts)를 가진 종은 그 재주를 저절로도 하게 한다(trickDue). 순수 — three 없음.
+ *  2026-12-28 두 번째 [사용자: "특성 기믹은 거의 다 물위로 점프하는게 대부분인거같아 … 그런특성을 말한거야"] — 뛰는 재주로 때우던 종에 그 동물이 실제로 사는 방식
+ *  (거품 그물 · 해면 물기 · 알자리 파기 · 서서 자기 · 돌 물어 오기 · 으름장)을 줬다. 누르면 이쪽을 하고, 뛰기는 정말 뛰는 종만 가끔 저절로 한다 */
 
 export type GimmickKind =
   | "headstand" | "bask" | "tilt" | "gulp" | "balloon" | "lure" | "perch" | "dig" | "bury" | "display" | "ascend" | "slash" | "somersault" | "sway"
   | "hang" | "strike" | "whirl" | "gape" | "drill" | "boom" | "sprint" | "plunge" | "flutter" | "dance" | "flash" | "hunch" | "rear" | "tailflip"
-  | "waddle" | "coil" | "ram" | "playdead" | "spit" | "clap";
+  | "waddle" | "coil" | "ram" | "playdead" | "spit" | "clap"
+  | "menace" | "bubblenet" | "lunge" | "trapfeed" | "mudroll" | "doze" | "bubblering" | "forage" | "toy" | "fetch" | "redd" | "stem" | "nap" | "snack" | "lodge" | "crack" | "blow";
 /** 자세 — pitch · yaw · roll 은 rad(머리 들기 + · 왼쪽 + · 구르기), fwd · side · lift 는 몸길이 배, top · floor 는 수면 · 바닥까지의 몫(0~1),
- *  beat · amp 는 꼬리 박자 · 폭 배율, bend 는 몸 휘기, puff 는 크기 배율, jaw 는 입 벌리기(0~1), 나머지는 효과의 세기(0~1) */
-export type GimmickPose = { pitch: number; yaw: number; roll: number; fwd: number; side: number; lift: number; top: number; floor: number; beat: number; amp: number; bend: number; puff: number; jaw: number; sand: number; bubble: number; spit: number };
-export const newGimmickPose = (): GimmickPose => ({ pitch: 0, yaw: 0, roll: 0, fwd: 0, side: 0, lift: 0, top: 0, floor: 0, beat: 1, amp: 1, bend: 0, puff: 1, jaw: 0, sand: 0, bubble: 0, spit: 0 });
+ *  beat · amp 는 꼬리 박자 · 폭 배율, bend 는 몸 휘기, puff 는 크기 배율, jaw 는 입 벌리기(0~1), 나머지는 효과의 세기(0~1).
+ *  back 은 배를 위로 돌린 정도(0~1, 이미 누워 있으면 모자란 만큼만) · face 는 보는 사람 쪽으로 돌아서기(0~1) · steer 는 옆으로 옮겨도 머리를 그쪽으로 돌리지 않기(0~1, 제 yaw 로 도는 특기) · prop 은 입에 문 물건의 크기(0~1) · ring 은 거품 고리 · spout 은 숨구멍으로 뿜는 힘(0~1, 0.5 를 넘는 순간 한 번) */
+export type GimmickPose = { pitch: number; yaw: number; roll: number; fwd: number; side: number; lift: number; top: number; floor: number; beat: number; amp: number; bend: number; puff: number; jaw: number; sand: number; bubble: number; spit: number; face: number; steer: number; prop: number; ring: number; back: number; spout: number; sink: number };
+export const newGimmickPose = (): GimmickPose => ({ pitch: 0, yaw: 0, roll: 0, fwd: 0, side: 0, lift: 0, top: 0, floor: 0, beat: 1, amp: 1, bend: 0, puff: 1, jaw: 0, sand: 0, bubble: 0, spit: 0, face: 0, steer: 0, prop: 0, ring: 0, back: 0, spout: 0, sink: 0 });
+
+import { TRIP } from "./lodge.ts";
+import { sleepBlocks } from "./sleep.ts";
+import { CLAM, clamBelly, clamHits } from "./paws.ts";
 
 const TAU = Math.PI * 2;
 const S = (x: number) => { const v = x < 0 ? 0 : x > 1 ? 1 : x; return v * v * (3 - 2 * v); };
@@ -24,7 +32,7 @@ const sin = (hz: number, t: number, ph = 0) => Math.sin(TAU * hz * t + ph);
 /** 한 번 솟았다 내려오는 통통 뛰기 */
 const hop = (t: number, t0: number, s: number) => { const x = (t - t0) / s; return x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x); };
 
-type Shape = { dur: number; /** 길 위의 시간 — [늦추는 몫(1 = 그 자리에 멈춤, 음수 = 앞질러 달림), 시작 초, 끝 초]. 늦춘 만큼은 끝난 뒤 천천히 따라잡는다(pathLag) */ hold?: readonly [number, number, number]; pose: (t: number, d: number, p: GimmickPose) => void };
+type Shape = { dur: number; /** 길 위의 시간 — [늦추는 몫(1 = 그 자리에 멈춤, 음수 = 앞질러 달림), 시작 초, 끝 초]. 늦춘 만큼은 끝난 뒤 천천히 따라잡는다(pathLag) */ hold?: readonly [number, number, number]; /** 따라잡는 데 걸리는 시간(초) — 없으면 CATCH_UP */ back?: number; /** 간격 배율 — 오래 걸리는 특기는 드물게 */ every?: number; pose: (t: number, d: number, p: GimmickPose) => void };
 const SHAPES: Record<GimmickKind, Shape> = {
   // 물구나무 — 머리를 아래로 세우고 가만히 떠서 천천히 돈다
   headstand: { dur: 9, hold: [1, 0, 9], pose: (t, d, p) => { const e = E(t, d, 1.6, 1.8); p.pitch = -1.35 * e; p.lift = 0.38 * e; p.roll = 0.35 * Math.sin(0.9 * t) * e; p.amp = 1 - 0.5 * e; p.beat = 1 - 0.4 * e; } },
@@ -98,17 +106,73 @@ const SHAPES: Record<GimmickKind, Shape> = {
   spit: { dur: 9, hold: [1, 1.2, 8], pose: (t, d, p) => { const e = E(t, d, 2.2, 2.4), h = B(t, 2.9, 3.2, 0.08, 0.15) + B(t, 4.2, 4.5, 0.08, 0.15) + B(t, 5.5, 5.8, 0.08, 0.15); p.top = 0.97 * e; p.pitch = 0.75 * B(t, 1.6, 7, 0.8, 1); p.fwd = -0.05 * h; p.jaw = 0.4 * h; p.spit = h; p.amp = 1 - 0.6 * e; } },
   // 탁 닫기 — 껍데기를 여닫아 물을 뿜는다
   clap: { dur: 6, hold: [0.5, 0, 5], pose: (t, d, p) => { const h = B(t, 1, 1.7, 0.08, 0.5) + B(t, 3.2, 4, 0.08, 0.6); p.puff = 1 + 0.05 * E(t, d, 0.8, 1) - 0.12 * h; p.bubble = B(t, 1, 1.9, 0.05, 0.6) + B(t, 3.2, 4.2, 0.05, 0.6); } },
+  // ── 2026-12-28 두 번째 — 실제로 사는 방식 ──
+  // 노려보기 — 멈춰 서서 이쪽으로 돌아선 뒤, 이빨을 드러내고 두 번 으르렁댄다(범고래 · 북극곰)
+  menace: { dur: 7, hold: [1, 0, 6.6], pose: (t, d, p) => { const e = E(t, d, 1.1, 1.3), a = B(t, 1.5, 2.7, 0.22, 0.35), b = B(t, 3.5, 5.3, 0.2, 0.5), w = a + b; p.face = e; p.steer = e; p.fwd = 0.3 * B(t, 1.3, 5.9, 0.7, 1.4); p.jaw = 0.65 * a + b; p.pitch = 0.1 * e - 0.12 * w; p.yaw = 0.07 * sin(1.4, t) * b; p.roll = 0.05 * sin(5.5, t) * w; p.bubble = 0.3 * w; p.amp = 1 - 0.55 * e; } },
+  // 거품 그물 — 거품을 뿜으며 한 바퀴 반을 돌아 올라와, 그물 한가운데로 입을 벌리고 솟는다(혹등고래)
+  bubblenet: { dur: 15, hold: [1, 0, 13], pose: (t, d, p) => { const w = TAU * 1.5 * S((t - 0.6) / 8), e = B(t, 0.6, 9.6, 1.4, 1.2), l = B(t, 9, 13, 0.9, 1.6); p.steer = B(t, 0.3, 13.4, 0.6, 1.2); p.yaw = w * (1 - S((t - 10.6) / 3.2)) + TAU * 2 * S((t - 10.6) / 3.2); p.fwd = 0.34 * Math.sin(w) * e; p.side = -0.34 * (1 - Math.cos(w)) * e; p.floor = 0.55 * B(t, 0.2, 9.4, 2, 6.4); p.roll = 0.35 * e; p.pitch = 0.85 * l; p.jaw = B(t, 9.2, 11.4, 0.5, 0.4); p.bubble = B(t, 0.8, 8.6, 0.4, 0.6); p.beat = 1 + 0.5 * e; } },
+  // 옆으로 누워 들이켜기 — 몸을 90도 눕히고 턱을 벌려 물째 삼킨 뒤, 목을 부풀려 걸러 낸다(수염고래)
+  lunge: { dur: 9.5, hold: [-0.7, 0.6, 3], pose: (t, d, p) => { const r = B(t, 0.6, 6.4, 1.3, 1.6); p.roll = 1.35 * r; p.jaw = B(t, 1.9, 4.2, 0.6, 0.5); p.puff = 1 + 0.07 * B(t, 3.9, 8.6, 0.7, 2.4); p.beat = 1 + 1.1 * B(t, 0.2, 2.8, 0.5, 0.7); p.amp = 1 - 0.35 * B(t, 3.2, 8.4, 0.8, 1); p.bubble = B(t, 4.4, 7.6, 0.4, 0.8); p.pitch = 0.08 * Math.sin((Math.PI * t) / d); } },
+  // 덫 놓기 — 수면에 서서 입을 벌린 채 가만히 있으면 물고기가 제 발로 들어온다(브라이드고래)
+  trapfeed: { dur: 13, hold: [1, 0, 12], pose: (t, d, p) => { const e = E(t, d, 2.8, 2.8), m = B(t, 3, 9.6, 1.1, 0.35); p.top = 0.95 * e; p.pitch = 0.95 * e; p.jaw = m; p.roll = 0.06 * sin(0.3, t) * e; p.amp = 1 - 0.75 * e; p.beat = 1 - 0.4 * e; } },
+  // 바닥 훑기 — 옆으로 누워 진흙째 빨아들이고 앞으로 나아간다(귀신고래)
+  mudroll: { dur: 13, hold: [0.6, 1, 11.6], pose: (t, d, p) => { const e = E(t, d, 3, 3.2), w = B(t, 2.6, 9.6, 0.8, 1); p.floor = 0.96 * e; p.roll = 1.2 * B(t, 1.6, 10.4, 1.4, 1.6); p.pitch = -0.16 * w; p.jaw = 0.4 * w * Math.max(0, sin(0.7, t)); p.sand = w; p.amp = 1 - 0.3 * w; } },
+  // 서서 자기 — 몸을 곧추세우고 꼼짝 않고 떠 있는다(향유고래 · 물범)
+  doze: { dur: 14.5, hold: [1, 0, 13.6], pose: (t, d, p) => { const e = E(t, d, 3.2, 3.2); p.pitch = 1.36 * e; p.top = 0.45 * e; p.lift = 0.03 * sin(0.18, t) * e; p.roll = 0.5 * Math.sin(0.22 * t) * e; p.amp = 1 - 0.92 * e; p.beat = 1 - 0.8 * e; } },
+  // 거품 고리 — 고리를 두 번 뿜고 그 가운데로 지나간다(벨루가)
+  bubblering: { dur: 9, hold: [1, 0, 6.8], pose: (t, d, p) => { const e = E(t, d, 0.9, 1.6), a = B(t, 1.5, 2, 0.12, 0.3) + B(t, 3.1, 3.6, 0.12, 0.3); p.floor = 0.4 * e; p.pitch = 0.12 * e + 0.1 * a; p.jaw = 0.4 * a; p.ring = a; p.fwd = -0.05 * a + 0.75 * B(t, 4.4, 9, 1.3, 2.4); p.roll = 0.7 * Math.sin((Math.PI * S((t - 4.6) / 2.8)) * 2); p.amp = 1 - 0.4 * B(t, 0.4, 4.2, 0.6, 0.5); p.beat = 1 + 0.8 * B(t, 4.3, 6.6, 0.4, 0.8); } },
+  // 주둥이 덮개 — 해면을 주둥이에 쓰고 바닥을 헤집어 숨은 물고기를 찾는다(큰돌고래)
+  forage: { dur: 13, hold: [0.75, 1.4, 11.4], pose: (t, d, p) => { const e = E(t, d, 2.8, 3), w = B(t, 2.6, 9.4, 0.8, 1); p.prop = B(t, 0.3, 11.4, 0.5, 0.6); p.floor = 0.94 * e; p.pitch = -0.62 * w + 0.12 * sin(1.1, t) * w; p.yaw = 0.2 * sin(0.55, t) * w; p.sand = w; p.beat = 1 + 0.5 * w; } },
+  // 장난감 — 물건을 물고 구르며 까분다(알락돌고래의 해초 · 바다사자의 불가사리)
+  toy: { dur: 11, hold: [0.5, 0, 10], pose: (t, d, p) => { const e = E(t, d, 1.1, 1.4); p.prop = B(t, 0.3, 9.4, 0.5, 0.5); p.roll = TAU * S((t - 1.6) / 2.6) + TAU * S((t - 5.6) / 2.6); p.lift = 0.3 * sin(0.2, t) * e; p.side = 0.22 * sin(0.4, t) * e; p.pitch = 0.3 * sin(0.4, t, 0.8) * e; p.beat = 1 + 0.6 * e; } },
+  // 물어 오기 — 바닥에서 조약돌을 골라 물고 올라온다(젠투 · 아델리펭귄)
+  fetch: { dur: 13, hold: [0.8, 0.6, 9], pose: (t, d, p) => { const dn = B(t, 0.4, 5.6, 2.4, 1.8), w = B(t, 2.6, 4.8, 0.5, 0.6); p.floor = 0.95 * dn; p.pitch = -0.85 * w + 0.35 * B(t, 5.6, 9, 1, 1.4); p.prop = B(t, 4.1, 12, 0.18, 0.5); p.sand = B(t, 3, 4.3, 0.2, 0.3); p.top = 0.55 * B(t, 6, 12.6, 3, 2.8); p.beat = 1 + 0.9 * (B(t, 0.4, 2.6, 0.4, 0.6) + B(t, 5.2, 8.6, 0.5, 0.8)); } },
+  // 알자리 파기 — 옆으로 누워 꼬리로 자갈을 세 번 퍼낸다(연어)
+  redd: { dur: 12, hold: [1, 0.6, 11], pose: (t, d, p) => { const e = E(t, d, 2.2, 2.4), w = B(t, 2.2, 3.7, 0.25, 0.35) + B(t, 4.9, 6.4, 0.25, 0.35) + B(t, 7.6, 9.1, 0.25, 0.35); p.floor = 0.95 * e; p.roll = 1.15 * w; p.fwd = 0.1 * w; p.beat = 1 + 1.6 * w; p.amp = 1 + 1.1 * w; p.sand = -w; p.pitch = 0.1 * w; } },
+  // 여울 버티기 — 물살을 맞받아 제자리에서 힘차게 헤엄친다(열목어)
+  stem: { dur: 9, hold: [1, 0, 8.6], pose: (t, d, p) => { const e = E(t, d, 0.9, 1.1); p.beat = 1 + 1.5 * e; p.amp = 1 + 0.25 * e; p.fwd = 0.14 * sin(0.33, t) * e; p.side = 0.1 * sin(0.47, t) * e; p.yaw = 0.1 * sin(0.47, t, 1.1) * e; p.pitch = 0.05 * e; p.bubble = 0.6 * e; } },
+  // 토막잠 — 몇 초씩 고개를 떨구며 꾸벅꾸벅 존다(턱끈펭귄)
+  nap: { dur: 11, hold: [0.9, 0, 10.4], pose: (t, d, p) => { const e = E(t, d, 1, 1.2), n = (a: number) => S((t - a) / 1.1) * (1 - S((t - a - 1.5) / 0.22)), w = n(0.9) + n(3.9) + n(6.9); p.pitch = -0.5 * w + 0.12 * e; p.roll = 0.16 * w; p.lift = -0.07 * w; p.amp = 1 - 0.8 * e; p.beat = 1 - 0.6 * e; } },
+  // 간식 — 좋아하는 것을 들고 야금야금 먹는다(갓파의 오이)
+  snack: { dur: 10, hold: [0.9, 0, 9.4], pose: (t, d, p) => { const e = E(t, d, 1, 1.2), b = Math.max(0, sin(1.5, t)); p.prop = 1 - 0.55 * S((t - 2) / 6.6); p.prop *= B(t, 0.3, 9.2, 0.4, 0.4); p.pitch = 0.24 * e - 0.05 * b * e; p.roll = 0.14 * sin(0.4, t) * e; p.lift = 0.05 * sin(0.8, t) * e; p.amp = 1 - 0.4 * e; } },
+  // 집짓기(수달) — 나뭇가지까지 헤엄쳐 가서 물고 와 집에 밀어 넣는다. 자리 · 방향은 lodge.ts 의 tripPose 가 정하고 여기선 때와 꼬리만
+  lodge: { dur: TRIP.dur, hold: [1, 0.02, TRIP.end], back: 44, every: 2.4, pose: (t, d, p) => { p.steer = E(t, d, 0.6, 0.6); p.prop = B(t, TRIP.grab, TRIP.drop + 1.3, 0.45, 0.5); p.bubble = 0.4 * (B(t, 1.2, 3.6, 0.6, 1) + B(t, TRIP.home, TRIP.home + 1.9, 0.2, 0.4)); p.beat = 1 + 0.5 * B(t, 0.6, TRIP.end, 0.8, 1.2); } },
+  // 조개 까기(해달) — 물 위에 누워 배 위의 돌에 조개를 내리쳐 깨고, 벌려서 속을 먹는다. 앞발 · 조개의 시간표는 paws.ts 의 CLAM
+  // 숨 쉬기 — 물 위로 등을 내고 숨구멍으로 두 번 뿜은 뒤, 등을 둥글게 말아 도로 내려간다(고래 · 돌고래만, SPOUTS)
+  blow: { dur: 9.6, pose: (t, d, p) => { const e = E(t, d, 2.9, 2.6), h = B(t, 3, 3.9, 0.35, 0.8) + B(t, 5.5, 6.4, 0.35, 0.8); p.top = e; p.spout = h; p.pitch = 0.07 * B(t, 2.2, 6.6, 0.8, 0.8) - 0.3 * B(t, 6.9, 9.3, 0.9, 1.3); p.beat = 1 - 0.35 * B(t, 2.6, 6.8, 0.6, 0.6); p.amp = 1 + 0.5 * B(t, 6.9, 9.3, 0.8, 1); } },
+  crack: { dur: CLAM.dur, hold: [1, 0, CLAM.dur - 0.9], pose: (t, d, p) => { const e = E(t, d, 1.6, 1.4), h = clamHits().reduce((m, x) => Math.max(m, t >= x ? Math.exp(-(t - x) * 7) * S((t - x) / 0.07) : 0), 0); p.back = clamBelly(t); p.top = e; p.prop = B(t, CLAM.take, CLAM.roll, 0.5, 0.5); p.lift = -0.012 * h; p.amp = 1 - 0.8 * p.back; p.beat = 1 - 0.6 * p.back; } },
 };
 export const GIMMICK_KINDS = Object.keys(SHAPES) as GimmickKind[];
 export const gimmickDur = (kind: GimmickKind) => SHAPES[kind].dur;
 
 /** 곁들이는 효과 — glint 반짝임 알갱이 · suck 입 앞으로 빨려 드는 플랑크톤 · mist 물안개(흰 알갱이) */
 export type GimmickFx = "glint" | "suck" | "mist";
-export type Gimmick = { kind: GimmickKind; /** 수조 물고기 정보에 보이는 한 줄 */ text: string; fx?: GimmickFx };
-const g = (kind: GimmickKind, text: string, fx?: GimmickFx): Gimmick => ({ kind, text, fx });
+/** 입에 무는 것(props.ts 가 만든다) — sponge 해면 · kelp 해초 · star 불가사리 · pebble 조약돌 · cucumber 오이 · branch 나뭇가지 · clam 조개와 돌(이것만 앞발에 — clam3d.ts) */
+export type GimmickProp = "sponge" | "kelp" | "star" | "pebble" | "cucumber" | "branch" | "clam";
+export type Gimmick = { kind: GimmickKind; /** 수조 물고기 정보에 보이는 한 줄 */ text: string; fx?: GimmickFx; prop?: GimmickProp };
+const g = (kind: GimmickKind, text: string, fx?: GimmickFx, prop?: GimmickProp): Gimmick => ({ kind, text, fx, prop });
 
 /** 종 → 특기. 영웅 이상은 모두 여기나 OWN 에 있어야 한다(gimmicks.test 가 계열 표에서 세어 본다) */
 export const GIMMICKS: Readonly<Record<string, Gimmick>> = {
+  // 사는 방식(2026-12-28 두 번째) — 예전엔 모두 물 밖으로 뛰는 재주였다
+  orca: g("menace", "이빨을 드러내고 노려본다"), polar_bear: g("menace", "이빨을 드러내고 노려본다"),
+  humpback_whale: g("bubblenet", "거품 그물로 먹이를 몰아 삼킨다"), blue_whale: g("lunge", "옆으로 누워 크릴을 물째 들이켠다", "suck"), minke_whale: g("lunge", "몸을 눕혀 먹이 떼를 들이켠다", "suck"),
+  brydes_whale: g("trapfeed", "입을 벌리고 서서 먹이를 기다린다", "suck"), gray_whale: g("mudroll", "옆으로 누워 바닥 진흙을 훑는다"), sperm_whale: g("doze", "몸을 곧추세운 채 서서 잔다"),
+  beluga: g("bubblering", "거품 고리를 뿜고 그 사이로 지난다"), pilot_whale: g("plunge", "오징어를 쫓아 깊이 내리꽂는다"),
+  bottlenose_dolphin: g("forage", "해면을 주둥이에 쓰고 바닥을 뒤진다", undefined, "sponge"), spotted_dolphin: g("toy", "해초를 물고 구르며 논다", undefined, "kelp"),
+  sea_otter: g("crack", "배 위의 돌에 조개를 내리쳐 까먹는다", undefined, "clam"),
+  otter: g("lodge", "나뭇가지를 물어 와 집을 짓는다", undefined, "branch"),
+  manatee: g("waddle", "앞지느러미로 바닥을 짚고 걷는다"), dugong: g("dig", "주둥이로 바닥을 갈아 잘피를 캔다"),
+  walrus: g("dig", "수염으로 더듬어 조개를 캔다"), spotted_seal: g("doze", "병처럼 물속에 서서 잔다"), fur_seal: g("bask", "수면에 누워 지느러미를 말고 쉰다"),
+  steller_sea_lion: g("rear", "가슴을 세우고 포효한다"), japanese_sea_lion: g("drill", "몸을 돌리며 먹이를 쫓는다"),
+  galapagos_fur_seal: g("headstand", "거꾸로 떠서 몸을 식힌다"), galapagos_sea_lion: g("toy", "불가사리를 물고 까분다", undefined, "star"),
+  emperor_penguin: g("plunge", "깊은 바다까지 잠수한다"), gentoo_penguin: g("fetch", "선물할 조약돌을 골라 물어 온다", undefined, "pebble"), adelie_penguin: g("fetch", "둥지에 쓸 돌을 물어 온다", undefined, "pebble"),
+  chinstrap_penguin: g("nap", "몇 초씩 꾸벅꾸벅 토막잠을 잔다"), galapagos_penguin: g("whirl", "빙빙 돌며 작은 물고기를 몬다"),
+  kappa: g("snack", "좋아하는 오이를 야금야금 먹는다", undefined, "cucumber"),
+  spotted_eagle_ray: g("dig", "주둥이로 모래를 파 조개를 찾는다"), sailfish: g("slash", "돛을 펴고 주둥이로 베어 친다"), blue_marlin: g("ram", "창 같은 주둥이로 들이받는다"), marlin: g("flash", "사냥 전에 줄무늬를 번쩍인다", "glint"),
+  great_white: g("hang", "아래에 숨었다가 솟구쳐 덮친다"), arowana: g("gape", "입속에 새끼를 넣어 지킨다", "suck"), unmu_trout: g("dance", "물안개를 피우며 맴돈다", "mist"), lenok: g("stem", "센 여울을 맞받아 버틴다"),
+  arapaima: g("gulp", "수면에서 공기를 크게 들이마신다"), dolphinfish: g("flash", "몸빛을 금빛으로 번쩍인다", "glint"), giant_trevally: g("ram", "먹이 떼로 돌진해 들이받는다"),
+  sturgeon: g("dig", "수염으로 바닥을 더듬어 빨아들인다"), yellowfin_tuna: g("sprint", "낫 지느러미를 세우고 질주한다"), salmon: g("redd", "꼬리로 자갈을 파 알자리를 만든다"), masu_salmon: g("redd", "꼬리로 자갈을 파 알자리를 만든다"),
   // 태초
   rising: g("ascend", "나선을 그리며 수면까지 승천한다", "glint"),
   astral: g("whirl", "별가루를 흩뿌리며 돈다", "glint"),
@@ -239,29 +303,34 @@ export const OWN: Readonly<Record<string, { ref: OwnRef; text: string }>> = {
   whale_shark: { ref: "escort", text: "작은 물고기 떼를 데리고 다니며 플랑크톤을 거른다" },
   oarfish: { ref: "stand", text: "몸을 곧게 세우고 떠 있는다" },
   tripod_fish: { ref: "stand", text: "세 가닥 지느러미로 바닥에 선다" },
-  orca: { ref: "trick", text: "수면을 박차고 뛰어오른다" }, humpback_whale: { ref: "trick", text: "온몸을 띄워 뛰어오른다" }, minke_whale: { ref: "trick", text: "물 밖으로 솟구친다" },
-  brydes_whale: { ref: "trick", text: "물 밖으로 솟구친다" }, blue_whale: { ref: "trick", text: "꼬리를 들어 올리고 잠수한다" }, gray_whale: { ref: "trick", text: "꼬리를 들어 올리고 잠수한다" }, sperm_whale: { ref: "trick", text: "꼬리를 세우고 깊이 잠수한다" },
-  beluga: { ref: "trick", text: "물속에서 한 바퀴 크게 돈다" }, pilot_whale: { ref: "trick", text: "머리를 물 밖으로 내밀고 둘러본다" },
-  bottlenose_dolphin: { ref: "trick", text: "뛰어올라 몸을 비튼다" }, spotted_dolphin: { ref: "trick", text: "뛰어올라 몸을 비튼다" },
-  manatee: { ref: "trick", text: "배를 보이며 느긋하게 구른다" }, dugong: { ref: "trick", text: "배를 보이며 느긋하게 구른다" },
-  polar_bear: { ref: "trick", text: "물 밖으로 머리를 내밀고 살핀다" }, walrus: { ref: "trick", text: "엄니를 내밀고 둘러본다" }, spotted_seal: { ref: "trick", text: "머리만 쏙 내민다" },
-  fur_seal: { ref: "trick", text: "물수제비처럼 세 번 뛴다" }, steller_sea_lion: { ref: "trick", text: "물수제비처럼 세 번 뛴다" }, japanese_sea_lion: { ref: "trick", text: "물수제비처럼 세 번 뛴다" },
-  galapagos_fur_seal: { ref: "trick", text: "물수제비처럼 세 번 뛴다" }, galapagos_sea_lion: { ref: "trick", text: "물수제비처럼 세 번 뛴다" },
-  emperor_penguin: { ref: "trick", text: "물 위로 통통 튀며 헤엄친다" }, gentoo_penguin: { ref: "trick", text: "물 위로 통통 튀며 헤엄친다" }, chinstrap_penguin: { ref: "trick", text: "물 위로 통통 튀며 헤엄친다" },
-  adelie_penguin: { ref: "trick", text: "물 위로 통통 튀며 헤엄친다" }, galapagos_penguin: { ref: "trick", text: "물 위로 통통 튀며 헤엄친다" },
-  sea_otter: { ref: "trick", text: "물에 누워 조개를 깬다" }, otter: { ref: "trick", text: "빙글 돌며 논다" }, kappa: { ref: "trick", text: "빙글 돌고 춤춘다" }, yujin: { ref: "trick", text: "빙글 돌고 춤춘다" },
-  mobula_ray: { ref: "trick", text: "날개를 펴고 물 위로 날아오른다" }, spotted_eagle_ray: { ref: "trick", text: "물 위로 거푸 뛰어오른다" },
-  sailfish: { ref: "trick", text: "돛을 세우고 뛰어오른다" }, blue_marlin: { ref: "trick", text: "물 위로 솟구쳐 몸을 턴다" },
-  // 2026-12-28 에 재주를 새로 준 종
-  marlin: { ref: "trick", text: "물 위로 솟구쳐 몸을 턴다" }, great_white: { ref: "trick", text: "물 밖으로 머리를 내밀고 먹이를 살핀다" },
-  arowana: { ref: "trick", text: "수면 위 벌레를 노려 뛰어오른다" }, unmu_trout: { ref: "trick", text: "물안개를 뚫고 뛰어오른다" }, lenok: { ref: "trick", text: "여울을 거슬러 뛰어오른다" },
-  arapaima: { ref: "trick", text: "거대한 몸으로 수면을 박찬다" }, dolphinfish: { ref: "trick", text: "빛깔을 번뜩이며 뛰어오른다" }, giant_trevally: { ref: "trick", text: "수면의 새까지 노려 뛰어오른다" },
-  sturgeon: { ref: "trick", text: "큰 몸을 띄워 뛰어오른다" }, yellowfin_tuna: { ref: "trick", text: "물 위로 튀어 오른다" },
-  salmon: { ref: "trick", text: "폭포를 거슬러 뛰어오른다" }, masu_salmon: { ref: "trick", text: "여울을 거슬러 뛰어오른다" }, japanese_flyingfish: { ref: "trick", text: "날개 지느러미로 물 위를 난다" },
+  // 뛰거나 누워 노는 것이 정말 그 동물의 버릇인 종만 남았다
+  mobula_ray: { ref: "trick", text: "날개를 펴고 물 위로 날아오른다" }, japanese_flyingfish: { ref: "trick", text: "날개 지느러미로 물 위를 난다" },
+  yujin: { ref: "trick", text: "빙글 돌고 춤춘다" },
 };
 export const gimmickOf = (family: string): Gimmick | null => (Object.hasOwn(GIMMICKS, family) ? GIMMICKS[family] : null);
 /** 물고기 정보에 보이는 특기 한 줄 — 없으면 null */
 export const gimmickText = (family: string): string | null => gimmickOf(family)?.text ?? (Object.hasOwn(OWN, family) ? OWN[family].text : null);
+
+/** 숨 쉬러 올라와 물을 뿜는 고래 · 돌고래(2026-12-29 [사용자: "고래들은 분수도 뿜는 기믹이있어야함"]) — 분수의 모양은 종마다 실제가 다르다.
+ *  size 높이 배율 · twin 두 갈래(수염고래의 V 자) · lean 머리 쪽으로 기운 정도 · after 특기를 먼저 하고 나서 뿜는다(누르면 바로 으르렁대야 하는 범고래) */
+export type Spout = { text: string; size: number; twin?: boolean; lean?: number; after?: boolean };
+export const SPOUTS: Record<string, Spout> = {
+  blue_whale: { text: "곧고 가장 높은 분수를 뿜는다", size: 1.25 }, humpback_whale: { text: "넓게 퍼지는 두 갈래 분수를 뿜는다", size: 0.95, twin: true },
+  gray_whale: { text: "하트 모양 두 갈래 분수를 뿜는다", size: 0.9, twin: true }, sperm_whale: { text: "앞으로 비스듬한 분수를 뿜는다", size: 0.95, lean: 0.6 },
+  brydes_whale: { text: "가늘고 높은 분수를 뿜는다", size: 1.05 }, minke_whale: { text: "낮고 옅은 분수를 뿜는다", size: 0.7 },
+  orca: { text: "낮고 굵은 분수를 뿜는다", size: 0.85, after: true }, pilot_whale: { text: "낮고 짙은 분수를 뿜는다", size: 0.75 },
+  beluga: { text: "낮은 물안개를 뿜는다", size: 0.6 }, bottlenose_dolphin: { text: "훅 하고 짧게 물안개를 뿜는다", size: 0.55 }, spotted_dolphin: { text: "훅 하고 짧게 물안개를 뿜는다", size: 0.5 },
+};
+export const spoutOf = (family: string): Spout | null => (Object.hasOwn(SPOUTS, family) ? SPOUTS[family] : null);
+/** 한 번에 이어서 하는 것들 — 고래는 숨을 쉬고(blow) 내려가 제 특기를 한다. off 는 시작부터의 초 */
+type Part = { kind: GimmickKind; off: number };
+type Run = { parts: readonly Part[]; dur: number };
+const runs = new Map<string, { plain: Run; full: Run }>();
+function runOf(family: string, kind: GimmickKind) {
+  let r = runs.get(family); if (r) return r;
+  const d = SHAPES[kind].dur, b = SHAPES.blow.dur, sp = spoutOf(family), plain: Run = { parts: [{ kind, off: 0 }], dur: d };
+  runs.set(family, r = { plain, full: !sp ? plain : sp.after ? { parts: [{ kind, off: 0 }, { kind: "blow", off: d }], dur: d + b } : { parts: [{ kind: "blow", off: 0 }, { kind, off: b }], dur: d + b } }); return r;
+}
 
 const mix = (a: number, b: number) => { let h = Math.imul((a | 0) ^ Math.imul((b | 0) + 0x4cf5ad43, 0x9e3779b1), 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 /** 한 마리의 특기 간격(초) */
@@ -272,49 +341,77 @@ export const CATCH_UP = 22;
 const area = (x: number, w: number, r: number) => (x <= 0 ? 0 : x < r ? (x * x) / (2 * r) : x < w - r ? x - r / 2 : x < w ? w - r - ((w - x) * (w - x)) / (2 * r) : w - r);
 /** 시작한 지 s 초인 특기가 늦춘 길 시간(초) */
 export function holdLag(kind: GimmickKind, s: number): number {
-  const { hold, dur } = SHAPES[kind]; if (!hold || s <= 0 || s >= dur + CATCH_UP) return 0;
+  const { hold, dur, back = CATCH_UP } = SHAPES[kind]; if (!hold || s <= 0 || s >= dur + back) return 0;
   const [k, a, b] = hold, w = b - a, r = Math.min(0.9, w * 0.35);
-  return k * area(s - a, w, r) * (1 - area(s - dur, CATCH_UP, 3) / (CATCH_UP - 3));
+  return k * area(s - a, w, r) * (1 - area(s - dur, back, 3) / (back - 3));
 }
+/** 길 시간이 다 돌아올 때까지(초) — 눌러서 시작한 때를 이만큼 들고 있는다 */
+export const settleOf = (family: string) => { const r = gimmickOf(family); return r ? runOf(family, r.kind).full.dur + (SHAPES[r.kind].back ?? CATCH_UP) : 0; };
+/** 칸을 제 시계로 나누는 종(수달 — 뭍에 오르내리는 한 바퀴가 한 칸). turn = 시각이 든 칸 번호, start = 그 칸에서 시작하는 때(쉬는 칸이면 NaN). 시계 · 번호만의 함수여야 두 폰이 같다 */
+export type GimmickPlan = { turn: (t: number) => number; start: (n: number, dur: number) => number };
 export type GimmickNow = { kind: GimmickKind; /** 시작한 때(물고기 시계) */ t0: number; dur: number };
+/** 저절로 하는 칸 — 고래는 두 칸에 한 번만 숨부터 쉰다(칸마다 하면 늘 물 위에 모인다). 누르면 늘 이어서 한다 */
+const runAt = (id: number, family: string, kind: GimmickKind, n: number): Run => { const r = runOf(family, kind); return (n & 1) === (mix(id, 903) < 0.5 ? 0 : 1) ? r.full : r.plain; };
 /** 시각 t 가 든 칸의 특기 구간 — 칸 길이는 개체마다 고정이라 칸 번호만으로 정해진다 */
-function slotOf(id: number, kind: GimmickKind, n: number, W: number, out: GimmickNow) {
-  const dur = SHAPES[kind].dur;
-  out.kind = kind; out.dur = dur; out.t0 = (n - mix(id, 901)) * W + mix(id, 7000 + n) * (W - dur - 1);
+function slotOf(id: number, kind: GimmickKind, n: number, W: number, dur: number, out: GimmickNow, plan?: GimmickPlan) {
+  out.kind = kind; out.dur = dur; out.t0 = plan ? plan.start(n, dur) : (n - mix(id, 901)) * W + mix(id, 7000 + n) * (W - dur - 1);
   return out;
 }
-const widthOf = (id: number) => GIMMICK_MIN + mix(id, 902) * (GIMMICK_MAX - GIMMICK_MIN);
+const turnOf = (id: number, t: number, W: number, plan?: GimmickPlan) => plan ? plan.turn(t) : Math.floor(t / W + mix(id, 901));
+const widthOf = (id: number, kind: GimmickKind) => (GIMMICK_MIN + mix(id, 902) * (GIMMICK_MAX - GIMMICK_MIN)) * (SHAPES[kind].every ?? 1);
+/** 이어서 하는 것 중 지금 하는 것 */
+function partAt(run: Run, start: number, t: number, out: GimmickNow) {
+  for (const { kind, off } of run.parts) { const t0 = start + off, dur = SHAPES[kind].dur; if (t >= t0 && t < t0 + dur) { out.kind = kind; out.dur = dur; out.t0 = t0; return out; } }
+  return null;
+}
 /** 지금 하고 있는 특기(없으면 null). 물고기 시계 · 번호 · 종만의 함수 */
-export function gimmickAt(id: number, family: string, t: number, out: GimmickNow = { kind: "sway", t0: 0, dur: 1 }, forced?: readonly number[]): GimmickNow | null {
+export function gimmickAt(id: number, family: string, t: number, out: GimmickNow = { kind: "sway", t0: 0, dur: 1 }, forced?: readonly number[], plan?: GimmickPlan): GimmickNow | null {
   const row = gimmickOf(family); if (!row) return null;
-  if (forced) for (const f of forced) if (t >= f && t < f + SHAPES[row.kind].dur) { out.kind = row.kind; out.dur = SHAPES[row.kind].dur; out.t0 = f; return out; }
-  const W = widthOf(id), n = Math.floor(t / W + mix(id, 901));
-  slotOf(id, row.kind, n, W, out);
-  return t >= out.t0 && t < out.t0 + out.dur && !beaten(out.t0, out.dur, forced) ? out : null;
+  const full = runOf(family, row.kind).full;
+  if (forced) for (const f of forced) if (partAt(full, f, t, out)) return out;
+  const W = widthOf(id, row.kind), n = turnOf(id, t, W, plan), run = runAt(id, family, row.kind, n);
+  slotOf(id, row.kind, n, W, run.dur, out, plan);
+  return !skipped(id, family, row.kind, out.t0, full.dur, forced) ? partAt(run, out.t0, t, out) : null;
 }
 const CLASH: GimmickNow = { kind: "sway", t0: 0, dur: 1 };
 /** 눌러서 시작한 특기(시작한 때들)와 겹쳐 시작하는 칸은 통째로 건너뛴다 */
 const beaten = (t0: number, dur: number, forced?: readonly number[]) => { if (forced) for (const f of forced) if (t0 >= f && t0 < f + dur + 0.5) return true; return false; };
+/** 저절로 하는 칸을 건너뛰나 — 눌러서 한 것과 겹치거나, 자는 시간(sleep.ts)에 걸리거나, 잠들 때까지 길을 다 되찾지 못한다 */
+const skipped = (id: number, family: string, kind: GimmickKind, t0: number, dur: number, forced?: readonly number[]) => beaten(t0, dur, forced) || sleepBlocks(id, family, t0, t0 + dur, SHAPES[kind].hold ? SHAPES[kind].back ?? CATCH_UP : 1);
 /** 이 시간 사이에 특기가 조금이라도 겹치나 — 겹치는 흔한 몸짓(antics)은 처음부터 하지 않는다(중간에 끊기면 툭 튄다) */
-export function gimmickClash(id: number, family: string, a: number, b: number, forced?: readonly number[]): boolean {
+export function gimmickClash(id: number, family: string, a: number, b: number, forced?: readonly number[], plan?: GimmickPlan): boolean {
   const row = gimmickOf(family); if (!row) return false;
-  const W = widthOf(id), s = mix(id, 901);
-  if (forced) for (const f of forced) if (f < b && f + SHAPES[row.kind].dur > a) return true;
-  for (let n = Math.floor(a / W + s); n <= Math.floor(b / W + s); n++) { slotOf(id, row.kind, n, W, CLASH); if (CLASH.t0 < b && CLASH.t0 + CLASH.dur > a) return true; }
+  const W = widthOf(id, row.kind), full = runOf(family, row.kind).full.dur;
+  if (forced) for (const f of forced) if (f < b && f + full > a) return true;
+  for (let n = turnOf(id, a, W, plan), end = turnOf(id, b, W, plan); n <= end; n++) { slotOf(id, row.kind, n, W, runAt(id, family, row.kind, n).dur, CLASH, plan); if (CLASH.t0 < b && CLASH.t0 + CLASH.dur > a && !skipped(id, family, row.kind, CLASH.t0, full, forced)) return true; }
   return false;
 }
+/** 이 시각까지 시작한 최근 특기들의 시작한 때(새것부터 count 개) — 저절로 하는 칸만. 수달이 갓 얹은 가지를 되짚는 데 쓴다 */
+export function lastGimmicks(id: number, family: string, t: number, count: number, forced?: readonly number[], plan?: GimmickPlan): number[] {
+  const row = gimmickOf(family), out: number[] = []; if (!row) return out;
+  const W = widthOf(id, row.kind);
+  const n0 = turnOf(id, t, W, plan);
+  // 쉬는 칸이 섞인다 — 40칸까지만 되짚는다
+  for (let n = n0; out.length < count && n > n0 - 40; n--) { slotOf(id, row.kind, n, W, SHAPES[row.kind].dur, CLASH, plan); if (CLASH.t0 <= t && !skipped(id, family, row.kind, CLASH.t0, runOf(family, row.kind).full.dur, forced)) out.push(CLASH.t0); }
+  return out;
+}
+const runLag = (run: Run, s: number) => { let lag = 0; for (const { kind, off } of run.parts) lag += holdLag(kind, s - off); return lag; };
 /** 길 시간을 얼마나 늦추나(초, 앞지르면 음수) — 머무는 특기 동안 길을 멈췄다가 끝난 뒤 따라잡는다. 시계 · 번호 · 종(과 눌러서 시작한 때)만의 함수 */
-export function pathLag(id: number, family: string, t: number, forced?: readonly number[]): number {
+export function pathLag(id: number, family: string, t: number, forced?: readonly number[], plan?: GimmickPlan): number {
   const row = gimmickOf(family); if (!row || !SHAPES[row.kind].hold) return 0;
-  const W = widthOf(id), n = Math.floor(t / W + mix(id, 901)); let lag = 0;
-  for (let k = n - 1; k <= n; k++) { slotOf(id, row.kind, k, W, CLASH); if (!beaten(CLASH.t0, CLASH.dur, forced)) lag += holdLag(row.kind, t - CLASH.t0); }
-  if (forced) for (const f of forced) lag += holdLag(row.kind, t - f);
+  const W = widthOf(id, row.kind), n = turnOf(id, t, W, plan), full = runOf(family, row.kind).full.dur; let lag = 0;
+  for (let k = n - 1; k <= n; k++) { const run = runAt(id, family, row.kind, k); slotOf(id, row.kind, k, W, run.dur, CLASH, plan); if (CLASH.t0 <= t && !skipped(id, family, row.kind, CLASH.t0, full, forced)) lag += runLag(run, t - CLASH.t0); }
+  return lag + forcedLag(family, t, forced);
+}
+/** 눌러서 시작한 몫만 — 뭍에 오르는 시계도 이만큼 늦춘다(눌린 수달이 가지를 찾다 말고 모래사장으로 가 버리지 않게) */
+export function forcedLag(family: string, t: number, forced?: readonly number[]): number {
+  const row = gimmickOf(family); let lag = 0; if (row && forced) for (const f of forced) lag += runLag(runOf(family, row.kind).full, t - f);
   return lag;
 }
 /** 시작한 지 s 초의 자세 */
 export function gimmickPose(kind: GimmickKind, s: number, p: GimmickPose): GimmickPose {
   const d = SHAPES[kind].dur;
-  p.pitch = p.yaw = p.roll = p.fwd = p.side = p.lift = p.top = p.floor = p.bend = p.jaw = p.sand = p.bubble = p.spit = 0; p.beat = p.amp = p.puff = 1;
+  p.pitch = p.yaw = p.roll = p.fwd = p.side = p.lift = p.top = p.floor = p.bend = p.jaw = p.sand = p.bubble = p.spit = p.face = p.steer = p.prop = p.ring = p.back = p.spout = p.sink = 0; p.beat = p.amp = p.puff = 1;
   if (s > 0 && s < d) SHAPES[kind].pose(s, d, p);
   return p;
 }
@@ -323,8 +420,9 @@ export function gimmickFree(c: { feed?: number; land?: number; stand?: number },
   return Math.max(0, 1 - Math.max((c.feed ?? 0) * 3, (c.land ?? 0) * 20, haulRest * 20, (c.stand ?? 0) * 3));
 }
 
-/** 물 밖 재주(breach.ts)를 저절로 하는 때 — 개체마다 60 ~ 95초에 한 번. 지금이 그 순간(0.6초 안)이면 몇 번째 칸인지, 아니면 -1. 부르는 쪽이 같은 번호를 두 번 하지 않는다 */
-export function trickDue(id: number, t: number): number {
-  const W = 60 + mix(id, 911) * 35, s = mix(id, 912), n = Math.floor(t / W + s), t0 = (n - s) * W + mix(id, 9000 + n) * (W - 12);
+/** 물 밖 재주(breach.ts)를 저절로 하는 때 — 그 재주가 특기인 종은 60 ~ 95초, 다른 특기가 따로 있는 종(rare)은 2분 반 ~ 4분에 한 번.
+ *  지금이 그 순간(0.6초 안)이면 몇 번째 칸인지, 아니면 -1. 부르는 쪽이 같은 번호를 두 번 하지 않는다 */
+export function trickDue(id: number, t: number, rare = false): number {
+  const W = (60 + mix(id, 911) * 35) * (rare ? 2.5 : 1), s = mix(id, 912), n = Math.floor(t / W + s), t0 = (n - s) * W + mix(id, 9000 + n) * (W - 12);
   return t >= t0 && t < t0 + 0.6 ? n : -1;
 }

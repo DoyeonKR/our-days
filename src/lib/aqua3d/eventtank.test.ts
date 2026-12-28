@@ -138,7 +138,7 @@ test("hunts, replays and startles stay on the tank clock and read this frame's p
   assert.match(scene, /if\(dt>0\)\{if\(paceAt<0\|\|elapsed-paceAt>=30\)\{paceAt=elapsed;pace=paceDev>0\?paceDev:swimPaceAt\(gameClock\(\)\);\}fishT\+=dt\*pace;\}/);
   assert.match(scene, /stepFish\(swimmers,schools,id=>swimmers\.get\(id\)\?\.length,fishT,dt,/);
   // 사냥 장면은 수조 시계(elapsed)로 자세를 내고, 자리는 이번 프레임 길이 낸 motion.positions 에서 받는다
-  assert.match(scene, /mealPose\(elapsed-meal\.t0,meal\.style\)/);
+  assert.match(scene, /mealPose\(mealClock\(\),meal\.style\)/);
   assert.match(scene, /const P=motion\.positions,H=motion\.heading,calm=reduced\.matches;/);
   assert.match(scene, /const t=elapsed-st\.t0;/, "놀람도 수조 시계");
   assert.equal((scene.match(/stepFish\(/g) ?? []).length, 1, "길을 계산하는 곳은 한 곳");

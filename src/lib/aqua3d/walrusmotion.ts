@@ -97,7 +97,7 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
   const g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion();
   const FP = [new Plant(), new Plant()], HP = [new Plant(), new Plant()], armR = [0.3, 0.3], legZ = [9, 9];
   const pace = new Pace(), ph = (inner.id % 97) * 0.37;
-  let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1;
+  let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1, zS = 0;
 
   const dirOf = (phi: number, psi: number, side: number, o: T.Vector3) =>
     o.set(Math.sin(psi) * Math.cos(phi), Math.sin(phi), side * Math.cos(psi) * Math.cos(phi));
@@ -128,11 +128,12 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
     const w2 = walk * 2 * Math.PI, gm = gl * move, still = gl * (1 - move), s0 = swim * 2 * Math.PI;
     const A = WALRUS_DUTY * stride;
     // 쉬는 동안: 65% 는 앞지느러미로 상체를 묵직하게 세우고 두리번거림, 35% 는 배를 깔고 편안히 쉼
-    const cyc = mod1(clk / 48), sitWant = move > 0.2 ? 1 : cyc < 0.65 ? 1 : 0;
+    zS += (clamp01(p.sleep ?? 0) - zS) * ex(0.6); const zz = zS * still; // 자는 자세(2026-12-29) — 배를 깔고 엄니 끝을 모래에 괴어 고개를 받친다
+    const cyc = mod1(clk / 48), sitWant = move > 0.2 ? 1 : zS > 0.3 ? 0 : cyc < 0.65 ? 1 : 0;
     sitS += (sitWant - sitS) * ex(1.0);
     const sit = ease(0, 1, sitS), nap = 1 - sit;
     const breath = Math.sin(clk * 1.05);
-    const look = still * sit * (0.42 * Math.sin(clk * 0.34) * ease(-0.2, 0.6, Math.sin(clk * 0.19 + 1)) + 0.08 * Math.sin(clk * 0.77));
+    const look = still * sit * (1 - zz) * (0.42 * Math.sin(clk * 0.34) * ease(-0.2, 0.6, Math.sin(clk * 0.19 + 1)) + 0.08 * Math.sin(clk * 0.77));
 
     // 느리게 떠 있을 때(2026-12-25) — 예전엔 빠르든 느리든 앞지느러미를 옆구리에 붙인 채라, 옆에서 보면 얼어붙은 통나무였다.
     // 실제 바다코끼리는 느릴 때 앞지느러미로 번갈아 물을 젓고(개헤엄), 머리를 조금 들고 둘러본다. 빨라지면(몸길이 0.3배/초) 다시 붙이고 뒷지느러미로만 민다
@@ -143,7 +144,7 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
     // 바다코끼리는 몸이 무거워 바다사자보다 상체를 낮고 묵직하게 든다. 물속에서는 뒷지느러미 추진에 맞춰 하체(spine_3..5)가 좌우 S자 파동
     const sitP = [0.05, 0.56, 0.60, 0.48, 0.34, 0.18, 0.14, 0.06];
     const walkP = [0.04, 0.44, 0.48, 0.36, 0.24, 0.12, 0.15, 0.07];
-    const napP = [0.08, 0.12, 0.08, 0.04, 0.02, 0, 0, 0];
+    const napP = [lerp(0.08, -0.16, zz), lerp(0.12, 0.3, zz), lerp(0.08, 0.34, zz), lerp(0.04, 0.24, zz), lerp(0.02, 0.1, zz), 0, 0, 0];
     const gaitY = [0.06, 0.22, 0.18, 0.10, 0.04, -0.05, -0.10, -0.12];
     const sway = Math.cos(w2);
     for (let i = 0; i < N; i++) {

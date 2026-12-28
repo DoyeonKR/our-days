@@ -29,12 +29,15 @@ export function modelColorMaterial(material:T.Material):void {
   if(!(material instanceof T.MeshStandardMaterial)||material.userData.aquaModelColor)return;
   material.userData.aquaModelColor=COLOR_REVISION;
   const previous=material.onBeforeCompile,previousKey=material.customProgramCacheKey;
+  // three 의 기본 열쇠는 '지금 달린 onBeforeCompile 의 글자'다. 감싼 뒤에 물으면 모든 재질이 이 함수의 같은 글자를 돌려줘,
+  // 셰이더를 따로 고친 재질(해변 암초 · 모래 단면 …)과 고치지 않은 재질이 한 프로그램을 나눠 썼다(2026-12-28 — 해변의 수달 집이 까맣게 나온 원인). 감싸기 전 글자를 붙들어 둔다
+  const original=previousKey===T.Material.prototype.customProgramCacheKey?previous.toString():null;
   material.onBeforeCompile=(shader,renderer)=>{
     previous.call(material,shader,renderer);
     shader.uniforms.aquaColorStrength=MODEL_COLOR.strength;
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float aquaColorStrength;').replace('#include <color_fragment>',COLOR_FRAGMENT);
   };
-  material.customProgramCacheKey=()=>previousKey.call(material)+'|'+COLOR_REVISION;
+  material.customProgramCacheKey=()=>(original??previousKey.call(material))+'|'+COLOR_REVISION;
   material.needsUpdate=true;
 }
 export function modelColorTree(root:T.Object3D):void {

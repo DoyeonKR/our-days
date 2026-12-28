@@ -56,8 +56,8 @@ test("수조가 쓰는 곳 — 유령으로 다시 그리기 · 피 · 카메라
   assert.match(scene, /m\.phase\+=dt\*m\.course\.effort\*\(tailBeat\(f\)-1\)/, "겁 · 살금살금이 꼬리 박자를 바꾼다");
   assert.match(scene, /"blood",meal\.tint,elapsed\),makeBurst\(mx,my,mz,size\*\.22,"chunk"/, "국소 출혈과 작은 조각");
   assert.match(scene, /preyPhase\+=dt\*18\*pose\.vitality/, "먹이는 점차 힘을 잃는다");
-  // 카메라는 먹이를 따라가고, 통째로 삼킨 뒤엔 사냥꾼을
-  assert.match(scene, /\(meal&&meal\.t0>=0\?swimmers\.get\(meal\.style==="gulp"&&meal\.bitesDone>0\?meal\.predId:meal\.ghostId\):undefined\)\?\?swimmers\.get/);
+  // 카메라는 먹이를 따라가고, 통째로 삼킨 뒤엔 사냥꾼을. 먹이가 아주 작으면(범고래와 멸치) 다 먹고 돌아서는 사냥꾼을 따라간다 — 빈 물을 비추지 않는다
+  assert.match(scene, /\(meal&&meal\.t0>=0\?swimmers\.get\(\(meal\.style==="gulp"&&meal\.bitesDone>0\)\|\|mealLeft\?meal\.predId:meal\.ghostId\):undefined\)\?\?swimmers\.get/);
   assert.match(scene, /window\.dispatchEvent\(mealEndEvent\(\{n:m\.n,replay:m\.kind!=="real"\}\)\)/, "장면이 끝나면 그 소식 번호로 알린다");
   const game = readFileSync(join(process.cwd(), "src/components/AquariumGame.tsx"), "utf8");
   assert.match(game, /if \(waits && !late\) return null;/);
@@ -109,7 +109,7 @@ test("이빨 셰이더 — 종마다 다른 모양 · 밀도 · 길이 · 벌리
   assert.match(post, /\* jawLook\.z;/, "벌리는 각");
   const scene = readFileSync(join(process.cwd(), "src/lib/aqua3d/scene.ts"), "utf8");
   assert.match(scene, /addJaw\(pred\.root,jawFor\(pred\.family\)\)/);
-  assert.match(scene, /mealPose\(elapsed-meal\.t0,meal\.style\)/);
+  assert.match(scene, /mealPose\(mealClock\(\),meal\.style\)/);
 });
 
 test("턱 — 다가가며 크게 벌리고, 뜯는 순간 콱 닫고, 물고 있는 동안 씹는다 · 사냥하는 종에만", () => {
@@ -148,6 +148,9 @@ test("사냥 카메라 — 둘의 가운데를 옆에서, 둘이 다 들어오�
   assert.ok(u.dist >= 4 * 1.9, `거리 ${u.dist}`);
   // 붙어 있으면(같은 자리) 지금 각 그대로
   assert.equal(huntShot(0, 0, 0, 0, 1, 0, 2, 0.4, 0.2).angle, 0.2);
+  // 보이는 폭(view = 거리 1 에서의 화면 폭)을 주면 몸 전체가 들어갈 만큼 물러난다 — 세로 화면의 범고래
+  const tall = huntShot(0, 0, 0, 0.3, 0, 0, 4, 0.2, 0, 0.3); assert.ok(tall.dist * 0.3 >= 4 * 1.1, `세로 화면 ${tall.dist}`);
+  assert.equal(huntShot(0, 0, 0, 0.3, 0, 0, 4, 0.2, 0, 3).dist, u.dist, "넓은 화면은 그대로");
 });
 
 test("장면은 모델이 다 오거나 상한이 지나야 연다", async () => {

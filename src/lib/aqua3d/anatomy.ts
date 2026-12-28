@@ -236,6 +236,10 @@ export type SwimPose = { turn?: number; amp?: number; pulse?: number; hover?: nu
   effort?: number;
   /** 두족류(habits.ceph) — 물 뿜기 세기 · 외투막이 앞인 정도(course.jet · course.rev 를 그대로) */
   jet?: number; rev?: number;
+  /** 앞발로 하는 일(paws.ts) — 북극곰 · 수달 · 해달 */
+  paws?: import("./paws.ts").Paws;
+  /** 뭍(수면)에서 잠든 정도 0~1 — sleep.ts */
+  sleep?: number;
   /** 땅 위에 선 정도(펭귄 — course.upright) */
   upright?: number;
   /** 꼬리 쪽 물이 머리 쪽보다 옆(+Z, 몸 틀)으로 흐르는 몫(몸길이/초) — 지나간 물고기의 물살(flow.ts) */

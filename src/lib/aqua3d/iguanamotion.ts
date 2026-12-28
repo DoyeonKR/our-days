@@ -44,7 +44,7 @@ export function iguanaMotion(inner: T.Group): (time: number, effort: number, pos
   const Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), X = new T.Vector3(1, 0, 0);
   const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qi = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), qf = new T.Quaternion();
   const v = new T.Vector3(), t3 = new T.Vector3(), pole = new T.Vector3(), E = new T.Vector3(), nn = new T.Vector3(), last = new T.Vector3(), now = new T.Vector3(), sc = new T.Vector3();
-  let seen = false, lastT = NaN, walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, vel = 0, move = 0, turnS = 0, landS = -1;
+  let seen = false, lastT = NaN, walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, vel = 0, move = 0, turnS = 0, landS = -1, zS = 0;
   const ph = (inner.id % 97) * 0.37;
 
   return (time, _effort, pose) => {
@@ -60,13 +60,13 @@ export function iguanaMotion(inner: T.Group): (time: number, effort: number, pos
     move += (ease(0.012, 0.07, pace) - move) * ex(0.25);
     walk = mod1(walk + (gl > 0.02 ? (pace / stride) * dt : 0));
     swim = mod1(swim + (sw > 0.02 ? clampN(0.5 + 1.15 * vel, 0.5, 1.7) * dt : 0));
-    const A = 2 * IGUANA_DUTY * stride * 0.5, w2 = walk * 2 * Math.PI, gm = gl * move, idle = gl * (1 - move), t = clock + ph, s2 = swim * 2 * Math.PI;
+    const A = 2 * IGUANA_DUTY * stride * 0.5, w2 = walk * 2 * Math.PI, gm = gl * move, idle = gl * (1 - move), zz = (zS += (clamp01(p.sleep ?? 0) - zS) * ex(0.6)) * idle, hug = raise * (1 - 0.8 * zz), t = clock + ph, s2 = swim * 2 * Math.PI;
 
     /* ── 척추 — 마디마다 모델 기준 좌우(yaw) · 위아래(pitch) ── */
     const thrust = sw * clampN(0.35 + 1.3 * vel, 0.35, 1), bend = clampN(turnS, -1, 1);
     // 햇볕 쬐기 — 앞몸을 들고 고개를 든다. 11초마다 고개를 세 번 빠르게 끄덕인다
-    const bt = (t * 1.0) % 11, bob = idle * shore * (bt < 1.5 ? Math.sin((bt / 1.5) * Math.PI) * Math.max(0, Math.sin(bt * 2 * Math.PI * 2)) : 0), bask = idle * shore;
-    const look = idle * 0.34 * Math.sin(t * 0.31) * ease(-0.2, 0.5, Math.sin(t * 0.17 + 1)), breath = Math.sin(t * 1.25);
+    const bt = (t * 1.0) % 11, bob = idle * shore * (1 - zz) * (bt < 1.5 ? Math.sin((bt / 1.5) * Math.PI) * Math.max(0, Math.sin(bt * 2 * Math.PI * 2)) : 0), bask = idle * shore * (1 - zz); // 잘 땐 몸을 모래에 붙이고 팔다리를 볕 쪽으로 뻗는다(2026-12-29)
+    const look = idle * (1 - zz) * 0.34 * Math.sin(t * 0.31) * ease(-0.2, 0.5, Math.sin(t * 0.17 + 1)), breath = Math.sin(t * 1.25);
     for (let i = 0; i < N; i++) {
       const along = i / (N - 1);
       // 걷기: 골반(4)은 왼뒤발이 앞에 있을 때 왼쪽이 앞으로, 어깨(2)는 반대로. 꼬리는 골반 물결을 늦게 이어받는다
@@ -80,7 +80,7 @@ export function iguanaMotion(inner: T.Group): (time: number, effort: number, pos
     }
     P[0].set(0, 0, 0); for (let i = 1; i < N; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]);
     // 뿌리가 머리라 — 어깨 · 골반의 가운데가 제자리에 오게 옮긴다
-    v.copy(rest[2]).add(rest[4]).sub(P[2]).sub(P[4]).multiplyScalar(0.5); v.y += raise * gl + (0.006 * Math.cos(2 * w2) * gm) + 0.02 * bask + 0.004 * breath * idle;
+    v.copy(rest[2]).add(rest[4]).sub(P[2]).sub(P[4]).multiplyScalar(0.5); v.y += hug * gl + (0.006 * Math.cos(2 * w2) * gm) + 0.02 * bask + 0.004 * breath * idle;
     for (let i = 0; i < N; i++) P[i].add(v);
     spine[0].position.copy(P[0]); spine[0].quaternion.copy(Q[0]); for (let i = 1; i < N; i++) spine[i].quaternion.copy(Q[i - 1]).invert().multiply(Q[i]);
 
@@ -91,7 +91,7 @@ export function iguanaMotion(inner: T.Group): (time: number, effort: number, pos
       else { const s = (u - IGUANA_DUTY) / (1 - IGUANA_DUTY), e = s * s * (3 - 2 * s); fx = -A + 2 * A * e; lift = (l.hind ? 0.055 : 0.06) * Math.sin(Math.PI * s); toe = lerp(-0.6, 0, ease(0.05, 0.8, s)); }
       const still = l.at === 0 || l.at === 0.6 ? 0.3 * A : -0.3 * A; fx = lerp(still, fx, move); lift *= move; toe *= move;
       // 땅 — 발목 자리(모델). 발가락으로 미는 동안 발가락 끝은 땅에 남고 발목이 들린다
-      const ankleY = sole + raise + l.ankle + lift + (l.hind ? 0.165 : 0.125) * Math.sin(-toe), gx = l.home.x + fx, gz = l.home.z + l.side * 0.012 * Math.sin(Math.PI * clamp01((u - IGUANA_DUTY) / (1 - IGUANA_DUTY))) * move;
+      const ankleY = sole + hug + l.ankle + lift + (l.hind ? 0.165 : 0.125) * Math.sin(-toe), gx = l.home.x + fx * (1 - zz) + zz * (l.hind ? -0.13 : 0.1), gz = l.home.z + zz * l.side * (l.hind ? 0.03 : 0.07) + l.side * 0.012 * Math.sin(Math.PI * clamp01((u - IGUANA_DUTY) / (1 - IGUANA_DUTY))) * move;
       // 물속 — 발목을 몸 옆 뒤로(뒷다리는 꼬리 뿌리 옆). 꼬리 물결에 맞춰 조금 흔들린다
       const J = t3.copy(l.j).applyQuaternion(Q[l.girdle]).add(P[l.girdle]), R = l.l1 + l.l2, tr = Math.sin(s2 - (l.hind ? 2.6 : 1.6) + (l.side > 0 ? 0 : 0.5)) * 0.03 * thrust, back = v.set(-R * (l.hind ? 0.9 : 0.86), -0.03 * R, l.side * R * (l.hind ? 0.1 : 0.2) + tr).applyQuaternion(Q[l.girdle]);
       const tx = lerp(J.x + back.x, gx, gl), ty = lerp(J.y + back.y, ankleY, gl) , tz = lerp(J.z + back.z, gz, gl);

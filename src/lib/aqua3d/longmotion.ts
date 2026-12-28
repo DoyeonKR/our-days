@@ -20,7 +20,7 @@ export function gardenEelMotion(inner: T.Group): (time: number, effort: number, 
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p); const { dt } = pace, clk = pace.clock, t = clk + seed;
     // 나온 길이 — 몸의 62%. 가끔 · 놀라면(몸이 밀려 움직이면) 0.35초 만에 숨고 9초에 걸쳐 나온다
-    wait -= dt; if (wait < 0 || pace.vel > 0.35) { hide = 2.2 + 2 * mod1(Math.sin(t * 7.1) * 99); wait = 38 + 30 * mod1(Math.sin(t * 3.7) * 77); } hide -= dt; const want = hide > 0 ? 0.07 : 0.62 + 0.04 * Math.sin(t * 0.21); out += want < out ? (want - out) * pace.ex(0.13) : clampN(want - out, 0, dt * 0.065);
+    wait -= dt; if (wait < 0 || pace.vel > 0.35) { hide = 2.2 + 2 * mod1(Math.sin(t * 7.1) * 99); wait = 38 + 30 * mod1(Math.sin(t * 3.7) * 77); } hide -= dt; const want = hide > 0 || (p.sleep ?? 0) > 0.2 ? 0.07 : 0.62 + 0.04 * Math.sin(t * 0.21); out += want < out ? (want - out) * pace.ex(0.13) : clampN(want - out, 0, dt * 0.065);
     next -= dt; if (next < 0) { peck = 1; next = 2.2 + 4 * mod1(Math.sin(t * 5.3) * 43); } peck = Math.max(0, peck - dt / 0.5); const hit = Math.sin(Math.PI * peck) * ease(0.35, 0.55, out);
     const H = out * 2, sway = 0.14 * Math.sin(clk * 0.55 + seed * 0.12) + 0.07 * Math.sin(t * 0.93), side = 0.11 * Math.sin(clk * 0.43 + seed * 0.15 + 1) + 0.06 * Math.sin(t * 0.77);
     // 굴 입구에서 위로 — 각도 θ(위에서 앞으로 기운 정도)를 정하고 적분한다. 위쪽은 갈고리처럼 앞으로 굽는다
@@ -43,7 +43,7 @@ export function ribbonEelMotion(inner: T.Group): (time: number, effort: number, 
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.3); const { dt, vel, turn } = pace, t = pace.clock + seed, hov = clamp01(p.hover ?? 0); A += ((0.42 + 0.62 * clamp01(vel * 2.2)) * (1 - 0.45 * hov) * clampN(p.amp ?? 1, 0.4, 1.1) - A) * pace.ex(0.5); w += dt * Math.PI * 2 * (0.55 + 1.5 * clamp01(vel)) ;
     // 물결 — 파장은 몸의 0.62, 꼬리로 갈수록 커진다. 마디의 방향(기울기)을 바로 정한다
-    const tr = clampN(turn, -1.2, 1.2); for (let i = 0; i < n; i++) { const s = i / (n - 1), g = lerp(0.18, 1, ease(0, 0.75, s)), a = w - s * Math.PI * 2 * 1.6; const yaw = A * 0.62 * g * Math.sin(a) + tr * lerp(0.75, -0.75, s), pit = A * 0.16 * g * Math.sin(a * 0.5 + 1.2) + 0.05 * Math.sin(t * 0.5 - s * 3); Q[i].setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(Z, pit)).multiply(q.setFromAxisAngle(X, 0.34 * A * g * Math.cos(a) - tr * 0.25)); }
+    const tr = clampN(turn, -1.2, 1.2); for (let i = 0; i < n; i++) { const s = i / (n - 1), g = lerp(0.18, 1, ease(0, 0.75, s)), a = w - s * Math.PI * 2 * 1.6; const yaw = A * 0.62 * g * Math.sin(a) + tr * lerp(0.75, -0.75, s) + (p.curl ?? 0) * ease(0, 1, s), /* 몸 말기 — 자는 동안 똬리(sleep.ts) */ pit = A * 0.16 * g * Math.sin(a * 0.5 + 1.2) + 0.05 * Math.sin(t * 0.5 - s * 3); Q[i].setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(Z, pit)).multiply(q.setFromAxisAngle(X, 0.34 * A * g * Math.cos(a) - tr * 0.25)); }
     P[0].set(0, 0, 0); for (let i = 1; i < n; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]); c.copy(rest[mid]).sub(P[mid]); let mz = 0; for (const x of P) mz += x.z / n; c.z = -mz; b[0].position.copy(P[0]).add(c); b[0].quaternion.copy(Q[0]); for (let i = 1; i < n; i++) b[i].quaternion.copy(q.copy(Q[i - 1]).invert()).multiply(Q[i]);
     const gape = 0.5 + 0.5 * Math.sin(t * 1.5); jaw.quaternion.setFromAxisAngle(Z, -0.1 - 0.34 * gape ** 1.5); leaf.quaternion.setFromAxisAngle(Z, 0.18 * Math.sin(t * 2.3));
   };

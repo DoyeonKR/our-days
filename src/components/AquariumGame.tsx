@@ -23,10 +23,11 @@ import DecorPreview from "@/components/DecorPreview";
 import { Coin } from "@/components/island/UiIcon";
 import { confirmDialog } from "@/lib/confirm";
 // 먹이를 줄 때마다 뿌리는 자리가 다르다(같은 횟수 = 같은 자리) — 늘 가운데라 터널 축 · 돔 한가운데로 몰렸다(2026-11-11)
-import { gimmickText } from "@/lib/aqua3d/gimmicks";
+import { gimmickText, spoutOf } from "@/lib/aqua3d/gimmicks";
+import { sleepText } from "@/lib/aqua3d/sleep";
 import { feedSpot } from "@/lib/aqua3d/world";
 import { MEAL_END_EVENT, MEAL_LONGEST, MEAL_WAIT_MAX, TEMP_LINGER, eatenCardWaits, mealEndOf } from "@/lib/aqua3d/hunt";
-import { ALL_FORMS, AQUA_COMBOS, BEAUTY_GROW_CAP, DECOR, FAMILIES, FOODS, GOOD_HUNGER, GOOD_WATER, GRADES, MIN_WATER, NET_MAX, TANKS, WIDE_STEPS, DEEP_STEPS, SINK_STEPS, aquaDangers, aquaEffects, buyDecor, netKeyOf, EATEN_REPLAY_MS, eatenReplays, fishMorph, fishNick, nameFish, careHoursLeft, careToOpen, claimRequest, cleanWater, decorBeauty, decorOf, decorPose, feedFish, fishArtKey, fishCm, fishCount, fishName, fishRoom, gearOutclassed, growBlock, hoursLeft, junkCoupons, makeFood, moveDecor, netHoursLeft, netToTank, placeDecor, releaseReward, requestMet, requestText, seeNews, sellNet, speciesOf, storeDecor, syncAqua, tankGate, tankOf, unseenNews, upgradeTank, waterPrice, widenTank, deepenTank, sinkTank, type AquaFish, type AquaNews, type AquaResult, type DecorKind, type Grade, type PlacedDecor } from "@/lib/aquarium";
+import { ALL_FORMS, AQUA_COMBOS, BEAUTY_GROW_CAP, DECOR, FAMILIES, FOODS, GOOD_HUNGER, GOOD_WATER, GRADES, MIN_WATER, NET_MAX, TANKS, WIDE_STEPS, DEEP_STEPS, SINK_STEPS, aquaDangers, huntNow, huntTarget, aquaEffects, buyDecor, netKeyOf, EATEN_REPLAY_MS, eatenReplays, fishMorph, fishNick, nameFish, careHoursLeft, careToOpen, claimRequest, cleanWater, decorBeauty, decorOf, decorPose, feedFish, fishArtKey, fishCm, fishCount, fishName, fishRoom, gearOutclassed, growBlock, hoursLeft, junkCoupons, makeFood, moveDecor, netHoursLeft, netToTank, placeDecor, releaseReward, requestMet, requestText, seeNews, sellNet, speciesOf, storeDecor, syncAqua, tankGate, tankOf, unseenNews, upgradeTank, waterPrice, widenTank, deepenTank, sinkTank, type AquaFish, type AquaNews, type AquaResult, type DecorKind, type Grade, type PlacedDecor } from "@/lib/aquarium";
 import { loadIsland, saveIsland, type IslandRow } from "@/lib/couple";
 import { watchIslandStore } from "@/lib/islandstore";
 import { revealTop } from "@/lib/revealtop";
@@ -35,6 +36,9 @@ import { MORPH_INFO, type Morph } from "@/lib/aquamorph";
 import { gameNow, hasSaveMark, newSaveMark } from "@/lib/islandsync";
 import { eventDef, eventGlowCss, eventGuest, eventTintCss, eventsAt, modsAt, nextEventAfter, occurrence, type ActiveEvent } from "@/lib/aquaevent";
 import { claimBlock, claimEventDecor, eventSaveOf, eventTints, hasClaimed, tintedInBag, tintName } from "@/lib/aquaeventclaim";
+import { huntCallsLeft, isHuntCaller } from "@/lib/huntcall";
+import { kstDate } from "@/lib/kst";
+import { HuntCall, huntQuestion } from "@/components/aquarium/HuntCall";
 import type { IslandState } from "@/lib/island";
 import { BreedCard, EventCard, FishCard, FullCompare, LightShop, MemorialCard, Meter, MorphDexCard, MorphTag } from "@/components/aquarium/AquaCards";
 import { AQUA_TRAIT_FILTERS, matchAquaTrait, matchFishQuery, type AquaTraitFilter } from "@/lib/fishfilter";
@@ -381,6 +385,13 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
     });
   }
 
+  /** 사냥시키기(2026-12-28, lib/huntcall) — 확인창이 말한 그 한 마리만 먹힌다(저장할 때 다시 견준다). 저장되면 소식을 보고 수조가 사냥 장면을 연다 */
+  async function hunt(pred: AquaFish, prey: AquaFish) {
+    if (busy || !(await confirmDialog(huntQuestion(a, pred, prey)))) return;
+    const ok = await act((st, t) => huntNow(st, pred.id, prey.id, t));
+    if (ok) document.querySelector(".aqua-stage")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
   async function feed() {
     const ok = await act((st, t) => feedFish(st, t, { food: pick, who }));
     if (ok) {
@@ -436,6 +447,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
           </div>
           {/* 고른 물고기 카드는 수조 바로 아래(2026-11-23) — 목록에서 고르면 수조로 올라가는데(revealTop) 카드가 게이지 · 버튼 아래라 보내기 · 이름 짓기를 하려면 다시 내려가야 했다 */}
           {sel && !editing && <FishCard key={sel.id} f={sel} a={a} seen={seenForms} now={now} who={who} couple={!!coupleId} busy={busy}
+            hunt={isHuntCaller(sel.family) ? <HuntCall f={sel} a={a} prey={huntTarget(a, sel.id)} left={huntCallsLeft(view.state, sel.id, kstDate(now || gameNow()))} busy={busy} hunting={replaying || news.some((x) => x.ate)} onHunt={(prey) => void hunt(sel, prey)} /> : undefined}
             onRelease={() => void release(sel)} onName={(name) => act((st, t) => nameFish(st, sel.id, name, t, coupleId ? who : undefined))} />}
 
 
@@ -808,6 +820,8 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
                 <details key={fam.key} className="aqua-card aqua-dex-fam" open={filtering ? true : undefined}>
                   <summary><strong>{fam.name}</strong><small>{met}/{forms.length}{a.released?.[fam.key] ? ` · 보내 줌 ${a.released[fam.key]}` : ""}</small></summary>
                   {met > 0 && gimmickText(fam.key) && <p className="aqua-note aqua-gimmick"><b>특기</b> {gimmickText(fam.key)}</p>}
+                  {met > 0 && spoutOf(fam.key) && <p className="aqua-note aqua-gimmick"><b>분수</b> {spoutOf(fam.key)?.text}</p>}
+                  {met > 0 && sleepText(fam.key) && <p className="aqua-note aqua-gimmick"><b>잠</b> {sleepText(fam.key)}</p>}
                   <div className="aqua-dex">
                     {shown.map((form) => {
                       const seen = seenForms.has(form.key);
@@ -875,7 +889,7 @@ function EatenCard({ g, onNext, onReplay }: { g: AquaNews; onNext: () => void; o
         <p className="aqua-grown-kicker">잡아먹혔어요…</p>
         <span className="aqua-eaten-pics"><span className="aqua-grown-pic"><FishArt hiRes artKey={fishArtKey(pred)} /></span><i aria-hidden>▶</i><span className="aqua-grown-pic is-gone"><FishArt hiRes artKey={fishArtKey(prey)} /></span></span>
         <strong>{josa(fishName(pred), "이/가")} {josa(fishName(prey), "을/를")} 잡아먹었어요</strong>
-        <small className="aqua-note">상성이 안 맞는 물고기는 배가 고프면 사냥해요. 포만을 {HUNGRY_BELOW} 위로 두면 안전해요</small>
+        <small className="aqua-note">{isHuntCaller(g.family) ? "'사냥시키기'로 한 사냥이에요. 시키지 않으면 잡아먹지 않아요" : `상성이 안 맞는 물고기는 배가 고프면 사냥해요. 포만을 ${HUNGRY_BELOW} 위로 두면 안전해요`}</small>
         <ActionButton main wide data-dialog-initial onClick={onNext}>확인</ActionButton>
         {onReplay && <ActionButton wide onClick={onReplay}>▶ 사냥꾼 시점으로 다시 보기</ActionButton>}
       </div>

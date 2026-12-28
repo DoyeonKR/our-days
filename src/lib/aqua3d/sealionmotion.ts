@@ -32,7 +32,22 @@ function stroke(u: number, c: 1 | 2 | 3) {
 type Fore = { b: T.Object3D[]; side: 1 | -1; at: number; j: T.Vector3; l1: number; l2: number; r1: T.Quaternion; r2: T.Quaternion; r3: T.Quaternion; /** 판의 법선으로 잰 쉬는 자세(물속 — 두 마디가 판과 같이 돈다) */ f1: T.Quaternion; f2: T.Quaternion; home: T.Vector3 };
 type Hind = { b: T.Object3D[]; side: 1 | -1; at: number; j: T.Vector3; l1: number; r1: T.Quaternion; r2: T.Quaternion; home: T.Vector3 };
 
-export function sealionMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
+/** 뭍에서 자는 자세(2026-12-29) — 종마다 다르다(sleep.ts LAND_SLEEPS 의 글과 같은 모습). yaw · pitch 는 마디마다(앞 → 뒤), roll 은 몸을 옆으로 굴리는 각,
+ *  fore 는 앞지느러미의 어깨 틀 각 [위쪽 φ, ψ, 아래쪽 φ, ψ](없으면 모래에 펴 둔 채), hind 는 뒷지느러미가 향하는 쪽 [뒤, 위, 옆] */
+type Doze = { sit?: boolean; roll?: number; yaw: number[]; pitch: number[]; fore?: number[]; hind?: number[] };
+const DOZES: Record<string, Doze> = {
+  // 북방물개 — 뒷지느러미를 말아 올리고 코를 그쪽으로 파묻어 몸을 둥글린다
+  fur_seal: { yaw: [1.7, 1.4, 0.95, 0.45, -0.05, -0.55, -1.05, -1.5], pitch: [-0.1, 0, 0.02, 0.02, 0, 0, 0, 0.05], hind: [0.35, 0.75, 0.35] },
+  // 큰바다사자 — 배를 깔고 턱을 모래에 괸다
+  steller_sea_lion: { yaw: [0.22, 0.14, 0.06, 0, 0, -0.05, -0.1, -0.12], pitch: [0.04, -0.06, -0.02, 0.03, 0.03, 0.01, 0, 0], hind: [-1, 0, 0.16] },
+  // 바다사자(강치) — 옆으로 누워 위쪽 앞지느러미를 배에 얹는다
+  japanese_sea_lion: { roll: 1.38, yaw: [0.12, 0.1, 0.06, 0.02, -0.04, -0.12, -0.2, -0.26], pitch: [0.12, 0.08, 0.04, 0, 0, -0.02, -0.06, -0.1], fore: [-0.7, -1.5, 0.3, -1.5], hind: [-1, -0.05, 0.1] },
+  // 갈라파고스물개 — 앉은 채 고개를 뒤로 젖힌다
+  galapagos_fur_seal: { sit: true, yaw: [0.12, 0.08, 0.03, 0, 0, 0, 0, 0], pitch: [1.35, 1.38, 1.24, 0.94, 0.74, 0.42, 0.3, 0.16] },
+  // 갈라파고스바다사자 — 벌러덩 누워 배를 내놓는다
+  galapagos_sea_lion: { roll: 2.95, yaw: [0.3, 0.2, 0.1, 0.02, -0.04, -0.1, -0.16, -0.2], pitch: [0.1, 0.06, 0.03, 0, 0, 0, 0, 0], fore: [-0.75, -0.55, 0.22, -0.35], hind: [-1, 0.1, 0.4] },
+};
+export function sealionMotion(inner: T.Group, family = ""): (time: number, effort: number, pose?: SwimPose) => void {
   const bone = (n: string) => inner.getObjectByName(n)!;
   const spine = SPINE.map(bone), off = spine.map((b) => b.position.clone()), N = spine.length, rest: T.Vector3[] = []; { const p = new T.Vector3(); spine.forEach((_, i) => { p.add(off[i]); rest.push(p.clone()); }); }
   // 마디마다 배까지의 두께 — 앉거나 누울 때 배가 모래에 닿는 높이. 그물에서 잰다(지느러미발 정점은 뺀다)
@@ -58,7 +73,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
   const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qb = new T.Quaternion(), qg = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), q4 = new T.Quaternion();
   const J = new T.Vector3(), t = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), nn = new T.Vector3(), pole = new T.Vector3(), s1 = new T.Vector3(), s2 = new T.Vector3(), s3 = new T.Vector3(), n3 = new T.Vector3(), g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion(), c = new T.Vector3(), slide = new T.Vector3();
   const FP = [new Plant(), new Plant()], HP = [new Plant(), new Plant()], armR = [0.3, 0.3], legZ = [9, 9];
-  const pace = new Pace(), ph = (inner.id % 97) * 0.37; let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1, raftS = 0, rollT = 9 + (inner.id % 11), roll = 0;
+  const pace = new Pace(), ph = (inner.id % 97) * 0.37; let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1, raftS = 0, rollT = 9 + (inner.id % 11), roll = 0, zS = 0; const DZ = DOZES[family] ?? DOZES.steller_sea_lion, lie = new T.Vector3();
   /** 팔 방향 — 올림 φ · 앞뒤 ψ 에서 어깨 틀의 방향 벡터 */
   const dirOf = (phi: number, psi: number, side: number, o: T.Vector3) => o.set(Math.sin(psi) * Math.cos(phi), Math.sin(phi), side * Math.cos(psi) * Math.cos(phi));
   const faceOf = (d: T.Vector3, feather: number, side: number, o: T.Vector3) => { o.set(Math.cos(feather), Math.sin(feather), 0); return o.crossVectors(d, o).multiplyScalar(side); };
@@ -72,10 +87,11 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     walk = mod1(walk + (gl > 0.02 ? (go / stride) * dt : 0));
     // 빨리 갈수록 자주 젓고, 느리면 한 번 젓고 길게 미끄러진다
     const thrust = sw * (1 - raft) * clampN((p.amp ?? 1) * 1.15, 0.25, 1); swim = mod1(swim + (sw > 0.02 ? clampN(0.34 + 0.5 * vel, 0.34, 1.05) * dt : 0) * (1 - 0.8 * raft));
-    const w2 = walk * 2 * Math.PI, gm = gl * move, still = gl * (1 - move), s0 = swim * 2 * Math.PI, A = SEALION_DUTY * stride; // 길이 2 — 보폭의 절반 × 2
+    const w2 = walk * 2 * Math.PI, gm = gl * move, still = gl * (1 - move), sd = inner.id & 1 ? 1 : -1, s0 = swim * 2 * Math.PI, A = SEALION_DUTY * stride; // 길이 2 — 보폭의 절반 × 2
     // 앉기 ↔ 눕기 — 44초 한 바퀴의 앞 70% 는 상체를 세우고 둘러보고, 나머지는 배를 깔고 존다(걷는 동안은 늘 세운다)
-    const cyc = mod1(clk / 44), sitWant = move > 0.25 ? 1 : cyc < 0.7 ? 1 : 0; sitS += (sitWant - sitS) * ex(0.9); const sit = ease(0, 1, sitS), nap = 1 - sit;
-    const breath = Math.sin(clk * 1.2), look = still * sit * (0.55 * Math.sin(clk * 0.37) * ease(-0.3, 0.6, Math.sin(clk * 0.21 + 1)) + 0.12 * Math.sin(clk * 0.83)), chin = still * sit * ease(0.75, 0.95, Math.sin(clk * 0.29 + 2)); // 가끔 코를 하늘로 들고 눈을 감은 듯 쉰다
+    zS += (clamp01(p.sleep ?? 0) - zS) * ex(0.5); const zz = zS * still;
+    const cyc = mod1(clk / 44), sitWant = move > 0.25 ? 1 : zS > 0.3 ? (DZ.sit ? 1 : 0) : cyc < 0.7 ? 1 : 0; sitS += (sitWant - sitS) * ex(0.9); const sit = ease(0, 1, sitS), nap = 1 - sit;
+    const breath = Math.sin(clk * 1.2), look = still * sit * (1 - zz) * (0.55 * Math.sin(clk * 0.37) * ease(-0.3, 0.6, Math.sin(clk * 0.21 + 1)) + 0.12 * Math.sin(clk * 0.83)), chin = still * sit * (1 - zz) * ease(0.75, 0.95, Math.sin(clk * 0.29 + 2)); // 가끔 코를 하늘로 들고 눈을 감은 듯 쉰다
 
     /* ── 척추 ── */
     // 물을 밀 때 가슴이 들리고 허리가 따라 휜다(2026-12-25 0.085 → 0.13 — 몸이 통나무처럼 곧은 채 지느러미만 움직였다). 미끄러지는 동안은 곧게 편다
@@ -83,7 +99,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     // 느리게 떠 있을 땐 긴 목으로 둘러본다(물속) — 빠르면 목을 곧게 뻗는다
     const peer = sw * (1 - raft) * (1 - ease(0.12, 0.4, vel)) * (0.42 * Math.sin(clk * 0.43 + 1.3) * ease(-0.2, 0.7, Math.sin(clk * 0.19)) + 0.1 * Math.sin(clk * 0.97));
     // 뭍에 앉아 쉬다 가끔 왼쪽 뒷발을 들어 목덜미를 긁는다(31초에 한 번 · 4초) — 몸을 반대로 기울이고 고개를 숙여 발 쪽으로 돌린다
-    const sc = mod1((clk + 11) / 31), scratch = still * sit * ease(0, 0.03, sc) * (1 - ease(0.1, 0.13, sc)), scrub = scratch * Math.sin(clk * 19);
+    const sc = mod1((clk + 11) / 31), scratch = still * sit * (1 - zz) * ease(0, 0.03, sc) * (1 - ease(0.1, 0.13, sc)), scrub = scratch * Math.sin(clk * 19);
     const sitP = [0.1, 1.06, 1.14, 0.92, 0.74, 0.42, 0.3, 0.16], walkP = [0.06, 0.74, 0.8, 0.56, 0.36, 0.17, 0.27, 0.12], napP = [0.02, 0.05, 0.02, 0.02, 0.02, 0.01, 0, 0], gaitY = [0.05, 0.3, 0.26, 0.14, 0.06, -0.05, -0.12, -0.14];
     for (let i = 0; i < N; i++) {
       const along = i / (N - 1), land = lerp(lerp(napP[i], sitP[i], sit), walkP[i], move) * (i >= 3 && i <= 5 ? armK : 1);
@@ -92,7 +108,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
       const pitch = lerp(lerp(swimP, raftP, raft), land, gl) + gl * (i === 3 || i === 4 ? 0.014 : 0) * breath + (i <= 2 ? chin * (1 - scratch) * [0.55, 0.14, 0.05][i] - scratch * [0.5, 0.42, 0.2][i] : 0) + gm * (i <= 2 ? 0.05 : 0.02) * Math.sin(2 * w2 + 0.4);
       const yaw = lerp(turn * lerp(0.82, -0.6, along) + 0.03 * Math.sin(s0 * 0.5 - i * 0.6) * thrust, gaitY[i] * sway * move + turn * lerp(0.5, -0.3, along), gl) + (i <= 2 ? (look * (1 - scratch) + peer) * [0.75, 0.45, 0.2][i] - scratch * [0.55, 0.5, 0.3][i] + (i === 0 ? 0.05 * scrub : 0) : 0);
       const rl = lerp(-turn * 0.42 * (1 - 0.4 * along), gm * 0.09 * Math.sin(w2 + (i > 5 ? 2.6 : 0)) * (i > 2 ? 1 : 0.3), gl) - scratch * (i > 4 ? 0.2 : i > 2 ? 0.1 : -0.12);
-      Q[i].setFromAxisAngle(Yv, yaw).multiply(qa.setFromAxisAngle(Zv, pitch)).multiply(qb.setFromAxisAngle(Xv, rl));
+      Q[i].setFromAxisAngle(Yv, lerp(yaw, sd * DZ.yaw[i], zz)).multiply(qa.setFromAxisAngle(Zv, lerp(pitch, DZ.pitch[i] * (DZ.sit && i >= 3 && i <= 5 ? armK : 1) + (i === 3 || i === 4 ? 0.02 : 0) * breath, zz))).multiply(qb.setFromAxisAngle(Xv, rl * (1 - zz)));
     }
     P[0].set(0, 0, 0); for (let i = 1; i < N; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]);
     // 뿌리가 머리라 — 허리 · 배의 가운데가 제자리에 오게 옮긴다. 땅에선 배(6)와 골반(7)이 모래에 닿는 높이
@@ -103,6 +119,11 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     if (dt > 0) { rollT -= dt * (sw > 0.9 && vel > 0.28 && raft < 0.05 && Math.abs(turn) < 0.5 ? 1 : 0.15); if (rollT < 0 && roll <= 0) { roll = 1e-4; rollT = 17 + 14 * mod1(Math.sin(clk * 12.9) * 4375.8); } if (roll > 0) { roll += dt / 2.6; if (roll >= 1) roll = 0; } if (sw < 0.5) roll = 0; }
     const ra = ease(0, 1, roll) * Math.PI * 2 * ((inner.id & 1) ? 1 : -1) - raft * Math.PI * 0.42; qg.setFromAxisAngle(Xv, ra); const cy = rest[4].y;
     t.copy(P[0]); t.y -= cy; t.applyQuaternion(qg); t.y += cy; spine[0].position.copy(t); spine[0].quaternion.copy(qg).multiply(Q[0]); for (let i = 1; i < N; i++) spine[i].quaternion.copy(Q[i - 1]).invert().multiply(Q[i]);
+    if (zz > 0.002 && !DZ.sit) { // 자는 자세 — 배 가운데를 축으로 굴려 눕히고, 가장 낮은 데가 모래에 닿게
+      const yy = P[5].y; let low = 9; qb.setFromAxisAngle(Xv, sd * (DZ.roll ?? 0) * zz);
+      for (let i = 1; i < N; i++) { lie.copy(P[i]); lie.y -= yy; low = Math.min(low, lie.applyQuaternion(qb).y + yy - [0, 0.55, 0.75, 0.9, 0.95, 0.95, 0.95, 0.95][i] * (i > 6 ? hip : i > 4 ? belly : chestR)); }
+      lie.copy(P[0]); lie.y -= yy; lie.applyQuaternion(qb); lie.y += yy + (G - low) * Math.min(1, zz * 3); spine[0].position.lerp(lie, Math.min(1, zz * 4)); spine[0].quaternion.premultiply(qb);
+    }
 
     /* ── 앞지느러미 ── */
     const par = Q[4], pi = q4.copy(par).invert();
@@ -125,6 +146,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
         // 지느러미판 — 바닥에 납작하게 옆 · 뒤로 편다. 들린 동안은 끝을 뒤로 늘어뜨린다
         const spread = lerp(lerp(1.05, 0.62, sit), 0.5, move); s3.set(-Math.sin(spread), -0.15 * tw * move, l.side * Math.cos(spread)).applyQuaternion(pi); n3.set(0, 1, 0).applyQuaternion(pi);
         q1.copy(basis(d1, nn, qa)).multiply(l.r1); q2.copy(basis(d2, nn, qa)).multiply(l.r2); q3.copy(basis(s3, n3, qa)).multiply(l.r3); g1.slerp(q1, gl); g2.slerp(q2, gl); g3.slerp(q3, gl);
+        if (zz > 0.002 && DZ.fore) { const k = l.side * sd > 0 ? 2 : 0; dirOf(DZ.fore[k] + 0.03 * breath, DZ.fore[k + 1], l.side, s1); faceOf(s1, 0, l.side, n3); g1.slerp(q1.copy(basis(s1, n3, qa)).multiply(l.f1), zz); g2.slerp(q2.copy(basis(s1, n3, qa)).multiply(l.f2), zz); g3.slerp(q3.copy(basis(s1, n3, qa)).multiply(l.r3), zz); }
       }
       l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2); l.b[2].quaternion.copy(qa.copy(g2).invert()).multiply(g3);
       // 판 끝 — 물을 밀 때 뒤로 휜다(2026-12-07 조금 더 — 시트의 헤엄 칸은 끝이 말려 있다)
@@ -150,6 +172,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
         slide.set(clampN(hx - dx, -0.07, 0.07), -clampN(hw - hy, 0, 0.09), clampN(lerp(l.home.z, f.z, move) - J.z - t.z, -0.12, 0.12)).applyQuaternion(hi).multiplyScalar(move * gl); l.b[0].position.copy(l.j).add(slide);
         const ang = lerp(2.5, lerp(0.98, 0.72, move), fwd) - 0.6 * scr; s2.set(Math.cos(ang), 0.1 * (lift / 0.06) * move + 0.75 * scr + 0.25 * scq, l.side * Math.sin(ang)).normalize().applyQuaternion(hi); n3.set(0, 1, 0).applyQuaternion(hi);
         q1.copy(basis(d1, n3, qa)).multiply(l.r1); q2.copy(basis(s2, n3, qa)).multiply(l.r2); g1.slerp(q1, gl); g2.slerp(q2, gl);
+        if (zz > 0.002 && DZ.hind) { s1.set(-1, 0.1, l.side * 0.25).normalize(); s2.set(DZ.hind[0], DZ.hind[1], l.side * DZ.hind[2]).normalize(); n3.set(0, 1, -l.side * 0.2).normalize(); g1.slerp(q1.copy(basis(s1, n3, qa)).multiply(l.r1), zz); g2.slerp(q2.copy(basis(s2, n3, qa)).multiply(l.r2), zz); }
       }
       l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2);
       l.b[2].quaternion.setFromAxisAngle(Yv, l.side * 0.1 * sw * Math.sin(s0 * 0.5 - 3.1) * thrust);

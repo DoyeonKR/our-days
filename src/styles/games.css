@@ -1904,6 +1904,11 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 .aqua-breed-bar b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f9a8d4, #fde68a); }
 .aqua-breed-bar small { flex: none; color: #a9c9de; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
 .aqua-fish-danger { margin-top: 8px; }
+/* 사냥시키기(2026-12-28) — 범고래 · 북극곰 카드의 다음 먹이 한 줄 */
+.aqua-hunt { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px; border-radius: 14px; border: 1px solid rgba(253,164,175,.32); background: rgba(159,18,57,.2); }
+.aqua-hunt strong { font-size: 15px; font-family: var(--font-body); line-height: 24px; }
+.aqua-btn.is-danger { flex: none; background: #fda4af; border-color: #fda4af; color: #4c0519; }
+.aqua-hunt-note { margin-top: 8px; }
 summary.aqua-eaten-log-head { cursor: pointer; margin-bottom: 0; list-style: none; }
 details.aqua-eaten-log[open] > summary.aqua-eaten-log-head { margin-bottom: 6px; }
 /* 오늘 잡은 물고기(2026-11-21 리뷰 ④) — 낚시 수집 탭 맨 위 */

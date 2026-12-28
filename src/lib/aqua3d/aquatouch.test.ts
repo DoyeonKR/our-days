@@ -84,7 +84,7 @@ test("화면 — 누르면 놀란다(먹물 · 모래) · 놀란 만큼 자리 �
   assert.match(src, /"sand",new T\.Color/);
   assert.match(src, /m\.root\.scale\.setScalar\(m\.scale\*sp\.puff\)/);
   const step = readFileSync("src/lib/aqua3d/fishstep.ts", "utf8");
-  assert.match(step, /haulBlend\(id, elapsed, drawnLen\(m\), wide, WORLD\.floor/);
+  assert.match(step, /const hl = m\.haulLag \?\? 0; sw\.rest = haulBlend\(id, elapsed - hl, drawnLen\(m\), wide, WORLD\.floor/);
 });
 
 test("쉼터 바위는 보이는 곳부터 — 양옆 끝 · 뒤 · 앞을 가린 바위보다 가운데 · 앞 바위(2026-11-14 물범이 수초에 가려 안 보였다)", async () => {
@@ -156,4 +156,7 @@ test("포유류는 놀라도 천천히 — 물속은 초당 몸길이 1배 아�
   const scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8");
   assert.ok(scene.includes("onLand=!!sw?.haul&&!sw.float&&sw.rest>.5"), "쉬는 중이면 땅의 몸짓(수면에 누워 쉬는 해달은 물 위 — 2026-11-20)");
   assert.ok(scene.includes("if(!onLand&&trickOf"), "땅에선 물속 재주를 안 한다");
+  // 2026-12-29 — 모래사장은 물이 찬 상자(±5·wide)보다 오른쪽에 있다. 한계를 그대로 걸면 누르는 순간 물가로 끌려온다(바다코끼리 1초에 몸길이 58배)
+  assert.ok(!/x=clamp\(x,-mx,mx\)/.test(scene), "이미 밖에 있던 몸은 제자리까지 — 누르면 순간이동한다"); assert.ok(scene.includes("x=Math.max(x,sh-Math.max(0,habitat.shoreX(waterTop(),z0)+L*.5-x0))"), "물가에 걸쳐 쉬던 몸도 튀지 않는다");
+  assert.ok(scene.includes("if((gimNow.get(m)?.k??0)>.05)return;"), "뭍에서 특기 차례가 겹쳐도 누르면 반응한다(펭귄)");
 });

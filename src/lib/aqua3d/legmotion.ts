@@ -54,12 +54,12 @@ export class Walker {
     }
   }
   /** body · pos: 몸 뿌리의 자세와 자리(모델 틀 — 다리 뿌리의 부모). 발 자리는 몸통의 흔들림과 상관없이 땅에 있다(base: 걷는 방향 틀) */
-  fit(body: T.Quaternion, pos: T.Vector3, base: T.Quaternion, tuck: number, sway: (l: Leg, i: number) => number) {
+  fit(body: T.Quaternion, pos: T.Vector3, base: T.Quaternion, tuck: number, sway: (l: Leg, i: number) => number, doze = 0) {
     this.iq.copy(body).invert();
     this.legs.forEach((l, i) => {
       const { t, d1, d2, d3, n, pole, q, g1, g2, g3, J } = this; J.copy(l.hip).applyQuaternion(body).add(pos);
       // 발끝이 땅에 놓이고 발톱은 비스듬히 선다 — 발목은 발끝에서 몸 쪽 위
-      t.copy(l.at); if (tuck > 0) { t.x = lerp(t.x, l.hip.x - 0.35, tuck); t.z = lerp(t.z, l.hip.z * 2.1, tuck); t.y = lerp(t.y, l.hip.y - 0.1, tuck); } t.y += sway(l, i); t.applyQuaternion(base);
+      t.copy(l.at); if (tuck > 0) { t.x = lerp(t.x, l.hip.x - 0.35, tuck); t.z = lerp(t.z, l.hip.z * 2.1, tuck); t.y = lerp(t.y, l.hip.y - 0.1, tuck); } if (doze > 0) { t.x = lerp(t.x, l.hip.x + (t.x - l.hip.x) * 0.5, doze); t.z = lerp(t.z, l.hip.z + (t.z - l.hip.z) * 0.42, doze); } t.y += sway(l, i); /* 자는 동안(doze) 발을 몸 쪽으로 모은다 */ t.applyQuaternion(base);
       d3.copy(l.toe).applyQuaternion(base); n.copy(t).sub(J).setY(0); const h = Math.max(1e-4, Math.hypot(d3.x, d3.z)); n.normalize().multiplyScalar(h); d3.set(n.x, d3.y, n.z); // 발톱은 늘 바깥 아래로
       t.sub(d3).sub(J).applyQuaternion(this.iq); pole.set(0, 1, 0).applyQuaternion(this.iq); twoBone(t, l.l1, l.l2, pole, d1, d2, n); d3.applyQuaternion(this.iq);
       // 법선은 발톱까지 한 면 — 다리가 꼬이지 않는다
@@ -83,15 +83,15 @@ export function crabMotion(inner: T.Group, family: string, hug: number): (time: 
     // 몸 틀에서의 빠르기 — 모델의 +X 로 나아가는 만큼을 몸 틀로 돌린다
     const V = vel * unit, vx = V * Math.cos(rel), vz = V * Math.sin(rel); W.step(dt, vx, vz, om, 0);
     rest += ((V < 0.03 ? 1 : 0) - rest) * pace.ex(0.5); wait = V < 0.03 ? wait + dt : 0;
-    const w2 = W.walk * Math.PI * 4, go = 1 - rest, crouch = rest * ease(0.4, 0.95, Math.sin(clk * 0.23)); // 멈추면 가끔 납작 엎드린다
+    const zz = clamp01(p.sleep ?? 0), w2 = W.walk * Math.PI * 4, go = 1 - rest, crouch = Math.max(rest * ease(0.4, 0.95, Math.sin(clk * 0.23)), 1.5 * zz); // 멈추면 가끔 납작 엎드린다
     pos.copy(p0); pos.y += drop + 0.012 * go * Math.sin(w2) - 0.05 * crouch + 0.004 * rest * Math.sin(clk * 1.6); body.copy(base).multiply(q.setFromAxisAngle(X, 0.03 * go * Math.sin(w2 * 0.5 + 0.6) + 0.05 * go * Math.sign(vz || 1))).multiply(q.setFromAxisAngle(Z, 0.05 + 0.02 * Math.sin(clk * 0.7) * rest));
-    root.position.copy(pos); root.quaternion.copy(body); up.set(0, drop, 0); pos.sub(up).sub(p0); W.fit(body, pos, base, 0, (l, i) => (rest > 0.5 && i === Math.floor(mod1(clk / 13) * legs.length) ? 0.05 * Math.max(0, Math.sin(clk * 5)) * rest : 0)); // 가끔 다리 하나를 들썩인다
+    root.position.copy(pos); root.quaternion.copy(body); up.set(0, drop, 0); pos.sub(up).sub(p0); W.fit(body, pos, base, 0, (l, i) => (rest > 0.5 && i === Math.floor(mod1(clk / 13) * legs.length) ? 0.05 * Math.max(0, Math.sin(clk * 5)) * rest * (1 - zz) : 0), zz); // 가끔 다리 하나를 들썩인다
     for (const c of arm) {
       // 먹기 — 번갈아 바닥을 집어 입으로. 걷는 동안은 몸 앞에 접어 든다
-      const u = mod1(clk / 3.1 + (c.side > 0 ? 0 : 0.5)), eat = rest * ease(-0.2, 0.3, Math.sin(clk * 0.31 + 1)), down = Math.sin(Math.PI * ease(0, 0.5, u)) * (u < 0.5 ? 1 : 0), mouth = u >= 0.5 ? Math.sin(Math.PI * ((u - 0.5) / 0.5)) : 0;
-      c.a.quaternion.setFromAxisAngle(Z, 0.12 * go - 0.34 * eat * down + 0.22 * eat * mouth + 0.03 * Math.sin(clk * 1.1 + c.side)).multiply(q.setFromAxisAngle(Y, c.side * (0.14 * go + 0.1 * eat * mouth))); c.p.quaternion.setFromAxisAngle(Z, 0.16 * go - 0.3 * eat * down + 0.55 * eat * mouth).multiply(q.setFromAxisAngle(Y, c.side * (0.18 * go + 0.5 * eat * mouth)));
+      const u = mod1(clk / 3.1 + (c.side > 0 ? 0 : 0.5)), eat = rest * (1 - zz) * ease(-0.2, 0.3, Math.sin(clk * 0.31 + 1)), down = Math.sin(Math.PI * ease(0, 0.5, u)) * (u < 0.5 ? 1 : 0), mouth = u >= 0.5 ? Math.sin(Math.PI * ((u - 0.5) / 0.5)) : 0;
+      c.a.quaternion.setFromAxisAngle(Z, 0.12 * go - 0.34 * eat * down + 0.22 * eat * mouth + 0.03 * Math.sin(clk * 1.1 + c.side) * (1 - zz) - 0.12 * zz).multiply(q.setFromAxisAngle(Y, c.side * (0.14 * go + 0.3 * zz + 0.1 * eat * mouth))); c.p.quaternion.setFromAxisAngle(Z, 0.16 * go - 0.3 * eat * down + 0.55 * eat * mouth).multiply(q.setFromAxisAngle(Y, c.side * (0.18 * go + 0.5 * eat * mouth)));
       c.f.quaternion.setFromAxisAngle(Z, 0.34 * eat * Math.max(0, Math.sin(Math.PI * 2 * u * 2 - 0.6)) + 0.12 * clamp01(Math.sin(clk * 0.9 + c.side * 2)));
-      const blink = ease(0.965, 0.99, Math.sin(clk * 0.8 + c.side * 0.7)); c.e.quaternion.setFromAxisAngle(X, c.side * (0.1 * Math.sin(clk * 0.9 + c.side) + 1.0 * blink)).multiply(q.setFromAxisAngle(Z, 0.14 * Math.sin(clk * 0.63 + c.side * 1.7)));
+      const blink = Math.max(zz, ease(0.965, 0.99, Math.sin(clk * 0.8 + c.side * 0.7))); c.e.quaternion.setFromAxisAngle(X, c.side * (0.1 * Math.sin(clk * 0.9 + c.side) + 1.0 * blink)).multiply(q.setFromAxisAngle(Z, 0.14 * Math.sin(clk * 0.63 + c.side * 1.7)));
     }
   };
 }
@@ -109,17 +109,17 @@ export function lobsterMotion(inner: T.Group, family: string, hug: number): (tim
     const dash = ease(0.75, 1.2, vel); flip += (dash - flip) * pace.ex(0.12); curl = mod1(curl + (2.2 + 1.2 * vel) * dt);
     inner.getWorldQuaternion(wq); fwd.set(1, 0, 0).applyQuaternion(wq); const head = Math.atan2(-fwd.z, fwd.x), dy = head - last, om = dt > 0 && !Number.isNaN(last) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / dt, -4, 4) : 0; last = head;
     W.step(dt, V * (1 - flip), -om * p0.x, om, 0); // 도는 축은 모델 가운데 — 발 자리는 가슴(p0) 기준이라 그만큼 옆으로 밀린다
-    const w2 = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
-    pos.copy(p0); pos.y += drop + 0.005 * go * Math.sin(w2 * 2) + 0.004 * Math.sin(clk * 1.3) + 0.1 * flip; body.setFromAxisAngle(Y, tr * 0.12).multiply(q.setFromAxisAngle(Z, 0.05 + 0.012 * Math.sin(clk * 0.8))).multiply(q.setFromAxisAngle(X, 0.018 * go * Math.sin(w2)));
-    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * legs.length) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) : 0));
+    const zz = clamp01(p.sleep ?? 0), w2 = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
+    pos.copy(p0); pos.y += drop + 0.005 * go * Math.sin(w2 * 2) + 0.004 * Math.sin(clk * 1.3) + 0.1 * flip - 0.045 * zz; body.setFromAxisAngle(Y, tr * 0.12).multiply(q.setFromAxisAngle(Z, 0.05 + 0.012 * Math.sin(clk * 0.8))).multiply(q.setFromAxisAngle(X, 0.018 * go * Math.sin(w2)));
+    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * legs.length) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) * (1 - zz) : 0), zz);
     const beat = Math.max(0, Math.sin(curl * Math.PI * 2)) * flip;
-    abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
+    abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip + 0.26 * zz * (i > 0 ? 1 : 0.4)))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
     // 헤엄다리 — 뒤에서 앞으로 물결치며 젓는다. 걸을 땐 느긋하게, 튈 땐 배에 붙인다
     paddle = mod1(paddle + (0.55 + 1.5 * ease(0.02, 0.4, vel)) * dt); plp.forEach((b, i) => b.quaternion.setFromAxisAngle(Z, (1 - flip) * (0.1 + 0.34 * lerp(0.5, 1, go) * Math.sin((paddle + i * 0.15) * Math.PI * 2)) - 0.9 * flip));
     // 큰 집게(바닷가재) — 앞으로 모아 들고 걸음마다 조금 흔들린다. 멈추면 한쪽씩 들어 벌렸다 탁 닫는다. 튈 땐 앞으로 쭉 모은다
-    for (const c of claw) { const u = mod1(clk / 9 + (c.side > 0 ? 0 : 0.5)), up = (1 - go) * (1 - flip) * ease(0, 0.2, u) * (1 - ease(0.42, 0.6, u)), open = up * ease(0.1, 0.26, u) * (1 - ease(0.34, 0.37, u)); pinch = Math.max(open, (1 - flip) * 0.12 * Math.max(0, Math.sin(clk * 0.7 + c.side)));
-      c.a.quaternion.setFromAxisAngle(Y, c.side * (0.04 * Math.sin(clk * 0.6 + c.side) - 0.15 * up + 0.16 * flip) + tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.02 * go * Math.sin(w2 + c.side) + 0.16 * up)); c.p.quaternion.setFromAxisAngle(Y, c.side * (0.05 * Math.sin(clk * 0.5 + c.side * 2) + 0.1 * flip)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 0.8 + c.side) + 0.2 * up)); c.f.quaternion.setFromAxisAngle(Y, c.side * 0.42 * pinch); }
-    for (const a of ant) a.b.forEach((b, i) => { const s = Math.sin(clk * 0.75 + a.side * 1.3 - i * 0.75), s2 = Math.sin(clk * 0.52 + a.side * 2.1 - i * 0.6), k = [0.09, 0.1, 0.12, 0.16][i]; b.quaternion.setFromAxisAngle(Y, a.side * (k * s - 0.14 * flip) - tr * 0.05 - 0.05 * go * a.side * i * 0.3).multiply(q.setFromAxisAngle(Z, k * 0.9 * s2 + 0.02 * go * i)); });
+    for (const c of claw) { const u = mod1(clk / 9 + (c.side > 0 ? 0 : 0.5)), up = (1 - go) * (1 - flip) * (1 - zz) * ease(0, 0.2, u) * (1 - ease(0.42, 0.6, u)), open = up * ease(0.1, 0.26, u) * (1 - ease(0.34, 0.37, u)); pinch = Math.max(open, (1 - flip) * 0.12 * Math.max(0, Math.sin(clk * 0.7 + c.side)));
+      c.a.quaternion.setFromAxisAngle(Y, c.side * (0.04 * Math.sin(clk * 0.6 + c.side) * (1 - zz) - 0.15 * up + 0.16 * flip + 0.26 * zz) + tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.02 * go * Math.sin(w2 + c.side) + 0.16 * up)); c.p.quaternion.setFromAxisAngle(Y, c.side * (0.05 * Math.sin(clk * 0.5 + c.side * 2) + 0.1 * flip)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 0.8 + c.side) + 0.2 * up)); c.f.quaternion.setFromAxisAngle(Y, c.side * 0.42 * pinch); }
+    for (const a of ant) a.b.forEach((b, i) => { const s = Math.sin(clk * 0.75 + a.side * 1.3 - i * 0.75), s2 = Math.sin(clk * 0.52 + a.side * 2.1 - i * 0.6), k = [0.09, 0.1, 0.12, 0.16][i]; b.quaternion.setFromAxisAngle(Y, a.side * (k * s - 0.14 * flip) - tr * 0.05 - 0.05 * go * a.side * i * 0.3).multiply(q.setFromAxisAngle(Z, k * 0.9 * s2 + 0.02 * go * i - 0.12 * zz)); });
   };
 }
 
@@ -133,10 +133,10 @@ export function isopodMotion(inner: T.Group, family: string, hug: number): (time
   return (time, _e, pose) => {
     const p = (pose ?? {}) as SwimPose; pace.step(inner, time, p, 0.16); const { dt, vel, turn } = pace, clk = pace.clock + ph, V = vel * unit, tr = clampN(turn, -1.1, 1.1); dash += (ease(0.7, 1.2, vel) - dash) * pace.ex(0.15);
     inner.getWorldQuaternion(wq); fwd.set(1, 0, 0).applyQuaternion(wq); const head = Math.atan2(-fwd.z, fwd.x), dy = head - last, om = dt > 0 && !Number.isNaN(last) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / dt, -4, 4) : 0; last = head;
-    W.step(dt, V * (1 - dash), -om * p0.x, om, 0); const w = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
-    pos.copy(p0); pos.y += drop + 0.004 * go * Math.sin(w * 2) + 0.004 * Math.sin(clk * 1.1) + 0.08 * dash; body.setFromAxisAngle(Y, tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.015 + 0.01 * Math.sin(clk * 0.7))).multiply(q.setFromAxisAngle(X, 0.02 * go * Math.sin(w)));
-    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, dash * 0.7, (_, i) => (go < 0.2 && i === Math.floor(mod1(clk / 12) * 14) ? 0.03 * k * Math.max(0, Math.sin(clk * 4)) * (1 - go) : 0));
-    pl.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.08 + 0.02 * go * Math.sin(w - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 1.2 - i * 0.6) + dash * (0.16 + 0.2 * Math.sin(clk * 13)))));
+    W.step(dt, V * (1 - dash), -om * p0.x, om, 0); const zz = clamp01(p.sleep ?? 0), w = W.walk * Math.PI * 2, go = ease(0.01, 0.08, vel);
+    pos.copy(p0); pos.y += drop + 0.004 * go * Math.sin(w * 2) + 0.004 * Math.sin(clk * 1.1) + 0.08 * dash - 0.03 * zz; body.setFromAxisAngle(Y, tr * 0.1).multiply(q.setFromAxisAngle(Z, 0.015 + 0.01 * Math.sin(clk * 0.7))).multiply(q.setFromAxisAngle(X, 0.02 * go * Math.sin(w)));
+    root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, dash * 0.7, (_, i) => (go < 0.2 && i === Math.floor(mod1(clk / 12) * 14) ? 0.03 * k * Math.max(0, Math.sin(clk * 4)) * (1 - go) * (1 - zz) : 0), zz);
+    pl.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.08 + 0.02 * go * Math.sin(w - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(clk * 1.2 - i * 0.6) + dash * (0.16 + 0.2 * Math.sin(clk * 13)) + 0.5 * zz)));
     for (const a of ant) a.b.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, a.side * (0.14 + 0.06 * i) * Math.sin(clk * 0.9 + a.side * 1.2 - i * 0.8)).multiply(q.setFromAxisAngle(Z, 0.13 * Math.sin(clk * 1.25 + a.side * 2 - i * 0.7) - 0.05)));
   };
 }

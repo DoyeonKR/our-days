@@ -6,6 +6,8 @@
  *   · 헤엄 — 앞발만 번갈아 젓는다(개헤엄: 앞으로 뻗어 물을 잡고 → 가슴 밑을 지나 뒤로 밀고 → 발을 접어 턱 밑으로 당겨 온다). 뒷다리는 뒤로 뻗어 끌며 방향타. 수면에선 목을 들어 얼굴을 물 밖에, 잠수하면 목을 곧게.
  *   · 물가 — 앞발 · 뒷발이 따로 땅에 닿는다(gait.f · gait.h). 앞발이 먼저 딛고 올라서는 동안 뒷다리는 아직 헤엄친다. 다 올라오면 몸을 털어 물을 뺀다(gait.shake).
  *  뼈 이름은 design/aqua3d-review/polarbear/bear-build.mjs 와 같다. 길이 · 관절 자리는 모델에서 읽으므로 새끼 · 어린 개체도 같은 코드로 걷는다. */
+import { strikeAt, type Strike } from "./paws.ts";
+import { basis, twoBone } from "./rigpose.ts";
 import * as T from "three";
 import { BEAR_SOLE, type Gait } from "./bearcourse.ts";
 import type { SwimPose } from "./anatomy.ts";
@@ -94,6 +96,12 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
     if (flat > 0.001) { qi.copy(Q[l.parent]).multiply(l.up.quaternion).multiply(l.lo.quaternion).invert().multiply(qa.setFromAxisAngle(Z, psi)); l.ft.quaternion.slerp(qi, flat); }
   };
   const W: [number, number, number, number] = [0, 0, 0, 0];
+  const hit: Strike = { w: 0, x: 0, y: 0, a: 0 }, muzzle = 1 - rest[0].x;
+  // 몸을 말고 자기(2026-12-29) — 척추 마디의 좌우 각(머리 → 엉덩이) · 위아래 각, 마디 밑 몸 두께(그물에서 잰다), 다리마다 쉬는 자세의 뼈 방향
+  const CURL_YAW = [2.75, 2.1, 1.25, 0.35, -0.5, -1.2], CURL_PITCH = [-0.08, -0.36, -0.2, 0.06, 0.2, 0.2], deep = new Array(6).fill(0.1) as number[], side0 = inner.id & 1 ? 1 : -1;
+  { const v = new T.Vector3(); inner.traverse((o) => { if (!(o instanceof T.SkinnedMesh)) return; const at = spine.map((b) => o.skeleton.bones.indexOf(b as T.Bone)), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; for (let i = 0, n = o.geometry.attributes.position.count; i < n; i++) { const own = at.indexOf(si.getX(i)); if (own < 0 || sw.getX(i) < 0.4) continue; o.getVertexPosition(i, v); deep[own] = Math.max(deep[own], rest[own].y - v.y); } }); }
+  const dir = (a: number) => new T.Vector3(Math.cos(a), Math.sin(a), 0), lay = legs.map((l) => ({ r1: basis(dir(l.th1), new T.Vector3(0, 0, 1), new T.Quaternion()).invert(), r2: basis(dir(l.th2), new T.Vector3(0, 0, 1), new T.Quaternion()).invert() }));
+  const J = new T.Vector3(), pole = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), nn = new T.Vector3(), g1 = new T.Quaternion(), g2 = new T.Quaternion(), pi = new T.Quaternion(); let zS = 0;
 
   return (time, _effort, pose) => {
     const p = (pose ?? {}) as SwimPose & { gait?: Gait; land?: number };
@@ -102,7 +110,9 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
     // 실제로 나아간 빠르기(몸길이/초) — 길이 넘기지 않으면 화면에서 움직인 거리로
     inner.updateWorldMatrix(true, false); now.setFromMatrixPosition(inner.matrixWorld); sc.setFromMatrixScale(inner.matrixWorld);
     let raw = p.speed ?? (seen && dt > 1e-4 ? now.distanceTo(last) / (2 * sc.x * dt) : 0); last.copy(now); seen = true; if (!(raw < 4)) raw = 0;
-    const g = p.gait, land = clamp01(p.land ?? 0), gf = g ? g.f : land, gh = g ? g.h : land, lf = 2 * (g?.gf ?? 0), lh = 2 * (g?.gh ?? 0), dive = g?.dive ?? 0, look = g?.look ?? 0, rear = clamp01(g?.rear ?? 0);
+    const g = p.gait, land = clamp01(p.land ?? 0), gf = g ? g.f : land, gh = g ? g.h : land, lf = 2 * (g?.gf ?? 0), lh = 2 * (g?.gh ?? 0), dive = g?.dive ?? 0, look = g?.look ?? 0, rear = clamp01(g?.rear ?? 0) * (1 - zS);
+    // 앞발(paws.ts) — 움켜쥐기 · 좌우 휘두르기 · 냄새 맡다 모래 파기
+    const paws = p.paws, hold = paws?.hold ?? 0, sl = strikeAt(paws?.l ?? 0, hit).w * (hit.y + 0.4), sr = strikeAt(paws?.r ?? 0, hit).w * (hit.y + 0.4), dig = ease(0.6, 0.95, g?.sniff ?? 0) * gf * (1 - rear);
     const k = dt > 0 ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.18) : 0; vel += (raw - vel) * k; turnS += (clampN(p.turn ?? 0, -1.5, 1.5) - turnS) * k;
     const grounded = Math.max(gf, gh), swimK = 1 - Math.min(gf, gh);
     // 제자리에서 돌 때도 발을 옮긴다
@@ -110,6 +120,7 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
     move += ((pace > 0.02 ? ease(0.015, 0.09, pace) : 0) - move) * (dt > 0 ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.3) : 0);
     walk = mod1(walk + (grounded > 0.02 ? (pace / stride) * dt : 0));
     const beat = clampN(0.42 + 0.62 * vel, 0.42, 0.95); swim = mod1(swim + (swimK > 0.02 ? beat * dt : 0));
+    zS += (clamp01(g?.sleep ?? 0) * Math.min(gf, gh) - zS) * (dt > 0 ? 1 - Math.exp(-Math.min(dt, 0.1) / 0.4) : 0); const zz = zS * (1 - move) * grounded;
     const A = DUTY * stride, w2 = walk * 2 * Math.PI, gl = grounded * move, t = clock + ph;
     const breath = Math.sin(t * 1.5);
 
@@ -130,9 +141,12 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
       let roll = (i <= 2 ? chestRoll : pelvisRoll) + bodyRoll * lerp(1, 0.35, along) + (sh ? sh * Math.sin(shW - along * 2.2) * lerp(1.25, 0.8, along) : 0);
       // 뒷발로 일어서기 — 몸통은 약 64° 세우고 목 · 얼굴은 앞을 본다
       if (rear > 0) pitch += rear * [0.06, 0.62, 1.08, 1.12, 1.08, 0.98][i] + rear * 0.02 * Math.sin(t * 1.9);
+      // 앞발을 치켜들면 그쪽 어깨가 들리고 가슴이 따라 돈다. 움켜쥔 것 쪽으로 고개를 숙인다
+      if (i <= 2) { roll += (sl - sr) * [0.05, 0.12, 0.2][i]; yaw += (sl - sr) * [0.02, 0.06, 0.12][i]; pitch += Math.max(sl, sr) * 0.1 - hold * [0.2, 0.3, 0][i]; }
       if (i === 0) { yaw += lookYaw * 0.65; roll *= 0.25; pitch += sniff * 0.1; }
       if (i === 1) { yaw += lookYaw * 0.5; roll *= 0.6; }
       if (i === 2) roll += -bend * 0.1 * swimK;
+      if (zz > 0) { yaw = lerp(yaw, side0 * CURL_YAW[i], zz); pitch = lerp(pitch, CURL_PITCH[i] + 0.012 * Math.sin(t * 1.1) * (i > 1 && i < 5 ? 1 : 0), zz); roll = lerp(roll, 0, zz); }
       Q[i].setFromAxisAngle(Y, yaw).multiply(qa.setFromAxisAngle(Z, pitch)).multiply(qa.setFromAxisAngle(X, roll));
     }
     // 뿌리 뼈는 머리라, 머리를 돌리면 몸이 통째로 돈다 — 어깨 · 엉덩이 마디가 제자리에 오게 뿌리를 옮긴다
@@ -140,6 +154,7 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
     const bob = (-0.012 + 0.011 * Math.cos(2 * w2 + 0.4)) * gl + 0.004 * breath * idle + 0.012 * Math.cos(swim * 4 * Math.PI) * swimK;
     v.copy(rest[2]).add(rest[5]).sub(P[2]).sub(P[5]).multiplyScalar(0.5); v.y += bob + raise;
     if (rear > 0) { const h = legs[2], up = h.home[1] + 0.97 * (h.l1 + h.l2) - h.ball[1]; t3.set(h.home[0] - h.j[0] - 0.1, up - h.j[1] * 0.35, 0).sub(P[5]); v.lerp(t3, rear); v.z *= 1 - rear; } v.z += 0.014 * Math.sin(w2 + 0.5) * gl;
+    if (zz > 0) { let low = 9; for (let i = 1; i < 6; i++) low = Math.min(low, P[i].y - deep[i] * 0.9); v.y = lerp(v.y, sole + raise - low + 0.006 * Math.sin(t * 1.1), zz); }
     for (let i = 0; i < 6; i++) P[i].add(v);
     spine[0].position.copy(P[0]); spine[0].quaternion.copy(Q[0]); for (let i = 1; i < 6; i++) spine[i].quaternion.copy(Q[i - 1]).invert().multiply(Q[i]);
 
@@ -153,6 +168,8 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
         if (u < DUTY) { const s = u / DUTY; fx = A - 2 * A * s; const he = ease(0.72, 1, s); psi = -(l.hind ? 0.62 : 0.55) * he; lift = 0; if (s < 0.1) psi = (l.hind ? 0.06 : 0.12) * (1 - s / 0.1); }
         else { const s = (u - DUTY) / (1 - DUTY), e = s * s * (3 - 2 * s); fx = -A + 2 * A * lerp(s, e, 0.8); lift = (l.hind ? 0.075 : 0.105) * Math.sin(Math.PI * Math.min(1, s * 1.04)) ** 0.9; const a0 = l.hind ? -0.62 : -0.55, mid = l.hind ? -0.62 : -1.1; psi = s < 0.4 ? lerp(a0, mid, ease(0, 0.4, s)) : lerp(mid, l.hind ? 0.06 : 0.12, ease(0.4, 0.97, s)); }
         fx = lerp(still, fx, move); lift *= move; psi *= move;
+        // 모래 파기 — 두 앞발을 번갈아 앞으로 뻗어 제 쪽으로 긁는다
+        if (dig > 0 && !l.hind) { const q = mod1(t * 1.45 + (l.side > 0 ? 0 : 0.5)), pull = q < 0.5, s = pull ? q / 0.5 : (q - 0.5) / 0.5; fx = lerp(fx, pull ? 0.17 - 0.3 * s : -0.13 + 0.3 * ease(0, 1, s), dig); lift = lerp(lift, pull ? 0 : 0.13 * Math.sin(Math.PI * s), dig); psi = lerp(psi, pull ? -0.35 * s : -0.35 - 0.5 * Math.sin(Math.PI * s) + 0.35 * s, dig); }
         // 어깨뼈가 발을 따라 앞뒤로 미끄러진다(곰의 들썩이는 어깨). 엉덩관절은 거의 그대로
         if (!l.hind) { jx = clampN(fx * 0.4, -0.11, 0.11); jy = -0.12 * Math.abs(fx) + 0.022 * (lift > 0 ? 1 : -0.4) * Math.sin(Math.PI * u) * move; } else jx = fx * 0.06;
         const splay = -turnS * 0.1 * (l.home[0] > 0 ? 1 : -1) * (fx / (A || 1)) * move; // 도는 동안 앞발은 도는 쪽으로 · 뒷발은 반대로 놓는다
@@ -174,7 +191,24 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
       }
       // 일어서면 앞발은 가슴 앞에 늘어뜨린다
       if (rear > 0 && !l.hind) { const sw = 0.05 * Math.sin(t * 1.9 + l.side); W[0] = lerp(W[0], -0.78 + sw, rear); W[1] = lerp(W[1], 0.42 - sw, rear); W[2] = lerp(W[2], -1.12, rear); W[3] = lerp(W[3], l.side * 0.05, rear); jx *= 1 - rear; jy *= 1 - rear; }
-      setLeg(l, W[0], W[1], W[2], W[3], jx, jy, l.hind ? gk : gk * (1 - rear), fpsi);
+      let grip = 0;
+      if (!l.hind) {
+        if (hold > 0) { // 두 앞발로 입가의 것을 양옆에서 움켜쥔다
+          const knead = 0.03 * Math.sin(t * 9 + l.side * 1.4); v.set(muzzle * 0.72 + knead, -0.15, 0).applyQuaternion(Q[0]).add(P[0]); const mx = v.x, my = v.y;
+          solve(l, mx, my, l.side * 0.1, 0.15, 0.06, 0); for (let k = 0; k < 4; k++) W[k] = lerp(W[k], out[k], hold); jx = lerp(jx, 0.06, hold); jy *= 1 - hold; grip = hold;
+        }
+        const sw = strikeAt((l.side > 0 ? paws?.l : paws?.r) ?? 0, hit).w;
+        if (sw > 0) { const R = l.l1 + l.l2, f = 0.07 * Math.max(0, hit.x); v.set(l.j[0], l.j[1], l.j[2]).applyQuaternion(Q[2]).add(P[2]); solve(l, v.x + R * hit.x, v.y + R * hit.y, l.home[2] * 0.8, 0, f, 0, hit.a); for (let k = 0; k < 4; k++) W[k] = lerp(W[k], out[k], sw); jx = lerp(jx, f, sw); jy *= 1 - sw; grip = Math.max(grip, sw); }
+      }
+      setLeg(l, W[0], W[1], W[2], W[3], jx, jy, (l.hind ? gk : gk * (1 - rear) * (1 - grip)) * (1 - zz), fpsi);
+      if (zz > 0) { // 자는 다리 — 뒷다리와 바깥 앞다리는 배 밑에 접고, 머리 쪽 앞발은 코 위에 얹는다
+        const q = Q[l.parent], over = !l.hind && l.side === -side0, k = lay[legs.indexOf(l)]; pi.copy(q).invert(); J.set(l.j[0], l.j[1], l.j[2]).applyQuaternion(q).add(P[l.parent]);
+        if (over) t3.set(muzzle * 0.45, 0.15, l.side * 0.02).applyQuaternion(Q[0]).add(P[0]);
+        else { t3.set(0, 0, 0); for (const p1 of P) t3.addScaledVector(p1, 1 / 6); const w = l.hind ? 0.62 : 0.7, h = Math.hypot(t3.x - J.x, t3.z - J.z) || 1, d = Math.min(w * h, 0.3) / h; t3.set(lerp(J.x, t3.x, d), sole + raise + (l.hind ? 0.1 : 0.08), lerp(J.z, t3.z, d)); }
+        t3.sub(J).applyQuaternion(pi); if (over) pole.set(-0.2, 1, l.side * 0.6); else pole.set(l.hind ? 1 : -1, 0.8, l.side * 0.1); twoBone(t3, l.l1, l.l2, pole, d1, d2, nn); if (nn.z < 0) nn.negate();
+        g1.copy(basis(d1, nn, qa)).multiply(k.r1); g2.copy(basis(d2, nn, qa)).multiply(k.r2);
+        l.up.quaternion.slerp(g1, zz); l.lo.quaternion.slerp(g1.invert().multiply(g2), zz); l.ft.quaternion.slerp(qa.setFromAxisAngle(Z, over ? -0.9 : l.hind ? -0.3 : 0.2), zz);
+      }
     }
   };
 }

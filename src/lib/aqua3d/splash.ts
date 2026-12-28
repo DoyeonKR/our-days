@@ -8,7 +8,7 @@
 import * as T from "three";
 
 const MAX = 640;
-type Kind = 0 | 1 | 2 | 3; // drop · crown · mist · bubble
+type Kind = 0 | 1 | 2 | 3 | 4; // drop · crown · mist · bubble · plume(고래의 분수)
 
 export type Splash = {
   points: T.Points;
@@ -16,7 +16,7 @@ export type Splash = {
   /** x · z — 수면 위 자리, surface — 수면 높이, size — 몸길이, enter — 들어가는 물보라(더 크다) */
   burst(x: number, z: number, surface: number, size: number, now: number, enter: boolean, dir?: number, amount?: number): void;
   /** 고래 숨 — 수면에 오른 머리(숨구멍)에서 물안개 기둥이 솟는다. lean 은 기울기(향유고래는 앞 왼쪽으로 비스듬히), twin 은 두 갈래(귀신고래 · 혹등고래는 V 자) */
-  spout(x: number, z: number, surface: number, size: number, now: number, lean?: number, twin?: boolean): void;
+  spout(x: number, z: number, surface: number, size: number, now: number, o?: { /** x 쪽으로 기운 정도 */ lean?: number; /** 두 갈래 */ twin?: boolean; /** 높이 배율 */ tall?: number; /** 숨구멍 높이 */ y?: number; /** 나아가는 빠르기 */ vx?: number; vz?: number }): void;
   /** 물속 거품 줄 — 몸이 지나간 자리에 */
   /** 입으로 쏘는 물줄기(물총고기) — (dx, dz) 쪽으로 포물선을 그린다 */
   jet(x: number, z: number, surface: number, dx: number, dz: number, L: number, now: number): void;
@@ -42,10 +42,11 @@ export function makeSplash(): Splash {
   g.setAttribute("tone", new T.BufferAttribute(tone, 1));
   const mat = new T.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
-    uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { scale: { value: 1 } }]),
+    // over — 0 한 번에 · 1 장면 그림(물속 거품만) · 2 마지막 그리기 뒤에 화면 위로(물 위의 것만, post.setOver). 깊이는 장면 그림의 것과 견준다
+    uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { scale: { value: 1 }, over: { value: 0 }, tDepth: { value: null }, res: { value: new T.Vector2(1, 1) }, tint: { value: new T.Vector3(1, 1, 1) } }]),
     vertexShader: "#include <fog_pars_vertex>\nattribute float alpha;attribute float size;attribute float tone;uniform float scale;varying float vA;varying float vT;void main(){vA=alpha;vT=tone;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=size*scale/max(.1,-mvPosition.z);\n#include <fog_vertex>\n}",
     // tone: 0 = droplet (crisp bead with a glint), .5 = mist (soft), 1 = bubble (bright rim, clear middle)
-    fragmentShader: "#include <common>\n#include <fog_pars_fragment>\nvarying float vA;varying float vT;void main(){vec2 d=(gl_PointCoord-.5)*2.;float r=length(d);if(r>1.)discard;vec2 g=d+vec2(.3,-.3);float glint=exp(-dot(g,g)*18.);float drop=(1.-smoothstep(.6,1.,r))*(.75+.25*glint);float soft=exp(-r*r*2.6)*(1.-smoothstep(.75,1.,r));float rim=smoothstep(.55,.85,r)*(1.-smoothstep(.85,1.,r))+.15*glint;float f=vT<.25?drop:vT<.75?soft:rim*1.4;vec3 c=vT<.75?vec3(.9,.97,1.)+vec3(.1)*glint:vec3(.8,.94,1.);gl_FragColor=vec4(c,vA*f);\n#include <fog_fragment>\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+    fragmentShader: "#include <common>\n#include <fog_pars_fragment>\nvarying float vA;varying float vT;uniform float over;uniform sampler2D tDepth;uniform vec2 res;uniform vec3 tint;void main(){if(over>.5){bool wet=vT>.9;if(over>1.5?wet:!wet)discard;if(over>1.5&&gl_FragCoord.z>texture2D(tDepth,gl_FragCoord.xy/res).x)discard;}vec2 d=(gl_PointCoord-.5)*2.;float r=length(d);if(r>1.)discard;vec2 g=d+vec2(.3,-.3);float glint=exp(-dot(g,g)*18.);float drop=(1.-smoothstep(.6,1.,r))*(.75+.25*glint);float soft=exp(-r*r*2.6)*(1.-smoothstep(.75,1.,r));float rim=smoothstep(.55,.85,r)*(1.-smoothstep(.85,1.,r))+.15*glint;float f=vT<.25?drop:vT<.75?soft:rim*1.4;vec3 c=vT<.55?vec3(.9,.97,1.)+vec3(.1)*glint:vT<.75?mix(vec3(.36,.47,.58),vec3(1.),smoothstep(-.95,.45,-d.y-.35*d.x)):vec3(.8,.94,1.);gl_FragColor=vec4(over>1.5?c*tint:c,vA*f);\n#include <fog_fragment>\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
   });
   const points = new T.Points(g, mat);
   points.frustumCulled = false; points.raycast = () => {}; points.renderOrder = 3;
@@ -63,7 +64,7 @@ export function makeSplash(): Splash {
   function add(k: Kind, now: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, sz: number, lf: number, surface: number) {
     const i = next; next = (next + 1) % MAX; live = Math.min(MAX, live + 1);
     kind[i] = k; t0[i] = now; p0[i * 3] = x; p0[i * 3 + 1] = y; p0[i * 3 + 2] = z; v0[i * 3] = vx; v0[i * 3 + 1] = vy; v0[i * 3 + 2] = vz; s0[i] = sz; life[i] = lf; top[i] = surface;
-    tone[i] = k === 3 ? 1 : k === 2 ? .5 : 0;
+    tone[i] = k === 3 ? 1 : k === 4 ? .6 : k === 2 ? .5 : 0;
   }
   return {
     points, rings,
@@ -102,14 +103,15 @@ export function makeSplash(): Splash {
       }
       if (ringList.length > 6) { for (const o of ringList.splice(0, ringList.length - 6)) { o.m.removeFromParent(); (o.m.material as T.Material).dispose(); } }
     },
-    spout(x, z, surface, L, now, lean = 0, twin = false) {
-      const H = Math.max(.6, L * .38), arms = twin ? [-.18, .18] : [0];
-      for (const arm of arms) for (let n = 0; n < 34; n++) {
-        const s = seq++, f = n / 33, hh = H * (.25 + .85 * f + .1 * h(s, 1));
-        add(2, now + f * .35 + h(s, 2) * .08, x + (h(s, 3) - .5) * .06 * L, surface + .05, z + (h(s, 4) - .5) * .06 * L, (lean + arm) * hh, hh / .8, arm * .4 * hh, (.035 + .05 * f) * L, 2.6 + h(s, 5), surface);
+    spout(x, z, surface, L, now, o = {}) {
+      const { lean = 0, twin = false, tall = 1, y = surface, vx = 0, vz = 0 } = o, H = Math.max(.6, L * .44) * tall, arms = twin ? [-1, 1] : [0], y0 = Math.max(surface, y), N = twin ? 30 : 46;
+      // 물안개 기둥 — 1초 가까이 이어 뿜고(고래가 나아가는 만큼 나오는 자리도 옮긴다), 처음이 가장 세서 높이 솟고 끝은 낮게 퍼진다
+      for (const arm of arms) for (let n = 0; n < N; n++) {
+        const s = seq++, f = n / (N - 1), at = f * .85 + h(s, 2) * .05, hh = H * (.3 + .75 * Math.sin(Math.PI * Math.min(1, f * .8 + .25))) * (.55 + .5 * h(s, 1)), w = .2 * hh;
+        add(4, now + at, x + vx * at, y0, z + vz * at, lean * hh + arm * .42 * hh + (h(s, 3) - .5) * w, hh, arm * .12 * hh + (h(s, 4) - .5) * w, (.05 + .055 * h(s, 5)) * L * (.6 + .4 * tall), 2.1 + .9 * h(s, 6), surface);
       }
-      // 흩날리는 물방울
-      for (let n = 0; n < 26; n++) { const s = seq++, a = h(s, 1) * Math.PI * 2; add(0, now + .15 + h(s, 2) * .3, x, surface + H * (.5 + .4 * h(s, 3)), z, Math.cos(a) * .6 + lean * 2, .6 + h(s, 4), Math.sin(a) * .4, (.012 + .018 * h(s, 5)) * L, 1.8, surface); }
+      // 같이 솟았다 떨어지는 물방울
+      for (let n = 0; n < 42; n++) { const s = seq++, at = h(s, 2) * .5, up = Math.sqrt(2 * 9.8 * H * (.35 + .6 * h(s, 1))), arm = twin ? (n & 1 ? .42 : -.42) : 0; add(0, now + at, x + vx * at, y0, z + vz * at, (lean + arm + (h(s, 3) - .5) * .35) * up * .55, up, (h(s, 4) - .5) * .35 * up * .55, (.012 + .02 * h(s, 5)) * L, 2.4, surface); }
     },
     jet(x, z, surface, dx, dz, L, now) {
       const v = 2.6 * Math.sqrt(Math.max(.5, L));
@@ -153,6 +155,11 @@ export function makeSplash(): Splash {
           const sp = 1 - Math.exp(-age * 1.6);
           x = x0 + vx * sp; z = z0 + vz * sp; y = y0 + vy * sp * .8;
           a = Math.min(.22, age * 2) * Math.max(0, 1 - age / life[i]); sz = s * (.6 + sp * 1.2);
+        } else if (k === 4) {
+          // 고래의 물안개 기둥 — v 는 다 솟았을 때의 자리(빠르기가 아니라). 확 솟았다가 퍼지며 천천히 가라앉는다
+          const sp = 1 - Math.exp(-age * 3), q = Math.max(0, 1 - age / life[i]);
+          x = x0 + vx * sp; z = z0 + vz * sp; y = Math.max(top[i], y0 + vy * sp - vy * .07 * age * age);
+          a = Math.min(.62, age * 9) * q * Math.sqrt(q); sz = s * (.4 + 1.5 * sp + .3 * age);
         } else {
           // 거품 — 오르며 빨라지고 흔들린다, 수면에서 터진다
           const rise = vy * age + .35 * age * age;

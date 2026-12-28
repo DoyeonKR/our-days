@@ -24,6 +24,8 @@ const biggest = (root: T.Object3D): T.Mesh | null => {
   root.traverse((o) => { const m = o as T.Mesh; if (!m.isMesh || !m.geometry?.attributes.position || (m as unknown as T.InstancedMesh).isInstancedMesh) return; const c = m.geometry.attributes.position.count; if (c > n) { n = c; best = m; } });
   return best;
 };
+/** 뼈대 메시의 bindMatrixInverse 는 그릴 때(updateMatrixWorld)만 새로 쓰인다 — updateWorldMatrix 뒤에 그대로 재면 이번 프레임에 옮긴 만큼 한 번 더 앞서 나간다(입에 문 조약돌이 부리 앞에 떠 있었다) */
+const fresh = (mesh: T.Mesh) => { const s = mesh as T.SkinnedMesh; if (s.isSkinnedMesh && s.bindMode === "attached") s.bindMatrixInverse.copy(s.matrixWorld).invert(); };
 const poseOf = (mesh: T.Mesh, i: number, out: T.Vector3) => { mesh.getVertexPosition(i, out); return out.applyMatrix4(mesh.matrixWorld); };
 /** 모델의 뿌리에서 크기를 뺀 좌표(앞 x · 위 y · 옆 z, 월드 길이) */
 const inverse = (root: T.Object3D) => { root.matrixWorld.decompose(P, Q, V); return INV.copy(M.compose(P, Q, ONE)).invert(); };
@@ -32,7 +34,7 @@ const inverse = (root: T.Object3D) => { root.matrixWorld.decompose(P, Q, V); ret
 export function findSkin(root: T.Object3D, x: number, a: number, L: number): Grip | null {
   root.updateWorldMatrix(true, true);
   const mesh = biggest(root); if (!mesh) return null;
-  const inv = inverse(root).clone(), count = mesh.geometry.attributes.position.count, step = Math.max(1, Math.ceil(count / MAX));
+  fresh(mesh); const inv = inverse(root).clone(), count = mesh.geometry.attributes.position.count, step = Math.max(1, Math.ceil(count / MAX));
   const pts: number[] = [];
   for (let i = 0; i < count; i += step) { if (!onTrunk(mesh, i)) continue; poseOf(mesh, i, V).applyMatrix4(inv); if (Math.abs(V.x / L - x) < 0.09) pts.push(i, V.x / L, V.y / L, V.z / L); }
   if (!pts.length) return null;
@@ -52,8 +54,18 @@ export function findSkin(root: T.Object3D, x: number, a: number, L: number): Gri
   }
   return null;
 }
+/** 주둥이 끝(2026-12-28, 입에 무는 것) — 쉬는 자세에서 가장 앞(+x)이고 가운데에 있는 몸통 살갗. 고개를 들거나 숙인 순간에 불려도 같은 점을 고른다(누른 좌표라 크기는 몰라도 앞뒤 순서는 맞다) */
+export function findTip(root: T.Object3D): Grip | null {
+  const mesh = biggest(root); if (!mesh) return null;
+  const p = mesh.geometry.attributes.position, step = Math.max(1, Math.ceil(p.count / (MAX * 4))); let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < p.count; i += step) { const x = p.getX(i), z = p.getZ(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const zc = (z0 + z1) / 2, near = Math.max(1e-6, (x1 - x0) * 0.02); let index = -1, best = -Infinity;
+  for (let i = 0; i < p.count; i += step) { if (Math.abs(p.getZ(i) - zc) > near || p.getX(i) <= best || !onTrunk(mesh, i)) continue; best = p.getX(i); index = i; }
+  if (index < 0) return null;
+  let top: T.Object3D = mesh; while (top.parent && top.parent !== root) top = top.parent; return { mesh, index, top };
+}
 /** 지금 그 살갗의 월드 자리. 부르기 전에 root.updateWorldMatrix(true, true) 를 한 번 한다 */
-export const skinAt = (g: Grip, out: T.Vector3) => poseOf(g.mesh, g.index, out);
+export const skinAt = (g: Grip, out: T.Vector3) => { fresh(g.mesh); return poseOf(g.mesh, g.index, out); };
 /** 붙을 때 잡은 모델이 아직 그 몸에 달려 있나(모델이 늦게 와서 바뀌면 다시 잡는다) */
 export const gripAlive = (g: Grip, root: T.Object3D) => g.top === root || g.top.parent === root;
 /** 살갗 점을 몸 기준 좌표로(몸길이 배) — 빨판이 머리 위 어디인지 잴 때 */

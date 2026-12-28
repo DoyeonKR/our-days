@@ -16,20 +16,23 @@ export type StrollSpec = {
   human?: { goal: (k: number) => [number, number]; stop: (k: number) => number; face: (k: number, t: number) => number };
 };
 /** a 는 몸이 보는 각(이어진 값 — x = cos a, z = sin a) · v 는 빠르기(월드/초) · k 는 몇 번째 멈춤인가 */
-export type StrollPlan = { n: number; dur: number; x: Float32Array; z: Float32Array; a: Float32Array; v: Float32Array; k: Uint16Array };
-export type StrollPose = { x: number; z: number; a: number; v: number; k: number };
+export type StrollPlan = { n: number; dur: number; x: Float32Array; z: Float32Array; a: Float32Array; v: Float32Array; k: Uint16Array; /** 누워 자는 정도(0 ~ 1) */ s: Float32Array };
+export type StrollPose = { x: number; z: number; a: number; v: number; k: number; /** 누워 자는 정도(0~1) */ s?: number };
+/** 뭍에서 한 번 누워 자는 길이(초) — 머무는 시간의 3분의 1쯤. 짧게 머물면 안 잔다 */
+export const LAND_NAP_MIN = 9, LAND_NAP_MAX = 26;
 
 const DT = 0.1, clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+const ramp = (x: number) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const hash = (s: number, k: number) => { let h = (Math.imul((s | 0) ^ 0x3c6ef372, 2654435761) ^ Math.imul((k | 0) + 29, 2246822519)) >>> 0; h = Math.imul(h ^ (h >>> 15), 3266489917) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
 export function buildStroll(o: StrollSpec): StrollPlan {
-  const n = Math.max(1, Math.ceil(o.dur / DT)), p: StrollPlan = { n, dur: o.dur, x: new Float32Array(n + 1), z: new Float32Array(n + 1), a: new Float32Array(n + 1), v: new Float32Array(n + 1), k: new Uint16Array(n + 1) };
+  const n = Math.max(1, Math.ceil(o.dur / DT)), p: StrollPlan = { n, dur: o.dur, x: new Float32Array(n + 1), z: new Float32Array(n + 1), a: new Float32Array(n + 1), v: new Float32Array(n + 1), k: new Uint16Array(n + 1), s: new Float32Array(n + 1) };
   const { L, area } = o, V = o.v * L, W = clamp(2.4 * o.v, 0.55, 1.9), inX = (x: number, z: number) => clamp(x, Math.min(area.xMax, area.xMin(z)), area.xMax), inZ = (z: number) => clamp(z, area.zMin, area.zMax);
   const hz = inZ(o.z), ex = o.entry(hz);
   // 쉼터가 멀면 머무는 시간의 4분의 1 안에 걸어갈 수 있는 데까지만
   const far = Math.max(L * 1.2, V * o.dur * 0.26), hx = inX(Math.min(o.x, ex + far), hz);
-  let x = ex, z = hz, a = 0, v = 0, w = 0, k = 0, gx = hx, gz = hz, mode = Math.hypot(hx - ex, 0) > L * 0.4 || o.human ? 0 : 1, since = 0, wait = 1.5 + 2 * hash(o.seed, 1), leaving = false, tries = 0;
+  let x = ex, z = hz, a = 0, v = 0, w = 0, k = 0, gx = hx, gz = hz, mode = Math.hypot(hx - ex, 0) > L * 0.4 || o.human ? 0 : 1, since = 0, wait = 1.5 + 2 * hash(o.seed, 1), leaving = false, tries = 0, nap = 0, slept = false;
   if (o.human) { [gx, gz] = o.human.goal(0); gz = inZ(gz); gx = inX(gx, gz); const d = Math.hypot(gx - x, gz - z), m = V * Math.min(11, o.dur * 0.24); if (d > m) { gx = x + ((gx - x) * m) / d; gz = z + ((gz - z) * m) / d; } }
   const next = () => {
     k++; tries = 0;
@@ -42,17 +45,20 @@ export function buildStroll(o: StrollSpec): StrollPlan {
   };
   for (let i = 0; i <= n; i++) {
     const t = i * DT; p.x[i] = x; p.z[i] = z; p.a[i] = a; p.v[i] = v; p.k[i] = k;
+    p.s[i] = nap ? ramp((since - 0.9) / 1.6) * ramp((nap - 0.6 - since) / 1.1) : 0;
     // 돌아갈 때 — 물가까지 걷는 시간 + 도는 시간 + 여유
     if (!leaving && o.dur - t < Math.hypot(x - o.entry(z), 0) / (V * 0.8) + Math.PI / W + 2.6) { leaving = true; mode = 0; since = 0; gz = z; gx = o.entry(gz); }
     const dx = gx - x, dz = gz - z, d = Math.hypot(dx, dz); let want = a, go = 0;
     if (mode === 0) {
       const near = leaving ? L * 0.12 : L * 0.3;
-      if (d < near || since > (leaving ? 1e9 : 40)) { mode = 1; since = 0; const leg = Math.max(2, (L * o.range) / V), st = clamp(o.stand, 0, 0.85); wait = o.human ? o.human.stop(k) : Math.max(2.2, leg * (st / (1 - st)) * (0.55 + 0.9 * hash(o.seed, k * 8 + 7))); }
+      if (d < near || since > (leaving ? 1e9 : 40)) { mode = 1; since = 0; const leg = Math.max(2, (L * o.range) / V), st = clamp(o.stand, 0, 0.85); wait = o.human ? o.human.stop(k) : Math.max(2.2, leg * (st / (1 - st)) * (0.55 + 0.9 * hash(o.seed, k * 8 + 7)));
+        // 한 번 올라와 한 번 잔다 — 첫 멈춤은 둘러보고, 그다음 멈춤에 눕는다. 돌아갈 시간을 남기고 잘 수 있을 때만
+        if (!slept && !leaving && t > o.dur * 0.2) { const room = o.dur - t - (Math.hypot(x - o.entry(z), 0) / (V * 0.8) + Math.PI / W + 5.5), len = Math.min(room, clamp(o.dur * (0.3 + 0.12 * hash(o.seed, 5)), LAND_NAP_MIN, o.human ? 10 : LAND_NAP_MAX)); if (len >= LAND_NAP_MIN) { slept = true; nap = wait = len; } } }
       else { const e = wrap(Math.atan2(dz, dx) - a); want = a + e; go = clamp((Math.cos(e) - 0.25) / 0.6, 0, 1) * clamp(d / (L * 0.7), 0.25, 1); if (d < L * 0.8 && Math.abs(e) > 0.6 && tries < 60) { go *= 0.4; tries++; } }
     }
     if (mode === 1) {
-      if (leaving) want = a + wrap(Math.PI - a); else if (o.human) want = a + wrap(o.human.face(k, since) - a);
-      if (!leaving && since > wait) { mode = 0; since = 0; next(); }
+      if (leaving) want = a + wrap(Math.PI - a); else if (o.human) want = a + wrap(o.human.face(k, nap ? 0 : since) - a);
+      if (!leaving && since > wait) { mode = 0; since = 0; nap = 0; next(); }
     }
     since += DT;
     // 도는 빠르기 · 걷는 빠르기 모두 서서히(가속 0.35 · 0.45초)
@@ -68,5 +74,5 @@ export function buildStroll(o: StrollSpec): StrollPlan {
 }
 export function readStroll(p: StrollPlan, t: number, out: StrollPose): StrollPose {
   const f = clamp(t, 0, p.dur) / DT, i = Math.min(p.n - 1, Math.floor(f)), u = Math.min(1, f - i), j = i + 1, m = (q: Float32Array) => q[i] + (q[j] - q[i]) * u;
-  out.x = m(p.x); out.z = m(p.z); out.a = m(p.a); out.v = t <= 0 || t >= p.dur ? 0 : m(p.v); out.k = p.k[i]; return out;
+  out.x = m(p.x); out.z = m(p.z); out.a = m(p.a); out.v = t <= 0 || t >= p.dur ? 0 : m(p.v); out.k = p.k[i]; out.s = t <= 0 || t >= p.dur ? 0 : m(p.s); return out;
 }

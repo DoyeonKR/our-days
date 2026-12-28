@@ -24,6 +24,12 @@ test('알파·재질·원본 텍스처 불변, 중복 보정 없음, 물빛·피
  assert.match(mat.customProgramCacheKey(),/model-color-v1/);assert.match(mat.customProgramCacheKey(),/fishShade1/);
  assert.ok(/^[\x00-\x7F]*$/.test(COLOR_FRAGMENT));root.children.forEach(o=>(o as T.Mesh).geometry.dispose());mat.dispose();map.dispose();
 });
+test('셰이더를 직접 고친 두 재질은 색 보정 뒤에도 키가 다르다 — 같으면 GPU 가 먼저 만든 셰이더를 나눠 써서 수달 집이 검게 나왔다',()=>{
+ const make=(mark:string,key?:string)=>{const m=new T.MeshStandardMaterial();if(mark)m.onBeforeCompile=mark==='a'?(s)=>{s.fragmentShader+='//a';}:(s)=>{s.fragmentShader+='//b';};if(key)m.customProgramCacheKey=()=>key;return modelColorMaterial(m) as unknown as T.Material??m;};
+ const key=(m:T.Material)=>m.customProgramCacheKey(),a=make('a'),b=make('b'),a2=make('a'),plain=make(''),own=make('a','mine');
+ assert.notEqual(key(a),key(b));assert.equal(key(a),key(a2));assert.notEqual(key(a),key(plain));assert.match(key(own),/^mine\|/);
+ for(const m of [a,b,a2,plain,own]){assert.match(key(m),/model-color-v1/);m.dispose();}
+});
 test('418개 GLB와 신규·기존 코드 모델을 같은 공통 물빛 진입점에서 보정한다',()=>{
  const standard=new T.MeshStandardMaterial(),physical=new T.MeshPhysicalMaterial(),basic=new T.MeshBasicMaterial();const root=new T.Group();
  for(const m of [standard,physical,basic])root.add(new T.Mesh(new T.BoxGeometry(),m));waterLitTree(root,false);

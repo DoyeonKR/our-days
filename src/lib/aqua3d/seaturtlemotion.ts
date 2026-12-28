@@ -26,6 +26,12 @@ const SPINE = ["spine_0", "neck_1", "spine_1", "spine_2", "spine_3", "spine_4", 
 const FORE_EDGE = new T.Vector3(0.95, 0.05, 0.42), HIND_EDGE = new T.Vector3(0.6, 0.04, 0.78);
 type Limb = { b: T.Object3D[]; side: 1 | -1; r: T.Quaternion[]; rest: T.Vector3[] };
 
+/** 자는 동안 앞지느러미 네 마디의 자리(위아래 · 뒤로) — 매부리는 배 밑으로 접고, 붉은바다거북은 등딱지 위에 얹고, 장수거북은 물에 늘어뜨린다(sleep.ts) */
+const TUCK: Readonly<Record<string, readonly [readonly number[], readonly number[], number]>> = {
+  hawksbill_turtle: [[-0.3, -0.32, -0.26, -0.2], [-0.35, -1.25, -1.62, -1.75], -0.3],
+  loggerhead_turtle: [[0.12, 0.42, 0.52, 0.42], [-0.35, -1.3, -1.75, -1.95], -0.22],
+  leatherback_turtle: [[-0.45, -0.62, -0.72, -0.76], [-0.15, -0.55, -0.8, -0.95], -0.16],
+};
 export function turtleMotion(inner: T.Group, family: string): (time: number, effort: number, pose?: SwimPose) => void {
   const st = STYLE[family] ?? STYLE.loggerhead_turtle, bone = (n: string) => inner.getObjectByName(n)!, spine = SPINE.map(bone), off = spine.map((b) => b.position.clone()), N = SPINE.length;
   const rest: T.Vector3[] = []; { const p = new T.Vector3(); off.forEach((o) => { p.add(o); rest.push(p.clone()); }); }
@@ -58,7 +64,7 @@ export function turtleMotion(inner: T.Group, family: string): (time: number, eff
     qs.setFromAxisAngle(Yv, yaw).multiply(qa.setFromAxisAngle(Zv, pitch)).multiply(qb.setFromAxisAngle(Xv, roll));
     // 머리 — 몸이 끄덕여도 머리는 덜 흔들린다. 도는 쪽을 먼저 보고, 숨 쉴 땐 들고, 쉴 땐 내려놓고 가끔 둘러본다
     const look = (0.22 + 0.2 * ground) * Math.sin(clk * 0.33) * ease(-0.2, 0.7, Math.sin(clk * 0.17 + 2)), up = 0.42 * air - 0.1 * ground + 0.12 * ground * ease(0.6, 0.95, Math.sin(clk * 0.21)) - 0.06 * feed;
-    const nY = turn * 0.4 + look, nP = -0.62 * pitch + up;
+    const zz = clamp01(p.sleep ?? 0), bed = TUCK[family] ?? TUCK.loggerhead_turtle, nY = turn * 0.4 + look * (1 - zz), nP = lerp(-0.62 * pitch + up, bed[2] + 0.02 * Math.sin(clk * 0.9), zz); // 자는 동안 고개를 내리고 둘러보지 않는다
     for (let i = 0; i < N; i++) {
       if (i === 0) Q[0].copy(qs).multiply(qa.setFromAxisAngle(Yv, nY)).multiply(qb.setFromAxisAngle(Zv, nP)).multiply(qa.setFromAxisAngle(Xv, -roll * 0.5));
       else if (i === 1) Q[1].copy(qs).multiply(qa.setFromAxisAngle(Yv, nY * 0.5)).multiply(qb.setFromAxisAngle(Zv, nP * 0.62)).multiply(qa.setFromAxisAngle(Xv, -roll * 0.25));
@@ -77,6 +83,7 @@ export function turtleMotion(inner: T.Group, family: string): (time: number, eff
         // 활공 · 쉼 — 살짝 처진 날개를 펴고, 바닥에선 등딱지 옆 뒤로 접는다
         let phi = stroke(lag, 1) * gain * k + (1 - clamp01(k)) * [-0.06, -0.04, 0.02, 0.1][i] * (1 + glide), psi = restPsi + stroke(lag, 2) * [0.35, 0.8, 1, 1][i] * k - (1 - clamp01(k)) * 0.12 - 0.35 * inside * (i > 0 ? 1 : 0), f = stroke(lag, 3) * [0.3, 0.65, 1, 1.1][i] * k + 0.12 * inside;
         if (ground > 0.001) { phi = lerp(phi, [-0.22, -0.2, -0.06, -0.02][i], ground); psi = lerp(psi, [0.1, -0.7, -1.08, -1.2][i], ground); f = lerp(f, 0, ground); }
+        if (zz > 0.001) { phi = lerp(phi, bed[0][i], zz); psi = lerp(psi, bed[1][i], zz); f = lerp(f, 0, zz); }
         dirOf(phi, psi, l.side); faceOf(f, l.side); basis(d, nn, g1).multiply(l.r[i]); // 등딱지 틀에서의 온 자세
         l.b[i].quaternion.copy(i ? qa.copy(g0).invert() : qa.identity()).multiply(g1); g0.copy(g1);
       }

@@ -13,6 +13,7 @@ import { BACK_SLOTS, BELLY_SLOTS, RIDERS_PER_HOST, hostLow, hostScore, isRider, 
 
 export type StepFish = { family: string; key: string; length: number; phase: number; course: Course;
   /** 그려지는 몸길이(실제 비율 — scene.ts). 없으면 length */ shown?: number; /** 길 시간을 늦춘 만큼(초 — 특기, gimmicks.ts 의 pathLag) */ lag?: number;
+  /** 뭍 시계를 늦춘 만큼(초 — 눌러서 시작한 집짓기, forcedLag) */ haulLag?: number;
   /** 프레임 사이에 이어 가는 값 — stepFish 가 처음 볼 때 만든다(엔진은 안 넘겨도 된다). 물고기가 바뀌면 새 객체라 새로 시작한다 */
   swim?: SwimState;
   /** 행사 손님 물고기(2026-11-18, aquaevent.visitWeight) — 있으면 수조 물고기가 아니다: 먹이에 안 모이고 · 고래상어를 안 따르고 · 겹침 밀기 · 몸 밀어내기에
@@ -79,9 +80,9 @@ const drawnLen = (m: StepFish) => m.shown ?? m.length;
 /** 뭍에 오르는 동물의 그려진 몸길이(가족 대장 자리 계산에 쓴다) */
 const DRAWN = new Map<number, number>();
 /** 북극곰 길에 넘기는 수조 — 프레임마다 새로 안 만든다 */
-const BEARS: { id: number; L: number }[] = [];
+const BEARS: { id: number; L: number; lag: number }[] = [];
 /** 뭍에 올 참인 북극곰이 있나 — 쉬던 동물이 비키는 정도 */
-const bearAway = (s: number) => { let w = 0; const lead = BEARS.length > 1 ? BEARS[0] : undefined; for (let k = 0; k < BEARS.length; k++) w = Math.max(w, bearNear(BEARS[k].id, s, BEARS[k].L, BEAR_W, k, BEARS.length, lead)); return w; };
+const bearAway = (s: number) => { let w = 0; const lead = BEARS.length > 1 ? BEARS[0] : undefined; for (let k = 0; k < BEARS.length; k++) w = Math.max(w, bearNear(BEARS[k].id, s - BEARS[k].lag, BEARS[k].L, BEAR_W, k, BEARS.length, lead)); return w; };
 const BEAR_W: BearWorld = { wide: 1, tall: 1, deep: 1, heightAt: () => 0, hall: null, obstacles: [], water: 0, floor: WORLD.floor };
 export type StepBuffers = {
   positions: Float32Array; heading: Float32Array; lengths: Float32Array; pinned: Float32Array; offsets: Float32Array; rolls: Float32Array;
@@ -354,9 +355,11 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     // 뭍 시계 — 같은 종끼리는 대장 하나의 시계를 따르고(가족은 바로 뒤 · 그 밖엔 5 ~ 25초 늦게), 다른 종은 서로 따로 오르내린다
     if (sw.haul && !sw.quad) { const sc = schools.get(id); TEMPOS.set(id, haulTempo(habitKey(m.family, m.key), m.family, id, sc?.leader ?? id, sc?.slot ?? 0, sw.pod, sw.tempo)); if (sw.pod) { const l = sc?.leader ?? id; POD_SIZE.set(l, (POD_SIZE.get(l) ?? 0) + 1); } } }
   const hauls = haulPlan(swimmers, schools, swimObs, wide, b.beach);
-  BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: drawnLen(m) });
+  BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: drawnLen(m), lag: m.lag ?? 0 });
   // 북극곰 가족 — 가장 큰 어른(어미)이 앞장서고 새끼 · 동반자가 호길이 간격으로 뒤따른다
   const bears = BEARS.length; if (bears > 1) BEARS.sort((p, o) => o.L - p.L || p.id - o.id);
+  // 멈춰 서면(으름장 · 일어서기) 뒤따르는 곰도 그만큼 기다린다 — 앞 곰을 뚫고 지나가지 않게
+  for (let k = 1; k < bears; k++) BEARS[k].lag = Math.max(BEARS[k].lag, BEARS[k - 1].lag);
   const bearLead = bears > 1 ? BEARS[0] : undefined;
   if (bears) { BEAR_W.wide = wide; BEAR_W.tall = tall; BEAR_W.deep = deep; BEAR_W.heightAt = w.heightAt; BEAR_W.shore = b.shore; BEAR_W.hall = hall; BEAR_W.obstacles = swimObs; BEAR_W.water = tallY(FLOAT_Y, tall); BEAR_W.beachRight = b.beach?.maxX; }
   // 북극곰이 뭍에서 걷는 줄의 앞쪽 끝(길 좌표 z · 여유 BEAR_LANE_PAD) — 그 줄에 걸친 동물만 비킨다(haulBlend 의 lane)
@@ -372,7 +375,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     if (m.family === 'starfish') { const s = starCourse(id, elapsed, m.length, wide, { obstacles: swimObs, deep, tall, hall }); c.x = s.x; c.y = s.y; c.z = s.z; c.dx = s.dx; c.dy = s.dy; c.dz = s.dz; c.effort = s.effort; c.turn = 0; c.amp = 1; c.pulse = 0; c.ground = 1; c.puff = -1; c.hover = 0; c.feed = 0; }
     else if ((m.swim ??= swimStateOf(m)).seat) { let nth = 0; for (const [o, q] of swimmers) if (o < id && q.family === m.family) nth++; seatCourse(m.family, nth, m.length, wide, WORLD.floor, habitOf(habitKey(m.family, m.key)), { obstacles: swimObs, deep }, c); }
     else if ((m.swim ??= swimStateOf(m)).den) { const d = dens?.get(id); denCourse(id, elapsed, m.length, wide, WORLD.floor, { obstacles: swimObs, deep, ...(d ? { rock: d.rock, share: d.share } : {}) }, c); }
-    else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed, drawnLen(m), BEAR_W, share, bears, c, bearLead); }
+    else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed - BEARS[share].lag, drawnLen(m), BEAR_W, share, bears, c, bearLead); }
     else {
       // 행사 손님은 먹이에 안 모인다(먹이 알갱이도 안 먹는다 — food.ts 가 course.feed 를 본다)
       const leadLen = lengthOf(sc?.leader ?? id);
@@ -381,7 +384,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       opts.leaderLength = leadLen; opts.out = c; const lag = m.lag ?? 0; opts.feed = m.visit ? null : w.feed; if (lag && opts.feed) opts.feed = lagFeed(opts.feed, lag); schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed - lag, m.length, habitKey(m.family, m.key), wide, opts);
       // 해양 포유류 — 헤엄 길을 바위 · 모래사장 · 수면 쉼터와 섞는다(가족이면 어미와 같은 시각 · 이웃 자리)
       const sw = m.swim!;
-      if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, drawnLen(m), wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, walkV: sw.walkV, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: (sc && DRAWN.get(sc.leader)) ?? leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
+      if (sw.haul) { const a = hauls.get(id); const hl = m.haulLag ?? 0; sw.rest = haulBlend(id, elapsed - hl, drawnLen(m), wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, walkV: sw.walkV, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? (hl ? (s: number) => bearAway(s + hl) : bearAway) : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: (sc && DRAWN.get(sc.leader)) ?? leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
     }
     // 위로 늘리기 — 바닥에 붙은 만큼(ground)은 모래 높이만 따르고 몸 높이(hug)는 안 늘린다(2026-11-11 — 6단계에서 바닥 물고기가 몸 높이의 1.5배 떠 있었다). 헤엄치는 물고기는 그대로 tallY
     const own = m.swim!.quad && !m.visit;
@@ -507,7 +510,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   // 5) 몸끼리 닿지 않게 — 마지막 자리에서 겹친 만큼 밀어낸다(물리 엔진의 접촉처럼, 2026-11-14)
   if (n > 0) {
     const M = massAt(n);
-    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.quad ? 0 : st.haul && st.rest > 0.5 ? (b.beach && !st.float ? 0.45 : 0.15) : 1 - 0.6 * Math.min(1, b.pinned[k])) / (1 + (b.lengths[k] / 1.5) ** 2); }
+    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; M[k] = (st.den || fishes[k].visit ? 0 : st.quad ? 0 : st.haul && st.rest > 0.5 ? (b.beach && !st.float ? 0.45 : 0.15) : 1 - 0.6 * Math.min(1, b.pinned[k])) * (1 - 0.96 * Math.min(1, b.courses[k].sleep ?? 0)) / (1 + (b.lengths[k] / 1.5) ** 2); }
     // ↑ 몸이 클수록 덜 밀린다(2026-11-19 — 무게는 몸길이의 세제곱이라 고래가 구피와 똑같이 밀려 옆으로 미끄러졌다; 제곱으로 누름)
     CONTACT.heading = b.heading; CONTACT.mass = M; CONTACT.pinned = b.pinned; CONTACT.disc = DISC; CONTACT.skip = RIDER_SKIP; CONTACT.scale = wide; CONTACT.deep = deep; CONTACT.top = tallY(4.7, tall); CONTACT.rocks = w.obstacles; CONTACT.tall = tall; CONTACT.ground = w.heightAt; CONTACT.beachMaxX = b.beach ? (b.beach.maxX ?? BEACH_RIGHT_X * wide) : undefined;
     // __noContacts — 테스트가 밀어내기 없는 기준을 재는 스위치(contacts.test)

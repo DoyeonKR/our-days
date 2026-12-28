@@ -10,7 +10,7 @@ import type { Course, Hall, Obstacle } from "./habits.ts";
 
 /** 네발 움직임에 넘기는 값 — 앞발 · 뒷발이 땅에 닿은 정도 · 잠수한 정도 · 고개 돌리기(−1 ~ 1, 눌러서 볼 땐 더 크게) · 냄새 맡기(0 ~ 1) · 뒷발로 일어서기(0 ~ 1) · 몸 털기(0 ~ 1 진행, 0 이면 안 턴다)
  *  gf · gh — 앞발 · 뒷발 밑 모래가 몸 평면(선 자세의 발바닥)보다 얼마나 높은가(몸길이 배) */
-export type Gait = { f: number; h: number; dive: number; look: number; sniff: number; rear: number; shake: number; gf: number; gh: number };
+export type Gait = { f: number; h: number; dive: number; look: number; sniff: number; rear: number; shake: number; gf: number; gh: number; /** 몸을 말고 자는 몫(2026-12-29) */ sleep?: number };
 export type BearWorld = { wide: number; tall: number; deep: number; heightAt: (x: number, z: number) => number; /** 높이 y 의 물가 가로 자리 — 모래사장이 있는 수조만 */ shore?: (y: number, z?: number) => number; hall: Hall | null; obstacles: readonly Obstacle[]; /** 수면 높이(월드) */ water: number; floor: number; /** 확장 해변 오른쪽 끝(월드 x — 없으면 5·wide - 0.1) */ beachRight?: number };
 
 /** 선 자세에서 몸 가운데(모델 원점)부터 발바닥까지 — 몸길이 배. bear-build 가 지은 모델과 같은 값(polarbear.test 가 잰다) */
@@ -24,7 +24,7 @@ const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), ease = (a: number, b
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Table = { n: number; period: number; /** 8칸 + 3 빠르기: x y z · 방향 x y z · yaw 빠르기 · f h dive look sniff shake · 앞발 · 뒷발 밑 모래가 몸 평면보다 얼마나 높은가(몸길이 배) · 일어서기 · 뭍에 올 참이거나 있다(다른 동물이 비킨다) */ a: Float32Array; swim: number; /** 뭍에서 몸이 닿는 가장 앞쪽 z(월드 — 몸 길이 · 폭 포함). 뭍이 없으면 -Infinity */ lane: number };
-const COLS = 17;
+const COLS = 18;
 type P2 = [number, number];
 
 /** 닫힌 캣멀롬(구심) — 길이를 따라 고른 점들 */
@@ -96,28 +96,32 @@ function build(L: number, w: BearWorld): Table {
   // 빠르기 — 헤엄 · 잠수 · 걷기, 굽이에서는 조금 천천히. 뭍에서 멈추는 곳: 다 올라와 몸 털기 → 냄새 맡기 → 둘러보기
   const cur = X.map((_, i) => { const k = Math.max(2, Math.round(per * 0.15)), b = (i + k) % n, c = (i - k + n) % n, d = Math.atan2(DX[c] * DZ[b] - DZ[c] * DX[b], DX[c] * DX[b] + DZ[c] * DZ[b]); return Math.abs(d) / ((2 * k) / per); });
   const speed = blur(X.map((_, i) => { const g = Math.min(gf[i], gh[i]), wet = lerp(SWIM_V, DIVE_V, dive[i]); return lerp(wet, WALK_V, Math.max(g, 0.6 * Math.max(gf[i], gh[i]))) / (1 + 0.16 * cur[i]); }), per * 0.15);
-  type Stop = { i: number; sec: number; kind: "shake" | "sniff" | "look" | "rear" };
+  type Stop = { i: number; sec: number; kind: "shake" | "sniff" | "look" | "rear" | "sleep"; lap?: number };
   const stops: Stop[] = [];
   if (beach) {
     let up = -1, down = -1; for (let i = 0; i < n; i++) if (onLand(i) && gh[i] > 0.97 && gf[i] > 0.97) { if (up < 0) up = i; down = i; }
-    if (up >= 0) { const span = down - up; stops.push({ i: up + Math.round(0.1 * span), sec: 2.6, kind: "shake" }, { i: up + Math.round(0.42 * span), sec: 6.5, kind: "sniff" }, { i: up + Math.round(0.72 * span), sec: 8.5, kind: "rear" }); }
+    if (up >= 0) { const span = down - up; stops.push({ i: up + Math.round(0.1 * span), sec: 2.6, kind: "shake" }, { i: up + Math.round(0.42 * span), sec: 6.5, kind: "sniff", lap: 0 }, { i: up + Math.round(0.72 * span), sec: 8.5, kind: "rear", lap: 0 }, { i: up + Math.round(0.72 * span), sec: BEAR_NAP, kind: "sleep", lap: 1 }); }
   } else stops.push({ i: Math.round(0.33 * n), sec: 4, kind: "look" });
   // 길이 → 시간
-  const rows: { i: number; v: number; look: number; sniff: number; shake: number; rear: number }[] = []; let s = 0, swimT = 0, all = 0; const brake = L * 0.16;
-  const stopAt = new Map<number, Stop>(); for (const k of stops) stopAt.set(k.i, k);
-  let pi = 0; const total = n * ds;
+  const rows: { i: number; v: number; look: number; sniff: number; shake: number; rear: number; sleep: number }[] = []; let s = 0, swimT = 0, all = 0; const brake = L * 0.16;
+  // 모래사장이 있으면 두 바퀴가 한 표다(2026-12-29) — 첫 바퀴는 냄새 맡고 일어서고, 둘째 바퀴는 같은 뭍에서 몸을 말고 잔다(뭍에 있는 몫은 그대로)
+  const total = n * ds;
+  for (let lap = 0; lap < (beach ? 2 : 1); lap++) {
+  const here = stops.filter((k) => k.lap === undefined || k.lap === lap), stopAt = new Map<number, Stop>(); for (const k of here) stopAt.set(k.i, k);
+  let pi = 0; s = 0;
   while (s < total) {
     const i = Math.min(n - 1, Math.floor(s / ds)), fr = s / ds - i; let v = lerp(speed[i], speed[(i + 1) % n], fr) * L;
-    for (const k of stops) { const d = Math.abs(k.i * ds - s); if (d < brake) v *= Math.max(0.1, Math.sqrt(d / brake)); }
-    for (; pi <= i; pi++) { const k = stopAt.get(pi); if (k) { const m = Math.round(k.sec / DT); for (let j = 0; j < m; j++) { const u = (j + 0.5) / m, env = ease(0, 0.18, u) * (1 - ease(0.82, 1, u)); rows.push({ i: pi, v: 0, look: k.kind === "look" || k.kind === "rear" ? ease(0.2, 0.35, u) * (1 - ease(0.7, 0.82, u)) * Math.sin((u - 0.2) * Math.PI * 3.2) : 0, rear: k.kind === "rear" ? ease(0, 0.22, u) * (1 - ease(0.78, 0.97, u)) : 0, sniff: k.kind === "sniff" ? env : 0, shake: k.kind === "shake" ? clamp01((u - 0.16) / 0.6) % 1 : 0 }); all += DT; if (!beach) swimT += DT; } } }
-    rows.push({ i: i + fr, v, look: 0, sniff: 0, shake: 0, rear: 0 }); all += DT; if (gf[i] < 0.5 && gh[i] < 0.5) swimT += DT; s += v * DT;
+    for (const k of here) { const d = Math.abs(k.i * ds - s); if (d < brake) v *= Math.max(0.1, Math.sqrt(d / brake)); }
+    for (; pi <= i; pi++) { const k = stopAt.get(pi); if (k) { const m = Math.round(k.sec / DT); for (let j = 0; j < m; j++) { const u = (j + 0.5) / m, env = ease(0, 0.18, u) * (1 - ease(0.82, 1, u)); rows.push({ i: pi, v: 0, look: k.kind === "look" || k.kind === "rear" ? ease(0.2, 0.35, u) * (1 - ease(0.7, 0.82, u)) * Math.sin((u - 0.2) * Math.PI * 3.2) : 0, rear: k.kind === "rear" ? ease(0, 0.22, u) * (1 - ease(0.85, 0.93, u)) : 0, sniff: k.kind === "sniff" ? env : 0, shake: k.kind === "shake" ? clamp01((u - 0.16) / 0.6) % 1 : 0, sleep: k.kind === "sleep" ? ease(0, 0.16, u) * (1 - ease(0.9, 1, u)) : 0 }); all += DT; if (!beach) swimT += DT; } } }
+    rows.push({ i: i + fr, v, look: 0, sniff: 0, shake: 0, rear: 0, sleep: 0 }); all += DT; if (gf[i] < 0.5 && gh[i] < 0.5) swimT += DT; s += v * DT;
+  }
   }
   const N = rows.length, A = new Float32Array(N * COLS), val = (v: number[], f: number) => { const i = Math.floor(f), t = f - i; return lerp(v[i % n], v[(i + 1) % n], t); };
   for (let k = 0; k < N; k++) {
     const r = rows[k], o = k * COLS, dx = val(DX, r.i), dz = val(DZ, r.i), hl = Math.hypot(dx, dz) || 1, sl = val(slope, r.i), g = Math.max(val(gf, r.i), val(gh, r.i)), dv = val(dive, r.i);
     // 잠수 길의 기울기 — 길이를 따라 잰 오르내림. 수면에선 머리 쪽이 조금 들린다
     const kk = Math.max(1, Math.round(per * 0.1)), yi = Math.round(r.i) % n, climb = (Yc[(yi + kk) % n] - Yc[(yi - kk + n) % n]) / (2 * kk * ds), pitch = g > 0.02 ? lerp(climb, sl, ease(0.02, 0.4, g)) : climb + 0.06 * (1 - dv);
-    A[o] = val(X, r.i); A[o + 1] = val(Yc, r.i); A[o + 2] = val(Z, r.i); A[o + 3] = dx / hl; A[o + 4] = Math.max(-0.75, Math.min(0.75, pitch)); A[o + 5] = dz / hl; A[o + 7] = val(gf, r.i); A[o + 8] = val(gh, r.i); A[o + 9] = ease(0.12, 0.6, dv); A[o + 10] = r.look; A[o + 11] = r.sniff; A[o + 12] = r.shake; A[o + 15] = r.rear;
+    A[o] = val(X, r.i); A[o + 1] = val(Yc, r.i); A[o + 2] = val(Z, r.i); A[o + 3] = dx / hl; A[o + 4] = Math.max(-0.75, Math.min(0.75, pitch)); A[o + 5] = dz / hl; A[o + 7] = val(gf, r.i); A[o + 8] = val(gh, r.i); A[o + 9] = ease(0.12, 0.6, dv); A[o + 10] = r.look; A[o + 11] = r.sniff; A[o + 12] = r.shake; A[o + 15] = r.rear; A[o + 17] = r.sleep;
     { const x = A[o], y = A[o + 1], z = A[o + 2], m = Math.sqrt(1 + A[o + 4] * A[o + 4]), at = (d: number) => (sand(x + (A[o + 3] * d * L) / m, z + (A[o + 5] * d * L) / m) + H - (y + (A[o + 4] * d * L) / m)) / L; A[o + 13] = Math.max(-0.09, Math.min(0.1, at(FORE))); A[o + 14] = Math.max(-0.09, Math.min(0.1, at(-HIND))); }
   }
   for (let k = 0; k < N; k++) { const b = ((k + 2) % N) * COLS, c = ((k - 2 + N) % N) * COLS; A[k * COLS + 6] = -Math.atan2(A[c + 3] * A[b + 5] - A[c + 5] * A[b + 3], A[c + 3] * A[b + 3] + A[c + 5] * A[b + 5]) / (4 * DT); }
@@ -136,7 +140,10 @@ export function bearTable(L: number, w: BearWorld): Table {
   if (TABLES.size > 12) TABLES.clear();
   const t = build(L, w); TABLES.set(key, { t, obs: w.obstacles }); return t;
 }
+/** 북극곰이 뭍에서 한 번 자는 시간(초) */
+export const BEAR_NAP = 18;
 const G = (): Gait => ({ f: 0, h: 0, dive: 0, look: 0, sniff: 0, rear: 0, shake: 0, gf: 0, gh: 0 });
+const land0 = (g: Gait) => Math.min(g.f, g.h);
 /** 시각 → 표의 줄(소수) */
 const rowAt = (t: Table, id: number, seconds: number, share: number, count: number) => { const h = (Math.imul(id, 2654435761) >>> 0) / 4294967296, u = (seconds / DT + t.n * (h * (count > 1 ? 0 : 1) + share / Math.max(1, count))) % t.n; return u < 0 ? u + t.n : u; };
 /** 포유류 가족(북극곰 어미 · 새끼, 2026-12-10) — 어미 표의 현재 자리 pMom 에서 경로 거리(호길이) targetDist 만큼 뒤따르는 줄(소수)을 찾는다.
@@ -183,20 +190,29 @@ export function bearCourse(id: number, seconds: number, L: number, w: BearWorld,
   const leadL = leader ? leader.L : L;
   const t = bearTable(leadL, w);
   const pMom = leader ? rowAt(t, leader.id, seconds, 0, 1) : rowAt(t, id, seconds, share, count);
-  const p = useFam ? bearFollowRow(t, pMom, share * 0.54 * (leadL + L)) : pMom;
+  // 뒤따르는 곰은 저마다 다르게(2026-12-29) — 간격이 늘었다 줄었다 하고, 물에선 옆 · 아래로 비껴 헤엄친다(예전엔 같은 길을 똑같이 되풀이했다)
+  const own = useFam ? ((Math.imul(id, 2654435761) >>> 0) / 4294967296) * 6.283 : 0;
+  const p = useFam ? bearFollowRow(t, pMom, share * 0.54 * (leadL + L) * (1.13 + 0.08 * Math.sin(seconds * 0.17 + own))) : pMom;
   const i = Math.floor(p) % t.n, f = p - Math.floor(p), a = i * COLS, b = ((i + 1) % t.n) * COLS, A = t.a;
   const z0 = ((i - 1 + t.n) % t.n) * COLS, z3 = ((i + 2) % t.n) * COLS, f2 = f * f, f3 = f2 * f;
   // 자리는 3차로 이어 빠르기가 0.1초마다 꺾이지 않게
   const cub = (k: number) => { const m1 = (A[b + k] - A[z0 + k]) / 2, m2 = (A[z3 + k] - A[a + k]) / 2; return (2 * f3 - 3 * f2 + 1) * A[a + k] + (f3 - 2 * f2 + f) * m1 + (-2 * f3 + 3 * f2) * A[b + k] + (f3 - f2) * m2; }, lin = (k: number) => A[a + k] + (A[b + k] - A[a + k]) * f;
   c.x = cub(0); c.y = cub(1); c.z = cub(2); c.dx = lin(3); c.dy = lin(4); c.dz = lin(5); c.turn = lin(6);
-  const g = (c.gait ??= G()); g.f = lin(7); g.h = lin(8); g.dive = lin(9); g.look = lin(10); g.sniff = lin(11); g.shake = A[a + 12] > 0 && A[b + 12] > 0 ? lin(12) : 0; g.gf = lin(13); g.gh = lin(14); g.rear = lin(15);
+  const g = (c.gait ??= G()); g.f = lin(7); g.h = lin(8); g.dive = lin(9); g.look = lin(10); g.sniff = lin(11); g.shake = A[a + 12] > 0 && A[b + 12] > 0 ? lin(12) : 0; g.gf = lin(13); g.gh = lin(14); g.rear = lin(15); g.sleep = lin(17);
   // 새끼가 어미 표를 따를 때는 제 다리 길이(BEAR_SOLE) · 수면 잠김(BEAR_FLOAT)으로 높이를 맞춰 발이 정확히 모래에 닿고 머리가 수면에 뜬다
   if (useFam && L !== leadL) {
     const gr = Math.max(g.f, g.h);
     c.y += lerp(BEAR_FLOAT * (leadL - L), BEAR_SOLE * (L - leadL), gr);
   }
+  if (useFam) {
+    const wet = 1 - ease(0, 0.15, Math.max(g.f, g.h)), h = Math.hypot(c.dx, c.dz) || 1, sx = -c.dz / h, sz = c.dx / h, side = L * 0.24 * wet * Math.sin(seconds * 0.29 + own * 2), v = L * 0.24 * wet * 0.29 * Math.cos(seconds * 0.29 + own * 2) / (0.35 * L);
+    c.x += sx * side; c.z += sz * side; c.y -= L * 0.09 * wet * (0.5 + 0.5 * Math.sin(seconds * 0.23 + own)); c.dx += sx * v; c.dz += sz * v; const n = Math.hypot(c.dx, c.dy, c.dz) || 1; c.dx /= n; c.dy /= n; c.dz /= n;
+    // 어미가 멈춰 냄새 맡거나 일어선 동안 새끼는 제 할 일 — 둘러보고, 모래를 파고, 잠깐 일어서 본다
+    const j = Math.floor(pMom) % t.n * COLS, stop = Math.max(A[j + 11], A[j + 15]) * land0(g), turn = Math.sin(seconds * 0.45 + own);
+    g.look = lerp(g.look, 0.9 * Math.sin(seconds * 0.8 + own * 3), stop); g.sniff = Math.max(g.sniff, stop * ease(0.35, 0.7, turn)); g.rear = Math.max(g.rear, stop * ease(0.5, 0.85, -turn) * 0.8); g.sleep = Math.max(g.sleep, A[j + 17] * land0(g));
+  }
   const land = Math.min(g.f, g.h);
-  c.land = land; c.effort = 1; c.amp = 1 - 0.6 * land; c.pulse = 0; c.ground = 0; c.puff = -1; c.hover = 0; c.feed = 0; c.upright = 0; c.belly = 0; c.vtop = L * 0.5;
+  c.land = land; c.sleep = g.sleep ?? 0; c.effort = 1; c.amp = 1 - 0.6 * land; c.pulse = 0; c.ground = 0; c.puff = -1; c.hover = 0; c.feed = 0; c.upright = 0; c.belly = 0; c.vtop = L * 0.5;
   // 물속으로 들어갈 때 털 사이 공기가 거품 줄로 빠져나온다(엔진의 거품 줄)
   c.burst = g.dive > 0.02 && g.dive < 0.98 && c.dy < -0.12 ? 0.6 : 0;
   return land;

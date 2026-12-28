@@ -94,6 +94,9 @@ const J = (teeth: Teeth, density: number, height: number, open: number, hinge: n
 /** 종(계열)마다 — 실제 사냥 습성에서 골랐다 */
 export const HUNT: Readonly<Record<string, HuntProfile>> = {
   great_white: { style: "charge", jaw: J("saw", 44, 0.3, 1, 0.24) },
+  // 눌러서 사냥시키는 둘(lib/huntcall.ts, 2026-12-28) — PREDATORS 엔 없다(저절로는 안 잡아먹는다). 원뿔 이빨이 드문드문
+  orca: { style: "charge", jaw: J("fang", 30, 0.26, 0.9, 0.17) },
+  polar_bear: { style: "charge", jaw: J("fang", 26, 0.34, 0.9, 0.12) },
   hammerhead: { style: "charge", jaw: J("saw", 40, 0.24, 0.85, 0.2) },
   blue_shark: { style: "charge", jaw: J("saw", 48, 0.24, 0.9, 0.22) },
   leopard_shark: { style: "charge", jaw: J("saw", 36, 0.18, 0.75, 0.2) },
@@ -199,7 +202,7 @@ const snap = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3);
 
 /** 방식마다 — 다가가기(초) · 그중 마지막 덮침(초, 그 앞은 숨어 기다리거나 몸을 당긴다) · 물고 있기 · 뜯는 때 · 가라앉기(0 = 통째로 삼켜 남는 게 없다) · 흔들기 세기 */
 type Plan = { approach: number; burst: number; maul: number; bites: readonly number[]; sink: number; shake: number };
-const PLANS: Readonly<Record<HuntStyle, Plan>> = {
+export const PLANS: Readonly<Record<HuntStyle, Plan>> = {
   charge: { approach: MEAL_CHASE, burst: 0, maul: MEAL_MAUL, bites: MEAL_BITES, sink: MEAL_SINK, shake: 1 },
   ambush: { approach: 1.9, burst: 0.22, maul: 1.8, bites: [0, 0.9], sink: 2.4, shake: 0.7 },
   gulp: { approach: 2.0, burst: 0, maul: 1.1, bites: [0.5], sink: 0, shake: 0.2 },
@@ -209,7 +212,52 @@ const PLANS: Readonly<Record<HuntStyle, Plan>> = {
 /** 그 방식의 장면이 끝나는 초 */
 export const mealEnd = (style: HuntStyle = "charge") => { const p = PLANS[style]; return p.approach + p.maul + Math.max(1.4, p.sink); };
 /** 가장 긴 장면 — 소식 카드는 이 뒤에 띄운다 */
-export const MEAL_LONGEST = Math.max(...(Object.keys(PLANS) as HuntStyle[]).map(mealEnd));
+export const MEAL_LONGEST = Math.max(...(Object.keys(PLANS) as HuntStyle[]).map(mealEnd)) + 5.1;
+
+/* ── 사냥터까지 가고 제자리로 돌아오는 길(2026-12-28) ──
+ * 예전엔 거리와 상관없이 1.4초 만에 붙고 1.4초 만에 돌아갔다. 넓은 수조(8단계부터)에서는 해변에 있던 북극곰이 초당 몸길이 12배로 수조를 가로질러,
+ * 물 위 허공을 지나 순간이동하는 것처럼 보였다. 이제 거리만큼 시간을 쓰고, 뭍과 물을 오갈 땐 물가를 거쳐 간다. */
+/** 사냥하러 갈 때 · 돌아올 때 가장 긴 초 */
+export const CHASE_MAX = 6.5, HOME_MAX = 9;
+/** 가는 데 걸리는 초 — 큰 몸은 초당 몸길이의 배수로, 작은 몸은 월드 거리로 잰 평균 빠르기 */
+export const chaseSeconds = (dist: number, len: number, least = MEAL_CHASE) => Math.min(CHASE_MAX, Math.max(least, dist / Math.max(9, len * 1.9)));
+export const homeSeconds = (dist: number, len: number) => Math.min(HOME_MAX, Math.max(1.4, dist / Math.max(5, len * 1.2)));
+/** 다가가는 시간이 정해져 있는 방식(매복 · 튕기기)은 먹이가 앞으로 흘러들어 거리가 늘 짧다 — 늘리지 않는다 */
+export const approachOf = (style: HuntStyle) => PLANS[style].approach;
+export const chases = (style: HuntStyle) => PLANS[style].burst === 0;
+/** 길의 몫(0 ~ 1) — 앞 26%(몸을 돌리는 동안) · 뒤 16% 만 서서히 붙고 떼며 가운데는 고른 빠르기(가장 빠를 때 평균의 1.27배). 매끄러운 곡선(ease)은 1.5배라 가운데서 튀어 나갔다 */
+export function cruise(u: number) {
+  const x = u < 0 ? 0 : u > 1 ? 1 : u, a = 0.26, b = 0.16, v = 1 / (1 - (a + b) / 2);
+  return x < a ? (v * x * x) / (2 * a) : x > 1 - b ? 1 - (v * (1 - x) * (1 - x)) / (2 * b) : v * (x - a / 2);
+}
+type P3 = readonly [number, number, number];
+type Out3 = [number, number, number];
+const LEG_N = 24, legX = new Float64Array(LEG_N * 3 + 3), legS = new Float64Array(LEG_N + 1);
+/** 휜 길을 잘게 나눠 놓고 전체 길이(월드)를 돌려준다 — 휜 정도에 따라 같은 몫이라도 나아가는 거리가 달라, 가운데서 두 배로 빨라졌다 */
+function legTable(from: P3, d0: P3, to: P3, d1: P3, via: P3 | null, bow: number): number {
+  const len = (a: P3, b: P3) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const a = via ? len(from, via) : 0, b = via ? len(via, to) : len(from, to), k = via ? a / (a + b || 1) : 0, m: Out3 = [0, 0, 0];
+  // 물가에서의 방향 — 앞뒤 두 토막의 가운데
+  if (via) { for (let i = 0; i < 3; i++) m[i] = (via[i] - from[i]) / (a || 1) + (to[i] - via[i]) / (b || 1); const l = Math.hypot(m[0], m[1], m[2]) || 1; for (let i = 0; i < 3; i++) m[i] /= l; }
+  for (let n = 0; n <= LEG_N; n++) {
+    const e = n / LEG_N, first = via !== null && e < k, u = !via ? e : first ? e / k : Math.min(1, (e - k) / (1 - k || 1));
+    const p = first || !via ? from : via, q = first ? via! : to, tp = first || !via ? d0 : m, tq = first ? m : d1, l = Math.min(first ? a : b, bow), u2 = u * u, u3 = u2 * u;
+    for (let c = 0; c < 3; c++) legX[n * 3 + c] = (2 * u3 - 3 * u2 + 1) * p[c] + (u3 - 2 * u2 + u) * tp[c] * l + (3 * u2 - 2 * u3) * q[c] + (u3 - u2) * tq[c] * l;
+    legS[n] = n ? legS[n - 1] + Math.hypot(legX[n * 3] - legX[n * 3 - 3], legX[n * 3 + 1] - legX[n * 3 - 2], legX[n * 3 + 2] - legX[n * 3 - 1]) : 0;
+  }
+  return legS[LEG_N];
+}
+/** 길의 길이(월드) */
+export const legLength = (from: P3, d0: P3, to: P3, d1: P3, via: P3 | null, bow: number) => legTable(from, d0, to, d1, via, bow);
+/** 길 위의 한 점 — from 에서 d0 쪽으로 떠나 (via 를 지나) to 에 d1 방향으로 닿는다. e 는 길이의 몫(cruise 를 먹인 값) · bow 는 휘는 정도의 상한(월드 — 먼 길일수록 크게 휘어 유리 밖으로 나갔다) */
+export function legAt(e: number, from: P3, d0: P3, to: P3, d1: P3, via: P3 | null, bow: number, out: Out3): Out3 {
+  const want = legTable(from, d0, to, d1, via, bow) * Math.min(1, Math.max(0, e));
+  let n = 1; while (n < LEG_N && legS[n] < want) n++;
+  const f = (want - legS[n - 1]) / (legS[n] - legS[n - 1] || 1);
+  // 토막 사이는 둥글게 이어(캣멀롬) 꺾여 보이지 않게
+  for (let c = 0; c < 3; c++) { const at = (i: number) => legX[Math.min(LEG_N, Math.max(0, i)) * 3 + c], p0 = at(n - 2), p1 = at(n - 1), p2 = at(n), p3 = at(n + 1), f2 = f * f; out[c] = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (3 * p1 - p0 - 3 * p2 + p3) * f2 * f); }
+  return out;
+}
 
 /** 사냥 장면의 한 순간 — t 는 시작부터 흐른 초.
  *  chase(0~1) 사냥꾼이 먹이에 붙는 정도 · crouch(0~1) 덮치기 전 몸을 뒤로 당긴 정도 · lurk 숨어 기다리는 중(꼬리를 거의 안 친다) · held 물고 있나 ·
@@ -259,7 +307,7 @@ export function mealPose(t: number, style: HuntStyle = "charge") {
  *  이제 사냥꾼의 입과 먹이의 가운데를 보고, 둘이 다 들어오는 거리에서, 둘을 잇는 선에 수직인 옆(앞쪽 반구)에서 본다 — 옆모습으로 문다.
  *  a = 사냥꾼 입 · b = 먹이(월드) · angle = 지금 카메라 각(수평, 0 = 앞에서). 돌려주는 angle 은 ±ANGLE_MAX 안 */
 export const SHOT_ANGLE_MAX = 0.75;
-export function huntShot(ax: number, ay: number, az: number, bx: number, by: number, bz: number, predLen: number, preyLen: number, angle: number) {
+export function huntShot(ax: number, ay: number, az: number, bx: number, by: number, bz: number, predLen: number, preyLen: number, angle: number, view = 0) {
   const dx = bx - ax, dz = bz - az, sep = Math.hypot(dx, by - ay, dz), flat = Math.hypot(dx, dz);
   let a = angle;
   if (flat > 1e-3) {
@@ -268,7 +316,9 @@ export function huntShot(ax: number, ay: number, az: number, bx: number, by: num
     if (pz < 0) { px = -px; pz = -pz; }
     a = Math.max(-SHOT_ANGLE_MAX, Math.min(SHOT_ANGLE_MAX, Math.atan2(px, pz)));
   }
-  const dist = Math.max(3.2, Math.min(14, Math.max(predLen * 1.9 + preyLen, sep * 1.5 + predLen * 0.9)));
+  // view = 거리 1 에서 보이는 가로 폭(2 · tan(시야각/2) · 화면 비율). 폰 세로 화면은 폭이 좁아 범고래만 한 사냥꾼은 14 로도 배만 보였다 — 몸 길이가 들어올 만큼 물러난다(24 까지)
+  const wide = view > 0 ? Math.min(24, (predLen * 1.15) / view) : 0;
+  const dist = Math.max(3.2, wide, Math.min(14, Math.max(predLen * 1.9 + preyLen, sep * 1.5 + predLen * 0.9)));
   return { x: (ax + bx) / 2, y: (ay + by) / 2, z: (az + bz) / 2, dist, angle: a };
 }
 

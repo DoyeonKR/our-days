@@ -366,6 +366,10 @@ export type Course = {
   arch?: number;
   /** 0~1 — 질주하는 정도(habit.burst). 엔진이 꼬리 쪽에 거품 줄을 남긴다 */
   burst?: number;
+  /** 앞발로 하는 일(paws.ts) — 북극곰 · 수달 · 해달. 화면이 매 프레임 채운다 */
+  paws?: import("./paws.ts").Paws;
+  /** 뭍(수면)에서 잠든 정도 0~1(sleep.ts 의 LAND_SLEEPS) — 자세는 저마다의 움직임 파일이 만든다 */
+  sleep?: number;
   /** 네발 움직임(bearcourse → bearmotion) — 앞발 · 뒷발이 땅에 닿은 정도 · 잠수 · 고개 · 냄새 · 몸 털기 */
   gait?: import("./bearcourse.ts").Gait;
   /** 이 길이 평소 내는 가장 빠른 빠르기(월드/초) — 엔진의 몸 단계(fishstep BODY)가 최고 빠르기를 여기서 정한다. 없으면 몸길이로 */
@@ -1613,6 +1617,14 @@ function haulClock(id: number, seconds: number, perK = 1, rest = HAUL_REST) {
   const r = Math.min(HAUL_RAMP / perK, (1 - rest) * 0.4) * per, end = (1 - rest) * per - r;
   HC.before = s - r; HC.after = end - s; HC.span = end - r;
 }
+/** 뭍에 오르내리는 바퀴로 짠 특기 칸(gimmicks.ts 의 GimmickPlan) — 물에 다 내려온 뒤부터 다시 떠나기 전까지에만 시작한다(가지를 찾다 말고 뭍으로 산책 가지 않게). 세 바퀴에 한 번은 쉰다(물속에서 놀기만 한다) */
+export function haulPlanOf(tp: { id: number; lag: number; per: number; rest: number }, id: number) {
+  const h = denHash(tp.id + 7), per = () => haulPer(h) * tp.per, off = (p: number) => p * unit(h, 127) - tp.lag;
+  return {
+    turn: (t: number) => { const p = per(); return Math.floor((t + off(p)) / p); },
+    start: (n: number, dur: number) => { if ((((n + id) % 3) + 3) % 3 === 0) return NaN; const p = per(), from = n * p - off(p); haulClock(tp.id, from - tp.lag + 1e-6, tp.per, tp.rest); const room = HC.span - dur - 1; return room > 0 ? from - HC.before + 0.5 + unit(denHash(id * 31 + n), 91) * room : NaN; },
+  };
+}
 /** 지금 바위 위에 있는 정도(0 헤엄 ~ 1 쉼) — 한 바퀴의 처음 절반(1 − HAUL_REST)이 헤엄(양 끝 HAUL_RAMP 는 내려가고 · 올라오는 중) */
 /** perK · rest(2026-12-24 haultraits) — 종 · 개체마다 한 바퀴 길이 배수와 쉬는 몫이 다르다. 안 주면 예전 값 그대로(한 바퀴 140 ~ 190초 · 쉼 HAUL_REST).
  *  오가는 데 걸리는 초는 한 바퀴가 짧아져도 그대로다(HAUL_RAMP ÷ perK — 자주 들락날락하는 종이 더 빨리 미끄러지지 않게) */
@@ -1663,7 +1675,7 @@ function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep:
 }
 /** 뭍에 올라와 있는 한 번 — 다 올라온 순간(a) ~ 내려가기 시작하는 순간(b)과 그동안 걷는 길. 오르내리는 동안(from ~ to)은 길의 처음 · 끝에 멈춰 있다 */
 type LandStay = { sig: number[]; away: unknown; from: number; a: number; b: number; to: number; n: number; plan: StrollPlan };
-const LAND_STAY = new Map<number, LandStay>(), SP: StrollPose & { n: number } = { x: 0, z: 0, a: 0, v: 0, k: 0, n: 0 }, FULL = 0.9999;
+const LAND_STAY = new Map<number, LandStay>(), SP: StrollPose & { n: number } = { x: 0, z: 0, a: 0, v: 0, k: 0, s: 0, n: 0 }, FULL = 0.9999;
 type StrollOpts = { share: number; deep?: number; tall?: number; human?: boolean; landStand?: number; sand?: (x: number, z: number) => number; away?: (s: number) => number; tempo?: HaulTempo; podLeader?: number; podSlot?: number; walkV?: number };
 /** 지금 걷는 길 — 창(올라온 때 ~ 내려가는 때)은 쉬는 정도(restAt — 종 · 개체 리듬 · 곰 비키기 포함)를 앞뒤로 훑어 찾는다. 시각만 보고 정하므로 언제 물어도 같은 길이다 */
 function strollNow(id: number, seconds: number, length: number, scale: number, opts: StrollOpts, restAt: (s: number) => number, lim: number, safeZ: number): StrollPose & { n: number } {
@@ -1803,11 +1815,15 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
   const restAt = awayK > 0 ? (s: number) => haulRest(restId, s - stagger, perK, restK) * (1 - awayK * awayAt!(s)) : (s: number) => haulRest(restId, s - stagger, perK, restK);
   let R = restAt(seconds);
   out.land = 0;
+  out.sleep = 0;
   out.actSeed = undefined;
   // 먹이를 주면 쉬다가도 먹으러 간다
   R *= 1 - clamp01((out.feed ?? 0) * 1.5);
   if (R <= 0) { out.upright = 0; out.fours = 0; return 0; }
   const h = denHash(id + 7), hLead = pod ? denHash(opts.podLeader! + 7) : h;
+  // 바위 · 수면에서 쉴 때의 잠 — 다 올라와 자리 잡은 뒤(앞뒤 6초), 62초에 28초쯤. 모래사장에서 걷는 몸은 걷는 길의 표(landstroll)가 정한다
+  const still = Math.min(restAt(seconds - 6), restAt(seconds + 6)), nu = (((seconds + 62 * unit(h, 149)) % 62) + 62) % 62;
+  out.sleep = smooth01((still - 0.9) / 0.1) * smooth01(nu / 2) * smooth01((30 - nu) / 2);
   let rx: number, ry: number, rz: number, ground = 0;
   // 몸이 보는 쪽 — 앞유리 쪽으로 비스듬히, 20초마다 천천히 고개를 돌린다(좌우 0.35 rad)
   const a0 = (unit(h, 131) < 0.5 ? 0 : Math.PI) + (unit(h, 137) - 0.5) * 0.8 + Math.sin(seconds / 20 * TAU + unit(h, 139) * TAU) * 0.35;
@@ -1863,7 +1879,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     if (beachWalk) {
       // 모래사장(2026-12-28) — 뭍에 올라와 있는 한 번을 통째로 지은 길(landstroll)에서 읽는다. 늘 보는 쪽으로만 걷고, 서서 돌고, 물가에서 시작해 물가에서 끝난다
       const g = strollNow(id, seconds, length, scale, opts, restAt, lim, safeZ);
-      rx = g.x; rz = g.z / (opts.deep || 1); fx = Math.cos(g.a); fz = Math.sin(g.a) / (opts.deep || 1); // fishstep 이 c.dz *= deep 를 곱하므로 미리 나눠 월드 각도를 맞춘다
+      rx = g.x; rz = g.z / (opts.deep || 1); fx = Math.cos(g.a); fz = Math.sin(g.a) / (opts.deep || 1); out.sleep = g.s ?? 0; // fishstep 이 c.dz *= deep 를 곱하므로 미리 나눠 월드 각도를 맞춘다
       if (opts.human) out.actSeed = (landHash(id, 7919 * g.n + g.k + 1) & 0x7fffffff) || 1;
     } else if (opts.human) {
       // 유진 · 갓파(2026-12-21 [사용자: "정면을 보고 춤을추던 정말 코딩되어있는 움직임이 아니고 랜덤성 있었으면"]):

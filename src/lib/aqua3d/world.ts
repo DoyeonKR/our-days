@@ -66,14 +66,36 @@ const TAU = Math.PI * 2;
 const smooth01 = (u: number) => u * u * (3 - 2 * u);
 /** id 로 정해지는 0 ~ 1 값(소금 k) — 화살표 함수를 부를 때마다 만들지 않게 모듈 함수로 둔다 */
 const hashUnit = (h: number, k: number) => ((Math.imul(h ^ k, 2246822519) >>> 0) % 10007) / 10007;
+/** 저마다의 결(2026-12-28) [사용자: "같은 개체가 너무 똑같이 움직임 … 비숫하게 움직이지만 아에 똑같이 움직이는건 이질적 모여서 다니기난해야함"]
+ *  무리 안 자리가 대장에 못 박혀 있어 깊이는 대장과 상관 0.97 ~ 1.00, 이웃한 순서도 거의 안 바뀌었다(1분에 한두 번). 이제 물고기마다 제 주기(k 마다 다른 두 물결, lo ~ hi 초)로
+ *  자리 · 간격 · 깊이가 천천히 떠돈다. −1 ~ 1, id · 시각만의 함수(난수 없음 — 두 폰이 같은 모습) */
+const ownDrift = (h: number, k: number, t: number, lo: number, hi: number) => {
+  const w = TAU / (lo + (hi - lo) * hashUnit(h, k));
+  return 0.66 * Math.sin(w * t + hashUnit(h, k + 1) * TAU) + 0.34 * Math.sin(w * 2.33 * t + hashUnit(h, k + 2) * TAU);
+};
+/** 한눈팔기 — 40 ~ 70초에 한 번 9초 동안 무리에서 조금 벗어났다가 돌아온다(가는 쪽은 그때마다 다르다). 결과는 STRAY(−1 ~ 1, 가로 · 세로 · 위아래) */
+const STRAY = { x: 0, y: 0, z: 0 }, STRAY_S = 9;
+function strayAt(h: number, t: number) {
+  const P = 40 + 30 * hashUnit(h, 41), u = t / P + hashUnit(h, 42), n = Math.floor(u), x = (u - n) * P;
+  if (x >= STRAY_S) { STRAY.x = STRAY.y = STRAY.z = 0; return STRAY; }
+  const e = Math.sin((Math.PI * x) / STRAY_S) ** 2, a = hashUnit(h, n * 7919 + 43) * TAU;
+  STRAY.x = e * Math.cos(a); STRAY.z = e * Math.sin(a); STRAY.y = e * (2 * hashUnit(h, n * 7919 + 44) - 1);
+  return STRAY;
+}
+/** 오르내림의 늦음(초) — 무리가 한 판으로 같이 뜨고 가라앉지 않게, 대장이 오르면 저마다 0.4 ~ 4초(느긋한 종은 두 배까지) 뒤에 차례로 따라 오른다(고래 무리도 한 마리씩 수면에 올라 숨을 쉰다).
+ *  기울기는 최대 0.5 쯤이라 거꾸로 가지 않는다 */
+const depthLag = (id: number, t: number, pace: number | undefined) => { const k = 1 / clamp(pace ?? 1, 0.45, 1); return k * (2.2 + 1.8 * ownDrift(Math.imul((id | 0) + 60493, 2654435761) >>> 0, 21, t, 40 * k, 80 * k)); };
+/** 떠도는 폭 — 느긋한 종은 떠도는 것도 느리게(떠도는 빠르기가 제 헤엄 빠르기의 3분의 1쯤을 넘지 않게) */
+const driftK = (pace: number | undefined) => clamp(pace ?? 1, 0.35, 1);
 /** 따라가는 물고기가 대장 길보다 몇 초 늦게 가나(2026-11-12) — 예전엔 늘 0.22·자리 초 늦은 대장 길 그대로라 빠르기 · 꼬리 박자(effort 상관 1.000) ·
  *  멈춰 떠 있는 때(95~99% 겹침)가 대장과 똑같았다. 이제 늦음이 물고기마다 0 ~ 0.75 초 더 천천히 늘었다 줄었다 하고(두 사인 — 빠르기 ±30% 안팎, 대장이 멈춰 떠 있는 때도 그만큼 어긋난다),
  *  30~64초마다 한 번 제 몫으로 잠깐 멈췄다가(2.5초에 0.8초 늦어지고) 5초 동안 따라잡는다. 늦음의 기울기는 늘 1 보다 작아(최대 약 0.77)
  *  대장 길을 거꾸로 가는 일이 없다. id · 시각만으로 정해진다(같은 시각 = 같은 자리, 두 기기가 같다) */
 export function followerLag(id: number, slot: number, t: number) {
   const hsh = Math.imul((id | 0) + 7919, 2654435761) >>> 0;
-  const w1 = TAU / (14 + 8 * hashUnit(hsh, 1)), w2 = TAU / (4 + 2 * hashUnit(hsh, 2));
-  let lag = slot * 0.22 + 0.35 + 0.3 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU) + 0.1 * Math.sin(w2 * t + hashUnit(hsh, 4) * TAU);
+  // 앞뒤 순서가 천천히 바뀐다(2026-12-28) — 늦음의 물결을 0.3초(14 ~ 22초)에서 0.42초(24 ~ 42초)로. 기울기는 오히려 완만해서 대장 길을 거꾸로 가지 않는다
+  const w1 = TAU / (24 + 18 * hashUnit(hsh, 1)), w2 = TAU / (4 + 2 * hashUnit(hsh, 2));
+  let lag = slot * 0.2 + 0.5 + 0.42 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU) + 0.1 * Math.sin(w2 * t + hashUnit(hsh, 4) * TAU);
   const P = 34 + 30 * hashUnit(hsh, 5), x = ((((t + hashUnit(hsh, 6) * P) % P) + P) % P), D1 = 2.5, D2 = 5, A = 0.8;
   if (x < D1) lag += A * smooth01(x / D1);
   else if (x < D1 + D2) lag += A * (1 - smooth01((x - D1) / D2));
@@ -81,13 +103,17 @@ export function followerLag(id: number, slot: number, t: number) {
 }
 /** 포유류 가족 · 무리 늦음(2026-12-10) — 물고기 떼처럼 제멋대로 멈추지 않고 어미 속도에 부드럽게 맞춘다.
  *  새끼(calf)는 어미 옆구리 슬립스트림을 타서 늦음이 아주 작고(0.14 ~ 0.42초), 어른 동반자는 V자 대형으로 조금 뒤에 따른다 */
-export function podLag(id: number, slot: number, t: number, calf: boolean) {
+export function podLag(id: number, slot: number, t: number, calf: boolean, pace = 0.6) {
   const hsh = Math.imul((id | 0) + 13109, 2654435761) >>> 0;
   const w1 = TAU / (16 + 8 * hashUnit(hsh, 1)), w2 = TAU / (7 + 4 * hashUnit(hsh, 2));
   if (calf) {
     return 0.14 + Math.min(0.28, (slot - 1) * 0.12) + 0.08 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU);
   }
-  return 0.28 + Math.min(0.85, (slot - 1) * 0.24) + 0.16 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU) + 0.06 * Math.sin(w2 * t + hashUnit(hsh, 4) * TAU);
+  // 앞뒤 간격은 자리(월드 거리)가 아니라 늦음으로 벌린다(2026-12-28) — 뒤 자리를 대장 몸에 못 박으면 대장이 돌 때 대형이 굳은 판처럼 통째로 돌아,
+  //   바깥 고래가 옆으로 휘둘리고 머리가 서로 60 ~ 80° 어긋났다. 이제 앞선 고래가 지나간 길을 뒤따라 돈다. 앞뒤 ±0.35 몸길이를 저마다 오가서 순서도 바뀐다
+  const v = Math.max(0.3, pace), pair = Math.ceil(slot / 2), gap = (0.29 * Math.min(3, pair) + (slot % 2 === 0 ? 0.08 : 0)) / v;
+  const w0 = TAU / (28 + 20 * hashUnit(hsh, 5));
+  return 0.5 + gap + (0.35 / v) * (0.6 + Math.sin(w0 * t + hashUnit(hsh, 6) * TAU)) + 0.1 * Math.sin(w1 * t + hashUnit(hsh, 3) * TAU) + 0.05 * Math.sin(w2 * t + hashUnit(hsh, 4) * TAU);
 }
 /** 대장이 쉬는 정도 — 떠 있는 정도와 (1 − 평균 빠르기 / 기준) 중 큰 쪽을 부드럽게 */
 const restOf = (hover: number, vl: number, vRef: number) => smooth01(clamp(Math.max(hover, 1 - vl / vRef), 0, 1));
@@ -106,7 +132,7 @@ export const SWIM_SHARE = 0.3;
 const swimsIn = (id: number, n: number) => hashUnit(Math.imul((id | 0) + 31337, 2654435761) >>> 0, (n | 0) * 7919 + 17) < SWIM_SHARE;
 /** 포유류 가족 · 무리 안 제자리(2026-12-10) — 새끼는 어미 옆구리(echelon)에 바짝 붙고, 어른끼리는 겹치지 않는 수평 V자 대형으로 나란히 헤엄친다.
  *  위아래로 흩어지지 않고 같은 수심 면을 유지해 숨 쉬러 오를 때도 가족이 함께 수면으로 떠오른다. 결과는 SLOT */
-function podSlotOffset(id: number, slot: number, length: number, lead: number, hx: number, hz: number, rest: number, seconds: number) {
+function podSlotOffset(id: number, slot: number, length: number, lead: number, hx: number, hz: number, rest: number, seconds: number, tall = 1, pace?: number, bend = 0) {
   const sx = -hz, sz = hx;
   const calf = length < lead * 0.78;
   const hand = slot % 2 === 1 ? 1 : -1;
@@ -123,10 +149,13 @@ function podSlotOffset(id: number, slot: number, length: number, lead: number, h
     up = lead * 0.03 + Math.sin(om * 0.7 * seconds + mph) * length * 0.06;
   } else {
     // 어른 가족 · 무리 — 엇갈린 V자 대형(몸길이에 비례해 큰 고래도 서로 겹치지 않는다)
-    const span = Math.max(lead, length);
-    side = hand * (pair * (lead * 0.36 + length * 0.34)) + driftS;
-    back = -(pair * span * 0.44 + (slot % 2 === 0 ? span * 0.12 : 0)) + driftB;
-    up = (pair % 2 === 1 ? -0.05 : 0.05) * span + Math.sin(om * 0.7 * seconds + mph) * length * 0.08;
+    const span = Math.max(lead, length), k = driftK(pace), st = strayAt(mh, seconds);
+    side = hand * (pair * (lead * 0.36 + length * 0.34)) * (1 + 0.14 * (1 + ownDrift(mh, 11, seconds, 30, 54))) + driftS + 0.6 * k * length * st.x;
+    // 대장이 도는 안쪽에 있으면 대장 쪽으로 붙는다(bend = 도는 굽음, 1/거리) — 자리를 그대로 두면 안쪽 고래가 도는 가운데를 넘어가 거꾸로 밀렸다(옆 · 뒤로 미끄러짐)
+    if (side * bend > 0) { const lim = Math.max(0.42 * span, 0.5 / Math.abs(bend)), r = side / lim; side /= Math.sqrt(1 + r * r); }
+    back = -(pair * span * 0.15 + (slot % 2 === 0 ? span * 0.04 : 0)) + driftB + 0.3 * k * length * Math.min(0, st.z);
+    // 깊이도 저마다 — 월드 거리로 ±0.4 몸길이(길의 y 는 나중에 tall 배로 늘어난다)
+    up = ((pair % 2 === 1 ? -0.05 : 0.05) * span + 0.4 * length * ownDrift(mh, 14, seconds, 20, 38) + 0.35 * k * length * st.y) / Math.max(1, tall);
   }
   const mr = Math.max(0.3, length) * 0.18 * rest;
   SLOT.x = hx * back + sx * side + mr * Math.cos(om * seconds + mph);
@@ -134,20 +163,20 @@ function podSlotOffset(id: number, slot: number, length: number, lead: number, h
   SLOT.y = up + rest * 0.08 * length * Math.sin(om * 0.6 * seconds + mph * 2);
   return SLOT;
 }
-function slotOffset(id: number, slot: number, length: number, hx: number, hz: number, rest: number, seconds: number, flat = false, hw = 0, swim = false) {
-  const sx = -hz, sz = hx;
+function slotOffset(id: number, slot: number, length: number, hx: number, hz: number, rest: number, seconds: number, flat = false, hw = 0, swim = false, tall = 1, pace?: number) {
+  const sx = -hz, sz = hx, oh = Math.imul((id | 0) + 60493, 2654435761) >>> 0, k0 = driftK(pace);
   // 무리가 숨 쉬듯 벌어졌다 모인다(2026-12-24 수조 v2) — 예전엔 늘 같은 간격이라 한 덩어리가 통째로 미끄러져 다녔다. 간격은 평소 ~ 1.35 배(좁히지는 않는다 — 겹침 그대로),
   //   두 물결(31초 · 13초)을 겹쳐 같은 모양이 되풀이되지 않는다. 시각만의 함수
   const breathe = 1 + 0.35 * (0.5 + 0.3 * Math.sin(seconds * 0.2027) + 0.2 * Math.sin(seconds * 0.4833 + 1.7));
-  const reach = Math.sqrt(slot) * Math.max(0.42, length * 0.62) * (flat ? 1 : breathe);
-  const a = slot * 2.399 + Math.sin(seconds * 0.35 + id) * 0.25;
+  const reach = Math.sqrt(slot) * Math.max(0.42, length * 0.62) * (flat ? 1 : breathe * (1 + 0.2 * k0 * (0.15 + ownDrift(oh, 11, seconds, 22, 44))));
+  const a = slot * 2.399 + (flat ? Math.sin(seconds * 0.35 + id) * 0.25 : 0.5 * k0 * ownDrift(oh, 14, seconds, 34, 66));
   // 벌어질 때는 뒤로도 늘어선다(성긴 무리는 길게 늘어진다) — 옆으로만 벌리면 대장이 돌 때 바깥 물고기가 대장 앞에 섰다
-  let side = Math.cos(a) * reach, back = -reach * 0.3 * (1 + Math.sin(a * 1.3)) * 0.5 - (flat ? 0 : (breathe - 1) * Math.sqrt(slot) * Math.max(0.42, length * 0.62) * 0.9);
+  let side = Math.cos(a) * reach, back = -reach * 0.3 * (1.15 + Math.sin(a * 1.3)) * 0.5 - (flat ? 0 : (breathe - 1) * Math.sqrt(slot) * Math.max(0.42, length * 0.62) * 0.9);
   if (flat) {
     // 칸 안에서 조금씩 떠돈다(옆 ±0.05 · 앞뒤 ±0.08 몸길이) — 줄 맞춰 선 군대처럼 보이지 않게. 칸이 모자라면 줄을 하나 더 뒤로
     const k = slot % FLAT_SLOTS.length, row = Math.floor(slot / FLAT_SLOTS.length), L = Math.max(0.7, length);
-    side = (FLAT_SLOTS[k][0] + 0.05 * Math.sin(seconds * 0.35 + id)) * L;
-    back = (FLAT_SLOTS[k][1] - 1.6 * row + 0.08 * Math.sin(seconds * 0.29 + id * 1.7)) * L;
+    side = (FLAT_SLOTS[k][0] + 0.06 * ownDrift(oh, 11, seconds, 18, 34)) * L;
+    back = (FLAT_SLOTS[k][1] - 1.6 * row + 0.26 * k0 * ownDrift(oh, 14, seconds, 22, 46)) * L;
   }
   const mh = Math.imul((id | 0) + 104729, 2654435761) >>> 0;
   // 맴도는 폭 — 떠 있는 창(hw)의 몫은 같이 쉬는 물고기면 작게(0.1 — 제자리에서 지느러미만), 헤엄치는 물고기면 크게(0.6 — 대장 둘레를 천천히 돈다).
@@ -159,6 +188,12 @@ function slotOffset(id: number, slot: number, length: number, hx: number, hz: nu
   SLOT.x = hx * back + sx * side + mr * Math.cos(om * seconds + mph);
   SLOT.z = hz * back + sz * side + mr * Math.sin(om * seconds + mph) * 0.8;
   SLOT.y = Math.sin(a) * reach * 0.6 + rest * 0.12 * length * Math.sin(om * 0.7 * seconds + mph * 2);
+  if (!flat) {
+    // 한눈팔기 · 제 깊이 — 월드 거리로 가로 ±0.8 · 깊이 ±0.55(한눈팔 때 0.4 더) 몸길이(길의 y 는 나중에 tall 배로 늘어난다). 대장 앞으로는 안 나선다(앞쪽 몫은 버린다)
+    const st = strayAt(oh, seconds), sideS = 0.8 * k0 * Lm * st.x, backS = 0.4 * k0 * Lm * Math.min(0, st.z);
+    SLOT.x += hx * backS + sx * sideS; SLOT.z += hz * backS + sz * sideS;
+    SLOT.y += (Lm * k0 * (0.55 * ownDrift(oh, 17, seconds, 18, 36) + 0.4 * st.y)) / Math.max(1, tall);
+  }
   return SLOT;
 }
 /** 대장의 앞뒤 시각 길을 따로 받을 옵션 — 매 프레임 새 객체를 안 만든다 */
@@ -178,7 +213,7 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   const pod = !!habit.pod, calf = pod && length < lead * 0.78;
   // 제 늦음 — 대장 길 위를 제 빠르기(go = 대장 길 시각이 흐르는 빠르기, 0.09 ~ 1.6)로 간다. 포유류 가족은 podLag 로 어미와 나란히
   const dh = 0.05;
-  const lagAt = (t: number) => (pod ? podLag(id, slot, t, calf) : followerLag(id, slot, t));
+  const lagAt = (t: number) => (pod ? podLag(id, slot, t, calf, habit.pace) : followerLag(id, slot, t));
   const t0 = seconds - lagAt(seconds);
   const go = 1 - (lagAt(seconds + dh) - lagAt(seconds - dh)) / (2 * dh);
   // 대장이 실제로 가는 쪽 — 0.9초 전 자리와의 차이(대장 길을 마지막에 계산해야 settleFollower 가 그 고리를 쓴다)
@@ -189,7 +224,17 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   const pwin = restWindow(), pW = pwin.w, pSwim = swimsIn(id, pwin.n);
   // 0.9초 전 대장 고리의 접선 — 따라가는 물고기 자리가 그동안 어떻게 옮겨 갔는지(머리 방향)를 재는 데 쓴다(ringTangent 는 다음 길 계산이 덮어쓴다)
   const pt = ringTangent(), ptl = hyp2(pt.x, pt.z) || 1, phx = pt.x / ptl, phz = pt.z / ptl;
+  const H = Math.max(1, opts?.tall ?? 1);
+  // 깊이는 대장보다 저마다 늦게(바닥 무리 · 새끼는 대장과 같은 깊이)
+  const deepLag = calf || habit.hug !== undefined ? 0 : depthLag(id, seconds, habit.pace);
+  let lateY = 0, lateDy = 0;
+  if (deepLag) { const pd = fishCourse(leader, t0 - deepLag, lead, family, scale, sideOpts(opts, LEAD_A)); lateY = pd.y; lateDy = pd.dy; }
   const base = fishCourse(leader, t0, lead, family, scale, opts);
+  if (deepLag) {
+    // 늦어서 벌어진 높이는 몸길이 2 배(높은 수조일수록 더, 월드 거리) 안으로 부드럽게 — 가파르게 오르내리는 작은 물고기가 무리에서 떨어지지 않게
+    const lim = ((1.3 + 0.7 * H) * Math.max(0.42, lead)) / H, gapY = lateY - base.y, r = gapY / lim, q = 1 / Math.sqrt(1 + r * r);
+    base.y += gapY * q; base.dy += (lateDy - base.dy) * q * q * q;
+  }
   const lx = base.x, lz = base.z;
   const win = restWindow(), hw = win.w, swim = swimsIn(id, win.n);
   const vx = (lx - pax) / W, vz = ((lz - paz) * D) / W, vl = hyp2(vx, vz);
@@ -199,11 +244,12 @@ export function schoolCourse(leader: number, slot: number, id: number, seconds: 
   const vRef = Math.max(0.05, 0.3 * lead), rest = restOf(base.hover, vl, vRef), restP = restOf(pHover, vl, vRef);
   // 무리 안 제자리(대장에서 옆 · 뒤) + 대장이 쉬는 동안 맴도는 몫 — 지금과 0.9초 전(그때의 고리 접선 · 쉬는 정도)
   const flat = habit.hug !== undefined;
-  if (pod) podSlotOffset(id, slot, length, lead, hx, hz, rest, seconds);
-  else slotOffset(id, slot, length, hx, hz, rest, seconds, flat, hw, swim);
+  const bend = pod ? Math.atan2(phx * hz - phz * hx, phx * hx + phz * hz) / W / Math.max(vl, 0.25 * lead) : 0;
+  if (pod) podSlotOffset(id, slot, length, lead, hx, hz, rest, seconds, H, habit.pace, bend);
+  else slotOffset(id, slot, length, hx, hz, rest, seconds, flat, hw, swim, H, habit.pace);
   const ox = SLOT.x, oz = SLOT.z, oy = SLOT.y;
-  if (pod) podSlotOffset(id, slot, length, lead, phx, phz, restP, seconds - W);
-  else slotOffset(id, slot, length, phx, phz, restP, seconds - W, flat, pW, pSwim);
+  if (pod) podSlotOffset(id, slot, length, lead, phx, phz, restP, seconds - W, H, habit.pace, bend);
+  else slotOffset(id, slot, length, phx, phz, restP, seconds - W, flat, pW, pSwim, H, habit.pace);
   base.x += ox;
   base.z += oz / D;
   // 머리는 이 물고기가 실제로 가는 쪽 — 대장의 0.9초 평균 속도에 제자리가 그동안 옮겨 간 만큼을 더한다(예전엔 대장 속도 + 고리 접선만 봐서

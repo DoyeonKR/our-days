@@ -19,6 +19,7 @@ export const octopusLike = (key: string) => /octopus|kraken/.test(key);
 
 /** 팔 박자(rad/s) · 물결이 팔을 타고 가는 빠르기(뿌리→끝 한 번에 늦는 각) */
 export const ARM = {
+  /** 자는 동안 감는 각(rad) · 당겨 짧아 보이는 몫 · 바닥으로 내리는 각 */ tuck: 2.5, tuckIn: 0.5, tuckDrop: 0.12,
   /** 쉬는 동안 팔 물결 박자 · 기어갈 때 박자 */ idleRate: 0.95, walkRate: 2.6,
   /** 뿌리에서 끝까지 늦는 위상 — 1 이 넘으면 팔 하나에 물결이 반 번 넘게 보인다 */ lag: 2.6,
   /** 끝의 옆 굽힘(rad) — 쉼 · 기어감 */ idle: 0.26, walk: 0.3,
@@ -83,7 +84,7 @@ export function cephArmData(P: ArrayLike<number>, uv: ArrayLike<number>, n: numb
 }
 
 /** 그 순간의 팔 자세 값 — 화면(glb)이 프레임마다 뼈 텍스처의 남는 칸에 쓴다 */
-export type ArmPose = { t: number; walk: number; stream: number; flare: number; gain: number };
+export type ArmPose = { t: number; walk: number; stream: number; flare: number; gain: number; /** 잠들어 팔을 몸 둘레에 감는 몫 0~1(문어형, sleep.ts) */ tuck?: number };
 
 type V3 = [number, number, number];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -107,7 +108,9 @@ export function cephArmAngles(w: number, rr: number, ph: number, u: V3, p: ArmPo
   const A = Math.acos(Math.max(-1, Math.min(1, u[0]))), side = 1 - smooth(1.3, 1.9, A);
   const gather = ARM.bundle * p.stream * Math.min(1.1, A * 0.9) * side * smooth(0, 0.35, rr) - ARM.flare * p.flare * Math.min(0.6, Math.max(0.3, A)) * rr;
   const stretch = (1 + w * ARM.reach * p.walk * calm * Math.sin(p.t * rate * 0.8 + ph + 1.3) * smooth(0, 0.5, rr)) * (1 - 0.4 * p.stream * (1 - side) * w * smooth(0, 0.4, rr));
-  return { sway: sway * w, lift: lift * w, gather: gather * w, stretch };
+  // ④ 자는 동안 — 여덟 팔을 같은 쪽으로 감아 몸 밑에 모은다(끝일수록 많이). 팔마다 감는 정도가 조금씩 다르다
+  const tuck = p.tuck ?? 0, wrap = tuck * ARM.tuck * (0.85 + 0.15 * Math.sin(ph * 2.3)) * rr ** 0.8;
+  return { sway: sway * (1 - 0.8 * tuck) * w, wrap: wrap * w, lift: (lift * (1 - tuck) + ARM.tuckDrop * tuck * rr) * w, gather: gather * w, stretch: stretch * (1 - ARM.tuckIn * tuck * w * smooth(0, 0.7, rr)) };
 }
 
 /** 팔 정점의 축 셋: s = 옆(위 × 팔), n = 팔 × 옆(흔드는 축), k = 팔 × X(모으는 축) */
@@ -124,7 +127,7 @@ export function cephArmDisplace(x: number, y: number, z: number, d: CephArms, i:
   const R: V3 = [d.root[i * 3], d.root[i * 3 + 1], d.root[i * 3 + 2]], u: V3 = [d.dir[i * 3], d.dir[i * 3 + 1], d.dir[i * 3 + 2]];
   const a = cephArmAngles(w, d.attr[i * 4 + 1], d.attr[i * 4 + 2], u, p), { s, n, k } = axes(u);
   let D: V3 = [(x - R[0]) * a.stretch, (y - R[1]) * a.stretch, (z - R[2]) * a.stretch];
-  D = rot(rot(rot(D, n, a.sway), s, a.lift), k, a.gather);
+  D = rot(rot(rot(rot(D, n, a.sway), s, a.lift), k, a.gather), [0, 1, 0], a.wrap); // 감기는 늘 위아래 축으로 — 팔이 바닥 높이를 지킨 채 몸 둘레로 돈다
   out[0] = R[0] + D[0]; out[1] = R[1] + D[1]; out[2] = R[2] + D[2];
   return out;
 }
@@ -161,10 +164,15 @@ float aquaArmFrame( out mat3 cM ) {
   float cSide = 1.0 - smoothstep( 1.3, 1.9, cA );
   float cGather = ${f(ARM.bundle)} * cP.z * min( 1.1, cA * 0.9 ) * cSide * smoothstep( 0.0, 0.35, cR ) - ${f(ARM.flare)} * cP.w * clamp( cA, 0.3, 0.6 ) * cR;
   float cSt = ( 1.0 + cW * ${f(ARM.reach)} * cP.y * cCalm * sin( cP.x * cRate * 0.8 + cPh + 1.3 ) * smoothstep( 0.0, 0.5, cR ) ) * ( 1.0 - 0.4 * cP.z * ( 1.0 - cSide ) * cW * smoothstep( 0.0, 0.4, cR ) );
+  float cT = cQ.y;
+  cSway *= 1.0 - 0.8 * cT;
+  float cWrap = cT * ${f(ARM.tuck)} * ( 0.85 + 0.15 * sin( cPh * 2.3 ) ) * pow( cR, 0.8 );
+  cLift = cLift * ( 1.0 - cT ) + ${f(ARM.tuckDrop)} * cT * cR;
+  cSt *= 1.0 - ${f(ARM.tuckIn)} * cT * cW * smoothstep( 0.0, 0.7, cR );
   vec3 cS = aquaSafe( cross( vec3( 0.0, 1.0, 0.0 ), cU ), vec3( 0.0, 0.0, 1.0 ) );
   vec3 cN = aquaSafe( cross( cU, cS ), vec3( 0.0, 1.0, 0.0 ) );
   vec3 cK = aquaSafe( cross( cU, vec3( 1.0, 0.0, 0.0 ) ), cS );
-  cM = aquaRotM( cK, cGather * cW ) * aquaRotM( cS, cLift * cW ) * aquaRotM( cN, cSway * cW );
+  cM = aquaRotM( vec3( 0.0, 1.0, 0.0 ), cWrap * cW ) * aquaRotM( cK, cGather * cW ) * aquaRotM( cS, cLift * cW ) * aquaRotM( cN, cSway * cW );
   return cSt;
 }
 #endif`;

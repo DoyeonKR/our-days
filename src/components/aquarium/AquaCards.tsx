@@ -10,9 +10,10 @@ import { fmtCm } from "@/lib/fishingworld";
 import { josa } from "@/lib/josa";
 import { AQUA_LIGHTS } from "@/lib/aqualight";
 import { haulNature, haulRole, isHaulSpecies } from "@/lib/aqua3d/haultraits";
-import { gimmickText } from "@/lib/aqua3d/gimmicks";
+import { gimmickText, spoutOf } from "@/lib/aqua3d/gimmicks";
+import { sleepText } from "@/lib/aqua3d/sleep";
 import { asset } from "@/lib/base";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FishArt } from "@/components/AquaArt";
 import { Coin } from "@/components/island/UiIcon";
 import { MORPHS, MORPH_INFO, morphDex, type Morph } from "@/lib/aquamorph";
@@ -77,8 +78,10 @@ export function Meter({ label, value, marks = [] }: { label: string; value: numb
   );
 }
 
-export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName }: {
+export function FishCard({ f, a, seen, now, who, couple, busy, hunt, onRelease, onName }: {
   f: AquaFish; a: AquaState; seen: Set<string>; now: number; who: string; couple: boolean; busy: boolean; onRelease: () => void;
+  /** 사냥시키기 한 줄(범고래 · 북극곰만 — HuntCall) */
+  hunt?: ReactNode;
   /** 이름 짓기 · 지우기(빈 값) — 저장까지 끝나면 true */
   onName: (name: string) => Promise<boolean>;
 }) {
@@ -122,6 +125,7 @@ export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName
           </p>
         );
       })()}
+      {hunt}
       {f.crown && <p className="aqua-warn">낚시터의 주인이에요 — 보내면 다시 잡기까지 며칠을 겨뤄야 해요.</p>}
       {f.stage !== 2 && fam && (
         <>
@@ -147,6 +151,8 @@ export function FishCard({ f, a, seen, now, who, couple, busy, onRelease, onName
         </>
       )}
       {gimmickText(f.family) && <p className="aqua-note aqua-gimmick"><b>특기</b> {gimmickText(f.family)}</p>}
+      {spoutOf(f.family) && <p className="aqua-note aqua-gimmick"><b>분수</b> {spoutOf(f.family)?.text}</p>}
+      {sleepText(f.family) && <p className="aqua-note aqua-gimmick"><b>잠</b> {sleepText(f.family)}</p>}
       <p className="aqua-note">
         좋아하는 먹이 {foodOf(likedFood(f.family))?.name}
         {fav ? ` · 좋아하는 장식 ${decorOf(fav)?.name}${favOn ? "(놓여 있어요 — 정성이 더 빨리 차요)" : "(놓아 주면 정성이 더 빨리 차요)"}` : ""}

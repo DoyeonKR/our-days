@@ -19,6 +19,7 @@ import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES } from "./galapagos.ts";
 import { SPOT_FAMILIES, SPOT_KELP, SPOT_PLANKTON } from "./spotfamilies.ts";
 import { mealPairs, nextMealTime, pickMeal } from "./predation.ts";
+import { HUNT_CALLS_PER_DAY, huntCallsLeft, isHuntCaller, noteHuntCall, weakestPrey } from "./huntcall.ts";
 import { adoptMorphs, morphOf as bookMorph, noteMorph, readMorphBook, rollMorph, type Morph, type MorphBook } from "./aquamorph.ts";
 import { checkFishName, lifeLeave, lifeLog, lifeName, lifeSettle, lifeTime, readLife, type AquaLife, type LifeEntry, type LifeRef } from "./aqualife.ts";
 import type { IslandState } from "./island.ts";
@@ -963,7 +964,9 @@ function settleSpan(input: AquaState, now: number, seen: readonly string[], evol
 function eatOnce(a: AquaState, d: number, t: number): AquaState {
   const pick = pickMeal(a.fish.map((f) => ({ id: f.id, family: f.family, stage: f.stage, crown: f.crown, cm: fishCm(f) })), a.hunger, d);
   if (!pick) return a;
-  const pred = a.fish.find((f) => f.id === pick[0].id)!, prey = a.fish.find((f) => f.id === pick[1].id)!;
+  return eat(a, a.fish.find((f) => f.id === pick[0].id)!, a.fish.find((f) => f.id === pick[1].id)!, t);
+}
+function eat(a: AquaState, pred: AquaFish, prey: AquaFish, t: number): AquaState {
   return pushNews({ ...a, fish: a.fish.filter((f) => f.id !== prey.id) }, {
     id: pred.id, family: pred.family, stage: pred.stage, ...(pred.species ? { species: pred.species } : {}),
     ate: { id: prey.id, family: prey.family, stage: prey.stage, ...(prey.species ? { species: prey.species } : {}) }, at: t,
@@ -1287,6 +1290,31 @@ export function releaseFish(st: IslandState, id: number, now: number): AquaResul
   if (!r.ok || !isEventFamily(f.family) || !(st.eventKept ?? []).includes(f.family) || a.fish.some((q) => q.id !== id && q.family === f.family)) return r;
   const left = (st.eventKept ?? []).filter((k) => k !== f.family);
   return { ...r, state: { ...r.state, eventKept: left.length ? left : undefined } };
+}
+
+/** 사냥시키면 먹힐 물고기(2026-12-28, lib/huntcall) — 카드가 먼저 보여 준다. 사냥꾼이 아니거나 먹을 만한 게 없으면 null */
+export function huntTarget(a: Pick<AquaState, "fish">, predId: number): AquaFish | null {
+  const row = (f: AquaFish) => ({ id: f.id, family: f.family, stage: f.stage, crown: f.crown, cm: fishCm(f), grade: GRADES.indexOf(speciesOf(f.species)?.grade ?? familyOf(f.family)?.finals[0].grade ?? GRADES[0]) });
+  const pred = a.fish.find((f) => f.id === predId);
+  if (!pred) return null;
+  const hit = weakestPrey(row(pred), a.fish.map(row));
+  return hit ? a.fish.find((f) => f.id === hit.id) ?? null : null;
+}
+/** 사냥시키기 — 먹이가 수조에서 빠지고 소식(ate)이 남는다. 그 소식으로 두 폰 모두 3D 사냥 장면 · 잡아먹혔어요 카드 · 추모 칸이 예전 사냥과 똑같이 나온다.
+ *  preyId = 카드가 보여 준 먹이. 그 사이 수조가 바뀌어 제일 약한 놈이 달라졌으면 먹지 않는다(보여 준 것과 다른 물고기가 사라지지 않게) */
+export function huntNow(st: IslandState, predId: number, preyId: number, now: number): AquaResult {
+  const { s, a } = begin(st, now);
+  const pred = a.fish.find((f) => f.id === predId);
+  if (!pred) return { ok: false, reason: "이미 떠난 물고기예요" };
+  if (!isHuntCaller(pred.family)) return { ok: false, reason: "사냥을 시킬 수 없는 물고기예요" };
+  if (pred.stage === 0) return { ok: false, reason: "아직 어려서 사냥을 못 해요" };
+  const today = kstDate(now);
+  if (huntCallsLeft(s, predId, today) <= 0) return { ok: false, reason: `배가 불러요 — 하루에 ${HUNT_CALLS_PER_DAY}번까지만 사냥해요` };
+  const prey = huntTarget(a, predId);
+  if (!prey) return { ok: false, reason: "잡아먹을 만큼 작은 물고기가 없어요" };
+  if (prey.id !== preyId) return { ok: false, reason: "그 사이 수조가 바뀌었어요 — 먹이를 다시 봐 주세요" };
+  const r = put(s, eat(a, pred, prey, now), s.coins, `${josa(fishName(pred), "이/가")} ${josa(fishName(prey), "을/를")} 잡아먹었어요`);
+  return r.ok ? { ...r, state: { ...r.state, aquaHunt: noteHuntCall(s, predId, today) } } : r;
 }
 
 /* ── 대기 그물(2026-11-05) ─────────────────────────────
