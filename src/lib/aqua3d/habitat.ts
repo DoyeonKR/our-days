@@ -300,6 +300,13 @@ const SAND_TILE = ".19", ROCK_TILE = ".135";
 export const SWASH_GLSL = `float aquaSwashTop(float s){return .20+.16*texture2D(aquaWaveMap,vec2(s*.031,.37)).b;}
 float aquaSwash(float s,float t){float n=texture2D(aquaWaveMap,vec2(s*.031,.37)).b,m=texture2D(aquaWaveMap,vec2(s*.07,.83)).b;float a=fract(t*.135+n*.9),b=fract(t*.104+m*.7+.47);
 float u=smoothstep(0.,.30,a)*(1.-smoothstep(.34,.98,a)),v=smoothstep(0.,.30,b)*(1.-smoothstep(.34,.98,b));return .02+max(u*(.7+.3*m),v*.8)*(.20+.16*n);}`;
+/** 이 단계의 바닥 높이 지도 — 그리는 모래 그물 · heightAt(걷는 발 · 그림자) · 재는 도구(landwalk.mjs)가 모두 이 표 하나를 읽는다. 유리 밖(x > 5.05)은 그 줄의 해변 높이로 메운다 */
+export function tankBed(tier: number, beach: boolean | "hall") {
+  if (!beach) return sampledBed((x, z) => substrateHeight(x, z, tier, beach));
+  const bed = sampledBed((x, z) => substrateHeight(x, z, tier, beach), 136, 64, -5, BEACH_MESH_X), cols = bed.nx + 1;
+  for (let j = 0; j <= bed.nz; j++) { const top = bed.sample(6.3, -3 + (j * 6) / bed.nz); for (let i = 0; i < cols; i++) if (-5 + (i * (BEACH_MESH_X + 5)) / bed.nx > 5.05) { const k = j * cols + i; bed.values[k] = Math.max(bed.values[k], top); } }
+  return bed;
+}
 export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: number) => number;
   /** 물고기를 가까이 따라갈 때(0 ~ 1) — 뒤 물에 비스듬한 굵은 빛줄기와 느린 얼룩을 드러낸다. 전체 보기(0)는 그대로다(2026-12-22: 따라가면 배경이 빈 파랑이었다. 작은 부유물은 켜도 안 보여 굵은 것으로 바꿨다) */ setNear: (k: number) => void;
   /** 모래사장(8단계부터) — 높이 y(월드)의 물가 가로 위치(월드). 모래사장이 없으면 없다 */ shoreX?: (y: number, z?: number) => number;
@@ -314,7 +321,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const root = new T.Group(); root.name = `aquascape-${tier}`;
   let disposed=false;
   // 옆으로 늘리면 root 가 가로로 늘어난다 — 바깥에서 묻는 x 는 늘어난 좌표다. 해변 단계는 오른쪽 바깥(BEACH_MESH_X)까지 이어진다
-  const bed=beach?sampledBed((x,z)=>substrateHeight(x,z,tier,beach),136,64,-5,BEACH_MESH_X):sampledBed((x,z)=>substrateHeight(x,z,tier,beach));
+  const bed=tankBed(tier,beach);
   const time = { value: 0 }, heightAt = (x: number, z: number) => WORLD.floor + (bed.sample(x / root.scale.x, z / root.scale.z) - WORLD.floor) * root.scale.y;
   const sandTex = sandMap(512), woodMap = surfaceMap("wood");
   sandTex.map.repeat.set(3, 1.8); sandTex.bump.repeat.set(3, 1.8);
@@ -380,9 +387,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const pos = terrain.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, bed.values[i]);
   // 유리 밖 해변의 앞 모서리(2026-12-22) — 둑이 앞뒤로 휘어 있어 앞유리 쪽에선 둑이 유리 밖(x > 5)까지 밀려나, 해변 앞 모서리에 바닥까지 꺼진 웅덩이가 남았다(위에서 보면 검은 네모 얼룩).
-  //  유리 밖은 그 줄의 해변 높이로 메운다. 그물 모양만 바꾸고 높이 지도(bed)는 그대로라 물속 바닥 · 걷는 자리는 예전과 같다
-  const shoreBed = (x: number, z: number) => beach && x > 5.05 ? Math.max(bed.sample(x, z), bed.sample(6.3, z)) : bed.sample(x, z);
-  if (beach) for (let i = 0; i < pos.count; i++) if (pos.getX(i) > 5.05) pos.setY(i, Math.max(pos.getY(i), bed.sample(6.3, pos.getZ(i))));
+  //  유리 밖은 그 줄의 해변 높이로 메운다 — tankBed 가 높이 지도에 바로 적는다(2026-12-28: 예전엔 그물만 돋워서 유리 밖을 걷는 몸의 발 · 그림자가 모래에 최대 0.2 묻혔다)
+  const shoreBed = bed.sample;
   // 가파른 모래사장 경사에서 무늬가 세로로 늘어지지 않게 — 가로 무늬 좌표를 x 가 아니라 면을 따라 잰 길이로(평평한 곳은 예전과 같다)
   if (beach) { const uvA = terrain.attributes.uv, cols = bed.nx + 1;
     for (let r = 0; r < pos.count / cols; r++) { let len = 0; for (let c = 0; c < cols; c++) { const i = r * cols + c; if (c) { const j = i - 1; len += Math.hypot(pos.getX(i) - pos.getX(j), pos.getY(i) - pos.getY(j)); } uvA.setX(i, len / 10); } } }

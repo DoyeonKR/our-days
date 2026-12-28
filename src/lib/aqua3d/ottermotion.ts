@@ -31,7 +31,7 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
     const b = (fore ? [`fin_${s}`, `fin_${s}_tip`, `paw_${s}`] : [`leg_${s}`, `knee_${s}`, `ankle_${s}`]).map(bone), par = fore ? CHEST : HIP, hip = b[0].position.clone(), d1 = b[1].position.clone(), d2 = b[2].position.clone(), n = d1.clone().cross(d2), W = rest[par].clone().add(hip).add(d1).add(d2), home = new T.Vector3(W.x, 0, W.z), d3 = new T.Vector3(1, 0, 0), hz = new T.Vector3(0, 0, fore ? 1 : -1);
     return { b, side, fore, par, hip, l1: d1.length(), l2: d2.length(), d1, d2, d3, hz, r1: basis(d1, n, new T.Quaternion()).invert(), r2: basis(d2, n, new T.Quaternion()).invert(), r3: basis(d3, hz, new T.Quaternion()).invert(), f1: basis(d1, hz, new T.Quaternion()).invert(), f2: basis(d2, hz, new T.Quaternion()).invert(), g: { home, at: home.clone(), from: home.clone(), phase, swing: false } as unknown as Leg, wrist: W.y - sole };
   });
-  const W = new Walker(limbs.map((l) => l.g), 0, 0.045, 0.3);
+  const W = new Walker(limbs.map((l) => l.g), 0, 0.062, 0.3);
   const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qb = new T.Quaternion(), qg = new T.Quaternion(), pi = new T.Quaternion(), g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion(), w1 = new T.Quaternion(), w2q = new T.Quaternion(), w3 = new T.Quaternion(), wq = new T.Quaternion();
   const J = new T.Vector3(), t = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), d3 = new T.Vector3(), nn = new T.Vector3(), pole = new T.Vector3(), c = new T.Vector3(), fwd = new T.Vector3(), hn = new T.Vector3();
   const pace = new Pace(), ph = (inner.id % 97) * 0.39; let landS = -1, raftS = 0, swim = (inner.id % 11) / 11, power = 1, move = 0, sitS = 0, roll = 0, rollT = 6 + (inner.id % 9), last = NaN, paddle = 0;
@@ -41,7 +41,8 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
     const p = (pose ?? {}) as SwimPose & { land?: number; fours?: number; belly?: number; upright?: number }; pace.step(inner, time, p); const { dt, vel } = pace, ex = (tau: number) => pace.ex(tau), clk = pace.clock + ph, turn = clampN(pace.turn, -1.1, 1.1);
     const want = Math.max(ease(0.55, 0.95, p.land ?? 0), p.fours ?? 0); if (landS < 0) landS = want; landS += (want - landS) * ex(0.35); const gl = landS < 0.002 ? 0 : landS, sw = 1 - gl; raftS += (clamp01(p.belly ?? 0) - raftS) * ex(0.7); const raft = raftS * sw;
     inner.getWorldQuaternion(wq); fwd.set(1, 0, 0).applyQuaternion(wq); const head = Math.atan2(-fwd.z, fwd.x), dy = head - last, om = dt > 0 && !Number.isNaN(last) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / dt, -4, 4) : 0; last = head;
-    const V = vel * 2; if (gl > 0.02) W.step(dt, V, 0, om, 0); const go = ease(0.02, 0.12, V + Math.abs(om) * 0.12); move += (go - move) * ex(0.25); const wk = W.walk * Math.PI * 2, still = gl * (1 - move), gm = gl * move;
+    // 2026-12-28 — 디딘 발은 거른 빠르기가 아니라 이번 프레임에 실제로 나아간 만큼 물러난다
+    const V = vel * 2; if (gl > 0.02) W.step(dt, lerp(V, pace.raw * 2, 0.7), 0, om, 0); const go = ease(0.02, 0.12, V + Math.abs(om) * 0.12); move += (go - move) * ex(0.25); const wk = W.walk * Math.PI * 2, still = gl * (1 - move), gm = gl * move;
 
     /* ── 물결 ── 몇 번 세게 치고 미끄러진다. 아주 느리면(0.22 아래) 물결 대신 네 발을 번갈아 젓는다 */
     const slow = sea ? 0 : Math.max(raft, ease(0.26, 0.14, vel)); paddle += (slow - paddle) * ex(0.4); const cyc = mod1((clk + 0.5 * Math.sin(clk * 0.6)) / 3.1), on = cyc < 0.68 || vel > 0.8 ? 1 : 0.34; power += (on - power) * ex(0.28); // 2026-12-25 — 미끄러질 때도 몸이 굳지 않게(0.16 → 0.34), 치기와 미끄러지기 사이를 더 천천히 넘는다
@@ -53,7 +54,7 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
 
     /* ── 척추 ── 자세는 모델 틀의 절대 각(앞 → 뒤). 각이 + 면 그 마디의 뒤가 내려간다 */
     const WAVE = [0.04, 0.065, 0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.45, 0.5], // 2026-12-25 — 가슴 · 허리도 같이 물결친다(예전엔 몸통이 널빤지처럼 곧고 꼬리만 흔들렸다)
-       WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = sea ? [-0.72, -0.74, -0.3, -0.08, 0.04, 0.14, 0.3, 0.42, 0.5, 0.55] : [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
+       WALK = [-0.02, 0.1, -0.14, -0.06, 0.1, 0.34, 0.42, 0.34, 0.16, 0.04], STAND = [0.06, 0.5, -0.06, -0.05, 0.06, 0.32, 0.44, 0.36, 0.17, 0.02], SNIFF = [-0.34, -0.34, -0.2, -0.08, 0.08, 0.32, 0.42, 0.34, 0.16, 0.04], SIT = [0.1, 1.1, 1.24, 1.2, 1.05, 0.62, 0.4, 0.1, 0, 0], RAFT = sea ? [-0.62, -0.66, -0.3, -0.12, -0.02, 0.05, 0.1, 0.12, 0.1, 0.06] : [0.14, 0.34, 0.22, 0.12, 0.07, 0.05, 0.04, 0.02, 0, 0], GAIT = [0.05, 0.09, 0.07, 0, -0.07, -0.08, 0.04, 0.12, 0.16, 0.16];
     for (let i = 0; i < N; i++) {
       const k = i / (N - 1), wave = A * WAVE[i] * Math.sin(s0 - i * 0.66) * 1.15 + (i === 0 ? -0.6 * A * 0.07 * Math.sin(s0 - 0.66) : 0);
       const land = lerp(lerp(lerp(STAND[i], SNIFF[i], sniff), WALK[i], move), SIT[i], U) + gm * (i >= 2 && i <= 5 ? 0.035 * Math.sin(2 * wk + 0.5 - i * 0.5) : i < 2 ? 0.03 * Math.sin(2 * wk) : 0) + still * (i === 0 ? 0.04 * Math.sin(clk * 9) * sniff : i > 1 && i < 5 ? 0.008 * Math.sin(clk * 1.7) : 0);
@@ -86,15 +87,16 @@ export function otterMotion(inner: T.Group, sea = false): (time: number, effort:
         const fl = Math.sin(s0 - 5 * 0.66 - 1.2) * A;
         a1 = lerp(sea ? -1.16 + 0.3 * kick : -1.04 + 0.4 * kick, -0.25 + 0.4 * row, paddle); a2 = lerp(sea ? -1.5 + 0.26 * kick : -1.48 + 0.3 * kick, -1.15 + 0.5 * row + 0.2 * lift, paddle); a3 = lerp((sea ? -1.6 : -1.46) + (sea ? 0.6 : 0.42) * fl, -1.0 + 0.85 * row, paddle); sp = lerp(sea ? 0.26 : 0.3, 0.34, paddle); }
       if (sea && raft > 0.001) { // 누운 자세(몸이 뒤집혀 있어 '아래' 가 하늘) — 앞발은 가슴 앞에 모으고 뒷발은 발가락을 들고 까딱인다
-        const w = Math.sin(clk * 0.9 + l.side * 1.4), F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.95 + 0.05 * w, -1.15 + 0.08 * w, -1.12 + 0.16 * Math.sin(clk * 0.7 + l.side * 1.1), 0.42];
+        // 2026-12-28 — 뒷발은 꼬리 옆에 모아 물갈퀴를 하늘로 세운다(예전엔 두 다리가 양옆으로 벌어져 뒤로 뻗은 노 같았다). 발끝은 머리 쪽으로 살짝 굽고, 가끔 한 발씩 물을 젓는다
+        const w = Math.sin(clk * 0.9 + l.side * 1.4), scull = ease(0.35, 0.8, Math.sin(clk * 0.29 + 2)) * Math.sin(clk * 2.1 + l.side * 1.57), toe = 0.22 + 0.12 * Math.sin(clk * 0.7 + l.side * 1.1) - 0.42 * scull, F = l.fore ? [-0.12 + 0.08 * w, lerp(1.42, 0.7 + 0.4 * w, rub) - crack * 0.6 * hit, lerp(1.95, 2.0, rub) - 0.35 * crack * hit, lerp(-0.34, -0.14, rub)] : [-0.8 + 0.06 * w, -1.3 + 0.1 * w, toe, 0.13];
         a1 = lerp(a1, F[0], raft); a2 = lerp(a2, F[1], raft); a3 = lerp(a3, F[2], raft); sp = lerp(sp, F[3], raft);
       }
-      ang(a1, sp, l.side, d1); ang(a2, sp * 0.6, l.side, d2); ang(a3, 0.12, l.side, d3);
+      ang(a1, sp, l.side, d1); ang(a2, sp * 0.6, l.side, d2); ang(a3, l.fore ? 0.12 : lerp(0.12, 0.2, sea ? raft : 0), l.side, d3);
       g1.copy(basis(d1, l.hz, qa)).multiply(l.f1); g2.copy(basis(d2, l.hz, qa)).multiply(l.f2); g3.copy(basis(d3, l.hz, qa)).multiply(l.r3);
       if (gl > 0.001) {
         const k = l.g, air = Math.max(0, k.at.y), hang = l.fore ? U : 0;
         t.set(k.at.x + (l.fore ? 0 : 0.085 * U), G + l.wrist + air + (l.fore ? 0 : 0.35 * air), k.at.z * (l.fore ? 0.96 : 0.96 + 0.32 * U)).sub(J).applyQuaternion(pi); pole.set(l.fore ? -1 : 1, 0.1, l.side * 0.3).applyQuaternion(pi); twoBone(t, l.l1, l.l2, pole, d1, d2, nn);
-        d3.set(Math.cos(air * 9), -Math.sin(air * 9), 0).applyQuaternion(pi); hn.copy(l.hz).applyQuaternion(pi);
+        d3.set(Math.cos(air * 3.2), -Math.sin(air * 3.2), 0).applyQuaternion(pi); hn.copy(l.hz).applyQuaternion(pi);
         w1.copy(basis(d1, nn, qa)).multiply(l.r1); w2q.copy(basis(d2, nn, qa)).multiply(l.r2); w3.copy(basis(d3, hn, qa)).multiply(l.r3);
         // 앉아 망볼 땐 앞발을 가슴 앞에 늘어뜨린다
         if (hang > 0.001) { const w = 0.05 * Math.sin(clk * 1.4 + l.side); ang(0.5 + w, 0.12, l.side, d1).applyQuaternion(qb.setFromAxisAngle(Z, 1.1)).applyQuaternion(pi); ang(1.05 + w, -0.05, l.side, d2).applyQuaternion(pi); ang(0.15 + w, 0, l.side, d3).applyQuaternion(pi); hn.copy(l.hz).applyQuaternion(pi); w1.slerp(qa.copy(basis(d1, hn, qb)).multiply(l.f1), hang); w2q.slerp(qa.copy(basis(d2, hn, qb)).multiply(l.f2), hang); w3.slerp(qa.copy(basis(d3, hn, qb)).multiply(l.r3), hang); }

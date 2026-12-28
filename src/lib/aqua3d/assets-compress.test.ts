@@ -14,7 +14,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { SPOT_FAMILY_KEYS } from "../spotfamilies.ts";
 
 /** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
-const RIGS = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, { bones: number; texture: number }>;
+// + 긴 몸(2026-12-28, longbody/) — 등뼈 14마디라 18관절, 용 물고기는 수염 · 뒤 지느러미 · 꼬리 부채까지 31관절
+const RIGS = Object.assign({}, ...["galapagos/sculpt/rigs.json", "longbody/rigs.json"].map((f) => JSON.parse(readFileSync(`design/aqua3d-review/${f}`, "utf8")))) as Record<string, { bones: number; texture: number }>;
 const rigOf = (key: string) => RIGS[key] ?? RIGS[key.replace(/^(fry|juv)_/, "")];
 /** 물고기 틀(design/FISH-FRAMEWORK.md, 2026-12-16)로 지은 모델 — 색 · 굴곡 · 광택 그림 세 장을 담는다. 한 장씩의 크기 상한(512)은 다른 모델과 같다. 파일은 130KB 안쪽(slim.mjs). */
 const MAPPED = new Set(["bluefin_tuna", "great_white", "megamouth", "juv_sunfish", "toothfish", "juv_toothfish", "sunfish"]);

@@ -5,27 +5,27 @@
  *  값은 종 · id 만으로 정해진다(저장 칸 없음 · Math.random 없음 — 두 기기가 같은 모습을 본다). import 없음(node 시험이 그대로 읽는다). */
 
 /** 종 특성 — rest 한 바퀴 중 뭍에서 쉬는 몫 · per 한 바퀴 길이 배수(작을수록 자주 들락날락) · shy 북극곰에 놀라는 정도(0 대담 ~ 1 겁 많음) */
-export type HaulSpecies = { rest: number; per: number; shy: number; word: string; /** 쉬는 몫을 한 마리마다 바꾸지 않는다(사용자가 정한 값) */ fixRest?: boolean; /** 가족으로 붙어 다닌다 — habits 의 pod 와 같아야 한다(haultraits.test 가 견준다) */ pod?: boolean };
+export type HaulSpecies = { rest: number; per: number; shy: number; word: string; /** 뭍에서 걷는 빠르기(그려진 몸길이 배/초, 2026-12-28) — 길(landstroll)과 발걸음이 같이 쓴다 */ walk?: number; /** 쉬는 몫을 한 마리마다 바꾸지 않는다(사용자가 정한 값) */ fixRest?: boolean; /** 가족으로 붙어 다닌다 — habits 의 pod 와 같아야 한다(haultraits.test 가 견준다) */ pod?: boolean };
 const BASE: HaulSpecies = { rest: 0.5, per: 1, shy: 0.5, word: "" };
 /** 점박이물범의 쉼 50% 는 사용자가 정한 값이다(2026-11-15 "수영 반 쉼 반") — 그대로 둔다. 다른 종도 0.38 ~ 0.56 안 */
 const SPECIES: Record<string, HaulSpecies> = {
-  spotted_seal: { rest: 0.5, per: 1.1, shy: 0.7, word: "조심스럽고 느긋한 종", fixRest: true, pod: true },
-  fur_seal: { rest: 0.46, per: 0.9, shy: 0.45, word: "부지런히 오가는 종", pod: true },
-  steller_sea_lion: { rest: 0.52, per: 1.2, shy: 0.15, word: "대담하고 묵직한 종", pod: true },
-  japanese_sea_lion: { rest: 0.48, per: 1, shy: 0.3, word: "호기심 많은 종", pod: true },
+  spotted_seal: { rest: 0.5, per: 1.1, shy: 0.7, walk: 0.24, word: "조심스럽고 느긋한 종", fixRest: true, pod: true },
+  fur_seal: { rest: 0.46, per: 0.9, shy: 0.45, walk: 0.3, word: "부지런히 오가는 종", pod: true },
+  steller_sea_lion: { rest: 0.52, per: 1.2, shy: 0.15, walk: 0.25, word: "대담하고 묵직한 종", pod: true },
+  japanese_sea_lion: { rest: 0.48, per: 1, shy: 0.3, walk: 0.29, word: "호기심 많은 종", pod: true },
   sea_otter: { rest: 0.5, per: 0.85, shy: 0.6, word: "물 위에서 쉬는 종", pod: true },
-  otter: { rest: 0.38, per: 0.65, shy: 0.8, word: "쉴 새 없이 들락날락하는 종", pod: true },
-  walrus: { rest: 0.56, per: 1.45, shy: 0.05, word: "오래 눕고 꿈쩍 않는 종", pod: true },
-  emperor_penguin: { rest: 0.5, per: 1.15, shy: 0.5, word: "점잖게 오래 서 있는 종" },
-  gentoo_penguin: { rest: 0.42, per: 0.75, shy: 0.6, word: "바쁘게 오가는 종" },
-  adelie_penguin: { rest: 0.4, per: 0.7, shy: 0.75, word: "성급하고 겁 많은 종" },
-  chinstrap_penguin: { rest: 0.44, per: 0.8, shy: 0.55, word: "씩씩하게 오가는 종" },
-  galapagos_penguin: { rest: 0.44, per: 0.8, shy: 0.6, word: "작고 재빠른 종" },
-  galapagos_fur_seal: { rest: 0.5, per: 1.05, shy: 0.5, word: "그늘을 좋아하는 종", pod: true },
-  galapagos_sea_lion: { rest: 0.5, per: 0.95, shy: 0.2, word: "사람을 겁내지 않는 종", pod: true },
-  marine_iguana: { rest: 0.56, per: 1.5, shy: 0.25, word: "볕을 오래 쬐는 종" },
-  kappa: { rest: 0.46, per: 0.85, shy: 0.35, word: "장난기 많은 종" },
-  yujin: { rest: 0.54, per: 1.25, shy: 0.2, word: "해변을 오래 거니는 사람" },
+  otter: { rest: 0.38, per: 0.65, shy: 0.8, walk: 0.46, word: "쉴 새 없이 들락날락하는 종", pod: true },
+  walrus: { rest: 0.56, per: 1.45, shy: 0.05, walk: 0.16, word: "오래 눕고 꿈쩍 않는 종", pod: true },
+  emperor_penguin: { rest: 0.5, per: 1.15, shy: 0.5, walk: 0.26, word: "점잖게 오래 서 있는 종" },
+  gentoo_penguin: { rest: 0.42, per: 0.75, shy: 0.6, walk: 0.42, word: "바쁘게 오가는 종" },
+  adelie_penguin: { rest: 0.4, per: 0.7, shy: 0.75, walk: 0.45, word: "성급하고 겁 많은 종" },
+  chinstrap_penguin: { rest: 0.44, per: 0.8, shy: 0.55, walk: 0.42, word: "씩씩하게 오가는 종" },
+  galapagos_penguin: { rest: 0.44, per: 0.8, shy: 0.6, walk: 0.42, word: "작고 재빠른 종" },
+  galapagos_fur_seal: { rest: 0.5, per: 1.05, shy: 0.5, walk: 0.26, word: "그늘을 좋아하는 종", pod: true },
+  galapagos_sea_lion: { rest: 0.5, per: 0.95, shy: 0.2, walk: 0.29, word: "사람을 겁내지 않는 종", pod: true },
+  marine_iguana: { rest: 0.56, per: 1.5, shy: 0.25, walk: 0.24, word: "볕을 오래 쬐는 종" },
+  kappa: { rest: 0.46, per: 0.85, shy: 0.35, walk: 0.46, word: "장난기 많은 종" },
+  yujin: { rest: 0.54, per: 1.25, shy: 0.2, walk: 0.62, word: "해변을 오래 거니는 사람" },
 };
 export const haulSpecies = (key: string, family?: string): HaulSpecies => SPECIES[key] ?? (family ? SPECIES[family] : undefined) ?? BASE;
 export const HAUL_SPECIES_KEYS: readonly string[] = Object.keys(SPECIES);

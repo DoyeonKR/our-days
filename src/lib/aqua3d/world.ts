@@ -465,6 +465,20 @@ export function floorPose(heightAt: (x: number, z: number) => number, x: number,
   return out;
 }
 
+/** 발밑 그림자 한 장의 자리 — 그 자리 모래의 기울기에 맞춰 눕힌다(2026-12-28). e 는 4×4 행렬(열 우선) 16칸.
+ *  예전엔 늘 수평이라 해변 비탈(약 8°)에서 오르막 쪽 절반이 모래에 묻히고 내리막 쪽은 떠서, 발이 모래에 닿아도 몸이 떠 보였다.
+ *  up(0~1): 서서 걷는 몸(펭귄 · 갓파 · 유진)은 몸길이가 아니라 발 둘레만 한 둥근 그림자 */
+export function floorShade(heightAt: (x: number, z: number) => number, x: number, z: number, dx: number, dz: number, size: number, up: number, e: number[] | Float32Array, out = SHADE) {
+  const l = hyp2(dx, dz), ux = l > 1e-6 ? dx / l : 1, uz = l > 1e-6 ? dz / l : 0, long = size * (1 - 0.5 * up), wide = size * (0.5 - 0.08 * up); floorPose(heightAt, x, z, ux, uz, Math.max(long, 0.05), out);
+  // 앞 f = (ux, 기울기, uz) · 옆 s = (-uz, 옆 기울기, ux) · 위 n = s × f
+  const sf = out.slope, ss = -Math.tan(out.roll), fl = Math.hypot(1, sf), sl = Math.hypot(1, ss), fx = ux / fl, fy = sf / fl, fz = uz / fl, sx = -uz / sl, sy = ss / sl, sz = ux / sl;
+  let nx = sy * fz - sz * fy, ny = sz * fx - sx * fz, nz = sx * fy - sy * fx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+  e[0] = fx * long; e[1] = fy * long; e[2] = fz * long; e[3] = 0; e[4] = nx; e[5] = ny; e[6] = nz; e[7] = 0; e[8] = sx * wide; e[9] = sy * wide; e[10] = sz * wide; e[11] = 0; e[12] = x; e[13] = out.ground + 0.02; e[14] = z; e[15] = 1;
+}
+const SHADE = { pitch: 0, roll: 0, slope: 0, ground: 0 };
+/** 뭍에 닿은 몸의 그림자 몫(0~1) — 물속 그림자는 몸보다 작고 옅어서, 배를 깐 몸 밑에선 통째로 가려졌다. 몸이 모래에서 뜨면(파도 위 · 누운 해달) 0 */
+export const landShade = (land: number, h: number, shown: number) => clamp(land, 0, 1) * clamp(2 - (2 * h) / Math.max(0.05, shown), 0, 1);
+
 /** 돌 때 몸을 안쪽으로 기울인다(비행기처럼, 최대 10°). turn 은 course.turn(+Y 축 기준 rad/s) — 엔진은 몸 앞 축(로컬 x)으로 이만큼 돌린다 */
 export const bankAngle = (turn: number) => clamp(-turn * 0.09, -0.1745, 0.1745);
 

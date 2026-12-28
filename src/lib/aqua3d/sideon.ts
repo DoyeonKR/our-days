@@ -21,6 +21,12 @@ export const SIDE_ON: Readonly<Record<string, number>> = {
 };
 export const SIDE_ON_DEFAULT = 0.3;
 export const sideOnOf = (family: string) => SIDE_ON[family] ?? SIDE_ON_DEFAULT;
+/** 뭍에 선 정도(0 물속 ~ 1 땅 위) — 땅을 딛는 몸은 카메라 쪽으로 돌리지도, 도는 쪽으로 기울이지도 않고 머리를 길 방향에 바로 맞춘다(2026-12-28).
+ *  물속처럼 천천히 따라 돌면(초당 2.8) 가는 쪽과 몸이 어긋나 디딘 발이 옆으로 미끄러졌다(북극곰만 12 로 따로 뒀다). 화면(scene.ts)과 재는 도구(landwalk.mjs)가 같이 쓴다 */
+export const landHold = (land: number | undefined) => { const t = Math.max(0, Math.min(1, ((land ?? 0) - 0.5) / 0.45)); return t * t * (3 - 2 * t); };
+export const TURN_SWIM = 2.8, TURN_LAND = 12;
+/** 몸이 길 방향을 따라 도는 빠르기(초당 몫) */
+export const turnRate = (land: number | undefined, quad = false) => (quad ? TURN_LAND : TURN_SWIM + (TURN_LAND - TURN_SWIM) * landHold(land));
 // 프레임마다 물고기마다 불린다 — Math.hypot 대신 제곱근(쓰레기 · 시간이 덜 든다, habits.hyp2 와 같은 이유)
 const hyp2 = (a: number, b: number) => Math.sqrt(a * a + b * b);
 const hyp3 = (a: number, b: number, c: number) => Math.sqrt(a * a + b * b + c * c);

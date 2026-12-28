@@ -84,7 +84,7 @@ test("화면 — 누르면 놀란다(먹물 · 모래) · 놀란 만큼 자리 �
   assert.match(src, /"sand",new T\.Color/);
   assert.match(src, /m\.root\.scale\.setScalar\(m\.scale\*sp\.puff\)/);
   const step = readFileSync("src/lib/aqua3d/fishstep.ts", "utf8");
-  assert.match(step, /haulBlend\(id, elapsed, m\.length, wide, WORLD\.floor/);
+  assert.match(step, /haulBlend\(id, elapsed, drawnLen\(m\), wide, WORLD\.floor/);
 });
 
 test("쉼터 바위는 보이는 곳부터 — 양옆 끝 · 뒤 · 앞을 가린 바위보다 가운데 · 앞 바위(2026-11-14 물범이 수초에 가려 안 보였다)", async () => {

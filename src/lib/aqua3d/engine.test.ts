@@ -10,6 +10,7 @@ import { GlbLibrary, disposeGlbScene, flushGlbCache, glbCacheState, setGlbSource
 import { ModelKit } from "./models.ts";
 import { waterLit, CAUSTIC_GLSL } from "./waterlight.ts";
 import { appCss } from "../cssfiles.ts";
+import { turnRate } from "./sideon.ts";
 
 const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 const read = (p: string) => readFileSync(p, "utf8");
@@ -49,8 +50,9 @@ test("제작 모델 도착은 모아서 한 프레임에 갈아 끼운다 · 돌
   assert.match(scene, /queueSwap\(\(\)=>/);
   assert.match(scene, /if\(swaps\.length&&time-lastFlush>=150\)\{lastFlush=time;flushSwaps\(\);\}/);
   assert.match(scene, /if\(dt===0\|\|m\.fresh\|\|qk>=1\)\{m\.root\.quaternion\.copy\(targetQuat\);m\.fresh=false;\}/);
-  // 바로 맞추는 건 새 물고기 · 물고 있는 사냥 장면의 둘뿐(qk 1) — 나머지는 초당 2.8 로 따라 돈다
-  assert.match(scene, /const qk=m===mealGhost\|\|m===mealPredS\?\(mealLock\?1:dt\*10\):dt\*\(\(m as unknown as StepFish\)\.swim\?\.quad\?12:2\.8\);/);
+  // 바로 맞추는 건 새 물고기 · 물고 있는 사냥 장면의 둘뿐(qk 1) — 나머지는 물속 초당 2.8, 땅을 딛는 몸은 12 로 따라 돈다(sideon.turnRate — 2026-12-28)
+  assert.match(scene, /const qk=m===mealGhost\|\|m===mealPredS\?\(mealLock\?1:dt\*10\):dt\*turnRate\(m\.course\.land,!!\(m as unknown as StepFish\)\.swim\?\.quad\);/);
+  assert.equal(turnRate(0), 2.8); assert.equal(turnRate(1), 12); assert.equal(turnRate(undefined), 2.8); assert.equal(turnRate(0, true), 12);
   // 크기만 바뀌면(주소창 · 전체 보기) 돌아가는 중엔 그리지 않는다
   assert.match(scene, /const resize=\(\)=>\{[\s\S]*?if\(!active\)draw\(0\);\};/);
 });
@@ -263,7 +265,7 @@ test("깊이 안개 · 물고기 그림자", () => {
   assert.match(scene, /dist=camD\+\(near-camD\)\*focusK/);
   assert.match(scene, /"fish-floor-shadows"/);
   assert.match(scene, /fishShadows\.setMatrixAt\(i,shadowDummy\.matrix\)/);
-  assert.match(scene, /diffuseColor\.a\*=vColor\.g/);
+  assert.match(scene, /diffuseColor\.a=opacity\*pow\(diffuseColor\.a\/opacity,1\.-\.5\*dryK\)\*\(min\(vColor\.g,1\.\)\+\.75\*dryK\)/); // 물속(초록 값 1 이하)은 예전 식 그대로 · 뭍에선 가장자리까지(2026-12-28)
 });
 
 test("움직임 자리 — 먹이 · 장식 피하기 · 서로 비켜 가기에 쓸 값을 매 프레임 할당 없이 채운다", () => {

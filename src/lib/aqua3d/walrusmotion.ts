@@ -8,6 +8,7 @@
 import * as T from "three";
 import type { SwimPose } from "./anatomy.ts";
 import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
+import { Plant } from "./footplant.ts";
 
 /** 발이 땅에 붙어 있는 몫 · 한 바퀴에 나아가는 거리(몸길이) · 길의 몸 두께(habits restThick 1 — 몸길이 0.12) */
 export const WALRUS_DUTY = 0.68, WALRUS_HEIGHT = 0.12;
@@ -94,6 +95,7 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
   const J = new T.Vector3(), t = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), nn = new T.Vector3(), pole = new T.Vector3();
   const s1 = new T.Vector3(), s2 = new T.Vector3(), s3 = new T.Vector3(), n3 = new T.Vector3(), c = new T.Vector3(), slide = new T.Vector3();
   const g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion();
+  const FP = [new Plant(), new Plant()], HP = [new Plant(), new Plant()], armR = [0.3, 0.3], legZ = [9, 9];
   const pace = new Pace(), ph = (inner.id % 97) * 0.37;
   let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1;
 
@@ -113,7 +115,9 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
     landS += (want - landS) * ex(0.35);
     const gl = landS < 0.002 ? 0 : landS, sw = 1 - gl;
 
-    const go = Math.hypot(vel, 0.08 * turn), stride = walrusStride(go);
+    // 보폭은 팔이 닿는 만큼까지(armR) — 짧으면 그만큼 자주 딛는다
+    const go = Math.hypot(vel, 0.16 * pace.oms), stride = Math.min(walrusStride(go), (0.92 * Math.min(armR[0], armR[1])) / WALRUS_DUTY);
+    const v2 = 2 * pace.raw * gl, om = pace.om * gl, half2 = go > 1e-3 ? (WALRUS_DUTY * stride) / (2 * go) : 0;
     move += (ease(0.015, 0.075, go) - move) * ex(0.32);
     walk = mod1(walk + (gl > 0.02 ? (go / stride) * dt : 0));
 
@@ -200,18 +204,14 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
 
       if (gl > 0.001) {
         const uu = mod1(walk - l.at);
-        let fx: number, lift = 0, tw = 0;
-        if (uu < WALRUS_DUTY) {
-          fx = A - 2 * A * (uu / WALRUS_DUTY);
-        } else {
-          const s = (uu - WALRUS_DUTY) / (1 - WALRUS_DUTY), e = s * s * (3 - 2 * s);
-          fx = -A + 2 * A * e;
-          lift = 0.072 * Math.sin(Math.PI * s);
-          tw = Math.sin(Math.PI * s);
-        }
-        const wristY = G + 0.036;
-        const gx = lerp(l.home.x + 0.02 * sit + 0.04 * nap, l.home.x + 0.03, move) + fx * move;
-        const gz = l.home.z * lerp(lerp(1.12, 1.0, sit), 1.04, move);
+        const wristY = G + 0.036, i = l.side > 0 ? 0 : 1, cz = l.home.z * 1.04, L = 0.985 * (l.l1 + l.l2), dz = Math.max(Math.abs(cz - J.z), 0.05);
+        const R = Math.sqrt(Math.max(0.004, L * L - (J.y - wristY) ** 2 - dz * dz));
+        armR[i] += (R - armR[i]) * (dt > 0 ? ex(0.5) : 1);
+        const f = FP[i];
+        f.step(uu, WALRUS_DUTY, dt, v2, om, 2 * vel * half2, Math.min(l.home.x + 0.03, J.x + armR[i] - A), cz, half2, J.x - R, J.x + R);
+        const lift = 0.072 * f.up, tw = f.up;
+        const gx = lerp(l.home.x + 0.02 * sit + 0.04 * nap, f.x, move);
+        const gz = lerp(l.home.z * lerp(1.12, 1.0, sit), f.z, move);
         t.set(gx, wristY + lift * move, gz).sub(J).applyQuaternion(pi);
         pole.set(-0.75, 0.12, l.side * 0.55).applyQuaternion(pi);
         twoBone(t, l.l1, l.l2, pole, d1, d2, nn);
@@ -250,27 +250,22 @@ export function walrusMotion(inner: T.Group): (time: number, effort: number, pos
       l.b[0].position.copy(l.j);
 
       if (gl > 0.001) {
-        const uu = mod1(2 * walk - l.at), H2 = A / 2;
-        let fx: number, lift = 0;
-        if (uu < WALRUS_DUTY) {
-          fx = H2 - 2 * H2 * (uu / WALRUS_DUTY);
-        } else {
-          const s = (uu - WALRUS_DUTY) / (1 - WALRUS_DUTY), e = s * s * (3 - 2 * s);
-          fx = -H2 + 2 * H2 * e;
-          lift = 0.056 * Math.sin(Math.PI * s);
-        }
+        const f = HP[l.side > 0 ? 0 : 1];
+        f.step(mod1(2 * walk - l.at), WALRUS_DUTY, dt, v2, om, vel * half2, l.home.x, l.side * Math.min(Math.abs(l.home.z), legZ[l.side > 0 ? 0 : 1]), half2 / 2);
+        const fx = f.x - l.home.x, lift = 0.056 * f.up;
         const fwd = Math.max(sit, move);
-        const hy = Math.min(l.l1 * 0.95, J.y - (G + 0.032 + lift * move));
+        const hw = J.y - (G + 0.032 + lift * move), hy = Math.min(l.l1 * 0.95, hw);
         const hx = clampN(l.home.x + (fx + 0.005) * move - 0.05 * (1 - fwd) - J.x, -1, 1);
         const room = Math.sqrt(Math.max(1e-4, l.l1 * l.l1 - hy * hy));
         const dx = clampN(hx, -0.98 * room, 0.98 * room);
         t.set(dx, -hy, l.side * Math.sqrt(Math.max(1e-5, room * room - dx * dx)));
+        { const j = l.side > 0 ? 0 : 1, w = l.side * (J.z + t.z) + 0.03; legZ[j] = legZ[j] > 5 ? w : legZ[j] + (w - legZ[j]) * (dt > 0 ? ex(0.6) : 1); } // 엉덩이에서 옆으로 닿는 폭 — 이보다 넓게 딛으면 몸이 흔들릴 때 발이 옆으로 끌린다
         d1.copy(t).applyQuaternion(hi);
-        slide.set(clampN(hx - dx, -0.075, 0.075), 0, clampN(l.side * Math.abs(l.home.z) - J.z - t.z, -0.075, 0.075))
+        slide.set(clampN(hx - dx, -0.075, 0.075), -clampN(hw - hy, 0, 0.09), clampN(lerp(l.home.z, f.z, move) - J.z - t.z, -0.12, 0.12))
           .applyQuaternion(hi).multiplyScalar(move * gl);
         l.b[0].position.copy(l.j).add(slide);
         const ang = lerp(2.55, lerp(1.02, 0.76, move), fwd);
-        s2.set(Math.cos(ang), -0.08 * (lift / 0.056) * move, l.side * Math.sin(ang)).normalize().applyQuaternion(hi);
+        s2.set(Math.cos(ang), 0.1 * (lift / 0.056) * move, l.side * Math.sin(ang)).normalize().applyQuaternion(hi);
         n3.set(0, 1, 0).applyQuaternion(hi);
         q1.copy(basis(d1, n3, qa)).multiply(l.r1);
         q2.copy(basis(s2, n3, qa)).multiply(l.r2);

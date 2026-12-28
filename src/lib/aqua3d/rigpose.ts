@@ -14,11 +14,12 @@ export function basis(dir: T.Vector3, n: T.Vector3, out: T.Quaternion) {
 }
 /** 한 마리의 시계와 빠르기 — 길이 안 넘기면 화면에서 실제로 움직인 거리로 잰다(몸길이/초) */
 export class Pace {
-  clock = 0; dt = 0; vel = 0; turn = 0; private last = new T.Vector3(); private now = new T.Vector3(); private sc = new T.Vector3(); private seen = false; private lastT = NaN;
+  clock = 0; dt = 0; vel = 0; turn = 0; /** 고르지 않은 이번 프레임의 빠르기(몸길이/초) · 실제로 돈 빠르기(rad/초, + = 앞이 −Z 쪽) — 딛은 발은 이 값 그대로 뒤로 민다(footplant) */ raw = 0; om = 0; /** 고른 도는 빠르기 — 박자용 */ oms = 0; private yaw = NaN; private last = new T.Vector3(); private now = new T.Vector3(); private sc = new T.Vector3(); private seen = false; private lastT = NaN;
   step(inner: T.Object3D, time: number, p: SwimPose, tau = 0.18) {
     this.clock = WATER_LIGHT.aquaTime.value || time; this.dt = p.dt !== undefined ? p.dt : Number.isFinite(this.lastT) ? clampN(this.clock - this.lastT, 0, 0.1) : 0; this.lastT = this.clock;
     inner.updateWorldMatrix(true, false); this.now.setFromMatrixPosition(inner.matrixWorld); this.sc.setFromMatrixScale(inner.matrixWorld);
     let raw = p.speed ?? (this.seen && this.dt > 1e-4 ? this.now.distanceTo(this.last) / (2 * this.sc.x * this.dt) : 0); this.last.copy(this.now); this.seen = true; if (!(raw < 4)) raw = 0;
+    this.raw = raw; const m = inner.matrixWorld.elements, yaw = Math.atan2(-m[2], m[0]), dy = yaw - this.yaw; this.om = this.dt > 1e-4 && !Number.isNaN(this.yaw) ? clampN(Math.atan2(Math.sin(dy), Math.cos(dy)) / this.dt, -4, 4) : 0; this.yaw = yaw; this.oms += (this.om - this.oms) * this.ex(0.14);
     this.vel += (raw - this.vel) * this.ex(tau); this.turn += (clampN(p.turn ?? 0, -1.5, 1.5) - this.turn) * this.ex(0.25);
   }
   /** 시상수 tau 로 따라가는 몫 */

@@ -1,6 +1,6 @@
 import { ATTACK_PITCH, blockedBy, clearShot, type Blocker, type ShotPick, HUNT, huntOf, huntPass, huntPlan, huntShot, mealEndEvent, mouthReach, mealPose, mealReady, replayHunter, replayShot, tailBeat, TEETH_CODE, TEMP_HUNTER_ID, tempHunterGone, type HuntStyle } from "./hunt.ts";
 import { isPredator } from "../predation.ts";
-import { SIDE_HOLD, SIDE_HOLD_OF, SIDE_SWITCH_OF, SIDE_SWITCH_S, faceSide, limitPitch, sideOnOf } from "./sideon.ts";
+import { SIDE_HOLD, SIDE_HOLD_OF, SIDE_SWITCH_OF, SIDE_SWITCH_S, faceSide, landHold, limitPitch, sideOnOf, turnRate } from "./sideon.ts";
 import * as T from "three";
 import { decorPose, fishArtKey, fishCm, fishMorph, type AquaFish, type AquaNews, type AquaState, type PlacedDecor } from "../aquarium.ts";
 import type { Morph } from "../aquamorph.ts";
@@ -28,7 +28,7 @@ import { isFishModelApproved } from "./quality.ts";
 import { MIN_FRAME_MS, RENDER_RATIO_MAX, createPacer, ratioFloor } from "./framepace.ts";
 import { type Course, type Hall, type Obstacle as CourseObstacle } from "./habits.ts";
 import { resolveContacts } from "./world.ts";
-import { bankAngle, decorToWorld, hallFrom, obstacleFromBox, schoolsOf, tallY, tankDisplay, tankTall, wideScale, deepScale, sinkScale, worldToDecor, WORLD, clamp,fishLength,realLength,sizeUnitFor,sizeUnit,setSizeUnit } from "./world.ts";
+import { bankAngle, decorToWorld, floorShade, landShade, hallFrom, obstacleFromBox, schoolsOf, tallY, tankDisplay, tankTall, wideScale, deepScale, sinkScale, worldToDecor, WORLD, clamp,fishLength,realLength,sizeUnitFor,sizeUnit,setSizeUnit } from "./world.ts";
 import { bodyMeasure, glbUpright } from "./anatomy.ts";
 import { materialTweak } from "./appearance.ts";
 import { makeHabitat, rockObstacles, softShadowTexture, habitatScenery, HABITAT_THEMES, type Habitat } from "./habitat.ts";
@@ -309,12 +309,12 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const halo = new T.Mesh(new T.TorusGeometry(.7,.018,8,48),new T.MeshBasicMaterial({color:0xf4e2a0,transparent:true,opacity:.75})); halo.visible=false;halo.raycast=()=>{};scene.add(halo);
   // 물고기 그림자 — 바닥 돌과 같은 부드러운 원을 물고기 밑 모래 위에 하나씩(인스턴스 한 묶음). 높이 뜰수록 넓고 옅다
   const shadowMaterial = new T.MeshBasicMaterial({ map: softShadowTexture(), color: 0x000000, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  // 인스턴스 색의 초록 값을 그림자 진하기로 쓴다(검정 그림자라 색은 안 쓴다)
-  shadowMaterial.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n#ifdef USE_COLOR\ndiffuseColor.a*=vColor.g;\n#endif"); };
+  // 인스턴스 색의 초록 값을 그림자 진하기로 쓴다(검정 그림자라 색은 안 쓴다). 1 을 넘는 몫(landShade)은 뭍에 닿은 몸 — 가운데만 진한 원이면 배 밑에 다 숨어서, 가장자리까지 고르게 번지게 한다
+  shadowMaterial.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n#ifdef USE_COLOR\nfloat dryK=clamp(vColor.g-1.,0.,1.);diffuseColor.a=opacity*pow(diffuseColor.a/opacity,1.-.5*dryK)*(min(vColor.g,1.)+.75*dryK);\n#endif"); };
   const shadowGeometry = new T.PlaneGeometry(1, 1); shadowGeometry.rotateX(-Math.PI / 2);
   const makeShadows = (n: number) => { const m = new T.InstancedMesh(shadowGeometry, shadowMaterial, n); m.frustumCulled = false; m.raycast = () => {}; m.name = "fish-floor-shadows"; m.count = 0; scene.add(m); return m; };
   let fishShadows = makeShadows(4);
-  const shadowTint = new T.Color(), shadowDummy = new T.Object3D();
+  const shadowTint = new T.Color(), shadowDummy = new T.Object3D(), shadeAt = (x: number, z: number) => habitat?.heightAt(x, z) ?? WORLD.floor;
   // 물고기끼리 비켜 가기 · 먹이 · 장식 피하기에 쓰는 이번 프레임 값 — 할당 없이 채운다(움직임 함수가 받을 자리)
   const motion = { shore: undefined as ((y: number) => number) | undefined, beach: undefined as Obstacle | undefined, feed: null as FeedEvent | null, obstacles: [] as Obstacle[], hall: null as Hall | null, positions: new Float32Array(3), lengths: new Float32Array(1), heading: new Float32Array(3), count: 0, rolls: new Float32Array(1),
     /** 겹침 밀기 보정값(x,y,z) · 바닥에 붙어 사는 정도 · 이번 프레임 길 — 물고기 수가 바뀔 때만 다시 잡는다 */
@@ -1336,7 +1336,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     camera.getWorldDirection(viewTmp);{const l=Math.hypot(viewTmp.x,viewTmp.z)||1;viewH.x=viewTmp.x/l;viewH.z=viewTmp.z/l;}
     if(dt>0&&!reduced.matches)for(const[id,m]of swimmers)if((m as unknown as StepFish).swim?.quad)bearWater(id,m);
     for(const m of swimmers.values()){const x=motion.positions[i*3],y=motion.positions[i*3+1],z=motion.positions[i*3+2];m.root.position.set(x,y,z);
-      direction.set(motion.heading[i*3],motion.heading[i*3+1],motion.heading[i*3+2]).normalize();{const inMeal=m===mealGhost||m===mealPredS,so=inMeal?0:sideOnOf(m.family)*(breaches.has(m.root.userData.id)?0:1);if(so>0){faceSide(direction,viewH,so,m,dt,SIDE_HOLD_OF[m.family]??SIDE_HOLD,SIDE_SWITCH_OF[m.family]??SIDE_SWITCH_S);limitPitch(direction,viewH);}}side.crossVectors(direction,up).normalize();vertical.crossVectors(side,direction).normalize();basis.makeBasis(direction,vertical,side);targetQuat.setFromRotationMatrix(basis);
+      direction.set(motion.heading[i*3],motion.heading[i*3+1],motion.heading[i*3+2]).normalize();{const inMeal=m===mealGhost||m===mealPredS,so=inMeal?0:sideOnOf(m.family)*(breaches.has(m.root.userData.id)?0:1)*(1-landHold(m.course.land));if(so>0){faceSide(direction,viewH,so,m,dt,SIDE_HOLD_OF[m.family]??SIDE_HOLD,SIDE_SWITCH_OF[m.family]??SIDE_SWITCH_S);limitPitch(direction,viewH);}}side.crossVectors(direction,up).normalize();vertical.crossVectors(side,direction).normalize();basis.makeBasis(direction,vertical,side);targetQuat.setFromRotationMatrix(basis);
       // 새로 들어온 물고기만 바로 맞춘다 — 다른 물고기까지 맞추면 모양이 바뀔 때마다 전부 방향이 튀었다
       // 돌 때 안쪽으로 살짝 기운다(최대 10°) · 바닥 물고기는 비탈만큼 옆으로
       // 산갈치가 쉬는 동안 몸을 세운다(habits 의 stand — 머리가 위, 약 80°)
@@ -1345,9 +1345,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(m.course.nose)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,-m.course.nose*.5));
       // 특기의 몸 방향(gimmicks.ts) — 왼쪽으로 돌기 · 머리 들기(+)
       const gp=gimNow.get(m);if(gp){if(gp.yaw)targetQuat.multiply(standQ.setFromAxisAngle(UP_AXIS,gp.yaw));const tip=gp.pitch+gp.climb;if(tip)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,tip));}
-      targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,bankAngle(m.course.turn)+(motion.rolls[i]??0)));
+      targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,bankAngle(m.course.turn)*(1-landHold(m.course.land))+(motion.rolls[i]??0)));
       // 사냥 장면의 둘은 계산한 몸 방향 그대로 — 옆모습 돌리기(sideon)와 느린 따라 돌기(초당 2.8)가 머리 흔들기를 10% 로 죽이고 입 자리를 옮겨, 먹이가 입 옆에 떠 있었다
-      const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*((m as unknown as StepFish).swim?.quad?12:2.8); // 북극곰은 길 방향 그대로(늦게 돌면 발이 옆으로 미끄러진다)
+      const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*turnRate(m.course.land,!!(m as unknown as StepFish).swim?.quad); // 땅을 딛는 몸은 길 방향 그대로(늦게 돌면 발이 옆으로 미끄러진다 — sideon.turnRate)
       if(dt===0||m.fresh||qk>=1){m.root.quaternion.copy(targetQuat);m.fresh=false;}else m.root.quaternion.slerp(targetQuat,Math.min(1,qk));
       // 뛰어오르는 범고래는 몸이 가는 쪽을 빨리 따른다(솟구침 · 포물선)
       if(dt>0&&breaches.has(m.root.userData.id))m.root.quaternion.slerp(targetQuat,Math.min(1,dt*7));
@@ -1368,10 +1368,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(m===mealGhost)m.root.scale.setScalar(m.scale);
       // 행사 손님 — 유리 밖에서 들어오는 동안 몸이 자란다(w 0.35 까지) · 나갈 땐 거꾸로. 유리 밖에 걸친 몸이 거의 안 보인다
       if(m.visit&&m.root.visible)m.root.scale.setScalar(m.scale*guestSize(x,m.length));
-      if(i<fishShadows.instanceMatrix.count){const floorY=habitat?.heightAt(x,z)??WORLD.floor,h=Math.max(0,y-floorY),s=shownLength(m)*(.75+h*.06);
-        shadowDummy.position.set(x,floorY+.02,z);shadowDummy.rotation.set(0,Math.atan2(-direction.z,direction.x),0);const visibility=m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1-rideK(m); // 숙주 몸에 붙어 있으면 그림자는 숙주 것 하나다
-        shadowDummy.scale.set(s*visibility*gv,1,s*.5*visibility*gv);shadowDummy.updateMatrix();fishShadows.setMatrixAt(i,shadowDummy.matrix);
-        fishShadows.setColorAt(i,shadowTint.setRGB(0,clamp(1-h*.1,.15,1),0));}
+      if(i<fishShadows.instanceMatrix.count){const floorY=habitat?.heightAt(x,z)??WORLD.floor,h=Math.max(0,y-floorY),dry=landShade(m.course.land??0,h,shownLength(m)),s=shownLength(m)*(.75+h*.06)*(1+.5*dry);
+        const visibility=m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1-rideK(m); // 숙주 몸에 붙어 있으면 그림자는 숙주 것 하나다
+        floorShade(shadeAt,x,z,direction.x,direction.z,s*visibility*gv,(m.course.upright??0)*(m.course.land??0),shadowDummy.matrix.elements);fishShadows.setMatrixAt(i,shadowDummy.matrix);
+        fishShadows.setColorAt(i,shadowTint.setRGB(0,clamp(1-h*.1,.15,1)*(1+dry),0));}
       i++;
     }
     // Resolve contact AFTER body pose/bones/scale, not from a guessed body length.

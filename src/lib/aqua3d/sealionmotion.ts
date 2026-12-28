@@ -8,6 +8,7 @@
 import * as T from "three";
 import type { SwimPose } from "./anatomy.ts";
 import { basis, clamp01, clampN, ease, hasBones, lerp, mod1, Pace, twoBone } from "./rigpose.ts";
+import { Plant } from "./footplant.ts";
 
 /** 발이 땅에 붙어 있는 몫 · 한 바퀴에 나아가는 거리(몸길이) · 길의 몸 두께(habits restThick 1 — 몸길이 0.12) */
 export const SEALION_DUTY = 0.64, SEALION_HEIGHT = 0.12;
@@ -56,6 +57,7 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
   });
   const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qb = new T.Quaternion(), qg = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), q4 = new T.Quaternion();
   const J = new T.Vector3(), t = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), nn = new T.Vector3(), pole = new T.Vector3(), s1 = new T.Vector3(), s2 = new T.Vector3(), s3 = new T.Vector3(), n3 = new T.Vector3(), g1 = new T.Quaternion(), g2 = new T.Quaternion(), g3 = new T.Quaternion(), c = new T.Vector3(), slide = new T.Vector3();
+  const FP = [new Plant(), new Plant()], HP = [new Plant(), new Plant()], armR = [0.3, 0.3], legZ = [9, 9];
   const pace = new Pace(), ph = (inner.id % 97) * 0.37; let walk = (inner.id % 13) / 13, swim = (inner.id % 7) / 7, move = 0, landS = -1, sitS = 1, raftS = 0, rollT = 9 + (inner.id % 11), roll = 0;
   /** 팔 방향 — 올림 φ · 앞뒤 ψ 에서 어깨 틀의 방향 벡터 */
   const dirOf = (phi: number, psi: number, side: number, o: T.Vector3) => o.set(Math.sin(psi) * Math.cos(phi), Math.sin(phi), side * Math.cos(psi) * Math.cos(phi));
@@ -65,7 +67,8 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
     const p = (pose ?? {}) as SwimPose & { land?: number; fours?: number; belly?: number; nose?: number }; pace.step(inner, time, p); const { dt, vel } = pace, ex = (tau: number) => pace.ex(tau), clk = pace.clock + ph, turn = clampN(pace.turn, -1.1, 1.1);
     const want = Math.max(ease(0.55, 0.95, p.land ?? 0), p.fours ?? 0, p.ground ?? 0); if (landS < 0) landS = want; landS += (want - landS) * ex(0.35); const gl = landS < 0.002 ? 0 : landS, sw = 1 - gl;
     raftS += (clamp01(p.belly ?? 0) - raftS) * ex(0.8); const raft = raftS * sw;
-    const go = Math.hypot(vel, 0.1 * turn), stride = sealionStride(go); move += (ease(0.015, 0.08, go) - move) * ex(0.3);
+    const go = Math.hypot(vel, 0.16 * pace.oms), stride = Math.min(sealionStride(go), (0.92 * Math.min(armR[0], armR[1])) / SEALION_DUTY); // 보폭은 팔이 닿는 만큼까지(armR) — 짧으면 그만큼 자주 딛는다
+    const v2 = 2 * pace.raw * gl, om = pace.om * gl, half2 = go > 1e-3 ? (SEALION_DUTY * stride) / (2 * go) : 0; move += (ease(0.015, 0.08, go) - move) * ex(0.3);
     walk = mod1(walk + (gl > 0.02 ? (go / stride) * dt : 0));
     // 빨리 갈수록 자주 젓고, 느리면 한 번 젓고 길게 미끄러진다
     const thrust = sw * (1 - raft) * clampN((p.amp ?? 1) * 1.15, 0.25, 1); swim = mod1(swim + (sw > 0.02 ? clampN(0.34 + 0.5 * vel, 0.34, 1.05) * dt : 0) * (1 - 0.8 * raft));
@@ -115,9 +118,9 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
       g1.copy(basis(s1, n3, qa)).multiply(l.f1); g2.copy(basis(s2, n3, qa)).multiply(l.f2); g3.copy(basis(s3, n3, qa)).multiply(l.r3);
       if (gl > 0.001) {
         // 땅 — 손목이 놓일 자리(모델). 딛은 발은 몸이 나아간 만큼 뒤로
-        const uu = mod1(walk - l.at); let fx: number, lift = 0, tw = 0;
-        if (uu < SEALION_DUTY) fx = A - 2 * A * (uu / SEALION_DUTY); else { const s = (uu - SEALION_DUTY) / (1 - SEALION_DUTY), e = s * s * (3 - 2 * s); fx = -A + 2 * A * e; lift = 0.085 * Math.sin(Math.PI * s); tw = Math.sin(Math.PI * s); }
-        const wristY = G + 0.034, gx = lerp(l.home.x + 0.02 * sit + 0.05 * nap, l.home.x + 0.04, move) + fx * move, gz = l.home.z * lerp(lerp(1.15, 1, sit), 1.04, move) ;
+        const uu = mod1(walk - l.at), wristY = G + 0.034, i = l.side > 0 ? 0 : 1, cz = l.home.z * 1.04, L = 0.985 * (l.l1 + l.l2), dz = Math.max(Math.abs(cz - J.z), 0.05), R = Math.sqrt(Math.max(0.004, L * L - (J.y - wristY) ** 2 - dz * dz));
+        armR[i] += (R - armR[i]) * (dt > 0 ? ex(0.5) : 1); const f = FP[i]; f.step(uu, SEALION_DUTY, dt, v2, om, 2 * vel * half2, Math.min(l.home.x + 0.04, J.x + armR[i] - A), cz, half2, J.x - R, J.x + R);
+        const lift = 0.085 * f.up, tw = f.up, gx = lerp(l.home.x + 0.02 * sit + 0.05 * nap, f.x, move), gz = lerp(l.home.z * lerp(1.15, 1, sit), f.z, move);
         t.set(gx, wristY + lift * move, gz).sub(J).applyQuaternion(pi); pole.set(-0.75, 0.1, l.side * 0.55).applyQuaternion(pi); twoBone(t, l.l1, l.l2, pole, d1, d2, nn);
         // 지느러미판 — 바닥에 납작하게 옆 · 뒤로 편다. 들린 동안은 끝을 뒤로 늘어뜨린다
         const spread = lerp(lerp(1.05, 0.62, sit), 0.5, move); s3.set(-Math.sin(spread), -0.15 * tw * move, l.side * Math.cos(spread)).applyQuaternion(pi); n3.set(0, 1, 0).applyQuaternion(pi);
@@ -136,15 +139,16 @@ export function sealionMotion(inner: T.Group): (time: number, effort: number, po
       g1.copy(basis(s1, n3, q1)).multiply(l.r1); g2.copy(basis(s2, n3, q2)).multiply(l.r2); l.b[0].position.copy(l.j);
       if (gl > 0.001) {
         // 뒷다리는 짧아서 앞지느러미 한 걸음에 두 번 종종 딛는다(보폭 절반 — 그래야 안 미끄러진다)
-        const uu = mod1(2 * walk - l.at), H2 = A / 2; let fx: number, lift = 0; if (uu < SEALION_DUTY) fx = H2 - 2 * H2 * (uu / SEALION_DUTY); else { const s = (uu - SEALION_DUTY) / (1 - SEALION_DUTY), e = s * s * (3 - 2 * s); fx = -H2 + 2 * H2 * e; lift = 0.06 * Math.sin(Math.PI * s); }
+        const f = HP[l.side > 0 ? 0 : 1]; f.step(mod1(2 * walk - l.at), SEALION_DUTY, dt, v2, om, vel * half2, l.home.x, l.side * Math.min(Math.abs(l.home.z), legZ[l.side > 0 ? 0 : 1]), half2 / 2); const fx = f.x - l.home.x, lift = 0.06 * f.up;
         // 앉을 땐 뒷발을 앞 · 옆으로 돌려 깔고, 잘 땐 뒤로 편다
         const fwd = Math.max(sit, move), scr = l.side > 0 ? scratch : 0, scq = l.side > 0 ? scrub : 0;
         // 정강이 길이가 정해져 있어 — 높이와 앞뒤를 먼저 맞추고 남는 길이만큼 옆으로 벌린다
-        const hy = Math.min(l.l1 * 0.95, J.y - (G + 0.03 + lift * move + 0.11 * scr + 0.016 * scq)), hx = clampN(l.home.x + (fx + 0.005) * move - 0.05 * (1 - fwd) + 0.07 * scr - J.x, -1, 1), room = Math.sqrt(Math.max(1e-4, l.l1 * l.l1 - hy * hy)), dx = clampN(hx, -0.98 * room, 0.98 * room);
-        t.set(dx, -hy, l.side * Math.sqrt(Math.max(1e-5, room * room - dx * dx))); d1.copy(t).applyQuaternion(hi);
+        const hw = J.y - (G + 0.03 + lift * move + 0.11 * scr + 0.016 * scq), hy = Math.min(l.l1 * 0.95, hw), hx = clampN(l.home.x + (fx + 0.005) * move - 0.05 * (1 - fwd) + 0.07 * scr - J.x, -1, 1), room = Math.sqrt(Math.max(1e-4, l.l1 * l.l1 - hy * hy)), dx = clampN(hx, -0.98 * room, 0.98 * room);
+        t.set(dx, -hy, l.side * Math.sqrt(Math.max(1e-5, room * room - dx * dx))); { const j = l.side > 0 ? 0 : 1, w = l.side * (J.z + t.z) + 0.03; legZ[j] = legZ[j] > 5 ? w : legZ[j] + (w - legZ[j]) * (dt > 0 ? ex(0.6) : 1); } // 엉덩이에서 옆으로 닿는 폭 — 이보다 넓게 딛으면 몸이 흔들릴 때 발이 옆으로 끌린다
+        d1.copy(t).applyQuaternion(hi);
         // 걷는 동안은 무릎이 살 속에서 움직이는 만큼(몸 안 0.07 까지) 엉덩이 관절을 밀어 발이 정한 자리에 정확히 놓인다
-        slide.set(clampN(hx - dx, -0.07, 0.07), 0, clampN(l.side * Math.abs(l.home.z) - J.z - t.z, -0.07, 0.07)).applyQuaternion(hi).multiplyScalar(move * gl); l.b[0].position.copy(l.j).add(slide);
-        const ang = lerp(2.5, lerp(0.98, 0.72, move), fwd) - 0.6 * scr; s2.set(Math.cos(ang), -0.08 * (lift / 0.06) * move + 0.75 * scr + 0.25 * scq, l.side * Math.sin(ang)).normalize().applyQuaternion(hi); n3.set(0, 1, 0).applyQuaternion(hi);
+        slide.set(clampN(hx - dx, -0.07, 0.07), -clampN(hw - hy, 0, 0.09), clampN(lerp(l.home.z, f.z, move) - J.z - t.z, -0.12, 0.12)).applyQuaternion(hi).multiplyScalar(move * gl); l.b[0].position.copy(l.j).add(slide);
+        const ang = lerp(2.5, lerp(0.98, 0.72, move), fwd) - 0.6 * scr; s2.set(Math.cos(ang), 0.1 * (lift / 0.06) * move + 0.75 * scr + 0.25 * scq, l.side * Math.sin(ang)).normalize().applyQuaternion(hi); n3.set(0, 1, 0).applyQuaternion(hi);
         q1.copy(basis(d1, n3, qa)).multiply(l.r1); q2.copy(basis(s2, n3, qa)).multiply(l.r2); g1.slerp(q1, gl); g2.slerp(q2, gl);
       }
       l.b[0].quaternion.copy(g1); l.b[1].quaternion.copy(qa.copy(g1).invert()).multiply(g2);

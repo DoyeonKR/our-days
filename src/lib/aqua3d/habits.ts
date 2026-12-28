@@ -7,6 +7,7 @@ import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
 import { ACTIVE_IMUGI } from "../imugifamilies.ts";
 import { SPOT_FAMILIES } from "../spotfamilies.ts";
 import type { HaulTempo } from "./haultraits.ts";
+import { buildStroll, readStroll, type StrollPlan, type StrollPose } from "./landstroll.ts";
 export type FishHabit = {
   /** 몸 중심이 오가는 높이 */
   lo: number;
@@ -1660,6 +1661,42 @@ function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep:
   }
   BH.x = rx; BH.z = rz; BH.zHi = Math.max(Math.min(-zlRoot, zMax - 0.25) + 0.25, zMax); BH.lim = lim; BH.need = need;
 }
+/** 뭍에 올라와 있는 한 번 — 다 올라온 순간(a) ~ 내려가기 시작하는 순간(b)과 그동안 걷는 길. 오르내리는 동안(from ~ to)은 길의 처음 · 끝에 멈춰 있다 */
+type LandStay = { sig: number[]; away: unknown; from: number; a: number; b: number; to: number; n: number; plan: StrollPlan };
+const LAND_STAY = new Map<number, LandStay>(), SP: StrollPose & { n: number } = { x: 0, z: 0, a: 0, v: 0, k: 0, n: 0 }, FULL = 0.9999;
+type StrollOpts = { share: number; deep?: number; tall?: number; human?: boolean; landStand?: number; sand?: (x: number, z: number) => number; away?: (s: number) => number; tempo?: HaulTempo; podLeader?: number; podSlot?: number; walkV?: number };
+/** 지금 걷는 길 — 창(올라온 때 ~ 내려가는 때)은 쉬는 정도(restAt — 종 · 개체 리듬 · 곰 비키기 포함)를 앞뒤로 훑어 찾는다. 시각만 보고 정하므로 언제 물어도 같은 길이다 */
+function strollNow(id: number, seconds: number, length: number, scale: number, opts: StrollOpts, restAt: (s: number) => number, lim: number, safeZ: number): StrollPose & { n: number } {
+  const deep = opts.deep || 1, sand = opts.sand!, tp = opts.tempo, sig = [length, scale, deep, opts.tall ?? 1, opts.share, opts.podSlot ?? 0, opts.podLeader ?? -1, BH.x, BH.z, lim, safeZ, opts.landStand ?? 0, opts.walkV ?? 0, tp?.id ?? -1, tp?.lag ?? 0, tp?.per ?? 1, tp?.rest ?? 0, tp?.lead ?? 0, tp?.late ?? 0, sand(BH.x, BH.z)];
+  let st = LAND_STAY.get(id);
+  if (!st || st.away !== opts.away || seconds < st.from || seconds > st.to || st.sig.some((v, i) => v !== sig[i])) {
+    const H = 0.4, cross = (lo: number, hi: number) => { const up = restAt(hi) >= FULL; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (restAt(m) >= FULL === up) hi = m; else lo = m; } return up ? hi : lo; };
+    const R = restAt(seconds); let a = seconds, b = seconds, ok = true;
+    if (R < FULL) {
+      const up = restAt(seconds + 0.1) >= R; let s = seconds, i = 0; for (; i < 80 && restAt(s) < FULL; i++) s += up ? H : -H; ok = i < 80;
+      if (ok) { if (up) a = b = cross(s - H, s); else a = b = cross(s, s + H); }
+    }
+    if (ok) {
+      let s = a, i = 0; for (; i < 700 && restAt(s - H) >= FULL; i++) s -= H; if (R >= FULL || a === b) a = i || restAt(a - 0.05) >= FULL ? cross(s - H, s) : a;
+      s = b; i = 0; for (; i < 700 && restAt(s + H) >= FULL; i++) s += H; b = Math.max(a, cross(s, s + H));
+    }
+    let from = a, to = b; for (let i = 0; i < 60; i++) { const r = restAt(from - H); if (r <= 0 || r > restAt(from) + 1e-9) { from -= H; break; } from -= H; } for (let i = 0; i < 60; i++) { const r = restAt(to + H); if (r <= 0 || r > restAt(to) + 1e-9) { to += H; break; } to += H; }
+    from = Math.min(from, seconds); to = Math.max(to, seconds);
+    // 몇 번째로 올라왔나 — 창 한가운데가 든 바퀴(같은 창이면 언제 물어도 같다)
+    const per = haulPer(denHash((tp ? tp.id : id) + 7)) * (tp?.per ?? 1), n = Math.floor((a + b) / 2 / per + 1000), h = denHash(id * 31 + n * 977 + 5);
+    const need = BH.need, dry = (z: number) => (BEACH_DRY_X + Math.max(0, z / deep - BEACH_Z0) * BEACH_ZK + need) * scale, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
+    const zMin = Math.max(-zlRoot, Math.min(BH.zHi, safeZ > -Infinity ? safeZ + (opts.human ? DODGE_PAD / deep : 0) : -Infinity)) * deep, zMax = Math.max(zMin, BH.zHi * deep), area = { xMin: (z: number) => Math.min(lim, dry(z)), xMax: lim, zMin, zMax };
+    const water = (z: number) => { let x = Math.min(lim, dry(z)); const step = 0.04 * scale, x1 = x - 9 * scale; for (; x > x1; x -= step) if (sand(x, z / deep) < FLOAT_Y - 0.02) break; return x; };
+    // 물가 앞 마른 자리 — 몸이 물에서 막 나온 데. 너무 물 쪽이면 물결이 덮고, 너무 안쪽이면 기어오르는 길이 길어져 빨리 미끄러진다
+    const E = new Map<number, number>(), entry = (z: number) => { const q = Math.round(z / (0.05 * deep)); let e = E.get(q); if (e === undefined) { const zz = q * 0.05 * deep, w = water(zz); e = Math.min(lim, Math.max(w + length * 0.95, Math.min(dry(zz), w + length * 1.5))); E.set(q, e); } return e; };
+    const lerpEntry = (z: number) => { const f = z / (0.05 * deep), i = Math.floor(f), u = f - i; return entry(i * 0.05 * deep) * (1 - u) + entry((i + 1) * 0.05 * deep) * u; };
+    const pod = opts.podLeader !== undefined && (opts.podSlot ?? 0) > 0, seg = (k: number) => 7919 * n + k;
+    st = { sig, away: opts.away, from, a, b, to, n, plan: buildStroll({ seed: h, dur: Math.max(0.1, b - a), L: length, v: opts.walkV ?? 0.35, area, entry: lerpEntry, x: BH.x, z: BH.z * deep, range: pod ? 1.7 : 2.4, stand: Math.max(0.35, opts.landStand ?? 0),
+      human: opts.human ? { goal: (k) => { const [ux, uz] = landPt(id, seg(k)), z = zMin + uz * (zMax - zMin), x0 = area.xMin(z); return [x0 + ux * (lim - x0), z]; }, stop: (k) => 6.4 + lu(landHash(id, seg(k)), 2) * 7.4, face: (k, t) => { const [x, z] = humanStopFace(landHash(id, seg(k)), t); return Math.atan2(z, x); } } : undefined }) };
+    LAND_STAY.set(id, st);
+  }
+  readStroll(st.plan, seconds - st.a, SP); SP.n = st.n % 100000; return SP;
+}
 /** 헤엄 길(out — 이미 계산한 schoolCourse)을 쉼터와 섞는다. 돌려주는 값 = 쉬는 정도(0~1) */
 const smooth01 = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 /** 해변 모래 턱(root 안 x — 넓히기 전) · 앞뒤 물러남 — habitat.ts 의 BEACH_X0 + BEACH_BANK · BEACH_Z0 · BEACH_ZK 와 같은 값(beach.test 가 맞춰 본다). three 를 안 불러오려고 따로 둔다 */
@@ -1732,7 +1769,7 @@ export function haulInLane(length: number, scale: number, opts: { rock: Obstacle
   const dp = opts.deep || 1; beachHome(o, opts.share, length, scale, dp, false, 0, length);
   return BH.z < opts.lane + (length * 0.5) / dp;
 }
-export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; landStand?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 북극곰이 걷는 줄의 앞쪽 끝(길 좌표 z, 곰 몸 폭 포함 — 2026-12-24). 주면 쉼터가 그 줄에 걸친 동물만 물로 비키고, 걸어 다니는 동물은 그 앞으로 물러선다. 안 주면 예전처럼 모두 비킨다 */ lane?: number; /** 뭍 시계(haultraits — 종 · 개체 리듬 · 곰에 놀라는 빠르기). 안 주면 예전 기본 리듬 */ tempo?: HaulTempo; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number; /** 가족 수(대장 포함) — 북극곰이 오면 가족은 함께 비키거나 함께 남는다 */ podSize?: number; /** 같은 종 무리 가운데 누가 곰 길에 걸쳤다 — 이 동물도 함께 비킨다(사람 몸 제외) */ flee?: boolean }, out: Course): number {
+export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; landStand?: number; /** 뭍에서 걷는 빠르기(그려진 몸길이 배/초 — haultraits.walk) */ walkV?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 북극곰이 걷는 줄의 앞쪽 끝(길 좌표 z, 곰 몸 폭 포함 — 2026-12-24). 주면 쉼터가 그 줄에 걸친 동물만 물로 비키고, 걸어 다니는 동물은 그 앞으로 물러선다. 안 주면 예전처럼 모두 비킨다 */ lane?: number; /** 뭍 시계(haultraits — 종 · 개체 리듬 · 곰에 놀라는 빠르기). 안 주면 예전 기본 리듬 */ tempo?: HaulTempo; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number; /** 가족 수(대장 포함) — 북극곰이 오면 가족은 함께 비키거나 함께 남는다 */ podSize?: number; /** 같은 종 무리 가운데 누가 곰 길에 걸쳤다 — 이 동물도 함께 비킨다(사람 몸 제외) */ flee?: boolean }, out: Course): number {
   const podSlot = opts.podSlot ?? 0;
   const pod = opts.podLeader !== undefined && podSlot > 0;
   const tp = opts.tempo;
@@ -1764,10 +1801,6 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     }
   }
   const restAt = awayK > 0 ? (s: number) => haulRest(restId, s - stagger, perK, restK) * (1 - awayK * awayAt!(s)) : (s: number) => haulRest(restId, s - stagger, perK, restK);
-  // 줄 앞으로 물러서는 정도 — 걸어 다니는 동물만 쓴다
-  const dodge = awayAt && awayK < 1 && safeZ > -Infinity && opts.walk ? awayAt(seconds) : 0;
-  // 물러서는 빠르기(초당) — 물러서는 동안 그쪽을 보고 걷는다
-  const dodgeV = dodge > 0 || (awayAt && awayK < 1 && safeZ > -Infinity && opts.walk) ? (awayAt!(seconds + 0.25) - dodge) / 0.25 : 0;
   let R = restAt(seconds);
   out.land = 0;
   out.actSeed = undefined;
@@ -1802,8 +1835,6 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
   } else if (o && o.kind === "beach") {
     // 모래사장 쉼터 자리 — beachHome(위에서 이미 계산했다)
     rx = BH.x; rz = BH.z;
-    // 해변 전체를 걷는 사람 몸(갓파 · 유진)은 물에서 올라오고 내려가는 길의 기준 자리도 곰이 걷는 줄 앞으로 옮긴다 — 걷는 목표만 옮기면 오르내리는 동안 줄을 지난다
-    if (opts.human && dodge > 0) { const f0 = Math.min(safeZ + DODGE_PAD / (opts.deep || 1), BH.zHi); if (rz < f0) { rz += dodge * (f0 - rz); rx = Math.min(BH.lim, Math.max(rx, (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + BH.need) * scale)); } }
     ry = floorY + o.h + (length * 0.12 * (opts.thick ?? 1)) / (opts.tall || 1);
     fx = -1; fz = 0.25 + (unit(h, 131) - 0.5) * 0.5;
   } else if (o) {
@@ -1829,7 +1860,12 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     walkUp = beachWalk ? smooth01((R - 0.56) / 0.12) : smooth01((R - 0.82) / 0.18);
     const beachMax = o && o.kind === "beach" ? (o.maxX ?? BEACH_RIGHT_X * scale) : 5 * scale;
     const lim = beachMax - length * 0.42;
-    if (opts.human) {
+    if (beachWalk) {
+      // 모래사장(2026-12-28) — 뭍에 올라와 있는 한 번을 통째로 지은 길(landstroll)에서 읽는다. 늘 보는 쪽으로만 걷고, 서서 돌고, 물가에서 시작해 물가에서 끝난다
+      const g = strollNow(id, seconds, length, scale, opts, restAt, lim, safeZ);
+      rx = g.x; rz = g.z / (opts.deep || 1); fx = Math.cos(g.a); fz = Math.sin(g.a) / (opts.deep || 1); // fishstep 이 c.dz *= deep 를 곱하므로 미리 나눠 월드 각도를 맞춘다
+      if (opts.human) out.actSeed = (landHash(id, 7919 * g.n + g.k + 1) & 0x7fffffff) || 1;
+    } else if (opts.human) {
       // 유진 · 갓파(2026-12-21 [사용자: "정면을 보고 춤을추던 정말 코딩되어있는 움직임이 아니고 랜덤성 있었으면"]):
       //   고정 사인파 왕복 대신, 넓은 해변 곳곳으로 매번 다른 목적지 · 걷기/멈춤 시간 · 곡선 동선으로 자유롭게 산책하고,
       //   멈출 때는 주로 정면(카메라 쪽 +Z)을 보며 가끔 바다 · 주변 동료 쪽도 자연스럽게 바라보며 랜덤 춤/포즈(out.actSeed)를 춘다.
@@ -1840,52 +1876,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
       const [prevFx, prevFz] = humanStopFace(landHash(id, sl.seg - 1), sl.prevStop);
       const wrapA = (d: number) => Math.atan2(Math.sin(d), Math.cos(d));
       const aPrev = Math.atan2(prevFx, prevFz), aStop = Math.atan2(stopFx, stopFz);
-      if (beachWalk) {
-        const need = length * 0.25 / scale;
-        const zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
-        const zMax0 = Math.min(1.62, zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
-        const zLo = Math.min(-zlRoot, zMax0 - 0.25), zHi = Math.max(zLo + 0.25, zMax0);
-        const spot = (k: number): [number, number] => {
-          const [ux, uz] = landPt(id, k);
-          const tz = zLo + uz * (zHi - zLo);
-          const xMin = (BEACH_DRY_X + Math.max(0, tz - BEACH_Z0) * BEACH_ZK + need) * scale;
-          const xLo = Math.min(lim, xMin), xHi = Math.max(xLo, lim);
-          return [xLo + ux * (xHi - xLo), tz];
-        };
-        const [ax, az] = spot(sl.seg), [bx, bz] = spot(sl.seg + 1);
-        const walking = sl.localT < sl.walk;
-        let tx = bx, tz = bz, gx = stopFx, gz = stopFz;
-        if (walking) {
-          const u = sl.localT / sl.walk, s = u * u * (3 - 2 * u);
-          const dx0 = bx - ax, dz0 = (bz - az) * deep, dist0 = hyp2(dx0, dz0) || 1;
-          // 16·u²(1−u)² 곡선 호 — 시작(u=0) · 끝(u=1)에서 속도 0이면서 접선비 dArc/ds = (16/3)·arcAmp·(1−2u) 가 전 구간 해석적으로 연속(특이점 · 분기 튐 0)
-          const arcAmp = (lu(hSeg, 5) - 0.5) * Math.min(length * 0.55, dist0 * 0.26);
-          const u1 = u * (1 - u), arc = arcAmp * 16 * u1 * u1;
-          const px = -dz0 / dist0, pz = dx0 / dist0;
-          tz = Math.max(zLo, Math.min(zHi, az + (bz - az) * s + (pz * arc) / deep));
-          const xMin = (BEACH_DRY_X + Math.max(0, tz - BEACH_Z0) * BEACH_ZK + need) * scale;
-          tx = Math.max(Math.min(lim, xMin), Math.min(lim, ax + dx0 * s + px * arc));
-          const kSlope = arcAmp * (16 / 3);
-          const aWalk = Math.atan2(dx0 + px * kSlope * (1 - 2 * u), dz0 + pz * kSlope * (1 - 2 * u));
-          const aStart = Math.atan2(dx0 + px * kSlope, dz0 + pz * kSlope);
-          const aEnd = Math.atan2(dx0 - px * kSlope, dz0 - pz * kSlope);
-          const turnStart = smooth01(u / 0.38), turnEnd = smooth01((u - 0.62) / 0.38);
-          const aFin = aWalk + wrapA(aPrev - aStart) * (1 - turnStart) + wrapA(aStop - aEnd) * turnEnd;
-          gx = Math.sin(aFin); gz = Math.cos(aFin);
-        }
-        // 북극곰이 걷는 줄에 들어 있으면 그 앞으로 천천히 물러선다(마른 모래 안에서)
-        const front = Math.min(safeZ + DODGE_PAD / deep, zHi);
-        if (dodge > 0 && tz < front) {
-          const sv = dodgeV * (front - tz) * deep, wv = Math.max(0, Math.min(1, Math.abs(sv) / (length * 0.3)));
-          gx *= 1 - wv; gz = gz * (1 - wv) + Math.sign(sv) * wv;
-        }
-        if (dodge > 0 && tz < front) { tz += dodge * (front - tz); const xDry = (BEACH_DRY_X + Math.max(0, tz - BEACH_Z0) * BEACH_ZK + need) * scale; tx = Math.max(Math.min(lim, xDry), tx); }
-        rx = rx * (1 - walkUp) + tx * walkUp;
-        rz = rz * (1 - walkUp) + tz * walkUp;
-        // fishstep 이 c.dz *= deep 를 곱하므로 미리 deep 로 나눠 월드 시선 각도를 정확히 맞춘다
-        fx = fx * (1 - walkUp) + gx * walkUp;
-        fz = fz * (1 - walkUp) + (gz / deep) * walkUp;
-      } else {
+      {
         const span = Math.min(length * 0.85, o ? o.r * 0.34 : length * 0.85);
         const posOf = (k: number) => (lu(landHash(id, k), 4) * 2 - 1) * span;
         const ax = posOf(sl.seg), bx = posOf(sl.seg + 1), walking = sl.localT < sl.walk;
@@ -1907,34 +1898,7 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
       const base = pod ? seconds * 0.16 * (1 - st) + unit(hLead, 151) * TAU - podSlot * 0.38 : seconds * 0.16 * (1 - st) + unit(h, 151) * TAU;
       // 반 바퀴(π)마다 끝(sin = ±1 — cos 가 0 이라 빠르기가 이어진다)에서 st 몫만큼 멈춰 선다
       const ph = standPhase(base, st);
-      if (beachWalk) {
-        // 각 보행 개체는 자신이 배정받은 넓은 해변 구역(rx, rz) 중심으로 여유롭게 산책해 서로 한가운데에 엉키지 않게 한다
-        const need = length * 0.25 / scale, deep = opts.deep || 1;
-        const zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
-        const zMax0 = Math.min(1.62, zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
-        const zLo = Math.min(-zlRoot, zMax0 - 0.25), zHi = Math.max(zLo + 0.25, zMax0);
-        const famK = pod ? 0.72 : 1;
-        const zAmp = Math.min(0.95, (zHi - zLo) * 0.26) * famK;
-        const phZ = ph * 0.63 + unit(pod ? hLead : h, 157) * TAU - (pod ? podSlot * 0.28 : 0);
-        let targetZ = Math.max(zLo, Math.min(zHi, rz + Math.sin(phZ) * zAmp));
-        const front = Math.min(safeZ, zHi);
-        let dodgeVz = 0;
-        if (dodge > 0 && targetZ < front) { dodgeVz = dodgeV * (front - targetZ) * (opts.deep || 1); targetZ += dodge * (front - targetZ); }
-        rz = rz * (1 - walkUp) + targetZ * walkUp;
-        const xMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
-        const xLo = Math.min(lim, xMin), xHi = Math.max(xLo, lim);
-        const xAmp = Math.min(length * 1.4, (xHi - xLo) * 0.34) * famK;
-        const targetX = Math.max(xLo, Math.min(xHi, rx + Math.sin(ph) * xAmp));
-        rx = rx * (1 - walkUp) + targetX * walkUp;
-        // 실제 진행 속도 벡터로 바라보는 방향을 자연스럽게 맞춘다(좌우 + 앞뒤 대각선 이동)
-        const vx = Math.cos(ph) * xAmp, vz = Math.cos(phZ) * 0.63 * zAmp * deep * (dodge > 0 && dodgeVz !== 0 ? 1 - dodge : 1) + dodgeVz / 0.16;
-        const spd = hyp2(vx, vz), w = walkUp * smooth01((spd - 0.08) / 0.25);
-        if (spd > 1e-4) {
-          fx = fx * (1 - w) + (vx / spd) * w;
-          fz = fz * (1 - w) + (vz / spd) * w;
-        }
-        if (spd > 0.14 && walkUp > 0.6) out.puff = (seconds * 1.45 + unit(h, 163)) % 1.0;
-      } else {
+      {
         const span = Math.min(length * 0.8, o ? o.r * 0.3 : length * 0.8);
         rx = Math.max(-lim, Math.min(lim, rx + Math.sin(ph) * span * walkUp));
         const mv = Math.cos(ph), w = walkUp * smooth01((Math.abs(mv) - 0.15) / 0.3);

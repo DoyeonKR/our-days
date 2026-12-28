@@ -5,7 +5,7 @@ import { BEACH_RIGHT_X, FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, h
 import { HUMAN_WALKERS, anatomy, bendProfile } from "./anatomy.ts";
 import { starCourse } from "./invertebrates.ts";
 import { bearCourse, bearLane, bearNear, type BearWorld } from "./bearcourse.ts";
-import { haulTempo, newTempo, type HaulTempo } from "./haultraits.ts";
+import { haulSpecies, haulTempo, newTempo, type HaulTempo } from "./haultraits.ts";
 import { WORLD, floorPose, resolveContacts, schoolCourse, separate, swimObstacles, tallY, type SeparateOptions } from "./world.ts";
 const SEP: SeparateOptions = {};
 import { tunnelSpan } from "./tunnel.ts";
@@ -35,7 +35,7 @@ export type SwimState = { x: number; y: number; z: number; v: number; yaw: numbe
   /** 바위 위에서 쉰다(habits.haul — 해양 포유류) · 지금 쉬는 정도(0~1, 겹침 밀기를 그만큼 덜 받는다) */
   /** 기울기 상한(habits.level — 큰 고래). 없으면 0.7(35°) */ lvl: number;
   /** 뭍 시계(haultraits — 종 · 개체 리듬). 프레임마다 다시 채운다(무리 대장이 바뀔 수 있다) */ tempo: HaulTempo;
-  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 떠서 쉴 때 배를 위로 굴리지 않고 엎드린다(habits.raft "prone" — 펭귄) */ prone: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** 사람 · 갓파(HUMAN_WALKERS) — 정면 중심 랜덤 춤 · 산책 */ human: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
+  haul: boolean; rest: number; /** 수면에 누워 쉰다(habits.float — 해달) — 바위 · 모래사장을 안 쓰고 물가 줄이기를 풀지 않는다 */ float: boolean; /** 모래사장이 없을 때만 float(habits.raft) */ raft: boolean; /** 떠서 쉴 때 배를 위로 굴리지 않고 엎드린다(habits.raft "prone" — 펭귄) */ prone: boolean; /** 땅 위에서 두 발로 걷는다(habits.walk — 펭귄) */ walk: boolean; /** 사람 · 갓파(HUMAN_WALKERS) — 정면 중심 랜덤 춤 · 산책 */ human: boolean; /** walk 인데 네 발로(habits.fours — 바다이구아나) */ fours: boolean; /** 땅 위 끝에서 서 있는 몫(habits.landStand) */ landStand: number; /** 뭍에서 걷는 빠르기(그려진 몸길이 배/초 — haultraits.walk) */ walkV: number; /** 쉬는 몸 두께 배율(habits.restThick) */ thick: number;
   /** 실제로 간 빠르기(부드럽게 거른 값, 월드/초)와 지난 자리 — 머리를 실제로 가는 쪽으로 돌린다(faceTravel) */
   fvx: number; fvy: number; fvz: number; fpx: number; fpy: number; fpz: number; fok: boolean; ceph: boolean; /** 지난 프레임에 그린 머리의 좌우(ohx) · 위아래(ohy) 각 — 큰 몸이 홱 돌지 않게 */ ohx: number; ohy: number; ohz: number; oh: boolean;
   /** 모래 위로 올린 높이(부드럽게 — 한 프레임에 확 들리지 않게) */ lift: number;
@@ -63,7 +63,7 @@ const swimStateOf = (m: StepFish): SwimState => {
     seat: !!h.seat,
     quad: !!h.quad,
     tempo: newTempo(),
-    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, prone: h.raft === "prone", walk: !!h.walk, human: HUMAN_WALKERS.test(m.family), fours: !!h.fours, landStand: h.landStand ?? 0, thick: h.restThick ?? 1,
+    haul: !!h.haul, rest: 0, float: !!h.float, raft: !!h.raft, prone: h.raft === "prone", walk: !!h.walk, human: HUMAN_WALKERS.test(m.family), fours: !!h.fours, landStand: h.landStand ?? 0, walkV: haulSpecies(m.key, m.family).walk ?? 0.35, thick: h.restThick ?? 1,
     lvl: h.level ?? 0.7,
   };
 };
@@ -72,6 +72,12 @@ export type StepWorld = {
   heightAt: (x: number, z: number) => number;
   obstacles: readonly Obstacle[]; feed: Feed | null; hall: Hall | null;
 };
+/** 화면에 그려지는 몸길이(2026-12-28) [사용자: "해변에서 걸음이 너무 어색해 실제로 땅에 닿지 않는듯한 움직임이야"] —
+ *  길은 length(예전 몸길이 — 작은 물고기를 크게 본 값)로 재는데 화면에는 shown(실제 비율)으로 그린다. 큰 물고기가 있는 수조일수록 shown 이 작아져,
+ *  모래 위 높이(몸길이 × 0.12)가 그려진 몸 두께보다 커져 몸길이의 20 ~ 57% 만큼 떠서 걷고, 같은 거리를 몇 배 빠르게 미끄러졌다. 뭍의 자리 · 높이 · 걸음은 모두 이 값으로 잰다 */
+const drawnLen = (m: StepFish) => m.shown ?? m.length;
+/** 뭍에 오르는 동물의 그려진 몸길이(가족 대장 자리 계산에 쓴다) */
+const DRAWN = new Map<number, number>();
 /** 북극곰 길에 넘기는 수조 — 프레임마다 새로 안 만든다 */
 const BEARS: { id: number; L: number }[] = [];
 /** 뭍에 올 참인 북극곰이 있나 — 쉬던 동물이 비키는 정도 */
@@ -343,12 +349,12 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   let n = 0;
   const fishes = STEP_FISH;
   const dens = denPlan(swimmers, swimObs);
-  TEMPOS.clear(); POD_SIZE.clear();
-  for (const [id, m] of swimmers) { const sw = (m.swim ??= swimStateOf(m)); if (sw.raft) sw.float = !b.beach;
+  TEMPOS.clear(); POD_SIZE.clear(); DRAWN.clear();
+  for (const [id, m] of swimmers) { const sw = (m.swim ??= swimStateOf(m)); if (sw.raft) sw.float = !b.beach; if (sw.haul) DRAWN.set(id, drawnLen(m));
     // 뭍 시계 — 같은 종끼리는 대장 하나의 시계를 따르고(가족은 바로 뒤 · 그 밖엔 5 ~ 25초 늦게), 다른 종은 서로 따로 오르내린다
     if (sw.haul && !sw.quad) { const sc = schools.get(id); TEMPOS.set(id, haulTempo(habitKey(m.family, m.key), m.family, id, sc?.leader ?? id, sc?.slot ?? 0, sw.pod, sw.tempo)); if (sw.pod) { const l = sc?.leader ?? id; POD_SIZE.set(l, (POD_SIZE.get(l) ?? 0) + 1); } } }
   const hauls = haulPlan(swimmers, schools, swimObs, wide, b.beach);
-  BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: m.length });
+  BEARS.length = 0; for (const [id, m] of swimmers) if ((m.swim ??= swimStateOf(m)).quad && !m.visit) BEARS.push({ id, L: drawnLen(m) });
   // 북극곰 가족 — 가장 큰 어른(어미)이 앞장서고 새끼 · 동반자가 호길이 간격으로 뒤따른다
   const bears = BEARS.length; if (bears > 1) BEARS.sort((p, o) => o.L - p.L || p.id - o.id);
   const bearLead = bears > 1 ? BEARS[0] : undefined;
@@ -358,7 +364,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   // 같은 종 무리(가족이 아닌 펭귄 등)는 한 마리라도 곰 길에 쉼터가 걸치면 함께 비킨다 — 한 마리만 물에 있고 나머지는 뭍에 남으면 같은 종이 따로 노는 것으로 보인다
   GROUP_FLEE.clear();
   if (bearLaneZ !== undefined) for (const [id, m] of swimmers) { const sw = m.swim!; if (!sw.haul || sw.quad || sw.pod || sw.human || sw.float) continue; const sc = schools.get(id), a = hauls.get(id); if (!sc || !a) continue;
-    if (haulInLane(m.length, wide, { rock: a.rock ?? null, share: a.share ?? 0, deep, lane: bearLaneZ })) GROUP_FLEE.add(sc.leader); }
+    if (haulInLane(drawnLen(m), wide, { rock: a.rock ?? null, share: a.share ?? 0, deep, lane: bearLaneZ })) GROUP_FLEE.add(sc.leader); }
   // 1) 이번 프레임 길 — 모두의 자리를 먼저 채운다
   for (const [id, m] of swimmers) {
     const sc = schools.get(id), c = m.course, prevTurn = c.turn;
@@ -366,7 +372,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     if (m.family === 'starfish') { const s = starCourse(id, elapsed, m.length, wide, { obstacles: swimObs, deep, tall, hall }); c.x = s.x; c.y = s.y; c.z = s.z; c.dx = s.dx; c.dy = s.dy; c.dz = s.dz; c.effort = s.effort; c.turn = 0; c.amp = 1; c.pulse = 0; c.ground = 1; c.puff = -1; c.hover = 0; c.feed = 0; }
     else if ((m.swim ??= swimStateOf(m)).seat) { let nth = 0; for (const [o, q] of swimmers) if (o < id && q.family === m.family) nth++; seatCourse(m.family, nth, m.length, wide, WORLD.floor, habitOf(habitKey(m.family, m.key)), { obstacles: swimObs, deep }, c); }
     else if ((m.swim ??= swimStateOf(m)).den) { const d = dens?.get(id); denCourse(id, elapsed, m.length, wide, WORLD.floor, { obstacles: swimObs, deep, ...(d ? { rock: d.rock, share: d.share } : {}) }, c); }
-    else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed, m.length, BEAR_W, share, bears, c, bearLead); }
+    else if (m.swim!.quad && !m.visit) { let share = 0; while (BEARS[share].id !== id) share++; m.swim!.rest = bearCourse(id, elapsed, drawnLen(m), BEAR_W, share, bears, c, bearLead); }
     else {
       // 행사 손님은 먹이에 안 모인다(먹이 알갱이도 안 먹는다 — food.ts 가 course.feed 를 본다)
       const leadLen = lengthOf(sc?.leader ?? id);
@@ -375,7 +381,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       opts.leaderLength = leadLen; opts.out = c; const lag = m.lag ?? 0; opts.feed = m.visit ? null : w.feed; if (lag && opts.feed) opts.feed = lagFeed(opts.feed, lag); schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed - lag, m.length, habitKey(m.family, m.key), wide, opts);
       // 해양 포유류 — 헤엄 길을 바위 · 모래사장 · 수면 쉼터와 섞는다(가족이면 어미와 같은 시각 · 이웃 자리)
       const sw = m.swim!;
-      if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, m.length, wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
+      if (sw.haul) { const a = hauls.get(id); sw.rest = haulBlend(id, elapsed, drawnLen(m), wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, walkV: sw.walkV, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? bearAway : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: (sc && DRAWN.get(sc.leader)) ?? leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
     }
     // 위로 늘리기 — 바닥에 붙은 만큼(ground)은 모래 높이만 따르고 몸 높이(hug)는 안 늘린다(2026-11-11 — 6단계에서 바닥 물고기가 몸 높이의 1.5배 떠 있었다). 헤엄치는 물고기는 그대로 tallY
     const own = m.swim!.quad && !m.visit;
@@ -410,7 +416,8 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     b.courses[n] = c; fishes[n] = m;
     b.positions[n * 3] = c.x; b.positions[n * 3 + 1] = c.y; b.positions[n * 3 + 2] = c.z;
     b.heading[n * 3] = c.dx; b.heading[n * 3 + 1] = c.dy; b.heading[n * 3 + 2] = c.dz;
-    b.lengths[n] = m.length; b.pinned[n] = c.ground;
+    // 뭍에 오른 몸은 그려진 길이로 — 높이(모래 위 몸 두께) · 서로 비켜서는 거리 · 빠르기 상한이 모두 눈에 보이는 몸을 따른다
+    { const s1 = m.swim!, dl = drawnLen(m); b.lengths[n] = s1.haul && dl !== m.length ? m.length + (dl - m.length) * Math.max(0, Math.min(1, Math.max(s1.rest, c.land ?? 0))) : m.length; } b.pinned[n] = c.ground;
     discAt(n)[n] = st.disc ? 1 : 0;
     n++;
   }
@@ -643,8 +650,10 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
         b.rolls[k] = BFP.roll * c.ground;
       } else if (st.haul && !st.float && (c.land ?? 0) > 0.65 && b.shore) {
         // 해변 물리 보행(2026-11-27) — 실제 지형 높이(heightAt)와 경사면 법선(floorPose)에 실시간 밀착(중력 접지 + 경사 기울기 + 오르막 저항)
-        const lk = Math.min(1, ((c.land ?? 0) - 0.65) / 0.3);
         floorPose(w.heightAt, bx, bz, c.dx, c.dz, L, BFP);
+        // 몸이 아직 바다 위면 땅에 붙지 않는다(2026-12-28) — 길(목표)은 벌써 모래사장인데 늦게 따라오는 몸의 발밑은 바다 밑바닥이라, 거기까지 도로 가라앉았다가
+        //   모래 벽을 뚫고 올라왔다(점박이물범 · 바다코끼리 · 바다이구아나, 몸길이의 9배까지). 발밑이 목표보다 몸길이 넘게 낮으면 헤엄치는 높이를 그대로 쓴다
+        const over = Math.max(0, Math.min(1, (ty - BFP.ground) / L - 0.6)), lk = Math.min(1, ((c.land ?? 0) - 0.65) / 0.3) * (1 - over * over * (3 - 2 * over));
         const onDrySand = BFP.ground > tallY(5.5, tall);
         const upK = onDrySand ? (c.upright ?? 0) : 0;
         const slopePad = upK > 0.2 ? Math.min(0.45, Math.abs(BFP.slope)) * L * 0.05 * upK : 0;
@@ -654,9 +663,13 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
         const ylim = Math.min(1.6 * vmax * dt, L * 3.0 * dt);
         const nextY = st.by + Math.max(-ylim, Math.min(ylim, wantY - st.by));
         by = by * (1 - lk) + nextY * lk;
+        // 둑 — 몸보다 높은 모래 속으로는 들어가지 않는다. 둑 앞에 멈춰 올라온 뒤 넘는다
+        if (w.heightAt(bx, bz) - by > L * 0.05 && w.heightAt(bx, bz) > w.heightAt(st.bx, st.bz)) { bx = st.bx; bz = st.bz; }
         // 이족보행(유진 · 펭귄 · 갓파 — upright > 0)은 상체가 경사의 32%만 자연스럽게 기울고, 사족보행(북극곰) · 물범은 경사의 82%를 따라 밀착
         const slopeTilt = upK > 0.2 ? 0.32 : 0.82;
         b.rolls[k] = BFP.roll * slopeTilt * lk;
+        // 앞뒤로도 비탈을 따라 기운다(2026-12-28) — 예전엔 네 발로 걷는 몸이 7° 비탈에서도 수평이라 앞발은 묻히고 뒷발은 몸길이 0.03 ~ 0.06 만큼 떠 있었다. 두 발로 선 몸은 곧게 선 채
+        { const hh = hyp2(b.heading[k * 3], b.heading[k * 3 + 2]), t = lk * (1 - Math.min(1, (c.upright ?? 0) * 1.5)); b.heading[k * 3 + 1] += (Math.max(-0.6, Math.min(0.6, BFP.slope)) * hh - b.heading[k * 3 + 1]) * t; }
         // 오르막 경사 저항: 올라갈 때 수평 속도를 살짝 눌러 물리적 무게감 부여
         if (BFP.slope > 0.08) {
           const drag = 1 - Math.min(0.24, BFP.slope * 0.3) * lk;

@@ -50,3 +50,17 @@ test("헤엄 — 가슴도 같이 물결치고(몸통이 널빤지가 아니다)
 });
 
 test("습성 — 모래사장에선 네 발로 걷고, 모래사장이 없으면 수면에 엎드려 쉰다", () => { const h = habitOf("otter"); assert.ok(h.walk && h.fours && h.haul); assert.equal(h.raft, "prone"); });
+
+test("누운 해달(2026-12-28 [사용자: \"해달 바다에 누워있을떄 발이 너무 어색한 것 같아\"]) — 두 뒷발을 꼬리 곁에 모아 물갈퀴를 물 위로 세운다. 다리를 양옆으로 벌리지 않는다", async () => {
+  for (const key of ["sea_otter", "juv_sea_otter", "fry_sea_otter"]) {
+    const b = readFileSync(`public/aqua/models/fish/${key}.glb`), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
+    const holder = new T.Group(); holder.add(g.scene); let mesh!: T.SkinnedMesh; g.scene.traverse((o) => { if (o instanceof T.SkinnedMesh) mesh = o; }); holder.updateMatrixWorld(true);
+    // 발끝 — 발목 뼈가 가장 세게 잡은 점 가운데 발목에서 가장 먼 점
+    const at = (n: string) => g.scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()), v = new T.Vector3(), vert = (i: number) => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld), SI = mesh.geometry.attributes.skinIndex, SW = mesh.geometry.attributes.skinWeight;
+    const toe = ["ankle_L", "ankle_R"].map((n) => { const id = mesh.skeleton.bones.findIndex((o) => o.name === n), a = at(n); let far = 0, pick = -1; for (let i = 0; i < SI.count; i++) { let w = 0, b = -1; for (let c = 0; c < 4; c++) if (SW.getComponent(i, c) > w) { w = SW.getComponent(i, c); b = SI.getComponent(i, c); } if (b === id && vert(i).distanceTo(a) > far) { far = v.distanceTo(a); pick = i; } } return pick; });
+    holder.rotation.x = Math.PI; const anim = fishMotion(g.scene, "sea_otter", key), wide: number[] = [], up: number[] = [], lean: number[] = [];
+    for (let k = 0; k < 2400; k++) { anim(k / 60, 1, { dt: 1 / 60, effort: 0.3, amp: 0.2, speed: 0, hover: 1, belly: 1 } as never); if (k < 400 || k % 6) continue; holder.updateMatrixWorld(true); mesh.skeleton.update(); const [l, r] = toe.map((i) => vert(i).clone()), al = at("ankle_L"), ar = at("ankle_R"); wide.push(Math.abs(al.z - ar.z)); up.push(Math.min(l.y, r.y) - at("spine_4").y); lean.push(Math.max(...[[l, al], [r, ar]].map(([t, a]) => (Math.acos((t.y - a.y) / t.distanceTo(a)) * 180) / Math.PI))); }
+    if (process.env.SHOW) console.log(key, med(wide).toFixed(3), med(up).toFixed(3), med(lean).toFixed(0));
+    assert.ok(med(wide) < 0.38, `${key} 두 발목이 벌어졌다 ${med(wide).toFixed(2)}`); assert.ok(med(up) > 0.3, `${key} 발이 물에 잠겼다 ${med(up).toFixed(2)}`); assert.ok(med(lean) < 60, `${key} 물갈퀴가 누웠다 ${med(lean).toFixed(0)}°`);
+  }
+});

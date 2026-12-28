@@ -304,15 +304,15 @@
     },
     "imugi_fish": {
       "sourceHash": "b2de868b62dc693461335833321d8f94b8a41c2da9810f1cbab2aaee395fb30c",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/longbody/review-dragon.webp"
     },
     "azure_dragonfish": {
       "sourceHash": "f04ac78f6c91f023c6879faef5046064ad8fa79a7df846aa5f9f8def337938c7",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/longbody/review-dragon.webp"
     },
     "golden_dragonfish": {
       "sourceHash": "b3c6e30747894c7371c2c2ebc78650720941243521c3cec7ba06375179bd0b20",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/longbody/review-dragon.webp"
     },
     "fry_astral": {
       "sourceHash": "46266504d306c5f0f94ab664c8376a1235edefbd0edee222fbc87d1d9c913c40",
@@ -724,15 +724,15 @@
     },
     "hairtail": {
       "sourceHash": "7d8a9b1114717989d2bf13037126e5683f2e56fdb8807544f53366f39485a448",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_hairtail": {
       "sourceHash": "869785f28fe7531fdfff87c50601d679d42a3de52ad235bd0754b5e4c4e5adb3",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_hairtail": {
       "sourceHash": "b5bfa80423974f926351932d351bb7c6655971fcf0b6ac2a3f1ad6abd59a6696",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "cutlassfish_pollock": {
       "sourceHash": "a759ee91681123d9315e60ffd5f2ecd92e3b19c1bbb5811bd7284c9b8fd80e18",
@@ -760,15 +760,15 @@
     },
     "eel": {
       "sourceHash": "2816db991d717bfb13e1bc2f51a02217f7682ae88e6d3055ccc66eb5176916d8",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_eel": {
       "sourceHash": "d91140e3687647a831204bd1623e9f2b19eac4848f9a86eb508a505eb0d2ebc1",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_eel": {
       "sourceHash": "c7d2f35f334c172e1006406f8248479a854c4db2a8bc7c750d5fa8645ea7d5ab",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "barred_knifejaw": {
       "sourceHash": "ab76f291b4a93e75e7b56f44ed8b7eba1bd12ef901aa8b5549baf5530c80eba2",
@@ -796,15 +796,15 @@
     },
     "gulper_eel": {
       "sourceHash": "aa6e2de3a4e98665fa8d44d6627c2082ef83847183f64c8b680ba3de474fe634",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_gulper_eel": {
       "sourceHash": "b7ab498269054a6f4434fa7fb36fe62536d6011f56e6da50543d900ff853e58c",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_gulper_eel": {
       "sourceHash": "f6acce77f399f8bf1ab426382d969f461ce7d800ca1426f68cd89bf4d9b97cbb",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "lenok": {
       "sourceHash": "c715040815d31ad998196ad0500f26e7f74218b0c00e2bdefd490ca003858fcd",
@@ -844,15 +844,15 @@
     },
     "oarfish": {
       "sourceHash": "56388232dcdc68c2461b9812ba055d14ecbef01e6c28a50c49f1ca3abeb4a3ce",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_oarfish": {
       "sourceHash": "87d1502afca064b651d4e8c8f8274a06aa28a8f015b9a0078457db50d6513aa7",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_oarfish": {
       "sourceHash": "211193899847e2b381842beb7880be9947e621dd8a5a35c03496726dadcc1f55",
-      "sheet": "design/aqua3d-review/all-models-1.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "coelacanth": {
       "sourceHash": "e825b490f390b8b798f5454b820b5e92cd10116cf6b457901374a69e71aee504",
@@ -928,15 +928,15 @@
     },
     "fry_loach": {
       "sourceHash": "1eb371478b4c4e80331bd0bb20cb268ade5bbb556c8aef2bae56a8c086254b79",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_loach": {
       "sourceHash": "34f9271fb88a4160bd8df59c647236f59d4ed4e75e6406759262a1edee589354",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "loach": {
       "sourceHash": "36896f774849e474c2df5c06990cbdd117e8bd767ccb77580ac07412d0e6ec09",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_dark_chub": {
       "sourceHash": "2c0efcec10ea8fbd7458f90a2621c0c9310994c9c5894c15c9b738fc433572a5",
@@ -1180,15 +1180,15 @@
     },
     "fry_electric_eel": {
       "sourceHash": "46e2778f2eb0238571a4ac9e3b4c4c240278a635271794e476cdabe629b896c7",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_electric_eel": {
       "sourceHash": "925e14f1a89157bf60e83bd418fa166baf5357d41c53236b8c743cbedb622f15",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "electric_eel": {
       "sourceHash": "52c6e96d37ec0bda34636fbafaf0ffeebf8a8f6820495324ab85fa7487356cda",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_mudskipper": {
       "sourceHash": "1b0456c5c42e12c1d5c6b8cb64ead89c592835458f7acdb6734e8b72b95ff1a2",
@@ -1216,15 +1216,15 @@
     },
     "fry_moray": {
       "sourceHash": "6c650c5617fb05b763e374ee6a674545b8d13c25ffa099fd73cab7039d9780f9",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_moray": {
       "sourceHash": "1f33b0069ea2c699160955dac790686ab2af18c14183636a390256025bf884bf",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "moray": {
       "sourceHash": "7b7d5ad2fccc27902838a2201629bdbbcf5b390457f895309f5b955e23174b91",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_lionfish": {
       "sourceHash": "5a70477c1c2f02e86562de0451d9db1fba9f9debf08c8c99768f9d720de8fcd3",
@@ -1504,15 +1504,15 @@
     },
     "fry_frilled_shark": {
       "sourceHash": "2f9f40dff5fc0767887896febc1fe3363a04c754850a29612eab50900592cc0d",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_frilled_shark": {
       "sourceHash": "aa03abfc8ad65fbefbf4280a14e05c96b56974cb257990ea31bca475e1567de7",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "frilled_shark": {
       "sourceHash": "bf6e49f8a16321a8b245067336406f6237c7217725ae2eb080eae58fb2cb8bb8",
-      "sheet": "design/aqua3d-review/cardfish/review-adult.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_blobfish": {
       "sourceHash": "0085bf6d69636be6925b1c59021381d89e620f25f8e6715b2d05160d881edbb4",
@@ -2596,15 +2596,15 @@
     },
     "water_imugi": {
       "sourceHash": "67d100e3a5a52590e94e64051197fca4544a1d1619294b69ecab9e808c9d6b9b",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "juv_water_imugi": {
       "sourceHash": "34924d1058296fa9261a5e28e56e2c84f9fda41ecf4b8f4b22a9c4cc2bb158b9",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "fry_water_imugi": {
       "sourceHash": "c644f9b5a2ad04a3f8ae83679187219e835f0e2e899dc0c2c76d140c9b18f0fc",
-      "sheet": "design/aqua3d-review/galapagos/v4-refs/water_imugi-inspect.webp"
+      "sheet": "design/aqua3d-review/longbody/review-long.webp"
     },
     "sansin_sturgeon": {
       "sourceHash": "ea75016c34a762a36a53420e2a810e9c8647169e47dfce387bd54cd551a1e6e2",
@@ -2836,27 +2836,27 @@
     },
     "eightbarbel_loach": {
       "sourceHash": "2aa17d67ae36711a55d90d1fac401cc2ba211171fc3c188dec04a8d72e5a7622",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_eightbarbel_loach": {
       "sourceHash": "ab76a272f0bf9bef09478db20b1f66924cab1bd796364b719aa595f52da256f2",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_eightbarbel_loach": {
       "sourceHash": "026d006714726ee4a15d21fc1592824288aeac87afbaa5f8d15a9c633e7b82c7",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "lutheri_spined_loach": {
       "sourceHash": "d99ebe77d88fe07bf113139839e7943c872787c0c02c6d7a736663ecc1366889",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_lutheri_spined_loach": {
       "sourceHash": "99ef8cd706b06b570aee1a03d32187c6080106f133df4ea31629cfa32d976aae",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_lutheri_spined_loach": {
       "sourceHash": "2e5c1b6543b649a499c1b4277183646ca3ede751e69d3e63742658cfaf386e4b",
-      "sheet": "design/aqua3d-review/spots170/review-dumulmeori.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "japanese_white_crucian": {
       "sourceHash": "fb452730fb78e2c804556522f240a97f49ae63462553ecc4def70dbe3bc92471",
@@ -3100,15 +3100,15 @@
     },
     "fourline_spined_loach": {
       "sourceHash": "5c963b2c4ac7ff440d404af7beb571c50ac4ba1b5e51300990ecbdce0789d562",
-      "sheet": "design/aqua3d-review/spots170/review-seomjin.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_fourline_spined_loach": {
       "sourceHash": "6c658d7c876326320f4171c0f20c68222371b09ca007060592fac65531f7c86e",
-      "sheet": "design/aqua3d-review/spots170/review-seomjin.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_fourline_spined_loach": {
       "sourceHash": "a2e3cce83c32164825267e5d5bb2d2151e77b91313abd35e967b891f5e31836c",
-      "sheet": "design/aqua3d-review/spots170/review-seomjin.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "somjin_torrent_catfish": {
       "sourceHash": "5d35409d185ccb898daf5914e8e9152446506d900d10c1057a31a94927575d99",
@@ -3148,15 +3148,15 @@
     },
     "hankuk_spined_loach": {
       "sourceHash": "5f21c8379a691e65c10bfe50887ba9835bc22ec58dcd19d5a0093dc808e38b4a",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_hankuk_spined_loach": {
       "sourceHash": "afef52f9548cfeec82384c388329dfa4853b147ba3fd87afe799fd8ef863bf4b",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_hankuk_spined_loach": {
       "sourceHash": "258359f80aa64f3736ae0318b48881279b15ed3a1b5044fb8e5daedf17a03fe4",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "southern_torrent_catfish": {
       "sourceHash": "d7b8f7bbf0536f0be22eee3acf2fb0650fb4f7e8c95df82521c78475c18b8220",
@@ -3208,15 +3208,15 @@
     },
     "naktong_nose_loach": {
       "sourceHash": "92cd0b24f39dd831b51ff65d03e7d0f5403508795c2cb8f20a521febc9fe4aac",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_naktong_nose_loach": {
       "sourceHash": "bb3040a10ef437c3962cefd68cff4eab4d0b9112d972545c5ee9134065f17e96",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_naktong_nose_loach": {
       "sourceHash": "adff08286b47a1298c0e9345b941e15e7d1559cc3b8dda9b2c1cc8fcf33ec2dd",
-      "sheet": "design/aqua3d-review/spots170/review-bonghwa.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "tiger_barb": {
       "sourceHash": "07c7f9d9eadc126b5581a80003ee8a9efe4f20bcdca6ec079263b1195cc100aa",
@@ -3340,27 +3340,27 @@
     },
     "siberian_stone_loach": {
       "sourceHash": "fd6691ae2c1123e78ba3a81722e43f2598770906d1fbcd2ff86a0fa36d64408a",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_siberian_stone_loach": {
       "sourceHash": "be55349eb6f421366448041de7f267168abbeb7c5cf9e7896432de6fcb9865b7",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_siberian_stone_loach": {
       "sourceHash": "ad11a11c01311eb24ba8fd1f404874b54a32cf2b635af0d676fbd8f685e50630",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "korean_spined_loach": {
       "sourceHash": "f7105e9d7b3a7065a855348acc0f50f2495e14d3e7fdc1b9fd08d210a8d1b0ef",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_korean_spined_loach": {
       "sourceHash": "bfd1c4ee7feffb30ec7b954f33b40034b0af3e19ea10a2033fd886a091152ddf",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_korean_spined_loach": {
       "sourceHash": "779360d05606e8ee9e903a8aa96baaf7256bda4a06e42e2b984e6e8465b050d4",
-      "sheet": "design/aqua3d-review/spots170/review-hwacheon.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "tachanovsky_gudgeon": {
       "sourceHash": "fed3dd4c909e9d7af7b749615b4d1063bc287941e699bfc996d04249659b8cb7",
@@ -3520,15 +3520,15 @@
     },
     "white_nose_loach": {
       "sourceHash": "9cb275b0b46d507da6d07024695dd256169c267e9b882f0da14c049124ab6d89",
-      "sheet": "design/aqua3d-review/spots170/review-sanriver.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_white_nose_loach": {
       "sourceHash": "eda248d2e096aa44baa5fc0b229f74ad0be55af3986902e95ce1cb38ab91574a",
-      "sheet": "design/aqua3d-review/spots170/review-sanriver.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_white_nose_loach": {
       "sourceHash": "9e5a1932c3ef2b3906989950304f52a7de7e2689a6b287671e18d4d4a97032d4",
-      "sheet": "design/aqua3d-review/spots170/review-sanriver.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "eurasian_minnow": {
       "sourceHash": "b8c86ab487c6a8f903665b9f7087e74c66d440ffa22e260a65b5d51cca48ed72",
@@ -3928,15 +3928,15 @@
     },
     "longsnout_prickleback": {
       "sourceHash": "45dfc6e0413261d3e309ef9c38eb544e8e8bde2112df2510cc0ef871234b1f10",
-      "sheet": "design/aqua3d-review/spots170/review-abyss.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "juv_longsnout_prickleback": {
       "sourceHash": "c2a24eb6faf21774c7e15e9be7c6c684e4f64d845449e00112b0cd3d64e27cf7",
-      "sheet": "design/aqua3d-review/spots170/review-abyss.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "fry_longsnout_prickleback": {
       "sourceHash": "1f22f5751871b3a52322011a2b64461988dbf4dd38b74129bc909ba24a4d7373",
-      "sheet": "design/aqua3d-review/spots170/review-abyss.webp"
+      "sheet": "design/aqua3d-review/longbody/review-loach.webp"
     },
     "salmon_snailfish": {
       "sourceHash": "23baeedd24af441b2583633fa3f99a3dec0c57c708feb4d807c66b6a5a1f0964",

@@ -1,0 +1,23 @@
+{
+ "imugi_fish": {"bones": 31, "texture": 512},
+ "azure_dragonfish": {"bones": 31, "texture": 512},
+ "golden_dragonfish": {"bones": 31, "texture": 512},
+ "eel": {"bones": 18, "texture": 512},
+ "moray": {"bones": 18, "texture": 512},
+ "electric_eel": {"bones": 18, "texture": 512},
+ "hairtail": {"bones": 18, "texture": 512},
+ "oarfish": {"bones": 18, "texture": 512},
+ "gulper_eel": {"bones": 18, "texture": 512},
+ "frilled_shark": {"bones": 18, "texture": 512},
+ "longsnout_prickleback": {"bones": 18, "texture": 512},
+ "water_imugi": {"bones": 18, "texture": 512},
+ "loach": {"bones": 18, "texture": 512},
+ "eightbarbel_loach": {"bones": 18, "texture": 512},
+ "fourline_spined_loach": {"bones": 18, "texture": 512},
+ "hankuk_spined_loach": {"bones": 18, "texture": 512},
+ "korean_spined_loach": {"bones": 18, "texture": 512},
+ "lutheri_spined_loach": {"bones": 18, "texture": 512},
+ "naktong_nose_loach": {"bones": 18, "texture": 512},
+ "siberian_stone_loach": {"bones": 18, "texture": 512},
+ "white_nose_loach": {"bones": 18, "texture": 512}
+}

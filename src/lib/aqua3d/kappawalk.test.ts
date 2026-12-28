@@ -47,7 +47,8 @@ test("갓파 모델 셋 다 다리 뼈가 있고, 땅 위에선 곧게 서서 �
     assert.ok(stand.swing < 0.02, `${key} 셔플이 아닌 마디에선 다리가 안 움직인다 (${stand.swing.toFixed(3)})`);
     assert.ok(dance.swing > 0.3 && dance.corr < -0.5, `${key} 셔플 마디엔 다리를 번갈아 든다 (${dance.swing.toFixed(2)} · 상관 ${dance.corr.toFixed(2)})`);
     assert.ok(walk.swing > 0.4, `${key} 걸을 때 다리가 앞뒤로 (${walk.swing.toFixed(2)})`);
-    assert.ok(walk.corr < -0.9, `${key} 두 다리가 번갈아 (상관 ${walk.corr.toFixed(2)})`);
+    // 2026-12-28 — 디딘 발이 땅에 붙어 있으려면 딛는 몫(0.6)이 드는 몫(0.4)보다 길어 두 다리가 시계추처럼 정확히 반대가 아니다(예전 −0.9 → −0.8)
+    assert.ok(walk.corr < -0.8, `${key} 두 다리가 번갈아 (상관 ${walk.corr.toFixed(2)})`);
   }
 });
 
