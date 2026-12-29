@@ -280,11 +280,11 @@
     },
     "fry_manta": {
       "sourceHash": "289032e0a157484a257478b69a0292a950ebea4391cd8ad83b97e66d790eabdc",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/drawn/review-drawn.webp"
     },
     "juv_manta": {
       "sourceHash": "5cc1ca183ba80f58648a2232c0245fdffcd99259fced8e6e4f66c723fdaa35cd",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/drawn/review-drawn.webp"
     },
     "oceanic_manta": {
       "sourceHash": "53bcb16ce36d670831964caade48155a746b70ac7af65154515a68548dd1c338",
@@ -328,7 +328,7 @@
     },
     "aurora_ray": {
       "sourceHash": "3ab2d5a269c8e40431360579d02afd8c84525023ee2e4f31a5d3e132e75a1fdf",
-      "sheet": "design/aqua3d-review/all-models-4.webp"
+      "sheet": "design/aqua3d-review/drawn/review-drawn.webp"
     },
     "galaxy_fish": {
       "sourceHash": "55621c2db5794d3488cf3516f98440b37b690488148934d6e538472831a908ac",
@@ -768,7 +768,7 @@
     },
     "juv_eel": {
       "sourceHash": "c7d2f35f334c172e1006406f8248479a854c4db2a8bc7c750d5fa8645ea7d5ab",
-      "sheet": "design/aqua3d-review/longbody/review-long.webp"
+      "sheet": "design/aqua3d-review/drawn/review-drawn.webp"
     },
     "barred_knifejaw": {
       "sourceHash": "ab76f291b4a93e75e7b56f44ed8b7eba1bd12ef901aa8b5549baf5530c80eba2",

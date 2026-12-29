@@ -2,6 +2,9 @@
  * Hashes are of the delivered GLB bytes, not a guessed app/deployment version.
  */
 export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
+ juv_manta:'e4fc87a79f0f',
+ fry_manta:'1bdb123eab8b',
+ aurora_ray:'21b3b6afdf66',
  orca:'909190206437',
  fry_loach:'22e5d459d24a',
  juv_loach:'9e27b8007375',
@@ -803,7 +806,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
  juv_crucian:'b2db9f32d65c',
  juv_cutlassfish_pollock:'8a5814befef2',
  juv_discus:'64668fa10bdd',
- juv_eel:'ecdbc70258c1',
+ juv_eel:'8b66ffb57893',
  juv_goldfish:'5692f2bc1cdb',
  juv_hairtail:'ed0350d3832f',
  juv_koi:'3afe7234e34c',

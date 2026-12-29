@@ -18,6 +18,7 @@ import { FISH_BASE_CM } from "../aquarium.ts";
 import { bodyMeasure } from "./anatomy.ts";
 import { WATER_LIGHT } from "./waterlight.ts";
 import { stepFish, type StepFish } from "./fishstep.ts";
+import { ALL_FORMS } from "../aquarium.ts";
 
 await MeshoptDecoder.ready;
 const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) }, ages = (f: string) => [f, "juv_" + f, "fry_" + f];
@@ -35,7 +36,10 @@ const stepBuffers = (n: number) => ({ positions: new Float32Array(n * 3), headin
 
 test("새로 지은 종은 세 나이가 서로 다른 모델이다", () => {
   const rigs = JSON.parse(readFileSync("design/aqua3d-review/galapagos/sculpt/rigs.json", "utf8")) as Record<string, unknown>;
-  for (const f of Object.keys(rigs).filter((k) => k !== "_" && k !== "moon_jelly" && !/^(fry|juv)_/.test(k))) assert.equal(new Set(ages(f).map((k) => readFileSync(`public/aqua/models/fish/${k}.glb`).toString("base64"))).size, 3, f);
+  // 다 큰 모습 하나뿐인 종(별무리어의 끝 모습) — 어린 모습은 별무리어 것이라 견줄 세 나이가 없다. 정말 없는지도 본다
+  const solo = ["moon_jelly", "aurora_ray"], forms = new Set<string>(ALL_FORMS.map((f) => f.key));
+  for (const f of solo) assert.deepEqual(ages(f).filter((k) => forms.has(k)), [f], f);
+  for (const f of Object.keys(rigs).filter((k) => k !== "_" && !solo.includes(k) && !/^(fry|juv)_/.test(k))) assert.equal(new Set(ages(f).map((k) => readFileSync(`public/aqua/models/fish/${k}.glb`).toString("base64"))).size, 3, f);
 });
 
 test("바다사자 · 물개 — 땅에선 앞지느러미로 상체를 세우고(머리가 골반보다 몸길이 20% 넘게 높다), 걸을 때 딛은 네 발이 안 미끄러진다", async () => {

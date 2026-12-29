@@ -6,7 +6,7 @@ import {N_BODY, boneName, byBody, carry, clamp, open} from './kit.mjs';
 const args = process.argv.slice(2), oi = args.indexOf('--out'), OUT = oi >= 0 ? args.splice(oi, 2)[1] : 'public/aqua/models/fish';
 /** 머리가 끝나는 자리(코끝에서 몸길이의 몇 배) */
 export const NECK = {eel: .15, moray: .16, electric_eel: .14, hairtail: .15, oarfish: .1, gulper_eel: .36, frilled_shark: .18, longsnout_prickleback: .16, water_imugi: .18, loach: .18, eightbarbel_loach: .18, fourline_spined_loach: .18, hankuk_spined_loach: .18, korean_spined_loach: .18, lutheri_spined_loach: .18, naktong_nose_loach: .18, siberian_stone_loach: .2, white_nose_loach: .18};
-for (const key of args.length ? args : Object.keys(NECK).flatMap((k) => [k, 'juv_' + k, 'fry_' + k])) {
+for (const key of args.length ? args : Object.keys(NECK).flatMap((k) => [k, 'juv_' + k, 'fry_' + k]).filter((k) => k !== 'juv_eel')) { // juv_eel 은 drawn/eel.mjs 가 짓는다(2026-12-29) — 여기서 돌리면 옛 몸이 덮는다
   const M = await open(key), neck = NECK[key.replace(/^(juv|fry)_/, '')], x1 = Math.max(...M.P.map((p) => p[0])), x0 = Math.min(...M.P.map((p) => p[0])), len = x1 - x0, xn = x1 - len * neck, u = (x) => (xn - x) / (xn - x0) * (N_BODY - .4);
   // 몸통 한가운데 높이 — 자리마다 몸통 정점(지느러미 뼈가 아닌 것)의 옆으로 가장 두꺼운 곳. 등 · 배 지느러미까지 넣어 재면 가운데가 한쪽으로 쏠린다
   const fin = M.W.map((w) => ['fin_L', 'fin_L_tip', 'fin_R', 'fin_R_tip'].reduce((a, n) => a + (w[n] ?? 0), 0)), mid = (x) => { let s = 0, k = 0; M.P.forEach((p, i) => { const d = Math.abs(p[0] - x) / (len * .05); if (d < 1 && fin[i] < .3) { const q = (1 - d) * (Math.abs(p[2]) + 1e-4) ** 2; s += p[1] * q; k += q; } }); return k ? s / k : 0; };

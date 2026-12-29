@@ -5834,8 +5834,8 @@
       "family": "manta",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_manta.glb",
-      "triangles": 1948,
-      "bytes": 31980,
+      "triangles": 2984,
+      "bytes": 64476,
       "bones": [
         "spine_0",
         "spine_1",
@@ -5843,15 +5843,47 @@
         "spine_3",
         "spine_4",
         "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "tail_1",
+        "tail_2",
+        "wing_L_00",
+        "wing_L_01",
+        "wing_L_02",
+        "wing_L_03",
+        "wing_L_10",
+        "wing_L_11",
+        "wing_L_12",
+        "wing_L_13",
+        "wing_L_20",
+        "wing_L_21",
+        "wing_L_22",
+        "wing_L_23",
+        "wing_L_30",
+        "wing_L_31",
+        "wing_L_32",
+        "wing_L_33",
+        "wing_R_00",
+        "wing_R_01",
+        "wing_R_02",
+        "wing_R_03",
+        "wing_R_10",
+        "wing_R_11",
+        "wing_R_12",
+        "wing_R_13",
+        "wing_R_20",
+        "wing_R_21",
+        "wing_R_22",
+        "wing_R_23",
+        "wing_R_30",
+        "wing_R_31",
+        "wing_R_32",
+        "wing_R_33",
+        "lobe_L",
+        "lobe_R"
       ],
       "anatomyKind": "ray",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -5863,41 +5895,15 @@
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.3039922514118264
-      },
-      "sha256": "c4d261a9a0d78471f36ad9e2638cf13bde3d8650a4b3c73f39b94ac582011e15",
+      "sha256": "1bdb123eab8b2eb729e7b5950c26edea22e4cfd1906f375c17f8a54bb61f4d28",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -5905,15 +5911,16 @@
         },
         "uncompressedBytes": 141672,
         "uncompressedSha256": "e4df16910b0d60adb0500af8591522b676ce9c57593dc63fda41e931693694dd"
-      }
+      },
+      "geometryAuthoring": "design/aqua3d-review/drawn/manta.mjs"
     },
     "juv_manta": {
       "kind": "fish",
       "family": "manta",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_manta.glb",
-      "triangles": 1728,
-      "bytes": 28972,
+      "triangles": 2984,
+      "bytes": 63572,
       "bones": [
         "spine_0",
         "spine_1",
@@ -5921,15 +5928,47 @@
         "spine_3",
         "spine_4",
         "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "tail_1",
+        "tail_2",
+        "wing_L_00",
+        "wing_L_01",
+        "wing_L_02",
+        "wing_L_03",
+        "wing_L_10",
+        "wing_L_11",
+        "wing_L_12",
+        "wing_L_13",
+        "wing_L_20",
+        "wing_L_21",
+        "wing_L_22",
+        "wing_L_23",
+        "wing_L_30",
+        "wing_L_31",
+        "wing_L_32",
+        "wing_L_33",
+        "wing_R_00",
+        "wing_R_01",
+        "wing_R_02",
+        "wing_R_03",
+        "wing_R_10",
+        "wing_R_11",
+        "wing_R_12",
+        "wing_R_13",
+        "wing_R_20",
+        "wing_R_21",
+        "wing_R_22",
+        "wing_R_23",
+        "wing_R_30",
+        "wing_R_31",
+        "wing_R_32",
+        "wing_R_33",
+        "lobe_L",
+        "lobe_R"
       ],
       "anatomyKind": "ray",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -5941,41 +5980,15 @@
         "bytes": 300000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.29025553735498894
-      },
-      "sha256": "e448be74b04b0b66bc741ec4fbf1e2da8f107a420f6c0564794101478efe374a",
+      "sha256": "e4fc87a79f0fe6553ebf2df88cb2051cedc4b6ced2f805860c8f8bcc71842470",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -5983,7 +5996,8 @@
         },
         "uncompressedBytes": 127652,
         "uncompressedSha256": "57954eb2a88fbd91efd1491318fb9872d81127792b301225cb986bbb9d2109a8"
-      }
+      },
+      "geometryAuthoring": "design/aqua3d-review/drawn/manta.mjs"
     },
     "pearl_carp": {
       "kind": "fish",
@@ -6568,8 +6582,8 @@
       "family": "astral",
       "form": "adult",
       "file": "public/aqua/models/fish/aurora_ray.glb",
-      "triangles": 1660,
-      "bytes": 34012,
+      "triangles": 6708,
+      "bytes": 160196,
       "bones": [
         "spine_0",
         "spine_1",
@@ -6577,15 +6591,45 @@
         "spine_3",
         "spine_4",
         "spine_5",
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip"
+        "tail_1",
+        "tail_2",
+        "wing_L_00",
+        "wing_L_01",
+        "wing_L_02",
+        "wing_L_03",
+        "wing_L_10",
+        "wing_L_11",
+        "wing_L_12",
+        "wing_L_13",
+        "wing_L_20",
+        "wing_L_21",
+        "wing_L_22",
+        "wing_L_23",
+        "wing_L_30",
+        "wing_L_31",
+        "wing_L_32",
+        "wing_L_33",
+        "wing_R_00",
+        "wing_R_01",
+        "wing_R_02",
+        "wing_R_03",
+        "wing_R_10",
+        "wing_R_11",
+        "wing_R_12",
+        "wing_R_13",
+        "wing_R_20",
+        "wing_R_21",
+        "wing_R_22",
+        "wing_R_23",
+        "wing_R_30",
+        "wing_R_31",
+        "wing_R_32",
+        "wing_R_33"
       ],
       "anatomyKind": "ray",
       "textureSize": [
-        512,
-        512
+        1024,
+        1024
       ],
       "materials": 1,
       "skinMeshes": 1,
@@ -6597,41 +6641,15 @@
         "bytes": 800000
       },
       "validation": {
-        "validator": "Khronos glTF-Validator 2.0.0-dev.3.10",
-        "errors": 0,
-        "warnings": 0,
-        "messages": [
-          {
-            "code": "UNSUPPORTED_EXTENSION",
-            "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
-            "severity": 2,
-            "pointer": "/extensionsUsed/0"
-          }
-        ]
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.29648877598919415
-      },
-      "sha256": "a7ad74b2ec733e6919e1da1bdaf0e2c1a8e8c113f01c7cd0a47c029c6a92fda5",
+      "sha256": "21b3b6afdf66e1ff0e713850f675bf6e5a7dc0cc5961a9c3ef6f6caadfbfeb3f",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
         "settings": {
-          "textureSize": 512,
+          "textureSize": 1024,
           "webpQuality": 82,
           "positionBits": 14,
           "normalBits": 8,
@@ -6639,7 +6657,8 @@
         },
         "uncompressedBytes": 144452,
         "uncompressedSha256": "f311e4c2e87f499c5fdd4925d7e1f5968f345bd9b3cac15f0e650684fd21edf9"
-      }
+      },
+      "geometryAuthoring": "design/aqua3d-review/drawn/aurora-ray.mjs"
     },
     "galaxy_fish": {
       "kind": "fish",
@@ -18652,8 +18671,8 @@
       "family": "eel",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_eel.glb",
-      "triangles": 2248,
-      "bytes": 42000,
+      "triangles": 3648,
+      "bytes": 76424,
       "bones": [
         "spine_0",
         "body_1",
@@ -18692,7 +18711,7 @@
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "ecdbc70258c1721c9f79b305ef86efbd47c99d7319307f6170b4ac7f99ee731f",
+      "sha256": "8b66ffb57893e4931a0bb26c1cb871c5fcfd7a0be3b858f4f58bc9e219e12e62",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -18704,40 +18723,7 @@
           "uvBits": 12
         }
       },
-      "geometryAuthoring": "design/aqua3d-review/longbody/straight.mjs",
-      "wholeBodyPlate": false,
-      "regions": [
-        {
-          "name": "closed_body",
-          "start": 0,
-          "end": 697
-        },
-        {
-          "name": "dorsal_fin",
-          "start": 697,
-          "end": 697
-        },
-        {
-          "name": "anal_fin",
-          "start": 697,
-          "end": 697
-        },
-        {
-          "name": "caudal_fin",
-          "start": 697,
-          "end": 697
-        },
-        {
-          "name": "pectoral_R",
-          "start": 697,
-          "end": 767
-        },
-        {
-          "name": "pectoral_L",
-          "start": 767,
-          "end": 837
-        }
-      ],
+      "geometryAuthoring": "design/aqua3d-review/drawn/eel.mjs",
       "swimmingMode": "anguilliform",
       "referenceRotation": 0,
       "referenceDorsal": false,
@@ -18747,8 +18733,7 @@
         "origin": "body center"
       },
       "visualApproval": "pending",
-      "activation": "existing game species",
-      "rebuilt": "2026-11-20 legacy-volume (closed body + separate fins)"
+      "activation": "existing game species"
     },
     "lenok": {
       "kind": "fish",

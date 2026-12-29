@@ -1,31 +1,25 @@
-# 기준 그림 요청 — 그림이 없어 새로 못 지은 3종 (2026-12-29)
+# 그림이 없던 3종 — 직접 그려서 지었다 (2026-12-29)
 
-수조에 있는 개체를 하나하나 고치다가, 보고 만들 그림이 카드 한 장뿐이라 손대지 않은 종이다. 카드가 비스듬한 자세라 위 · 아래 · 앞을 알 수 없다. 이미지 생성은 GPT · 제미나이 등에서 하고, 받은 그림을 아래 경로에 저장한다(PNG 또는 JPG, 가로로 긴 그림 · 폭 1536 이상).
+처음엔 여기에 이미지 생성 문장을 적고 그림을 부탁했다. 사용자가 "그림도 이제 니가 직접 그려야 한다고" 라고 해서 부탁을 거두었다. **앞으로 기준 그림이 없으면 부탁하지 않고 직접 그린다.**
 
-| 종 | 급한 정도 | 저장 경로 | 지금 상태 |
+| 종 | 그린 그림 | 그리고 짓는 파일 | 지금 상태 |
 |---|---|---|---|
-| 오로라 가오리 | 꼭 필요 | `design/aqua3d-review/galapagos/sheets/aurora_ray-sheet.png` | 빌더가 없다. 납작한 판에 카드를 붙인 모양이라 옆 · 앞에서 얇다 |
-| 어린 만타(산호초 만타 새끼) | 있으면 좋음 | `design/aqua3d-review/galapagos/sheets/fry_manta-sheet.png` | 빌더가 없다. 크면 다른 모델로 바뀌어 기다려도 나아진다 |
-| 어린 뱀장어 | 있으면 좋음 | `design/aqua3d-review/galapagos/sheets/juv_eel-sheet.png` | 몸이 밋밋한 관이다. 크면 나아진다 |
+| 오로라 가오리 | `design/aqua3d-review/drawn/aurora_ray-drawn.webp` | `drawn/aurora-ray.mjs` → `galapagos/sculpt/rays-build.mjs aurora_ray` | 승인받아 게임에 넣음 |
+| 어린 만타(치어 · 중간) | `drawn/manta-drawn.webp` | `drawn/manta.mjs` → `rays-build.mjs fry_manta juv_manta` | 〃 |
+| 어린 뱀장어 | `drawn/juv_eel-drawn.webp` | `drawn/eel.mjs juv_eel` | 〃 |
 
-받은 뒤 먼저 눈으로 보는 것: 한 줄에 네 칸(옆 · 위 · 아래 · 앞) · 네 칸이 같은 물고기 · 잘린 지느러미 없음 · 회색 배경 · 꼬리와 몸이 곧다. 틀리면 그 점을 문장 끝에 덧붙여 다시 뽑는다.
+비교 그림(그린 그림 · 새 모델 · 예전 모델 · 비슷한 물고기): `design/aqua3d-review/drawn/review-drawn.webp`
 
-짓는 곳: 가오리 둘은 `galapagos/sculpt/rays-build.mjs`(시트를 바로 재는 `sheet` 칸 — `ray-sheet.mjs`), 뱀장어는 `longbody/straight.mjs`.
+## 그리는 법
 
-## 오로라 가오리
+- 그림은 사진이 아니라 식으로 칠한 살갗이다. 색은 게임 카드에서 재고(`drawn/kit.mjs` 의 `readCard`), 몸 비율 · 무늬 자리는 실제 종에서 잡는다. 오로라 가오리는 상상의 종이라 몸은 매가오리, 무늬는 카드를 따랐다.
+- 위 · 아래 그림을 굽는다: `node design/aqua3d-review/drawn/sheet.mjs design/aqua3d-review/drawn/manta.mjs <나올.png>` · 뱀장어는 `node design/aqua3d-review/drawn/eel.mjs sheet <나올.png>`
+- 모델은 그 그림과 **같은 함수**로 칠한다. 그림을 따로 오려 붙이지 않으므로 좌우가 맞고 비스듬한 카드의 뒤틀림이 없다.
+- ⚠ `rays-build.mjs` 는 `--out` 이 없으면 `public/` 을 바로 덮는다. 승인 전에는 꼭 `--out design/aqua3d-review/out/<종>` 을 붙인다.
 
-```
-Photorealistic natural-history reference sheet, flat even studio light, plain continuous uniform medium-grey #b8bfc9 background with NO vertical divider lines, NO borders, NO text, NO numbers, NO labels, NO shadows, NO water. Strictly ONE SINGLE HORIZONTAL ROW of exactly 4 side-by-side views of the SAME individual animal across the middle (NEVER stack views vertically): column 1 = exact left side view head RIGHT; column 2 = exact top dorsal view vertical head UP; column 3 = exact bottom ventral view vertical head UP; column 4 = exact front view facing camera. Clear empty grey gaps between the 4 columns, identical scale and markings, all fins, flippers and limbs fully spread, nothing cropped, true anatomical body width in the top, bottom and front views. Keep the plain medium-grey background everywhere: no black background, no glow halo, no mist. Body held dead straight in every view, never curved, twisted or seen at an angle. Every fin and the tail stay fully inside their own column with a wide empty grey gap; nothing reaches into the next column. Every part is attached to the body; no floating pieces. Subject: A fantasy eagle ray whose skin glows like the northern lights, built on the REAL body plan of a spotted eagle ray. Thick rounded disc about 1.7 times wider than long, long pointed wings swept slightly back, wing tips narrow and gently hooked. Clearly raised head in front of the wings with a short duck-bill snout, one large dark round eye on each SIDE of the head with a thin silver ring, a small dark breathing hole just behind each eye. Two small rounded pelvic fins and one small dorsal fin at the tail base, then a slim whip tail about 1.2 times the disc length, held perfectly straight. Upper side: dark translucent teal-indigo with tiny pale star-like speckles, and on each wing two soft luminous bands, one mint green and one magenta-pink, that run from the shoulder out to the wing tip; the pattern is mirror-symmetric. Underside: pale pearl-lilac with a faint pink edge, a small mouth and five short gill slits on each side. The glow is only in the skin colour, no light rays and no halo around the body.
-```
+## 등록하며 같이 한 일 — 다음에도 이 순서
 
-## 어린 만타(산호초 만타 새끼)
-
-```
-Photorealistic natural-history reference sheet, flat even studio light, plain continuous uniform medium-grey #b8bfc9 background with NO vertical divider lines, NO borders, NO text, NO numbers, NO labels, NO shadows, NO water. Strictly ONE SINGLE HORIZONTAL ROW of exactly 4 side-by-side views of the SAME individual animal across the middle (NEVER stack views vertically): column 1 = exact left side view head RIGHT; column 2 = exact top dorsal view vertical head UP; column 3 = exact bottom ventral view vertical head UP; column 4 = exact front view facing camera. Clear empty grey gaps between the 4 columns, identical scale and markings, all fins, flippers and limbs fully spread, nothing cropped, true anatomical body width in the top, bottom and front views. Keep the plain medium-grey background everywhere: no black background, no glow halo, no mist. Body held dead straight in every view, never curved, twisted or seen at an angle. Every fin and the tail stay fully inside their own column with a wide empty grey gap; nothing reaches into the next column. Every part is attached to the body; no floating pieces. Subject: Real newborn reef manta ray pup (Mobula alfredi), about 140 cm wide. Disc about 2.2 times wider than long, plump and slightly shorter in the wings than an adult, wing tips softly pointed. Two paddle-shaped head fins held straight forward and unrolled, wide mouth at the very front of the head shown almost closed, eyes on the sides of the head at the base of the head fins. Small dorsal fin at the tail base and a thin tail shorter than the body, held perfectly straight. Upper side black with two pale grey-white shoulder patches that fade gradually toward the back and form a soft Y shape between them, pale grey wing tips. Underside clean white with a few small dark spots between and behind the five pairs of gill slits, and a grey shadow along the rear edge of the wings.
-```
-
-## 어린 뱀장어
-
-```
-Photorealistic natural-history reference sheet, flat even studio light, plain continuous uniform medium-grey #b8bfc9 background with NO vertical divider lines, NO borders, NO text, NO numbers, NO labels, NO shadows, NO water. Strictly ONE SINGLE HORIZONTAL ROW of exactly 4 side-by-side views of the SAME individual animal across the middle (NEVER stack views vertically): column 1 = exact left side view head RIGHT; column 2 = exact top dorsal view vertical head UP; column 3 = exact bottom ventral view vertical head UP; column 4 = exact front view facing camera. Clear empty grey gaps between the 4 columns, identical scale and markings, all fins, flippers and limbs fully spread, nothing cropped, true anatomical body width in the top, bottom and front views. Keep the plain medium-grey background everywhere: no black background, no glow halo, no mist. Body held dead straight in every view, never curved, twisted or seen at an angle. Every fin and the tail stay fully inside their own column with a wide empty grey gap; nothing reaches into the next column. Every part is attached to the body; no floating pieces. Subject: Real young Japanese eel (Anguilla japonica), about 18 cm, yellow-eel stage. Very long round body about 16 times longer than deep, lying dead straight like a ruler. Small slim head with a slightly longer lower jaw, mouth closed, small round eye with a gold ring close to the mouth corner, short tube nostrils. One pair of small rounded pectoral fins right behind the head. The dorsal fin starts about one third of the way along the body and runs low and even around the pointed tail tip into the anal fin as one continuous ribbon. Smooth scaleless wet-looking skin, olive-brown back, golden-olive side, cream-white belly with a soft blended border, no spots and no stripes.
-```
+1. `galapagos/sculpt/rigs.json` 에 `aurora_ray`(뼈 40 · 텍스처 1024), `fry_manta` · `juv_manta`(뼈 42 · 텍스처 1024) 를 더했다. 이 줄이 없으면 512px 상한에 걸린다.
+2. 어린 뱀장어는 게임이 `face-profiles.json` 으로 입속 조각을 덧붙인다(새 모델에서도 겉모습은 그대로다 — 붙인 것과 뺀 것을 나란히 봤다). 그대로 두면 먹을 때 입을 벌린다.
+3. `out/<종>/<종>.glb` 를 `public/aqua/models/fish/` 로 옮기고 `tools/register.mjs` 를 빌더마다 차례로 돌린 뒤, 게임 수조에서 다시 봤다.
+4. `longbody/straight.mjs` 는 종을 적지 않고 돌리면 옛 커밋의 어린 뱀장어로 `public/` 을 덮는다. 기본 목록에서 `juv_eel` 을 뺐다.

@@ -86,5 +86,8 @@
   "goosefish": { "bones": 10, "texture": 1024 },
   "salp": { "bones": 11, "texture": 768 },
   "juv_salp": { "bones": 7, "texture": 768 },
-  "fry_salp": { "bones": 3, "texture": 768 }
+  "fry_salp": { "bones": 3, "texture": 768 },
+  "aurora_ray": { "bones": 40, "texture": 1024 },
+  "fry_manta": { "bones": 42, "texture": 1024 },
+  "juv_manta": { "bones": 42, "texture": 1024 }
 }

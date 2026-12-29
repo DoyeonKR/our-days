@@ -76,6 +76,7 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 | 물범 · 바다코끼리 · 수달 · 해달 | 거리 함수로 조각 | `galapagos/sculpt/seal-build.mjs` · `walrus/walrus-build.mjs` · `galapagos/sculpt/otter-build.mjs` · `seaotter-build.mjs` | `sealmotion.ts`(배로 기기 · 뒷지느러미 좌우) · `walrusmotion.ts` · `ottermotion.ts` |
 | 리본처럼 긴 몸 — 산갈치 · 이무기어(카드가 휜 자세다) | 카드의 등뼈 선을 따라 살갗을 곧게 펴서 납작한 관에 입힌다. 볏 · 수염은 카드에서 따라 그린 관(2026-12-29) | `longbody/oarfish.mjs` · `longbody/imugi-fish.mjs`(뼈 이름은 `dragon.mjs` 와 같다) | `longbody.ts` |
 | 가오리 — 네 방향 시트가 있다 | 위 · 아래 칸에서 윤곽과 색을 바로 잰다(2026-12-29) | `sculpt/rays-build.mjs` 의 `sheet` 칸 + `sculpt/ray-sheet.mjs` | `raymotion.ts` |
+| **기준 그림이 아예 없다** — 가오리 · 긴 몸 | **그림을 직접 그린다**(2026-12-29 — 사용자에게 부탁하지 않는다). 살갗을 식으로 칠하는 함수 하나로 기준 그림과 모델을 함께 만든다. 색은 게임 카드에서 재고, 비율 · 무늬 자리는 실제 종에서 | `drawn/kit.mjs` + `drawn/aurora-ray.mjs` · `manta.mjs` · `eel.mjs`(가오리는 `rays-build.mjs` 가 읽는다) | `raymotion.ts` · `longbody.ts` |
 | 해파리 | 격자 · 얇은 한 겹 갓(알파 텍스처) | `galapagos/sculpt/jelly-build.mjs` | `jellymotion.ts`(갓 둘레가 접힌다 · 입팔이 늦게) |
 | 바다거북 | 조각 + 등딱지 판 | `galapagos/sculpt/turtles-build.mjs` | `seaturtlemotion.ts` |
 | 게 · 가재 · 걷는 물고기 | 격자 · 다리마다 뼈 셋 | `galapagos/sculpt/crustaceans-build.mjs` | `legmotion.ts` 의 `Walker`(발 자리를 기억해 미끄러지지 않는다) |
