@@ -68,7 +68,7 @@ import { bearingText } from "@/lib/voyagelook";
 import { BOAT_HP, GUN_BACK_LINE, GUN_NO, boatHp, gunHitLine, gunKillLine, gunSunkLine, hpPct } from "@/lib/seacannon";
 import { BASE_GUN, GUNS, GUN_DMG_MAX, buyGun, gunBars, gunBlock, gunFor, gunOf, gunRackOf, pickGun } from "@/lib/seaguns";
 import { UPDATE_CHECK, UPDATE_READY, markUpdateReload } from "@/lib/reloadview";
-import { AGAIN_GUARD_MS, LOST_LINE, VOY_KEY_FLICK, seaDepthM, charge, idleRound, isPerfectKick, release, sceneTapStrikes, strike, tense, type RoundPhase } from "@/lib/voyageround";
+import { reelBand, AGAIN_GUARD_MS, LOST_LINE, VOY_KEY_FLICK, seaDepthM, charge, idleRound, isPerfectKick, release, sceneTapStrikes, strike, tense, type RoundPhase } from "@/lib/voyageround";
 
 /* 덮는 창은 열 때 받는다 — 낚시만 하고 닫는 사람에게 싣지 않는다 */
 const SeaLog = dynamic(() => import("@/components/voyage/SeaLog"), { ssr: false });
@@ -239,8 +239,8 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   // 접속이 끊긴 사람(lost — 잠깐 남겨 두는 동안)은 대결 상대로 치지 않는다(2026-12-21) — 신청이 닿지 않는다
   const duelNear = useCallback((t: string) => { if (bossLive.current) return false; /* 주인과 겨루는 판 — 신청도 받기도 안 한다(대결이 시작되면 판이 끊긴다) */ const p = seaMap.current.get(t), h = hud.current; if (!p || !seaApi.current.here(t) || !h || !fishSpotAt(h.x, h.z)) return false; if (lockedRef.current) return false; const q = p.track.shown; if (!fishSpotAt(q.x, q.z)) return false; return Math.hypot(q.x - h.x, q.z - h.z) <= DUEL_RANGE; }, [seaApi]);
   const duelMotion = useCallback(() => { const g = game.current, h = hud.current; if (!g || !h || h.mode !== "fish") return null; const r = g.round(); return { phase: r.phase as DuelPhase, power: r.power, tension: r.fight?.tension ?? 0, hold: g.holding(), lean: r.lean, t: r.t }; }, []); /* t — 그 단계에 들어선 뒤 흐른 초. 상대 화면이 지연만큼 앞당겨 그린다(2026-12-21 싱크) */
-  const antics = useSeaSwitch("duelplay"), duelSpotKey = useCallback(() => { const h = hud.current; return antics && h && fishSpotAt(h.x, h.z) ? placeAt(h.x, h.z)?.key ?? null : null; }, [antics]); /* 대결 놀이(뜰채 · 문어) — sea.json 의 duelplay 가 켜져 있고 낚시터 안일 때만 */
-  const D = useSeaDuel({ on: meet && sea.duelOn && ready, tag: seaTag(), send: (m) => seaApi.current.duel(m), near: duelNear, motion: duelMotion, spot: duelSpotKey });
+  const antics = useSeaSwitch("duelplay"), fourKinds = useSeaSwitch("duelkinds"), duelSpotKey = useCallback(() => { const h = hud.current; return antics && h && fishSpotAt(h.x, h.z) ? placeAt(h.x, h.z)?.key ?? null : null; }, [antics]); /* 대결 놀이(뜰채 · 문어) — sea.json 의 duelplay 가 켜져 있고 낚시터 안일 때만 */
+  const D = useSeaDuel({ on: meet && sea.duelOn && ready, tag: seaTag(), send: (m) => seaApi.current.duel(m), near: duelNear, motion: duelMotion, spot: duelSpotKey, kinds: useCallback(() => fourKinds, [fourKinds]) });
   useEffect(() => { duelIn.current = D.onRoom; }, [D.onRoom]);
   /* 신청을 받아들이면 항해 중이어도 그 자리에 닻을 내린다(레벨이 모자라거나 낚시터를 벗어났으면 받을 수 없다고 알리고 거절) */
   const duelApi = { ...D, answer: (yes: boolean) => { if (yes && bossLive.current) { say("주인과 겨루는 중엔 대결을 받을 수 없어요"); D.answer(false); return; } if (yes && lockedRef.current) { say(spot ? `${josa(spot.name, "은/는")} 낚시 Lv.${spot.minLevel}부터 대결할 수 있어요` : "레벨이 모자라 여기서 대결할 수 없어요"); D.answer(false); return; } if (yes && !duelAnchor()) { say("낚시터를 벗어나 대결을 받을 수 없어요"); D.answer(false); return; } D.answer(yes); } };
@@ -330,7 +330,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     /* 상대가 낚은 물고기 — 모습은 소식 줄의 이름(duelFishName)과 같은 규칙으로 고른다. 장면이 객체로 바뀐 것을 알아보므로 물고기마다 한 번만 만든다 */
     let one: { of: object; fish: { key: string; cm: number; family: string } } | null = null;
     const fish = () => { const c = D.duel.theirFish(); if (!c) return null; if (one?.of !== c) one = { of: c, fish: { key: catchArt({ family: c.family, stage: c.species ? 2 : 1, species: c.species }), cm: c.cm, family: c.family } }; return one.fish; };
-    g.setDuel(dueling && duelPeer && fishingNow ? { tag: duelPeer, act: () => { const m = D.duel.theirMotion; return { ...m, t: (Date.now() - D.duel.theirMotionAt) / 1000 }; }, fish, play: () => { const p = D.duel.play; return p.on ? { T: D.duel.clock(seaNow()), list: p.list, mine: p.mine, theirs: p.theirs, out: p.out, inn: p.inn } : null; } } : null);
+    g.setDuel(dueling && duelPeer && fishingNow ? { tag: duelPeer, act: () => { const m = D.duel.theirMotion; return { ...m, t: (Date.now() - D.duel.theirMotionAt) / 1000 }; }, fish, play: () => { const p = D.duel.play; return p.on ? { T: D.duel.clock(seaNow()), list: p.list, mine: p.mine, theirs: p.theirs, out: p.out, inn: p.inn, out0: p.out0, inn0: p.inn0, kinds: p.kinds } : null; }, turn: (spin, back, dt, r) => { const p = D.duel.play; return p.on ? p.turn(D.duel.clock(seaNow()), dt, spin, back, r.phase === "fight" && r.deep ? { depth: r.deep.depth, lo: reelBand(r).lo, busy: r.deep.diveLeft > 0 || r.deep.warnLeft > 0, dive: r.deep.diveLeft > 0, stall: r.stall ?? 0 } : null) : [spin, back]; } } : null);
   }, [dueling, duelPeer, D.duel, fishingNow, ready, gen]);
 
   const fs = st ? fishingOf(st) : null, spot = SPOTS.find((s) => s.key === seen.place) ?? null, voyage = st ? voyageFor(st, who) : null, level = fs?.level ?? 1;

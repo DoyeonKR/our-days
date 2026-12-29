@@ -20,8 +20,8 @@ test("화면을 눌러 건지는 손가락은 단추 · 릴 · 카드의 것을 
   // 릴 · 던지기 · 카드가 물 화면(voy-stage) 안에 들어가면 다시 가로채게 된다 — 물 화면은 자식 없이 닫힌다
   assert.match(game, /className="voy-stage" \{\.\.\.sceneOn\}[^>]*\/>/);
   assert.match(down, /if \(th === "now"\) guard\(\);/, "이른 헛손질은 막기 단추로만");
-  assert.equal(down.match(/stopPropagation\(\)/g)?.length, 3);
-  assert.equal(down.match(/!bite/g)?.length, 3, "세 군데 모두 입질 중이면 막지 않는다");
+  assert.equal(down.match(/e\.stopPropagation\(\)/g)?.length, 4);
+  assert.equal(down.match(/!bite/g)?.length, 3, "세 군데 모두 입질 중이면 막지 않는다"); assert.match(down, /if \(t\.closest\("\.voy-stage"\) && !t\.closest\("\.voy-shell"\)\?\.querySelector\("\.voy-hint\.is-bite"\)\) e\.stopPropagation\(\)/, "릴에 붙은 것을 누른 손가락도 물 화면에서만, 입질이 아닐 때만 막는다");
   assert.match(ui, /window\.addEventListener\("pointerdown", down, true\)/, "장면보다 먼저 듣는다");
   assert.match(ui, /window\.removeEventListener\("pointerdown", down, true\)/);
 });
@@ -34,25 +34,30 @@ test("먹물은 릴 위를 덮는다 — 누르기는 안 막고, 감는 손가�
   // 자(voy-duel-dial)는 다이얼과 같은 자리 — 세로 · 가로
   assert.match(rule(".voy-duel-dial"), /bottom: calc\(var\(--game-safe-bottom, 0px\) \+ 112px\); width: min\(42vw, 190px\)/); assert.match(css, /\.voy-shell\.is-duel \.voy-reel \{ left: 25%; width: min\(42vw, 190px\); \}/); assert.match(rule(".voy-reel"), /bottom: calc\(var\(--game-safe-bottom, 0px\) \+ 112px\)/);
   const wide = "bottom: calc(var(--game-safe-bottom, 0px) + 10px); width: min(44vh, 152px); }"; assert.ok(css.includes(`.voy-duel-dial { left: auto; right: 10px; transform: none; ${wide}`) && css.includes(`.voy-reel { left: auto; right: calc(50% + 10px); transform: none; ${wide}`));
-  assert.match(ui, /closest\?\.\("\.voy-reel"\)\) reelId = e\.pointerId/); assert.match(ui, /e\.pointerId === reelId \|\|/); assert.match(ui, /if \(e\.pointerId === reelId\) reelId = -1/);
-  assert.match(ui, /paintInk\(ink\.current, inn\.n \* 7 \+ 3, h, spot\)/);
+  assert.match(ui, /if \(reelId < 0 && [^\n]*closest\?\.\("\.voy-reel"\)\) \{ reelId = e\.pointerId;/); assert.match(ui, /e\.pointerId === reelId \|\|/); assert.match(ui, /if \(e\.pointerId === reelId\) \{ reelId = -1;/);
+  assert.match(ui, /paintInk\(ink\.current, me\.n \* 7 \+ 3, h, spot\)/);
   assert.match(rule(".voy-duel-inkbox"), /pointer-events: none/);
   assert.match(rule(".voy-duel-line"), /pointer-events: none/);
   assert.match(ui, /window\.addEventListener\("pointermove", wipe, \{ capture: true, passive: true \}\)/);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.voy-duel-inkbox canvas\.is-hit, \.voy-duel-line, \.voy-duel-act\.is-block\.is-now \{ animation: none; \} \}/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.voy-duel-inkbox canvas\.is-hit, \.voy-duel-line, \.voy-duel-act\.is-block\.is-now, \.voy-duel-act\.is-ripe \{ animation: none; \} \}/);
 });
 
 test("sea.json 의 duelplay 로 끄고, 낚시터 안에서만 켠다 · 장면은 반쪽마다 따로 놓는다 · 소리는 없다", () => {
   assert.match(game, /useSeaSwitch\("duelplay"\)/);
   assert.match(game, /spot: duelSpotKey/);
-  assert.match(hook, /duel\.stand\(opts\.current\.spot\(\)\)/);
+  assert.match(hook, /duel\.stand\(opts\.current\.spot\(\), opts\.current\.kinds\(\)\)/);
   assert.match(scene, /antics\.place\("mine", camera, hero\.palm\(/);
   assert.match(scene, /antics\.place\("foe", cam2, others\.palm\(/);
   assert.match(scene, /antics\.dispose\(\)/);
   assert.match(code("./voyage3d/duelstage.ts"), /offDeck\(p\.x, p\.z, dx, dz, hull\); if \(k === null\) return;/);
-  assert.match(code("./voyage3d/hero.ts"), /ak === "hit" \? G \* \(1 - s\.grip\) : G/); // 감는 손은 릴에서 떼지 않는다
+  assert.match(code("./voyage3d/hero.ts"), /ak !== "toss" && ak !== "scoop" \? G \* \(1 - s\.grip\) : G/); // 감는 손은 릴에서 떼지 않는다
   // 몸짓 — 상대는 던진 쪽 · 맞은 쪽이 거꾸로고, 움직임 줄이기면 하지 않는다
-  assert.match(scene, /!start\.reduced \? anticOf\(playing\.T, playing\.out, playing\.inn, playing\.mine\)/);
-  assert.match(scene, /anticOf\(foePlay\.T, foePlay\.inn, foePlay\.out, foePlay\.theirs\)/);
+  assert.match(scene, /!start\.reduced \? anticOf\(playing\.T, playing\.out, playing\.inn, playing\.mine, playing\.inn0\)/);
+  assert.match(scene, /anticOf\(foePlay\.T, foePlay\.inn, foePlay\.out, foePlay\.theirs, foePlay\.out0\)/);
   assert.doesNotMatch(ui, /new Audio|AudioContext|\.play\(\)/);
+});
+
+test("릴에 붙는 것의 그림 — 둘 다 넷을 안다는 약속이 판 도중에 닿아도 받는다", () => {
+  const src = code("../components/voyage/DuelPlay.tsx"); assert.match(src, /const fetchSheets = \(\) => \{ if \(asked \|\| !duel\.play\.kinds\) return; asked = true;/); assert.match(src, /raf = requestAnimationFrame\(step\); fetchSheets\(\);/, "매 프레임 본다 — 받은 뒤에는 그냥 지나간다");
+  assert.match(code("../components/VoyageGame.tsx"), /busy: r\.deep\.diveLeft > 0 \|\| r\.deep\.warnLeft > 0, dive: r\.deep\.diveLeft > 0, stall:/, "릴이 진짜 파고드는 중인지 알려 준다 — 빠지면 붙어 있는 동안 줄이 더 끊긴다");
 });

@@ -425,15 +425,18 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   if (beach) {
     reefMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .88, vertexColors: true });
     const rockTex = { value: rockMap.map as T.Texture }, sandC = new T.Color(theme.sand);
+    // 사진 무늬가 오기 전 — 계산한 무늬는 사진보다 4배 밝아 절벽이 형광 연두로 떴다가 어두워졌다(2026-12-29). 사진의 평균 밝기로 눌러 두고, 사진이 오면 1 로 돌린다
+    const rockTone = { value: new T.Vector3(.24, .22, .2) }; reefMat.userData.rockTone = rockTone;
     reefMat.userData.rockTex = rockTex;
     reefMat.onBeforeCompile = shader => {
-      shader.uniforms.rockTex = rockTex; shader.uniforms.sandC = { value: sandC };
+      shader.uniforms.rockTex = rockTex; shader.uniforms.rockTone = rockTone; shader.uniforms.sandC = { value: sandC };
       shader.vertexShader = `varying vec3 vRockW;varying vec3 vRockN;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRockW=(modelMatrix*vec4(position,1.)).xyz;vec3 rockS=vec3(dot(modelMatrix[0].xyz,modelMatrix[0].xyz),dot(modelMatrix[1].xyz,modelMatrix[1].xyz),dot(modelMatrix[2].xyz,modelMatrix[2].xyz));vRockN=normalize((modelMatrix*vec4(normal/rockS,0.)).xyz);");
-      shader.fragmentShader = `varying vec3 vRockW;varying vec3 vRockN;uniform sampler2D rockTex;uniform vec3 sandC;float rockH=0.;\n${shader.fragmentShader}`
+      shader.fragmentShader = `varying vec3 vRockW;varying vec3 vRockN;uniform sampler2D rockTex;uniform vec3 rockTone;uniform vec3 sandC;float rockH=0.;\n${shader.fragmentShader}`
         .replace("#include <color_fragment>", `{
           vec3 rn=normalize(vRockN),bw=pow(abs(rn),vec3(5.));bw/=bw.x+bw.y+bw.z;vec3 q=vRockW*${ROCK_TILE};
           vec3 a=texture2D(rockTex,q.zy).rgb*bw.x+texture2D(rockTex,q.xz).rgb*bw.y+texture2D(rockTex,q.xy+.37).rgb*bw.z;
           vec3 b=texture2D(rockTex,q.zy*3.7+.2).rgb*bw.x+texture2D(rockTex,q.xz*3.7+.2).rgb*bw.y+texture2D(rockTex,q.xy*3.7+.2).rgb*bw.z;
+          a*=rockTone;b*=rockTone;
           rockH=dot(a,vec3(.5))+dot(b,vec3(.22));
           vec3 rk=a*mix(vec3(1.),b*4.2,.5);
           rk=mix(rk,rk*vec3(1.22,1.04,.78),smoothstep(.45,.75,vColor.g));
@@ -463,7 +466,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     const tx = new T.TextureLoader().load(asset(`/aqua/tank/${name}.webp`), (texture) => {
       if (disposed) { texture.dispose(); return; }
       texture.colorSpace = T.SRGBColorSpace; texture.wrapS = texture.wrapT = T.RepeatWrapping; texture.anisotropy = Math.min(8, Math.max(1, opts.anisotropy ?? 1));
-      if (name === "ground_sand") { sand.map = texture; sand.bumpMap = texture; } else if (reefMat) reefMat.userData.rockTex.value = texture;
+      if (name === "ground_sand") { sand.map = texture; sand.bumpMap = texture; } else if (reefMat) { reefMat.userData.rockTex.value = texture; reefMat.userData.rockTone.value.set(1, 1, 1); }
     }, undefined, () => {});
     ground.push(tx);
   }

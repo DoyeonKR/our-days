@@ -20,7 +20,7 @@ const linear = (data: Uint8Array) => { let s = 0, n = 0; for (let i = 0; i < dat
 
 test("짓다가 던지면 캔버스 · 관찰자 · WebGL 을 걷는다 · 한 마리 · 장식 하나가 못 지어져도 나머지는 그린다", () => {
   assert.match(scene, /catch \(e\) \{ dispose\(\); throw e; \}/);
-  assert.match(scene, /try\{addFish\(f\);\}catch\(e\)\{skip\(/);
+  assert.match(scene, /try\{addFish\(f\);const m=swimmers\.get\(f\.id\);if\(m\)hideBare\(m\);\}catch\(e\)\{skip\(/);
   assert.match(scene, /try\{m=addDecor\(p\);\}catch\(e\)\{skip\(/);
   // 리스너는 한 곳(unbind)에 모아 dispose 가 전부 뗀다
   assert.match(scene, /for\(const off of unbind\.splice\(0\)\)off\(\)/);
@@ -207,7 +207,7 @@ test("첫 장은 크기를 잰 뒤 · 셰이더를 다 지은 뒤에 그린다 �
 
 test("왕관은 갈아 끼운 몸에 다시 맞춘다 · 전체 보기는 위아래 끌기를 브라우저가 가져가지 않는다", () => {
   assert.match(scene, /m\.crown\.userData\.aquaKeep=true/);
-  assert.match(scene, /placeCrown\(m\);\}\);/);
+  assert.match(scene, /placeCrown\(m\);showBare\(m,false\);\}\);/);
   const css = appCss().replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.aqua-tank-3d\.is-full \.aqua-webgl canvas \{ touch-action: none; \}/);
 });

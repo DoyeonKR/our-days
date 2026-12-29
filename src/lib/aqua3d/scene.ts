@@ -140,9 +140,12 @@ type Swimmer = AnimalModel & { key: string; family: string; length: number; /** 
   /** 자라서 갈아 끼운 몸(2026-11-12) — 새 몸(GLB)이 올 때까지 옛 몸(old)을 보이고, 그 뒤 1초에 걸쳐 옛 크기(from = 옛 길이 ÷ 새 길이)에서 키운다 */
   grow?: { old: Swimmer | null; from: number; k: number; wait: number };
   /** 제작 모델을 못 받았다(임시 모델 그대로) — 자란 물고기는 더 기다리지 않고 새 몸을 보인다 */ glbFail?: boolean;
+  /** 맨몸 — 제작 모델이 오기 전이라 무늬 없는 임시 몸이다. 숨겨 두고 모델이 오면 보인다(2026-12-29) */ bare?: boolean;
  };
 /** 자란 물고기의 크기 · 자리를 잇는 시간(초) · 새 몸을 기다리는 상한(초, 수조 시계) */
 const GROW_S = 1, GROW_WAIT = 8, HANDOFF_S = 1;
+/** 맨몸 가리기(2026-12-29) — 물 · 배경은 바로 그리고 '준비하고 있어요'는 모델이 다 올 때까지, 많아야 OPEN_WAIT_MS 띄운다. 그 뒤에 오는 물고기는 커지며 나타난다. BARE_DRESS_MS 가 지나도 안 오면 임시 몸에 피부 그림을 입혀 보이고, 그마저 안 오면 BARE_LAST_MS 에 그대로 보인다 */
+const OPEN_WAIT_MS = 3000, BARE_DRESS_MS = 9000, BARE_LAST_MS = 15000, BARE_FROM = 0.55;
 /** 고른 몸을 가리는 장식의 불투명도 · 모래사장 쉼터를 앞유리 쪽으로 미는 몫(앞뒤 반폭 대비) — 2026-11-17 */
 export const OCCLUDE_ALPHA = 0.22, BEACH_REST_FRONT = -0.5, ABOVE_ELEV = 0.42, BEACH_OVER_EL = 0.4;
 /** 해변 보기의 내려다보는 각(rad) — 넓어진 모래사장과 정면으로 춤추는 캐릭터를 편하게 본다 */
@@ -155,7 +158,7 @@ export const WIN_EL_SHORE = 0.3, WIN_LOOK_SHORE = 5.2;
 export const SEA_HAZE_MIN = 34;
 /** 지금 보이는 몸길이 — 자라는 동안은 옛 몸 · 키우는 중의 크기(그림자 · 고른 표시 · 따라가기 거리가 한 프레임에 뛰지 않게) */
 const shownLength = (m: Swimmer) => { const g = m.grow, v = g?.old ?? m, L = v.shown ?? v.length; return g ? L * (v.root.scale.x / Math.max(1e-6, v.scale)) : L; };
-type Decoration = DecorModel & { key: string; glb: boolean; glbKey: string | null; pose: string; /** 한정 장식 빛깔(seasonfx) */ tint: AquaEventKey | null };
+type Decoration = DecorModel & { key: string; glb: boolean; glbKey: string | null; /** 제작 모델을 못 받았다 */ glbFail?: boolean; pose: string; /** 한정 장식 빛깔(seasonfx) */ tint: AquaEventKey | null };
 
 /** 안에서 보기 첫 장면(2026-11-11) — 폰(세로 화면)에서 돔에 들어서면 첫 장의 아래 3분의 2 가 수조 둘레의 키 큰 수초(높이 1.5배로 늘어 6 넘게 자란다) · 바위였고
  *  물고기는 위쪽 끝에 작게 걸렸다. 10 · 11단계는 높이 1.5배라 물고기 대부분이 눈높이보다 5~8 위(올려다보는 각 40~60°)에 있다.
@@ -239,7 +242,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   let photoOn=false,photoZoom=1,photoSaved:{angle:number;pitch:number;pan:number;yaw:number}|null=null;
   /** 물고기 시계(2026-11-18) — 계절 헤엄 빠르기(pace)만큼 흐른다. paceDev 는 개발 확인용 덮어쓰기(0 이면 날짜대로) */
   let fishT=0,pace=1,paceAt=-1,paceDev=0;const feedShift:FeedEvent={t:0,x:0};
-  let state = initial, elapsed=0, previous=0, lastRaf=0, lastFlush=0, visible=true, active=false, angle=0, pitch=0, sized=false, compiled=false, announced=false;
+  let state = initial, elapsed=0, previous=0, lastRaf=0, lastFlush=0, visible=true, active=false, angle=0, pitch=0, sized=false, compiled=false, announced=false, openedAt=0;
   try {
   renderer.setPixelRatio(pacer.ratio());
   renderer.localClippingEnabled=true;
@@ -880,25 +883,47 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(look?.model||FISH_GLB.has(key)){m.glbKey=gKey;m.glbKind=gKind;void glb.load(gKind,gKey).then(src=>{
       if(disposed)return;
       // 못 받았다 — 임시 모델 그대로, 이제 피부 그림을 받는다
-      if(!src){m.glbFail=true;if(swimmers.get(f.id)===m)kit.loadDeferred(key);if(m.grow?.old&&!active)draw(0);return;}
+      if(!src){m.glbFail=true;if(swimmers.get(f.id)===m)kit.loadDeferred(key);dressBare(m,key);if(m.grow?.old&&!active)draw(0);return;}
       queueSwap(()=>{if(swimmers.get(f.id)!==m||m.glb)return;const inner=glb.instance(src);
         // 해파리 GLB 는 갓 축이 +X 로 누워 있다 — 세운 뒤 크기를 잰다. 재질은 종별 표(은빛 광택 · 상어 거친 피부 · 신화종 빛남) — 같은 key 끼리 공유라 같은 값을 다시 넣어도 된다
         inner.rotation.z=glbUpright(f.family,key);applyTweak(inner,f.family,key);normalsFixed+=repairNormals(inner);calmSpecular(inner);fishShading(inner);
         release(swapBody(m.root,inner,"center",s=>bodyMeasure(f.family,key,s)));
         // 주인 모델의 거북(산호 여왕)은 거북 헤엄 — 물고기 몸 물결 · 막 떨림이면 등딱지 · 산호가 휘고 떨렸다
-        m.animate=look?.model&&f.family==="sea_turtle"?turtleGlbMotion(inner):fishMotion(inner,f.family,key);morphs.apply(inner,m.morph??null);m.glb=true;kit.dropDeferred(key);placeCrown(m);});
+        m.animate=look?.model&&f.family==="sea_turtle"?turtleGlbMotion(inner):fishMotion(inner,f.family,key);morphs.apply(inner,m.morph??null);m.glb=true;kit.dropDeferred(key);placeCrown(m);showBare(m,false);});
     });}
   }
+  /* 맨몸 가리기(2026-12-29) [사용자: "모델이 다 옷을 안입은상태로 1초정도 보이고"] — 임시 몸은 피부 그림을 받지 않는다(models.ts 의 skinless).
+     모델이 올 때까지 그 몸을 그대로 그려, 수조를 열 때마다 물고기 · 사람이 무늬 없는 덩어리로 보였다. 이제 숨겨 두고 모델이 온 그 프레임에 보인다.
+     손님 · 사냥 장면 · 자라는 물고기는 부르는 쪽이 이미 기다린다 — 여기는 처음 넣는 물고기(update)만 */
+  const later=(ms:number,run:()=>void)=>{window.setTimeout(()=>{if(!disposed)run();},ms);};
+  function hideBare(m:Swimmer){
+    if(!m.glbKey||m.glb)return;m.bare=true;m.root.visible=false;
+    later(BARE_DRESS_MS,()=>{if(m.bare){kit.loadDeferred(m.key);dressBare(m,m.key);}});later(BARE_LAST_MS,()=>showBare(m));
+  }
+  /** paint=false — 갈아 끼우는 중(flushSwaps 뒤에 한 장 그린다) */
+  function showBare(m:Swimmer,paint=true){
+    if(!m.bare)return;m.bare=false;if(swimmers.get(m.root.userData.id as number)!==m)return;m.root.visible=true;batchesDirty=true;
+    // 첫 장면이 열린 뒤에 온 물고기는 툭 나타나지 않고 커지며 들어온다
+    if(announced&&active)m.grow={old:null,from:BARE_FROM,k:0,wait:0};if(paint&&!active)draw(0);
+  }
+  /** 모델을 못 받았다 — 피부 그림이 오면 그때 보인다 */
+  function dressBare(m:Swimmer,key:string){if(!m.bare)return;try{kit.referenceTexture(key,()=>showBare(m));}catch{showBare(m);}}
+  /** 처음 넣은 물고기 · 장식의 모델이 다 왔나 */
+  const dressed=()=>{for(const m of swimmers.values())if(m.bare)return false;for(const d of decorations.values())if(d.glbKey&&!d.glb&&!d.glbFail)return false;return true;};
   function addDecor(p:PlacedDecor):Decoration{
     // 한정 장식 빛깔 — 지금 보는 화면 값(update 가 state 를 먼저 바꾼다)
     const tint=state.season?.tints?.[p.id]??null;
     const made=makeDecor(kit,p.key);waterLitTree(made.root,false);tintReg.apply(made.root,tint);
     const d:Decoration={...made,key:p.key,glb:false,glbKey:null,pose:"",tint};d.root.userData={type:"decor",id:p.id};scene.add(d.root);decorations.set(p.id,d);
-    if(DECOR_GLB.has(p.key)&&!isPlant(p.key)){d.glbKey=p.key;void glb.load("decor",p.key).then(src=>{if(disposed||!src)return;
+    if(DECOR_GLB.has(p.key)&&!isPlant(p.key)){d.glbKey=p.key;
+      // 첫 장면에서는 장식도 제작 모델이 온 뒤에 보인다(꾸미는 중에 놓은 장식은 예전처럼 바로 보인다)
+      const unveil=(paint=true)=>{if(d.root.visible||decorations.get(p.id)!==d)return;d.root.visible=true;batchesDirty=true;if(paint&&!active)draw(0);};
+      if(!announced){d.root.visible=false;later(BARE_DRESS_MS,unveil);}
+      void glb.load("decor",p.key).then(src=>{if(disposed)return;if(!src){d.glbFail=true;unveil();return;}
       queueSwap(()=>{if(decorations.get(p.id)!==d||d.glb)return;const inner=glb.instance(src);release(swapBody(d.root,inner,"base"));
         modelTextureQuality(inner,anisotropy);
         // 거품은 몸과 따로 남아 있다(decor-details) — 효과와 부품 움직임을 같이 돌린다
-        const fx=d.effects,parts=decorMotion(inner);d.animate=t=>{fx(t);parts(t);};d.glb=true;tintReg.apply(inner,d.tint);
+        const fx=d.effects,parts=decorMotion(inner);d.animate=t=>{fx(t);parts(t);};d.glb=true;tintReg.apply(inner,d.tint);unveil(false);
         seatDecor(d.root,(x,z)=>habitat?.heightAt(x,z)??WORLD.floor,4.9*wide,2.9*deep);refreshObstacles();});
     });}
     return d;
@@ -1145,7 +1170,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       topologyChanged=true;
       // 자라서 모습이 바뀌었다 — 지우고 맨 뒤에 새로 넣지 않고 같은 자리(Map 순서)에서 갈아 끼운다(addFish 의 prev). 못 지으면 예전처럼 뺀다
       if(old){try{addFish(f,old);}catch(e){if(swimmers.get(f.id)===old){dropFish(old);swimmers.delete(f.id);}skip(`물고기 ${key}`,e);}continue;}
-      try{addFish(f);}catch(e){skip(`물고기 ${key}`,e);}
+      try{addFish(f);const m=swimmers.get(f.id);if(m)hideBare(m);}catch(e){skip(`물고기 ${key}`,e);}
     }
     // 잡아먹기 소식 — 아직 이 기기에서 안 본 가장 새 것 하나를 다시 그린다(사냥꾼이 아직 수조에 있을 때). 다시 보기 · 개발 장면이면 그 장면을 연다(본 소식 번호는 안 건드린다)
     if(!meal){if(openNext){const o=openNext;openNext=null;if(openMeal(o.item,o.ghostId,o.kind))topologyChanged=true;}else if(huntNews())topologyChanged=true;}
@@ -1591,7 +1616,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       else{
         // 두 모델(GLB)이 다 온 뒤에 연다 — 임시 모델에 턱을 달면 갈아 끼울 때 턱이 사라지고 첫 1초를 임시 몸으로 놀았다(최대 MEAL_WAIT_MAX 초 기다린다)
         if(meal.t0>=0&&meal.tussle&&dt>0&&mealPose(mealClock(),meal.style).held)openTussle(meal,pred,ghost);
-        if(meal.t0<0){meal.wait+=dt;if(meal.bout?.sim)stepBout(meal,pred,ghost,dt);else if(meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){startBout(meal,pred,ghost);if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}else if(!meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;dressBout(meal,meal.tussle!,[pred,ghost]);meal.jaw=meal.tussle!.jaws[0];meal.tussle!.jaws[0]=null;if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}}
+        if(meal.t0<0){meal.wait+=dt;if(meal.bout?.sim)stepBout(meal,pred,ghost,dt);else if(meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){startBout(meal,pred,ghost);if((meal.predId<=TEMP_HUNTER_ID||pred.bare)&&!pred.root.visible){pred.bare=false;pred.root.visible=true;batchesDirty=true;}}else if(!meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;dressBout(meal,meal.tussle!,[pred,ghost]);meal.jaw=meal.tussle!.jaws[0];meal.tussle!.jaws[0]=null;if((meal.predId<=TEMP_HUNTER_ID||pred.bare)&&!pred.root.visible){pred.bare=false;pred.root.visible=true;batchesDirty=true;}}}
         if(meal&&meal.t0<0&&meal.bout?.sim){mealGhost=ghost;mealPredS=pred;mealLock=true;mealVitality=1;if(meal.bout.fell>=0){const f=clamp((elapsed-meal.bout.fell-1.6)/2.2,0,1);mealGone=f;if(f>=1){finishMeal();mealGhost=mealPredS=null;}}}
         if(meal&&meal.t0>=0){const pose=mealPose(mealClock(),meal.style);let pi=-1,gi=-1,j=0;for(const id of swimmers.keys()){if(id===meal.predId)pi=j;if(id===meal.ghostId)gi=j;j++;}
         if(pi>=0&&gi>=0){const P=motion.positions,H=motion.heading,calm=reduced.matches;
@@ -1743,7 +1768,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       // 행사 손님 — 유리 밖에서 들어오는 동안 몸이 자란다(w 0.35 까지) · 나갈 땐 거꾸로. 유리 밖에 걸친 몸이 거의 안 보인다
       if(m.visit&&m.root.visible)m.root.scale.setScalar(m.scale*guestSize(x,m.length));
       if(i<fishShadows.instanceMatrix.count){const floorY=habitat?.heightAt(x,z)??WORLD.floor,h=Math.max(0,y-floorY),dry=landShade(m.course.land??0,h,shownLength(m)),s=shownLength(m)*(.75+h*.06)*(1+.5*dry);
-        const visibility=m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1-rideK(m); // 숙주 몸에 붙어 있으면 그림자는 숙주 것 하나다
+        const visibility=m.bare?0:m===mealGhost?1-mealGone:meal&&meal.t0<0&&meal.predId<=TEMP_HUNTER_ID&&m.root.userData.id===meal.predId?0:1;const gv=m.visit?(m.root.visible?guestSize(x,m.length):0):1-rideK(m); // 숙주 몸에 붙어 있으면 그림자는 숙주 것 하나다
         floorShade(shadeAt,x,z,direction.x,direction.z,s*visibility*gv,(m.course.upright??0)*(m.course.land??0),shadowDummy.matrix.elements);fishShadows.setMatrixAt(i,shadowDummy.matrix);
         fishShadows.setColorAt(i,shadowTint.setRGB(0,clamp(1-h*.1,.15,1)*(1+dry),0));}
       i++;
@@ -1806,7 +1831,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       const on=m.root.visible&&ud.xrayOk,n=m.root.children.length;if(!xrayAll&&ud.xrayOn===on&&ud.xrayN===n)continue;ud.xrayOn=on;ud.xrayN=n;
       m.root.traverse(o=>{if((o as T.Mesh).isMesh){if(on)o.layers.enable(XRAY_LAYER);else o.layers.disable(XRAY_LAYER);}});}
     postNow.render(scene,camera,elapsed,{distance:focusDist,strength:focusK>.02?focusK*(inTunnel?.45:.8):0},inTunnel||inDome?undefined:XRAY_LAYER);
-    if(!announced){announced=true;events.ready?.();}
+    // 첫 장면 알리기 — 모델이 다 온 장을 그린 뒤에(그 전에 알리면 무늬 없는 임시 몸이 보인다). 연결이 느리면 OPEN_WAIT_MS 까지만 기다린다
+    if(!announced){if(!openedAt){openedAt=performance.now();later(OPEN_WAIT_MS+30,()=>{if(!announced&&!active)draw(0);});}
+      if(dressed()||performance.now()-openedAt>OPEN_WAIT_MS){announced=true;events.ready?.();}}
     if(process.env.NODE_ENV!=="production"){
       host.dataset.drawCalls=String(renderer.info.render.calls);host.dataset.triangles=String(renderer.info.render.triangles);host.dataset.fish=String(swimmers.size);host.dataset.decor=String(decorations.size);
       host.dataset.postBytes=String(postNow.bytes());host.dataset.postLevel=String(postLevel);host.dataset.programs=String(renderer.info.programs?.length??0);

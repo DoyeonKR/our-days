@@ -86,9 +86,9 @@ type Side = { d: Duel; now: () => number };
 const A = "aaaaaaa1", B = "bbbbbbb2";
 function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /** old: 옛 앱(놀이를 모르는 쪽) — 모르는 말은 버리고 v · j 도 읽지도 싣지도 않는다 */
-function match(o: { lag: number; drop: number; seed: number; spots?: [string | null, string | null]; old?: 0 | 1; act?: (i: 0 | 1, d: Duel, now: number, T: number) => void }) {
+function match(o: { lag: number; drop: number; seed: number; spots?: [string | null, string | null]; old?: 0 | 1; /** 던지는 것 넷을 아는 앱인가(말의 a) */ more?: [boolean, boolean]; act?: (i: 0 | 1, d: Duel, now: number, T: number) => void }) {
   const rnd = rng(o.seed), skew = [0, 5000 * rnd()], mk = (tag: string, i: 0 | 1): Side => ({ d: new Duel(tag, rnd), now: () => t + skew[i] }); let t = 1000; const dev = [mk(A, 0), mk(B, 1)];
-  dev.forEach((v, i) => { v.d.stand(o.old === i ? null : (o.spots ?? ["harbor", "harbor"])[i]); }); const mail: { at: number; to: 0 | 1; room: boolean; m: unknown }[] = [], raw: { from: 0 | 1; m: { k?: string } }[] = [];
+  dev.forEach((v, i) => { v.d.stand(o.old === i ? null : (o.spots ?? ["harbor", "harbor"])[i], o.more?.[i] ?? false); }); const mail: { at: number; to: 0 | 1; room: boolean; m: unknown }[] = [], raw: { from: 0 | 1; m: { k?: string } }[] = [];
   const flush = (i: 0 | 1) => { for (const x of dev[i].d.out.splice(0)) { if (!("to" in x)) { if ("open" in x) { const j = (1 - i) as 0 | 1; if (dev[j].d.topic()) { dev[0].d.presence(true, dev[0].now()); dev[1].d.presence(true, dev[1].now()); } } continue; } if (x.to === "duel") raw.push({ from: i, m: x.msg as { k?: string } }); if (x.to === "duel" && rnd() < o.drop) continue; mail.push({ at: t + o.lag * (0.6 + 0.8 * rnd()), to: (1 - i) as 0 | 1, room: x.to === "room", m: JSON.parse(JSON.stringify(x.msg)) }); } };
   dev[0].d.ask(B, dev[0].now()); flush(0);
   for (; t < 130000; t += 20) {
@@ -128,6 +128,14 @@ test("옛 앱과 붙으면 예전 대결 그대로 — 한쪽만 알면 안 켜�
   for (const old of [0, 1] as const) for (let seed = 1; seed <= 6; seed++) {
     const r = match({ lag: 80, drop: 0.1, seed, old, act: (i, d, now, T) => { assert.equal(d.play.on, false); assert.equal(d.toss(now), false); for (let j = 0; j < 9; j++) assert.equal(d.net(j, now), null); if (i === 0 && T > 30 && d.score().mine.n < 1) d.caught({ family: "crucian", cm: 11 }, now); } });
     assert.equal(done(r.a).result, "win"); assert.equal(done(r.b).result, "lose"); assert.equal(r.raw.filter((x) => x.m.k === "i" || x.m.k === "b" || "j" in x.m).length, 0); assert.equal(r.a.play.octo, OCTO_START);
+  }
+});
+
+test("두 폰 — 넷을 아는 앱끼리만 넷을 던진다. 한쪽이 문어만 아는 앱(12-29 판)이면 둘 다 문어만이고, 새 칸(x)도 안 간다", () => {
+  for (const more of [[true, true], [true, false], [false, true]] as [boolean, boolean][]) for (let seed = 1; seed <= 8; seed++) {
+    const got: (string | undefined)[] = [], both = more[0] && more[1], tell: (string | undefined)[] = [];
+    const r = match({ lag: 90, drop: 0.15, seed, more, act: (i, d, now, T) => { if (T > AGREE_BY_S + 1) assert.equal(d.play.kinds, both, `seed ${seed}`); if (i === 0 && T >= 12 && T < 12.1) { if (d.toss(now)) got.push(d.play.out?.kind ?? "ink"); } if (i === 1 && T >= 14.5 && T < 14.52) tell.push(d.play.inn?.kind ?? "ink"); } });
+    assert.equal(got.length, 1); assert.deepEqual(tell, got, `seed ${seed} 받은 쪽도 같은 것으로 안다`); if (!both) assert.equal(got[0], "ink"); assert.equal(r.raw.some((x) => "x" in x.m), both && got[0] !== "ink"); done(r.a); done(r.b);
   }
 });
 

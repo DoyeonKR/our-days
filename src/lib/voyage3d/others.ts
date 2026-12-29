@@ -105,6 +105,8 @@ export class Others {
   focus() { return this.focusAt; }
   /** 대결 상대의 왼손 자리 — 아직 안 그렸으면 null */
   palm(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.palm(out) : null; }
+  /** 대결 상대의 왼 팔꿈치 */
+  elbow(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.elbow(out) : null; }
   /** 대결 상대의 얼굴 자리 */
   faceAt(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.faceAt(out) : null; }
   /** 대결 상대가 건져 올린 물고기의 자리 — 뱃전 앞 물에서 두 손까지. 찌는 카메라 뒤(물 위에서 앞모습을 본다)라 거기서 오면 끝 순간에만 툭 나타났다.

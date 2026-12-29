@@ -64,8 +64,8 @@ test("수조 — 장면 정리는 한 곳(finishMeal) · 다시 보기 끝에 �
   assert.match(scene, /if\(recheck&&!meal\)\{recheck=false;if\(huntNews\(\)\)retopo\(true\);\}/, "끝나자마자 장면 동안 들어온 안 본 사냥");
   assert.match(scene, /if\(!meal\)\{if\(openNext\)\{const o=openNext;openNext=null;if\(openMeal\(o\.item,o\.ghostId,o\.kind\)\)topologyChanged=true;\}else if\(huntNews\(\)\)topologyChanged=true;\}/);
   assert.match(scene, /if\(item\.id<=TEMP_HUNTER_ID\)pm\.root\.visible=false;/, "모델을 기다리는 동안 임시 몸을 안 보인다");
-  assert.match(scene, /if\(meal\.predId<=TEMP_HUNTER_ID&&!pred\.root\.visible\)\{pred\.root\.visible=true;batchesDirty=true;\}/, "장면이 열릴 때 보인다(자라는 중인 진짜 사냥꾼의 숨긴 새 몸은 안 건드린다)");
-  assert.match(scene, /const visibility=m===mealGhost\?1-mealGone:meal&&meal\.t0<0&&meal\.predId<=TEMP_HUNTER_ID&&m\.root\.userData\.id===meal\.predId\?0:1;/, "숨은 동안 그림자도 없다(자라는 물고기 그림자는 그대로)");
+  assert.match(scene, /if\(\(meal\.predId<=TEMP_HUNTER_ID\|\|pred\.bare\)&&!pred\.root\.visible\)\{pred\.bare=false;pred\.root\.visible=true;batchesDirty=true;\}/, "장면이 열릴 때 보인다(자라는 중인 진짜 사냥꾼의 숨긴 새 몸은 안 건드린다)");
+  assert.match(scene, /const visibility=m\.bare\?0:m===mealGhost\?1-mealGone:meal&&meal\.t0<0&&meal\.predId<=TEMP_HUNTER_ID&&m\.root\.userData\.id===meal\.predId\?0:1;/, "숨은 동안 그림자도 없다(자라는 물고기 그림자는 그대로)");
   assert.match(scene, /if\(pred\.root\.visible&&!quiet&&!reduced\.matches\)leaving\.push\(\{id:m\.predId,t:0\}\);else\{dropFish\(pred\);swimmers\.delete\(m\.predId\);\}/);
   assert.match(scene, /if\(tempHunterGone\(L\.t,povK,mealK,dt===0\|\|reduced\.matches\)\)\{leaving\.splice\(r,1\);dropSwimmer\(L\.id\);\}/);
   assert.match(scene, /closingNotice\?\.\(\);/, "장면 도중에 닫혀도 끝났다고 알린다");

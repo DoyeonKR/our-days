@@ -113,6 +113,9 @@ export class Hero {
     if (G > 0.01) {
       if (ak === "toss") { turn = G * (0.6 * w0 - 1.15 * w1 + 0.35 * w2); tilt = G * (-0.16 * w0 + 0.44 * w1 - 0.16 * w2); }
       else if (ak === "scoop") { turn = -0.42 * G; tilt = 0.2 * G; }
+      else if (ak === "crab") { /* 게가 손을 물었다 — 깜짝 튀고, 어깨째 턴다(1.1초마다 한 번 크게) */ const u = aT % 1.1, k = ss(u, 0, 0.12) * (1 - ss(u, 0.45, 0.8)); jolt = 0.7 * G * ss(aT, 0, 0.06) * Math.exp(-4 * Math.max(0, aT - 0.06)); rock = G * k * 0.13 * Math.sin(aT * 31); turn = G * k * 0.24 * Math.sin(aT * 23); tilt = 0.13 * G - 0.3 * jolt; shake = G * k * 0.12 * Math.sin(aT * 27); }
+      else if (ak === "eel") { /* 장어에 팔이 끌린다 — 몸이 이쪽저쪽으로 휘둘리고 뒤로 버틴다 */ const pull = Math.sin(aT * 3.1) + 0.45 * Math.sin(aT * 7.3 + 1); turn = G * 0.27 * pull; rock = G * 0.13 * Math.sin(aT * 3.1 + 0.9); tilt = G * (0.16 * Math.sin(aT * 4.7) - 0.1); }
+      else if (ak === "puff") { /* 부풀수록 몸을 뒤로 뺀다 — 터지기 직전엔 떤다 */ const k = Math.min(1, aT / ANTIC_S.puff); tilt = -G * (0.06 + 0.3 * k * k); turn = G * 0.16 * k; rock = G * 0.035 * k * Math.sin(aT * (14 + 20 * k)); shake = G * 0.05 * k * Math.sin(aT * 24); }
       else { jolt = G * ss(aT, 0, 0.07) * Math.exp(-2.2 * Math.max(0, aT - 0.07)); tilt = -0.46 * jolt; turn = 0.34 * jolt * Math.cos(aT * 8); rock = 0.2 * jolt * Math.sin(aT * 10); shake = 0.3 * G * Math.sin(aT * 17) * ss(aT, 0.3, 0.5) * (1 - ss(aT, 1.1, 1.4)); }
     }
     this.body.position.set(s.hipX - 0.1 * jolt, hipY - Math.abs(sway) * 0.25 - 0.06 * jolt, sway); this.body.rotation.set(s.roll - sway * 1.6 + dance * 0.13 * Math.sin(beat) + rock, -s.twist + dance * 0.22 * Math.sin(beat * 0.5) + turn, -lean - tilt + (ek === "heart" ? E * 0.06 : 0), "YZX"); this.head.rotation.set(sway * 1.3, -s.headY + s.twist * 0.8 + s.look - turn * 0.75 + shake, -s.headP + lean * 0.75 + tilt * 0.5 + 0.42 * jolt + Math.sin(t * 0.9) * 0.012 * s.calm, "YZX");
@@ -152,8 +155,11 @@ export class Hero {
     if (G > 0.01) { // 왼손 하나로 — 낚싯대 · 릴에서 잠깐 떼었다 돌아온다
       const to = TL; if (ak === "toss") to.set(-0.24, 1.7, -0.42).lerp(TMP.set(0.52, 1.66, -0.16), w1).lerp(TMP.set(0.42, 0.98, 0.02), w2);
       else if (ak === "scoop") to.set(0.5, 1.46, -0.04).lerp(TMP.set(0.42, 1.02, -0.1), ss(aT, 0.24, 0.75));
+      else if (ak === "crab") to.set(0.5, 1.2 + 0.1 * Math.sin(aT * 29), -0.3 + 0.13 * Math.sin(aT * 23)); // 릴을 안 감고 있으면 앞으로 뻗어 턴다
+      else if (ak === "eel") to.set(0.52 + 0.08 * Math.sin(aT * 4.7), 1.18 + 0.12 * Math.sin(aT * 3.1), -0.24 + 0.16 * Math.sin(aT * 3.1 + 1));
+      else if (ak === "puff") to.set(0.6, 1.24, -0.26);
       else to.set(0.17 - 0.3 * jolt, 1.56, -0.03 + 0.09 * Math.sin(aT * 17));
-      const H = ak === "hit" ? G * (1 - s.grip) : G; to.y -= s.crouch; hl.lerp(to, H); poleL.lerp(ak === "toss" ? TMP.set(-0.5, -0.3, -1) : TMP.set(-0.2, -0.7, -0.9), H);
+      const H = ak !== "toss" && ak !== "scoop" ? G * (1 - s.grip) : G; to.y -= s.crouch; hl.lerp(to, H); poleL.lerp(ak === "toss" ? TMP.set(-0.5, -0.3, -1) : TMP.set(-0.2, -0.7, -0.9), H);
     }
     // 물고기 그림 — 두 손 사이 조금 위. 몸짓이 반쯤 올라왔을 때부터 보인다
     const showCard = ek === "fish" && !!this.card.material.map && E > 0.3; this.card.visible = showCard;
@@ -168,6 +174,8 @@ export class Hero {
   }
   /** 왼손이 지금 있는 자리(바다 좌표) — 던지는 문어 · 뜰채 자루가 손에서 이어지게 */
   palm(out: T.Vector3) { this.root.updateWorldMatrix(true, false); return out.copy(this.arms[1].end.position).applyMatrix4(this.root.matrixWorld); }
+  /** 왼 팔꿈치(바다 좌표) — 장어가 아래팔을 감는다 */
+  elbow(out: T.Vector3) { return out.copy(this.arms[1].low.position).applyMatrix4(this.root.matrixWorld); }
   /** 얼굴 한가운데(바다 좌표) — 문어가 붙고 먹물이 묻는 자리 */
   faceAt(out: T.Vector3) { this.head.updateWorldMatrix(true, false); return out.set(0.03, 0.15, 0).applyMatrix4(this.head.matrixWorld); }
   /* 스프라이트(물고기 그림)는 three 의 모든 Sprite 가 같은 판 하나를 쓴다 — 그걸 지우면 다른 사람 · 이름표 · 말풍선 판이 다음 그림에 다시 올라갔다(2026-12-21) */
