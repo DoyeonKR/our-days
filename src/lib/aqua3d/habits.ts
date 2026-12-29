@@ -8,6 +8,7 @@ import { ACTIVE_IMUGI } from "../imugifamilies.ts";
 import { SPOT_FAMILIES } from "../spotfamilies.ts";
 import type { HaulTempo } from "./haultraits.ts";
 import { buildStroll, readStroll, type StrollPlan, type StrollPose } from "./landstroll.ts";
+import { layoutSpots, type Avoid, type Spot, type SpotFish } from "./beachspots.ts";
 export type FishHabit = {
   /** 몸 중심이 오가는 높이 */
   lo: number;
@@ -1673,13 +1674,30 @@ function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep:
   }
   BH.x = rx; BH.z = rz; BH.zHi = Math.max(Math.min(-zlRoot, zMax - 0.25) + 0.25, zMax); BH.lim = lim; BH.need = need;
 }
+/** 이 수조 해변의 자리 나누기(beachspots) — fishstep 이 구성이 바뀔 때 한 번 부른다. 마른 모래 범위와 예전 자리(황금비)는 beachHome 과 같은 값 */
+export function planSpots(fish: readonly SpotFish[], o: Obstacle, scale: number, deep: number): Map<number, Spot> {
+  return layoutSpots(fish, (L) => { beachHome(o, 0, L, scale, deep, false, 0, L); const { lim, need, zHi } = BH, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(L / 2) * deep - 0.2) / deep)); return { xMin: (z) => Math.min(lim, (BEACH_DRY_X + Math.max(0, z / deep - BEACH_Z0) * BEACH_ZK + need) * scale), xMax: lim, zMin: -zlRoot * deep, zMax: zHi * deep }; },
+    (share, L) => { beachHome(o, share, L, scale, deep, false, 0, L); return [BH.x, BH.z * deep]; });
+}
+/** 걷는 길이 비켜 갈 남의 자리 — 제 둘레(물가로 가는 줄 포함)에 있는 것만. 멀리 있는 동물이 늘거나 줄어도 길이 안 바뀐다 */
+const NEAR_Z = 5.5;
+function spotsNear(me: { id: number; half: number; x: number; z: number }, all: ReadonlyMap<number, Spot>, human: boolean): Avoid[] {
+  const out: Avoid[] = []; for (const q of all.values()) if (q.id !== me.id && (human || Math.abs(q.z - me.z) < NEAR_Z)) out.push({ x: q.x, z: q.z, stop: (q.half + me.half) * 0.95, pass: q.half + me.half * 0.4 }); return out;
+}
 /** 뭍에 올라와 있는 한 번 — 다 올라온 순간(a) ~ 내려가기 시작하는 순간(b)과 그동안 걷는 길. 오르내리는 동안(from ~ to)은 길의 처음 · 끝에 멈춰 있다 */
 type LandStay = { sig: number[]; away: unknown; from: number; a: number; b: number; to: number; n: number; plan: StrollPlan };
 const LAND_STAY = new Map<number, LandStay>(), SP: StrollPose & { n: number } = { x: 0, z: 0, a: 0, v: 0, k: 0, s: 0, n: 0 }, FULL = 0.9999;
-type StrollOpts = { share: number; deep?: number; tall?: number; human?: boolean; landStand?: number; sand?: (x: number, z: number) => number; away?: (s: number) => number; tempo?: HaulTempo; podLeader?: number; podSlot?: number; walkV?: number };
+type StrollOpts = { spot?: Spot; spots?: ReadonlyMap<number, Spot>; share: number; deep?: number; tall?: number; human?: boolean; landStand?: number; sand?: (x: number, z: number) => number; away?: (s: number) => number; tempo?: HaulTempo; podLeader?: number; podSlot?: number; walkV?: number };
+const NEAR = new Map<number, { all: ReadonlyMap<number, Spot>; length: number; list: Avoid[]; sum: number }>();
+function nearCached(id: number, opts: StrollOpts, length: number) {
+  let e = NEAR.get(id); if (e && e.all === opts.spots && e.length === length) return e;
+  const list = spotsNear(opts.spot ?? { id, half: length * 0.16, x: 0, z: 0 }, opts.spots!, !!opts.human); let sum = 0; for (const q of list) sum = (sum * 31 + q.x * 7 + q.z * 13 + q.stop) % 1e6;
+  e = { all: opts.spots!, length, list, sum }; NEAR.set(id, e); return e;
+}
 /** 지금 걷는 길 — 창(올라온 때 ~ 내려가는 때)은 쉬는 정도(restAt — 종 · 개체 리듬 · 곰 비키기 포함)를 앞뒤로 훑어 찾는다. 시각만 보고 정하므로 언제 물어도 같은 길이다 */
 function strollNow(id: number, seconds: number, length: number, scale: number, opts: StrollOpts, restAt: (s: number) => number, lim: number, safeZ: number): StrollPose & { n: number } {
   const deep = opts.deep || 1, sand = opts.sand!, tp = opts.tempo, sig = [length, scale, deep, opts.tall ?? 1, opts.share, opts.podSlot ?? 0, opts.podLeader ?? -1, BH.x, BH.z, lim, safeZ, opts.landStand ?? 0, opts.walkV ?? 0, tp?.id ?? -1, tp?.lag ?? 0, tp?.per ?? 1, tp?.rest ?? 0, tp?.lead ?? 0, tp?.late ?? 0, sand(BH.x, BH.z)];
+  const near = opts.spots ? nearCached(id, opts, length) : undefined; if (near) sig.push(near.sum);
   let st = LAND_STAY.get(id);
   if (!st || st.away !== opts.away || seconds < st.from || seconds > st.to || st.sig.some((v, i) => v !== sig[i])) {
     const H = 0.4, cross = (lo: number, hi: number) => { const up = restAt(hi) >= FULL; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (restAt(m) >= FULL === up) hi = m; else lo = m; } return up ? hi : lo; };
@@ -1703,7 +1721,7 @@ function strollNow(id: number, seconds: number, length: number, scale: number, o
     const E = new Map<number, number>(), entry = (z: number) => { const q = Math.round(z / (0.05 * deep)); let e = E.get(q); if (e === undefined) { const zz = q * 0.05 * deep, w = water(zz); e = Math.min(lim, Math.max(w + length * 0.95, Math.min(dry(zz), w + length * 1.5))); E.set(q, e); } return e; };
     const lerpEntry = (z: number) => { const f = z / (0.05 * deep), i = Math.floor(f), u = f - i; return entry(i * 0.05 * deep) * (1 - u) + entry((i + 1) * 0.05 * deep) * u; };
     const pod = opts.podLeader !== undefined && (opts.podSlot ?? 0) > 0, seg = (k: number) => 7919 * n + k;
-    st = { sig, away: opts.away, from, a, b, to, n, plan: buildStroll({ seed: h, dur: Math.max(0.1, b - a), L: length, v: opts.walkV ?? 0.35, area, entry: lerpEntry, x: BH.x, z: BH.z * deep, range: pod ? 1.7 : 2.4, stand: Math.max(0.35, opts.landStand ?? 0),
+    st = { sig, away: opts.away, from, a, b, to, n, plan: buildStroll({ seed: h, dur: Math.max(0.1, b - a), L: length, v: opts.walkV ?? 0.35, area, entry: lerpEntry, x: BH.x, z: BH.z * deep, range: pod ? 1.7 : 2.4, avoid: near?.list, stand: Math.max(0.35, opts.landStand ?? 0),
       human: opts.human ? { goal: (k) => { const [ux, uz] = landPt(id, seg(k)), z = zMin + uz * (zMax - zMin), x0 = area.xMin(z); return [x0 + ux * (lim - x0), z]; }, stop: (k) => 6.4 + lu(landHash(id, seg(k)), 2) * 7.4, face: (k, t) => { const [x, z] = humanStopFace(landHash(id, seg(k)), t); return Math.atan2(z, x); } } : undefined }) };
     LAND_STAY.set(id, st);
   }
@@ -1781,7 +1799,7 @@ export function haulInLane(length: number, scale: number, opts: { rock: Obstacle
   const dp = opts.deep || 1; beachHome(o, opts.share, length, scale, dp, false, 0, length);
   return BH.z < opts.lane + (length * 0.5) / dp;
 }
-export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; landStand?: number; /** 뭍에서 걷는 빠르기(그려진 몸길이 배/초 — haultraits.walk) */ walkV?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 북극곰이 걷는 줄의 앞쪽 끝(길 좌표 z, 곰 몸 폭 포함 — 2026-12-24). 주면 쉼터가 그 줄에 걸친 동물만 물로 비키고, 걸어 다니는 동물은 그 앞으로 물러선다. 안 주면 예전처럼 모두 비킨다 */ lane?: number; /** 뭍 시계(haultraits — 종 · 개체 리듬 · 곰에 놀라는 빠르기). 안 주면 예전 기본 리듬 */ tempo?: HaulTempo; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number; /** 가족 수(대장 포함) — 북극곰이 오면 가족은 함께 비키거나 함께 남는다 */ podSize?: number; /** 같은 종 무리 가운데 누가 곰 길에 걸쳤다 — 이 동물도 함께 비킨다(사람 몸 제외) */ flee?: boolean }, out: Course): number {
+export function haulBlend(id: number, seconds: number, length: number, scale: number, floorY: number, opts: { rock: Obstacle | null; share: number; deep?: number; tall?: number; float?: boolean; walk?: boolean; human?: boolean; fours?: boolean; /** 나눠 받은 제자리 · 모두의 자리(beachspots) */ spot?: Spot; spots?: ReadonlyMap<number, Spot>; landStand?: number; /** 뭍에서 걷는 빠르기(그려진 몸길이 배/초 — haultraits.walk) */ walkV?: number; thick?: number; sand?: (x: number, z: number) => number; /** 북극곰이 뭍에 올 참인 정도(0 ~ 1) — 그만큼 물로 비킨다(bearcourse.bearNear) */ away?: (seconds: number) => number; /** 북극곰이 걷는 줄의 앞쪽 끝(길 좌표 z, 곰 몸 폭 포함 — 2026-12-24). 주면 쉼터가 그 줄에 걸친 동물만 물로 비키고, 걸어 다니는 동물은 그 앞으로 물러선다. 안 주면 예전처럼 모두 비킨다 */ lane?: number; /** 뭍 시계(haultraits — 종 · 개체 리듬 · 곰에 놀라는 빠르기). 안 주면 예전 기본 리듬 */ tempo?: HaulTempo; /** 포유류 가족 대장 id · 가족 안 순번 · 대장 몸길이(2026-12-10) */ podLeader?: number; podSlot?: number; podLeaderLength?: number; /** 가족 수(대장 포함) — 북극곰이 오면 가족은 함께 비키거나 함께 남는다 */ podSize?: number; /** 같은 종 무리 가운데 누가 곰 길에 걸쳤다 — 이 동물도 함께 비킨다(사람 몸 제외) */ flee?: boolean }, out: Course): number {
   const podSlot = opts.podSlot ?? 0;
   const pod = opts.podLeader !== undefined && podSlot > 0;
   const tp = opts.tempo;
@@ -1793,8 +1811,10 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
   const onBeach = !opts.float && !!o && o.kind === "beach";
   // 가족(pod)은 어미 자리와 가족이 둘러앉는 폭으로 함께 판정한다 — 한 마리만 물에 들어가고 나머지는 남는 일이 없게
   let famZ = Infinity;
-  if (onBeach && opts.away && opts.lane !== undefined && opts.podLeader !== undefined && (opts.podSize ?? 1) > 1) { beachHome(o!, opts.share, leadL, scale, opts.deep || 1, false, 0, leadL); famZ = BH.z - (Math.floor((opts.podSize! - 1) / 2) * leadL * 0.63) / (opts.deep || 1); }
+  if (onBeach && !opts.spot && opts.away && opts.lane !== undefined && opts.podLeader !== undefined && (opts.podSize ?? 1) > 1) { beachHome(o!, opts.share, leadL, scale, opts.deep || 1, false, 0, leadL); famZ = BH.z - (Math.floor((opts.podSize! - 1) / 2) * leadL * 0.63) / (opts.deep || 1); }
   if (onBeach) beachHome(o!, opts.share, length, scale, opts.deep || 1, pod, podSlot, leadL);
+  // 자리를 나눠 받았으면 그 자리다(beachspots — 몸 크기만큼 떨어진 제자리). 곰 길에 걸친 무리는 fishstep 이 flee 로 알려 준다
+  if (onBeach && opts.spot) { BH.x = opts.spot.x; BH.z = opts.spot.z / (opts.deep || 1); }
   // 북극곰 비키기(2026-12-24) — 예전엔 곰이 뭍에 올 참이면 뭍의 모든 동물이 같은 값으로 물에 들어갔다가 같은 순간에 돌아왔다
   //   [사용자: "다같이 물속에 들어갔다 다같이 나오는 것 같아 … 모든 개체가 무리지어 다니는건 말이안되잖아"].
   //   이제 곰이 걷는 줄(opts.lane — 해변 뒤쪽)에 쉼터가 걸친 동물만 비키고(awayK), 비키는 · 돌아오는 때도 한 마리마다 다르다(lead 초 먼저 · late 초 늦게 — 창을 넓히기만 해서
@@ -1810,6 +1830,8 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
       // 비키거나(1) 남거나(0) 둘 중 하나다 — 사이 값이면 곰이 있는 내내 물가에 반쯤 걸친 채 멈춘다. 몸 길이의 절반만큼 줄에서 떨어져 있어야 남는다
       const dp = opts.deep || 1; safeZ = opts.lane + (length * 0.5) / dp;
       awayK = opts.human ? (BH.zHi < safeZ ? 1 : 0) : opts.flee ? 1 : famZ < Infinity ? (famZ < opts.lane + (leadL * 0.5) / dp ? 1 : 0) : BH.z < safeZ ? 1 : 0;
+      // 물로 비키는 동물은 곰이 올 때 뭍에 없다 — 곰이 없는 동안엔 제자리를 쓴다(예전엔 이들까지 곰 길 앞줄로 잘려 해변 앞쪽 한 줄에 포개졌다)
+      if (opts.spot && awayK === 1 && !opts.human) safeZ = -Infinity;
     }
   }
   const restAt = awayK > 0 ? (s: number) => haulRest(restId, s - stagger, perK, restK) * (1 - awayK * awayAt!(s)) : (s: number) => haulRest(restId, s - stagger, perK, restK);

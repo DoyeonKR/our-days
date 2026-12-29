@@ -55,3 +55,12 @@ V4 GLB 는 boss_geomeun 과 뼈 10개 이름 · 길이 정규화 · 앞 방향(+
 | byeol 별을 삼킨 자 | V4 · `boss-refs/boss_byeol-sheet-prep.png` — `sheet-bg-prep.mjs … 3`(어두운 배경) |
 | bingbyeok 빙벽 밑의 대왕오징어 | `sheet-side-card.mjs boss_bingbyeok-sheet.png bingbyeok 1150`(카드) → `node design/aqua3d-review/ceph-v3-build.mjs boss_bingbyeok` → `ceph-v3/stage/boss_bingbyeok.glb` 를 `public/aqua/models/boss/` 로 복사, 리비전은 직접 sha256 앞 12자 |
 | simyeon 심연의 크라켄 | 카드만 — `sheet-side-card.mjs boss_simyeon-sheet.png simyeon 760` |
+
+## 다시 지은 둘 (2026-12-29, README §10.117 — 승인받아 게임에 넣음)
+
+| 주인 | 방법 |
+|---|---|
+| geomeun 검은 파도 | 시트의 옆모습 한 칸(`boss-refs/boss_geomeun-side.png`)을 카드 빌더로 — `node design/aqua3d-review/boss-refs/card-boss.mjs --out design/aqua3d-review/out/boss_geomeun boss_geomeun`. V4 는 칸 순서(옆 · 앞 · 위 · 뒤)를 못 읽어 앞모습이 등에 붙는다 |
+| sanho 산호 여왕 | 바다거북 빌더 + 등 위 산호(`boss-refs/coral-crown.mjs`) — `node design/aqua3d-review/galapagos/sculpt/turtles-build.mjs boss_sanho --out design/aqua3d-review/out/boss_sanho`. 뼈가 바다거북이라 `turtle.ts` 가 `seaturtlemotion.ts` 로 넘긴다 |
+
+다시 넣을 때: GLB 를 `public/aqua/models/boss/` 로 복사하고 `model-revisions.ts` 의 BOSS_MODEL_REVISIONS(sha256 앞 12자)를 고친 뒤 `bosslook` · `bossart` · `crownseat` 테스트. 그림이 512px 를 넘으면 테스트가 막는다.

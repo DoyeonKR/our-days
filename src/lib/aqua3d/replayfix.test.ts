@@ -98,7 +98,7 @@ test("화면 — 요청은 수조가 준비될 때까지 들고 · 다시 보기
   const start = game.slice(game.indexOf("const startReplay"), game.indexOf("const onReplay"));
   for (const s of ['setTab("tank")', "setEditing(false)", "setReplaying(true)", "showStage()"]) assert.ok(start.includes(s), s);
   assert.match(game, /setReplay\(null\);\s*if \(res === "ok"\) \{ setReplaying\(true\); return; \}\s*setReplaying\(false\);/);
-  assert.match(game, /setTimeout\(\(\) => setReplaying\(false\), \(MEAL_LONGEST \+ MEAL_WAIT_MAX \+ TEMP_LINGER\) \* 1000/, "끝 알림을 못 들어도 풀린다");
+  assert.match(game, /setTimeout\(\(\) => setReplaying\(false\), \(FIGHT_LONGEST \+ MEAL_LONGEST \+ MEAL_WAIT_MAX \+ TEMP_LINGER\) \* 1000/, "끝 알림을 못 들어도 풀린다");
   assert.match(game, /setTimeout\(\(\) => setReplayNote\(null\), 4000\)/);
   assert.match(game, /if \(k !== tab\) \{ setReplay\(null\); setReplaying\(false\); \}/, "탭을 옮기면 수조가 닫힌다");
   assert.doesNotMatch(game, /className="aqua-note" role="status">\{replayNote\}/, "안내는 목록 밑이 아니라 수조 위");

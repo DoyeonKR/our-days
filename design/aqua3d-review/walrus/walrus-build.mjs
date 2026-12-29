@@ -4,14 +4,19 @@
 // 관절 22: spine_0 머리 · neck_1 · neck_2 · spine_1 가슴 앞 · spine_2 어깨 · 3 허리 · 4 배 · 5 골반 · 앞다리 넷(fin · fin_tip · paw · blade) × 2 · 뒷다리 셋(leg · ankle · toe) × 2.
 // 움직임은 src/lib/aqua3d/walrusmotion.ts.
 // 2026-12-05 — 살갗만 손봤다: 주황빛 매끈한 몸 → 회갈색에 깊은 목 주름(단면이 실제로 접힌다) · 그물 잔주름 · 목의 혹. 뼈대 · 비율 · 움직임은 그대로.
+// 2026-12-29 — 다 큰 몸의 폭 · 높이와 살갗(주름 · 색)을 기준 시트(mammals/sheets/walrus-sheet.png)에서 읽는다(sealion-skin.mjs). 얹은 혹 · 물결 주름은 거의 걷고, 엄니 사이를 벌리고, 앞지느러미를 넓은 부채꼴로. 관절 이름 · 수는 그대로.
 // node design/aqua3d-review/walrus/walrus-build.mjs [키…] [--out 폴더]
 import {smax, smin, L3, len, sub, nrm, roundCone, ellipsoid, surface, simplify, unwrap, paintTexture, writeModel} from '../polar/sculpt-kit.mjs';
+import {sealSkin} from '../galapagos/sculpt/sealion-skin.mjs';
 import {mix3, crossV, addV, hash, frame, toLocal, toWorld, tube, spineWeights, skinWeights, top4, hitOf, aoOf, paintEye, noise, fbm, clamp, smooth} from '../galapagos/sculpt/creature.mjs';
 
 const args = process.argv.slice(2), oi = args.indexOf('--out'), OUT = oi >= 0 ? args.splice(oi, 2)[1] : 'public/aqua/models/fish';
 const KEYS = args.length ? args : ['walrus', 'juv_walrus', 'fry_walrus'];
 
-function spec(key) {
+/** 앞지느러미 판 — [길이 비율, 앞날, 뒷날, 두께 반](시트 위 칸: 앞날이 뒤로 휘고 뒷날이 넓다) */
+const WING = [[-.3, .0, -.05, .075], [-.2, .03, -.1, .07], [-.1, .072, -.13, .056], [0, .1, -.145, .043], [.25, .104, -.156, .031], [.5, .085, -.158, .022], [.75, .038, -.15, .0145], [.9, -.012, -.13, .0095], [1, -.055, -.1, .004]];
+const rowAt = (R, x) => { let i = 0; while (i < R.length - 2 && x > R[i + 1][0]) i++; const t = clamp((x - R[i][0]) / (R[i + 1][0] - R[i][0])); return R[i].slice(1).map((v, j) => v + (R[i + 1][j + 1] - v) * t); };
+function spec(key, sheet) {
   const g = key.startsWith('fry_') ? 1 : key.startsWith('juv_') ? 0.5 : 0;
   const m = (a, b) => L3(a, b, g);
   // [x, 윗선, 아랫선, 반폭, 초타원] 꼬리(-0.74) → 코(+0.97)
@@ -53,10 +58,11 @@ function spec(key) {
     [ .95, .105, -.058, .074, 2.2],
     [ .98, .056, -.030, .034, 2.1],
   ];
+  adult.splice(0, adult.length, ...sheet.rows(adult));
   const P = adult.map((r, i) => r.map((q, k) => m(q, pup[i][k])));
   const s = m(1.0, 0.88);
   // 앞지느러미: 바다사자보다 두툼하고 넓적하며 끝이 네모진 노 형태 — 몸 옆 아래에서 45° 아래·옆으로
-  const S = [.34, m(-.10, -.085), m(.185, .165)];
+  const S = [.34, m(-.13, -.085), m(.185, .165)]; // 시트의 배가 옛 몸보다 깊어 어깨를 내렸다(예전 -.10 이면 딛은 앞발이 미끄러진다 — 높이를 바꿔 가며 잰 값)
   const E = addV(S, [-.075 * s, -.105 * s, .085 * s]);
   const W = addV(E, [.030 * s, -.105 * s, .088 * s]);
   const blade = frame(W, [-.42, -.48, .77], [.85, -.08, .50]);
@@ -71,10 +77,10 @@ function spec(key) {
   const HT1 = toWorld(hb, [hl * .5, 0, 0]);
   const HT2 = toWorld(hb, [hl, 0, 0]);
   return {
-    key, g, P, S, E, W, blade, bl, T1, T2, H, K, hb, hl, HT1, HT2, s,
-    fold: m(1.0, 0.25),
+    skin: sheet, key, g, P, S, E, W, blade, bl, T1, T2, H, K, hb, hl, HT1, HT2, s,
+    fold: m(.3, 0.12), /* 주름은 시트 결로 — 단면은 큰 굴곡만 */ wing: WING.map(([u, a, b, h]) => [u * bl, a * s, b * s, h * s, 2.1]),
     fur: g === 1 ? 0.85 : g === 0.5 ? 0.18 : 0.0,
-    tuskL: g === 1 ? 0 : g === 0.5 ? 0.15 : 0.32,
+    tuskL: g === 1 ? 0 : g === 0.5 ? 0.13 : 0.262, tuskZ: m(.078, .06),
     tuskR: g === 1 ? 0 : g === 0.5 ? 0.020 : 0.029,
     bladeRows: [
       [-.05, .058 * bw, -.058 * bw, .042 * s, 2.0],
@@ -88,21 +94,21 @@ function spec(key) {
     hindRows: [
       [-.05, .038 * s, -.038 * s, .034 * s, 2.0],
       [0, .050 * s, -.050 * s, .030 * s, 2.0],
-      [.08 * hl / .34, .068 * s, -.068 * s, .022 * s, 2.1],
-      [.17 * hl / .34, .086 * s, -.086 * s, .016 * s, 2.3],
-      [.25 * hl / .34, .098 * s, -.098 * s, .012 * s, 2.5],
-      [.305 * hl / .34, .100 * s, -.100 * s, .0085 * s, 2.8],
-      [hl, .086 * s, -.086 * s, .0045, 3.0],
+      [.08 * hl / .34, .072 * s, -.072 * s, .022 * s, 2.1],
+      [.17 * hl / .34, .100 * s, -.100 * s, .016 * s, 2.3],
+      [.25 * hl / .34, .122 * s, -.122 * s, .012 * s, 2.5],
+      [.305 * hl / .34, .128 * s, -.128 * s, .0085 * s, 2.8],
+      [hl, .112 * s, -.112 * s, .0045, 3.0],
     ],
-    eye: {x: m(.855, .835), y: m(.098, .112), r: m(.0185, .023)},
-    pad: {x: m(.948, .935), y: m(-.016, -.010), z: m(.054, .058), rx: m(.062, .058), ry: m(.068, .060), rz: m(.058, .054)},
+    eye: {x: m(sheet.eyeAt[0], .82), y: m(sheet.eyeAt[1], .112), r: m(sheet.eyeR, .024)},
+    pad: {x: m(.925, .925), y: m(-.022, -.012), z: m(.062, .055), rx: m(.072, .062), ry: m(.07, .060), rz: m(.072, .056)},
     col: {
-      back: mix3([112, 80, 63], [84, 72, 64], g),
-      side: mix3([152, 110, 87], [108, 92, 80], g),
-      belly: mix3([172, 126, 102], [124, 104, 90], g),
-      pink: mix3([190, 140, 124], [150, 120, 108], g),
-      pad: mix3([190, 152, 130], [146, 120, 104], g),
-      flip: mix3([74, 54, 46], [56, 46, 42], g),
+      /* 2026-12-29 어른은 시트(mammals/sheets/walrus-sheet.png)에서 잰 바랜 회갈색 + 분홍 배 — 예전엔 붉은 초콜릿빛 한 가지였다 */ back: mix3([166, 140, 116], [84, 72, 64], g),
+      side: mix3([150, 120, 100], [108, 92, 80], g),
+      belly: mix3([160, 116, 100], [124, 104, 90], g),
+      pink: mix3([178, 120, 106], [150, 120, 108], g),
+      pad: mix3([178, 152, 132], [146, 120, 104], g),
+      flip: mix3([98, 78, 70], [56, 46, 42], g),
       sole: [48, 36, 34],
     },
   };
@@ -118,7 +124,7 @@ function foldOf(p) {
   return [Math.sin(wv), patchy * neck];
 }
 function makeSdf(S) {
-  const torsoT = tube(S.P), bladeT = tube(S.bladeRows), hindT = tube(S.hindRows);
+  const torsoT = tube(S.P), bladeT = tube(S.bladeRows), wingT = S.wing && tube(S.wing), hindT = tube(S.hindRows);
   const torso = (p) => {
     let d = torsoT(p);
     // 목 · 어깨 두꺼운 지방 주름 + 어른 수컷 결절(혹) — 비대칭 잡음으로 자연스러운 지방 고리
@@ -137,8 +143,9 @@ function makeSdf(S) {
   const fore = (p) => {
     let d = smin(roundCone(p, S.S, S.E, .112 * S.s, .084 * S.s), roundCone(p, S.E, S.W, .082 * S.s, .058 * S.s), .055);
     const q = toLocal(S.blade, p);
-    if (q[0] > -.08) {
+    if (q[0] > (S.wing ? -.34 * S.s : -.08)) {
       q[1] += .08 * Math.max(0, q[0]) ** 2;
+      if (S.wing) { const t = q[0] / S.bl; if (q[1] < -.07 * S.s) q[1] += .011 * S.s * (Math.cos((t - .22) * Math.PI * 2 / .2) - .2) * smooth(.15, .4, t); return smin(d, wingT(q), .045); } // 뒷날의 발가락 다섯
       // 끝쪽 다섯 발가락 마디 물결
       const u = clamp(q[0] / S.bl);
       const w = .072 * S.s;
@@ -151,8 +158,8 @@ function makeSdf(S) {
     let d = roundCone(p, S.H, S.K, .074 * S.s, .046 * S.s);
     const q = toLocal(S.hb, p);
     if (q[0] > -.08) {
-      const u = clamp(q[0] / S.hl), w = .098 * S.s;
-      q[0] -= .024 * S.s * smooth(.4, 1, u) * (Math.cos(q[1] / w * Math.PI * 2.05) - .35);
+      const u = clamp(q[0] / S.hl), w = .118 * S.s;
+      q[0] -= (.034 * (Math.cos(q[1] / w * Math.PI * 2.05) - .35) - 2.6 * q[1] * q[1]) * S.s * smooth(.4, 1, u); // 바깥 발가락이 길다
       d = smin(d, hindT(q), .028);
     }
     return d;
@@ -171,12 +178,12 @@ function makeSdf(S) {
       // 좌우로 두툼하게 부푼 수염 패드(가운데 골이 지도록 작은 smin)
       d = smin(d, ellipsoid(p, [pd.x, pd.y, pd.z], [pd.rx, pd.ry, pd.rz]), .018);
       // 짧은 분홍 아랫입술(패드 아래)
-      d = smin(d, ellipsoid(p, [pd.x - .015, pd.y - pd.ry * .92, 0], [.032, .020, .036]), .014);
+      d = smin(d, ellipsoid(p, [pd.x - .03, pd.y - pd.ry * .86, 0], [.05, .034, .052]), .014); // 두 엄니 사이의 둥근 턱
       // 부드러운 눈두덩 & 촉촉한 눈알
-      d = smin(d, ellipsoid(p, [S.eye.x - .006, S.eye.y + S.eye.r * 1.15, (S.ez ?? .085) - .008], [.026, .009, .016]), .014);
+      d = smin(d, ellipsoid(p, [S.eye.x - .006, S.eye.y + S.eye.r * 1.1, (S.ez ?? .085) - .006], [.026, .009, .016]), .014);
       d = smin(d, ellipsoid(p, [S.eye.x, S.eye.y, S.ez ?? .085], [S.eye.r, S.eye.r, S.eye.r * .88]), .005);
       // 콧구멍 (코끝 위 앞쪽 작은 초승달)
-      d = smax(d, -ellipsoid(p, [pd.x + .032, pd.y + pd.ry * 1.15, .024], [.015, .0085, .0095]), .004);
+      d = smax(d, -ellipsoid(p, [S.nos[0], S.nos[1], .021], [.016, .013, .0085]), .004);
     }
     return d;
   };
@@ -242,18 +249,21 @@ function painter(S, f) {
     const lit = Math.pow(1 - Math.abs(Math.sin(Math.PI * (ph + .14))), 8) * lowBand * S.fold * .65;
     // 그물 잔주름 — 두 겹의 능선 잡음(몸을 감는 쪽으로 늘여 갈라진 살갗처럼). 접힌 골(단면 물결과 같은 식)에는 때가 낀다
     const rdg = (a, b, q, w) => Math.pow(1 - Math.abs(noise(a, b, q) * 2 - 1), w), fine = rdg(P[0] * 46 + warp, P[1] * 20, P[2] * 20, 9) * .6 + rdg(P[0] * 88, P[1] * 44 + 7, P[2] * 44, 8) * .5 + rdg(P[0] * 26, P[1] * 60, P[2] * 60 + 3, 10) * .35;
+    if (S.skin) c = S.skin.body(P, n, rowAt(S.P, p[0]), S.g, c, fk); else {
     const fo = foldOf(p), dip = smooth(-.5, -1, fo[0]) * fo[1] * smooth(.02, .25, p[0]) * smooth(.76, .60, p[0]) * S.fold;
     c = mix3(c, c.map((v) => v * .86 + 10), .5 * smooth(.45, .7, fbm([P[0] * 5 + 9, P[1] * 6, P[2] * 6], 3)) * S.fold); // 흉터 · 바랜 자리
     c = c.map((v) => v * (1 - .24 * groove * (.4 + .6 * fo[1]) - .24 * dip - (.1 + .16 * S.fold) * fine + .07 * lit * fo[1])); // 몸을 도는 어두운 줄(groove)도 접힌 자리에서만 진하게 — 고르게 칠하면 고리로 보인다
     // 목·어깨 결절(은은한 질감)
     const wart = smooth(.72, .86, noise(P[0] * 22, P[1] * 22, P[2] * 22)) * smooth(.0, .25, p[0]) * smooth(.74, .60, p[0]) * S.fold;
     c = mix3(c, c.map((v) => Math.min(255, v * 1.22 + 8)), smooth(.64, .8, noise(p[0] * 21, p[1] * 21 + 11, p[2] * 21)) * smooth(.02, .25, p[0]) * smooth(.76, .6, p[0]) * S.fold * .55 + wart * .2);
+    }
     // 짧고 성긴 털(새끼는 짙은 솜털)
     c = c.map((v) => v * (1 + (.05 + S.fur * .18) * (noise(P[0] * 140, P[1] * 140, P[2] * 140) - .5)));
 
     // 앞지느러미: 위는 몸빛 살갗, 손바닥은 짙은 가죽, 발가락 고랑 + 작은 발톱
     if (fk > 0) {
       const q = toLocal(S.blade, p), u = clamp(q[0] / S.bl);
+      if (S.skin) { q[1] += .08 * Math.max(0, q[0]) ** 2; const w = rowAt(S.wing, clamp(q[0], -.3 * S.bl, S.bl)), uu = clamp((q[0] + .1 * S.s) / (S.bl + .1 * S.s)), v = clamp((q[1] - (w[0] + w[1]) / 2) / Math.max(.01, (w[0] - w[1]) / 2), -1, 1), tan = mix3(C.side, C.flip, smooth(.1, .7, uu)); c = mix3(c, S.skin.fin(uu, v, n[0] * S.blade.C[0] + n[1] * S.blade.C[1] + n[2] * S.blade.C[2], S.g, tan.map((x) => x * (1 + .2 * med))), smooth(0, .8, fk) * smooth(...S.skin.armU, q[0] / S.bl)); } else {
       const bare = smooth(-.02, .10, q[0]) * fk;
       const soleK = smooth(.15, -.40, n[1]) * bare;
       const w = .072 * S.s;
@@ -267,10 +277,11 @@ function painter(S, f) {
         if (n[1] > -.2) k = mix3(k, [212, 198, 174], smooth(1.15, .75, cd) * .8);
       }
       c = mix3(c, k, bare);
-    }
+    } }
     // 뒷지느러미: 넓은 부채 물갈퀴 + 발가락 고랑 + 발톱
     if (hk > 0) {
       const q = toLocal(S.hb, p), u = clamp(q[0] / S.hl);
+      if (S.skin) { const w = rowAt(S.hindRows, clamp(q[0], -.05, S.hl)), tan = mix3(C.side, C.flip, smooth(.1, .8, u)); c = mix3(c, S.skin.foot(u, clamp(q[1] / Math.max(.02, w[0]), -1, 1), S.g, tan.map((x) => x * (1 + .2 * med))), smooth(-.05, .06, q[0]) * hk); } else {
       const bare = smooth(-.01, .08, q[0]) * hk;
       const w = .088 * S.s;
       const soleK = smooth(.15, -.40, n[1]) * bare;
@@ -283,7 +294,7 @@ function painter(S, f) {
         if (n[1] > -.2) k = mix3(k, [208, 194, 170], smooth(1.15, .75, cd) * .78);
       }
       c = mix3(c, k, bare);
-    }
+    } }
     c = c.map((v) => v * ao(P, n));
 
     // 얼굴 디테일: 수염 패드 · 수염 모공 · 콧구멍 · 눈
@@ -291,7 +302,8 @@ function painter(S, f) {
       const pd = S.pad;
       const pdDist = len((p[0] - pd.x) / pd.rx, (p[1] - pd.y) / pd.ry, (p[2] - pd.z) / pd.rz);
       const onPad = smooth(1.15, .82, pdDist);
-      if (onPad > 0.01) {
+      if (onPad > 0.01 && S.skin && S.g === 0) c = c.map((v) => v * (1 - .3 * smooth(.022, .0, p[2]) * onPad)); // 두 볼 사이 골 — 살갗은 시트 그대로
+      else if (onPad > 0.01) {
         let pc = mix3(C.pad, C.side, smooth(.15, .75, (p[1] - pd.y) / pd.ry));
         // 수염 모공 점줄
         const rx = (p[0] - pd.x) / pd.rx, ry = (p[1] - pd.y) / pd.ry, rz = (p[2] - pd.z) / pd.rz;
@@ -305,11 +317,11 @@ function painter(S, f) {
         c = mix3(c, pc, onPad);
       }
       // 콧구멍 어두운 홈
-      const nd = len((p[0] - (pd.x + .032)) / .018, (p[1] - (pd.y + pd.ry * 1.15)) / .012, (p[2] - .024) / .014);
+      const nd = len((p[0] - S.nos[0]) / .02, (p[1] - S.nos[1]) / .017, (p[2] - .021) / .012);
       c = c.map((v) => v * (1 - .82 * smooth(1.1, .5, nd)));
       // 분홍 아랫입술
-      const ld = len((p[0] - (pd.x - .015)) / .034, (p[1] - (pd.y - pd.ry * .92)) / .022, p[2] / .038);
-      c = mix3(c, [188, 126, 114], smooth(1.1, .65, ld) * .75);
+      const ld = len((p[0] - (pd.x - .03)) / .052, (p[1] - (pd.y - pd.ry * .86)) / .037, p[2] / .055);
+      c = mix3(c, mix3([104, 86, 80], [120, 98, 90], S.g), smooth(1.12, .75, ld) * .7);
       // 눈 — 작고 촉촉한 어두운 눈 + 흰 반짝임(paintEye)
       c = paintEye(c, p, eye, S.eye.r, {lid: [118, 66, 56], lidR: 1.75, lidK: .65, rim: [18, 12, 12], iris: [[30, 18, 15], [56, 36, 28]], pupil: .64, ax: 1.05, ay: .95});
     }
@@ -380,15 +392,15 @@ function addTusks(S, bones, mesh, wts) {
   const pd = S.pad, L = S.tuskL, R = S.tuskR;
   const NS = 10, NT = 10;
   for (const sg of [1, -1]) {
-    const root = [pd.x - .008, pd.y - pd.ry * .42, sg * pd.z * .86];
+    const root = [pd.x - .02, pd.y - pd.ry * .42, sg * S.tuskZ];
     const base = mesh.P.length / 3;
     for (let i = 0; i <= NS; i++) {
       const t = i / NS;
       const cx = root[0] - .10 * L * t - .18 * L * t * t;
       const cy = root[1] - L * t;
       const cz = root[2] + sg * (.03 * L * t - .02 * L * t * t);
-      const radX = R * (1 - .74 * Math.pow(t, 1.15));
-      const radZ = R * .80 * (1 - .74 * Math.pow(t, 1.15));
+      const radX = R * (1 - .86 * Math.pow(t, 1.5));
+      const radZ = R * .80 * (1 - .86 * Math.pow(t, 1.5));
       for (let j = 0; j < NT; j++) {
         const a = j / NT * Math.PI * 2;
         const nx = Math.cos(a), nz = Math.sin(a);
@@ -400,7 +412,7 @@ function addTusks(S, bones, mesh, wts) {
     }
     // 끝점 닫기
     const tipIdx = mesh.P.length / 3;
-    mesh.P.push(root[0] - .22 * L, root[1] - L - R * .18, root[2] + sg * .01 * L);
+    mesh.P.push(root[0] - .22 * L, root[1] - L - R * .3, root[2] + sg * .01 * L);
     mesh.N.push(0, -1, 0);
     mesh.UV.push((SIZE - 4) / SIZE, ROW_TUSK);
     wts.push([[bi, 1]]);
@@ -421,11 +433,11 @@ function addTusks(S, bones, mesh, wts) {
 }
 
 async function build(key) {
-  const S = spec(key), t0 = Date.now();
+  const S = spec(key, await sealSkin('walrus')), t0 = Date.now();
   const prof = tube(S.P);
-  { let z = .25; while (prof([S.eye.x, S.eye.y, z]) > 0 && z > 0) z -= .0005; S.ez = z - S.eye.r * .15; }
+  { S.nos = [S.pad.x + .045, S.pad.y + S.pad.ry * 1.02]; let z = .25; while (prof([S.eye.x, S.eye.y, z]) > 0 && z > 0) z -= .0005; S.ez = z - S.eye.r * .15; }
   const f = makeSdf(S);
-  const raw = surface(f, .0072, [-1.06, -.48, -.68], [1.06, .34, .68]);
+  const raw = surface(f, .0072, [-1.06, -.58, -.7848], [1.06, .4, .7848]);
   const {pos, idx, nor, err} = await simplify(raw, f, 6200, .02, .004);
   const bones = skeleton(S), nb = bones.length, sw = spineWeights(bones, SPINE);
   const side = (a) => [a.map((n) => n.replace('_L', '_L')), a.map((n) => n.replace('_L', '_R'))];
@@ -445,7 +457,7 @@ async function build(key) {
   const r = await writeModel({
     key, mesh, wts, bones, png, OUT,
     roughness: S.fur > .5 ? .78 : .64,
-    extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/walrus/walrus-build.mjs)', source: 'real Pacific walrus (Odobenus rosmarus) proportions; painted procedurally'},
+    extras: {aquaGeometry: 'part-built sculpt (design/aqua3d-review/walrus/walrus-build.mjs)', source: 'measured and coloured from the reference sheet (mammals/sheets/walrus-sheet.png)'},
   });
   console.log(key, 'raw', raw.idx.length / 3, '→', mesh.I.length / 3, 'tris · verts', mesh.P.length / 3, 'charts', mesh.charts, 'dens', mesh.dens.toFixed(0), 'err', err.toFixed(4), 'bytes', r.bytes, ((Date.now() - t0) / 1000).toFixed(1) + 's');
 }

@@ -3,6 +3,9 @@ import { makeClam, type Clam } from "./clam3d.ts";
 import { CLAM, clamPaws, clamProps, clearPaws, huntPaws, MENACE_HITS, newPaws, STAND_HITS, STAND_S, STAND_SLAM, standUp, STRIKE_HIT, STRIKE_S, strikes } from "./paws.ts";
 import { ATTACK_PITCH, PLANS, approachOf, chases, chaseSeconds, cruise, homeSeconds, legAt, legLength, blockedBy, clearShot, type Blocker, type ShotPick, HUNT, huntOf, huntPass, huntPlan, huntShot, mealEndEvent, mouthReach, mealPose, mealReady, replayHunter, replayShot, tailBeat, TEETH_CODE, TEMP_HUNTER_ID, tempHunterGone, type HuntStyle } from "./hunt.ts";
 import { isPredator } from "../predation.ts";
+import { fightNoteOf, isArmed, type FightNote } from "../brawl.ts";
+import { GIRTH, REAR_TILT, createFight, fightStyleOf, forwardOf, turnOf, type Fight, type FightBody, type FightHit } from "./fight.ts";
+import { bodyGirth, fightSurface } from "./fight-surface.ts";
 import { SIDE_HOLD, SIDE_HOLD_OF, SIDE_SWITCH_OF, SIDE_SWITCH_S, faceSide, landHold, limitPitch, sideOnOf, turnRate } from "./sideon.ts";
 import * as T from "three";
 import { decorPose, fishArtKey, fishCm, fishMorph, type AquaFish, type AquaNews, type AquaState, type PlacedDecor } from "../aquarium.ts";
@@ -40,6 +43,7 @@ import { bankAngle, decorToWorld, floorShade, landShade, hallFrom, obstacleFromB
 import { bodyMeasure, glbUpright } from "./anatomy.ts";
 import { materialTweak } from "./appearance.ts";
 import { makeHabitat, rockObstacles, softShadowTexture, habitatScenery, HABITAT_THEMES, type Habitat } from "./habitat.ts";
+import { CROWN_RANGE, crownSeatOf, surfacePoints } from "./crownseat.ts";
 import { DECOR_GLB, FISH_GLB, GlbLibrary, bodyBounds, decorMotion, fishMotion, swapBody } from "./glb.ts";
 import {disposeFishFace,faceJaw,faceMouth} from './faces.ts';
 import {mealSurface} from './meal-surface.ts';
@@ -105,6 +109,8 @@ export type TankHandle = { update: (next: TankView) => void; feed: (atX?: number
   /** 자유 시점 카메라(회전 · 기울기 · 줌 · 이동)를 기본 정면 보기로 되돌린다 */
   resetCamera: () => void };
 
+/** 왕관을 짓는 크기 — 실제 크기는 쓰는 몸의 머리 폭에 맞춰 placeCrown 이 키우고 줄인다 */
+const CROWN_R=.3;
 /** 낚시터 주인의 왕관 — 금빛 고리 + 뾰족한 다섯 개 */
 /** 주인의 왕관(2026-11-10) — 금 띠 하나에 원뿔 다섯이던 것을 위아래 테 · 바깥으로 벌어진 뾰족 끝 · 끝마다 진주 · 띠에 박힌 보석으로. 재질은 넷뿐(그리기 호출이 크게 안 는다). */
 function makeCrown(r:number):T.Group{const g=new T.Group();
@@ -125,7 +131,6 @@ type Swimmer = AnimalModel & { key: string; family: string; length: number; /** 
   /** 행사 손님 물고기(2026-11-18) — 있으면 저장에 없는 잠깐 손님(fishstep.StepFish.visit) */ visit?: { w: number; dw: number };
   /** 색 변이(2026-11-13, morphlook) — 바뀌면 같은 자리에서 갈아 끼운다 */ morph?: Morph | null;
   /** 놀라 부푼 채인가(복어 — 끝나면 원래 크기로 한 번 되돌린다) */ puffed?: boolean;
-  /** 산호 여왕(등 위 산호) — 왕관을 작게 머리 쪽에 */ coralQueen?: boolean;
   /** 쥐고 있는 GLB 의 종류(주인 모델은 boss) */ glbKind?: "fish" | "boss";
   /** 제작 모델로 갈아 끼웠나 */ glb: boolean; /** 쥐고 있는 GLB key(놓을 때 돌려준다) */ glbKey: string | null;
   /** 방금 들어왔다 — 첫 프레임은 방향을 바로 맞춘다(다른 물고기는 부드럽게 돈다) */ fresh: boolean; crown: T.Group | null;
@@ -180,13 +185,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const unbind: (() => void)[] = [];
   const mealSurfaces=new Map<T.Object3D,ReturnType<typeof mealSurface>>();
   const armGrips=new Map<T.Object3D,ReturnType<typeof makeMealGrip>>();
+  /** 싸우는 몸의 상처 · 이번 프레임에 싸움이 정한 몸짓 */
+  const fightSurfaces=new Map<T.Object3D,ReturnType<typeof fightSurface>>(),boutNow=new Map<Swimmer,FightBody>();const woundAt=new T.Vector3(),woundDir=new T.Vector3();
   const on = (target: HTMLElement | Document | MediaQueryList, type: string, fn: (e: never) => void, opts?: AddEventListenerOptions) => {
     target.addEventListener(type, fn as EventListener, opts); unbind.push(() => target.removeEventListener(type, fn as EventListener));
   };
   const scene = new T.Scene(), kit = new ModelKit(), glb = new GlbLibrary();
 
   function dispose(){
-    for(const surface of mealSurfaces.values())surface.dispose();mealSurfaces.clear();armGrips.clear();
+    for(const surface of mealSurfaces.values())surface.dispose();mealSurfaces.clear();armGrips.clear();for(const surface of fightSurfaces.values())surface.dispose();fightSurfaces.clear();boutNow.clear();
     disposeFishFace(scene);
     if(disposed)return;
     // 장면 도중에 닫힌다(탭을 옮김 · 연결이 끊겨 새로 엶) — 끝났다고 알린다(화면이 카드 · 다시 보기를 기다리며 묶이지 않게). 짓다 던져 장면 변수가 아직 없으면 넘어간다
@@ -331,7 +338,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     /** 겁(먹잇감 0~1) · 살금살금(사냥꾼 0~−1) — 꼬리 치는 박자에 */ fear: new Float32Array(1),
     /** 사냥 장면의 둘(hunt.ts 의 huntPass 가 건너뛴다) */ busy: new Uint8Array(1) };
   /** 사냥 장면(2026-11-11) — 소식의 ate 를 보고 다시 그린다. 먹힌 물고기는 저장에서 이미 빠졌으므로 잠깐 '유령'으로 되살린다(id 는 음수 = 소식 번호) */
-  let meal:{n:number;kind:"real"|"replay"|"dev";predId:number;ghostId:number;t0:number;bx:number;by:number;bz:number;bitesDone:number;mx:number;my:number;mz:number;bursts:Burst[];tint:T.Color|null;jaw:Jaw|null;wrap:boolean;style:HuntStyle;lx:number;ly:number;lz:number;ly0:number;wait:number;sucked:boolean;camPick:ShotPick|null;pov:boolean;/** 거리가 멀어 더 걸리는 초 */wind:number;/** 떠날 때 보던 쪽 */hx:number;hy:number;hz:number;via:[number,number,number]|null;splashed:boolean;homed?:boolean}|null=null;
+  type Bout={note:FightNote;sim:Fight|null;/** 이긴 쪽 · 진 쪽 */ph:[number,number];jaws:(Jaw|null)[];/** 끝난 뒤 진 몸이 떠도는 자리 · 방향 */px:number;py:number;pz:number;hx:number;hy:number;hz:number;roll:number;curl:number;bulk:number;/** 이빨 없는 쪽이 이기면 먹지 않는다 — 쓰러진 몸이 가라앉기 시작한 때 */fell:number;eats:boolean;ang:number;dist:number;splash:number};
+  type Meal={n:number;kind:"real"|"replay"|"dev";predId:number;ghostId:number;t0:number;bx:number;by:number;bz:number;bitesDone:number;mx:number;my:number;mz:number;bursts:Burst[];tint:T.Color|null;jaw:Jaw|null;wrap:boolean;style:HuntStyle;lx:number;ly:number;lz:number;ly0:number;wait:number;sucked:boolean;camPick:ShotPick|null;pov:boolean;/** 거리가 멀어 더 걸리는 초 */wind:number;/** 떠날 때 보던 쪽 */hx:number;hy:number;hz:number;via:[number,number,number]|null;splashed:boolean;homed?:boolean;/** 싸움(fight.ts) — 먹기 전에 둘이 겨룬다 */bout:Bout|null;/** 진 쪽의 수조 번호(소식의 ate.id) */loserId:number};
+  let meal:Meal|null=null;
   /** 사냥 장면의 시계 — 먼 거리를 쫓는 동안(wind)은 아직 붙기 전이다 */
   const mealClock=()=>meal?Math.max(0,elapsed-meal.t0-meal.wind):0;
   // 먹고 나서 제 길로 돌아가는 사냥꾼(2026-12-28) — 장면이 끝난 뒤에도 거리만큼 이어진다(hunt.ts 의 homeSeconds)
@@ -351,7 +360,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   /** 종마다 턱 모양(hunt.ts 의 HUNT) */
   const OPEN_MOUTH=/goosefish|megamouth/; // 입이 벌어진 채 지어진 모델 — 셰이더 입을 더하면 그 아래에 입이 하나 더 생긴다
   /** 으르렁 · 특기 · 먹이로 연 입을 먼저 되돌린다(2026-12-28) — 그 위에 사냥 입을 또 걸면 셰이더에 입이 둘 들어가 지어지지 않고, 북극곰이 그림자만 남기고 사라졌다 */
-  const inMeal=(id:number)=>!!meal&&meal.t0>=0&&(id===meal.predId||id===meal.ghostId);
+  const inMeal=(id:number)=>!!meal&&(meal.t0>=0||!!meal.bout?.sim)&&(id===meal.predId||id===meal.ghostId);
   const dropFeedJaw=(m:Swimmer)=>{if(!m.feedJaw)return;m.feedJaw.restore();m.feedJaw=undefined;gimJaws.delete(m);batchesDirty=true;};
   const jawFor=(family:string)=>{const j=huntOf(family).jaw;return{teeth:TEETH_CODE[j.teeth],density:j.density,height:j.height,open:j.open,hinge:j.hinge,tip:/seal|sea_lion|otter/.test(family)?undefined:.006};};
   /** 두족류(문어 · 오징어 · 크라켄)는 턱이 없다 — 팔로 감싸 몸 밑으로 끌어안고 조인다(머리에 턱을 열면 팔이 찢어진 것처럼 보였다) */
@@ -374,27 +383,28 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
    *  예전 피는 안개를 안 받고 가장자리가 딱딱한 분홍 점 44개라 물빛 위에 분홍 물방울 무늬로 떠 보였다.
    *  점 묶음 하나씩 · 재질은 종류마다 하나를 장면 동안 나눠 쓴다(장면을 열 때 지어 둬서 첫 뜯기에 셰이더를 짓느라 멈추지 않는다) */
   type BurstKind="blood"|"chunk"|"suck"|"ink"|"sand"|"glint"|"mist"|"grit";
-  type Burst={p:T.Points;t0:number;x:number;y:number;z:number;kind:BurstKind};
+  type Burst={/** 짙기(1 = 싸움의 피) */k?:number;p:T.Points;t0:number;x:number;y:number;z:number;kind:BurstKind};
   const lingeringBursts:Burst[]=[];
   const remains=lingeringBursts; // diagnostic count: residual water effects, not instant bones
   const contact=new T.Vector3(),oralForward=new T.Vector3(),contactShift=new T.Vector3();
   let preyPhase=0;
-  const burstMats=new Map<BurstKind,T.ShaderMaterial>();let burstWarm:T.Points|null=null;
-  function burstMat(kind:BurstKind){let m=burstMats.get(kind);if(m)return m;
+  const burstMats=new Map<BurstKind,T.ShaderMaterial>();const burstWarm:T.Points[]=[];
+  /** 피 · 먹물 · 살점은 마지막 그리기 뒤에 덧그린다(post.setMurk) — 장면에 섞으면 먼 바다를 등진 자리에서 물빛에 덮여 사라졌다(2026-12-29) */
+  const murkBursts=new T.Scene();murkBursts.matrixAutoUpdate=false;const isMurk=(k:BurstKind)=>k==="blood"||k==="ink"||k==="chunk";
+  function burstMat(kind:BurstKind){let m=burstMats.get(kind);if(m)return m;const over=isMurk(kind);
     // 먹물(놀란 두족류) · 모래(놀란 바닥 물고기) — 2026-11-14, 피와 같은 번짐
     const c1=kind==="blood"?new T.Color(.07,0,.004):kind==="grit"?new T.Color(.2,.145,.085):kind==="chunk"?new T.Color(.36,.02,.035):kind==="ink"?new T.Color(.01,.008,.02):kind==="sand"?new T.Color(.55,.48,.36):kind==="glint"?new T.Color(1,.72,.28):new T.Color(.5,.66,.72);
-    const c2=kind==="blood"?new T.Color(.3,.008,.02):kind==="grit"?new T.Color(.56,.45,.3):kind==="chunk"?new T.Color(.74,.22,.2):kind==="ink"?new T.Color(.06,.05,.1):kind==="sand"?new T.Color(.85,.78,.62):kind==="glint"?new T.Color(1,.97,.78):new T.Color(.86,.95,1);
-    m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:true,blending:kind==="glint"?T.AdditiveBlending:T.NormalBlending,
-      uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{scale:{value:1},c1:{value:c1},c2:{value:c2},hard:{value:kind==="chunk"||kind==="grit"?1:0}}]),
-      vertexShader:"#include <fog_pars_vertex>\nattribute float alpha;attribute float size;attribute float tone;uniform float scale;varying float vA;varying float vT;void main(){vA=alpha;vT=tone;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=size*scale/max(.1,-mvPosition.z);\n#include <fog_vertex>\n}",
+    const c2=kind==="blood"?new T.Color(.21,.007,.012):kind==="grit"?new T.Color(.56,.45,.3):kind==="chunk"?new T.Color(.74,.22,.2):kind==="ink"?new T.Color(.06,.05,.1):kind==="sand"?new T.Color(.85,.78,.62):kind==="glint"?new T.Color(1,.97,.78):new T.Color(.86,.95,1);
+    m=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:!over,fog:!over,defines:over?{OVER:1}:{},blending:kind==="glint"?T.AdditiveBlending:T.NormalBlending,
+      uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{scale:{value:1},c1:{value:c1},c2:{value:c2},hard:{value:kind==="chunk"||kind==="grit"?1:0},tDepth:{value:null},res:{value:new T.Vector2(1,1)},zRange:{value:new T.Vector2(.1,200)},water:{value:new T.Vector2(0,0)}}]),
+      vertexShader:"#include <fog_pars_vertex>\nattribute float alpha;attribute float size;attribute float tone;uniform float scale;varying float vA;varying float vT;\n#ifdef OVER\nvarying vec3 vAt;varying float vR;\n#endif\nvoid main(){vA=alpha;vT=tone;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=size*scale/max(.1,-mvPosition.z);\n#ifdef OVER\nvAt=vec3(-mvPosition.z,length(mvPosition.xyz),(modelMatrix*vec4(position,1.)).y);vR=size;\n#endif\n#include <fog_vertex>\n}",
       // 피 · 빨아들임은 가우스로 부드럽게(겹칠수록 짙어진다), 살점은 가장자리가 또렷한 조각
-      fragmentShader:"#include <common>\n#include <fog_pars_fragment>\nvarying float vA;varying float vT;uniform vec3 c1;uniform vec3 c2;uniform float hard;void main(){vec2 d=(gl_PointCoord-.5)*2.;d.x*=1.15;float r=length(d);if(r>1.)discard;float edge=1.-smoothstep(.35,1.,r);float wisps=.76+.24*sin(d.x*12.+sin(d.y*9.+vT*8.));float f=hard>.5?edge:exp(-r*r*4.)*edge*wisps;gl_FragColor=vec4(mix(c1,c2,f*vT*.4),vA*f);\n#include <fog_fragment>\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}"});
+      fragmentShader:"#include <common>\n#include <fog_pars_fragment>\nvarying float vA;varying float vT;uniform vec3 c1;uniform vec3 c2;uniform float hard;\n#ifdef OVER\nuniform sampler2D tDepth;uniform vec2 res;uniform vec2 zRange;uniform vec2 water;varying vec3 vAt;varying float vR;\n#endif\nvoid main(){vec2 d=(gl_PointCoord-.5)*2.;d.x*=1.15;float r=length(d);if(r>1.)discard;float edge=1.-smoothstep(.35,1.,r);float wisps=.76+.24*sin(d.x*12.+sin(d.y*9.+vT*8.));float f=hard>.5?edge:exp(-r*r*4.)*edge*wisps;float seen=1.;\n#ifdef OVER\n// soft against the scene depth, then dimmed by the water between eye and cloud\nfloat sd=texture2D(tDepth,gl_FragCoord.xy/res).x;float sz=zRange.x*zRange.y/(zRange.y-(zRange.y-zRange.x)*sd);float soft=max(.02,vR*.3);seen=smoothstep(-soft*.5,soft,sz-vAt.x);\nif(water.x>0.){float wp=vAt.y;if(cameraPosition.y>water.y)wp*=clamp((water.y-vAt.z)/max(.01,cameraPosition.y-vAt.z),0.,1.);float hx=wp/water.x;seen*=.12+.88*exp(-hx*hx*3.);}\n#endif\ngl_FragColor=vec4(mix(c1,c2,f*vT*.4),vA*f*seen);\n#include <fog_fragment>\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}"});
     burstMats.set(kind,m);return m;}
   /** 장면을 열 때 — 재질 셋을 지어 두고 보이지 않는 점 하나로 셰이더를 미리 짓게 한다 */
-  function warmBursts(){if(burstWarm)return;const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(9),3));g.setAttribute("alpha",new T.BufferAttribute(new Float32Array(3),1));g.setAttribute("size",new T.BufferAttribute(new Float32Array(3),1));g.setAttribute("tone",new T.BufferAttribute(new Float32Array(3),1));
-    burstWarm=new T.Points(g,burstMat("blood"));burstWarm.frustumCulled=false;burstWarm.raycast=()=>{};scene.add(burstWarm);
-    for(const k of["chunk","suck"] as BurstKind[]){const p=new T.Points(g,burstMat(k));p.frustumCulled=false;p.raycast=()=>{};burstWarm.add(p);}}
-  function dropBurstMats(){if(burstWarm){burstWarm.removeFromParent();burstWarm.geometry.dispose();burstWarm=null;}for(const m of burstMats.values())m.dispose();burstMats.clear();}
+  function warmBursts(){if(burstWarm.length)return;const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(9),3));g.setAttribute("alpha",new T.BufferAttribute(new Float32Array(3),1));g.setAttribute("size",new T.BufferAttribute(new Float32Array(3),1));g.setAttribute("tone",new T.BufferAttribute(new Float32Array(3),1));
+    for(const k of["blood","chunk","suck"] as BurstKind[]){const p=new T.Points(g,burstMat(k));p.frustumCulled=false;p.raycast=()=>{};(isMurk(k)?murkBursts:scene).add(p);burstWarm.push(p);}}
+  function dropBurstMats(){for(const p of burstWarm){p.removeFromParent();p.geometry.dispose();}burstWarm.length=0;for(const m of burstMats.values())m.dispose();burstMats.clear();}
   /** dir(빨아들임만) — 입이 보는 쪽, len — 사냥꾼 몸길이 */
   function makeBurst(x:number,y:number,z:number,size:number,kind:BurstKind,tint:T.Color,t0:number,dir?:{x:number;y:number;z:number},len=1):Burst{
     const N=kind==="blood"||kind==="ink"?24:kind==="sand"?20:kind==="grit"?44:kind==="chunk"?6:kind==="glint"||kind==="mist"?12:18;
@@ -407,14 +417,17 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       }else if(kind==="grit"){
         // 뭍에서 튀는 모래 — 낱알이 포물선으로 튀어 올랐다 떨어진다(물속 모래 구름은 마른 모래 위에선 색이 같아 안 보였다). dir 이 있으면 그쪽으로 흩뿌린다
         const v=(1.1+h1*1.9)*Math.sqrt(size),back=dir?1.5*Math.sqrt(size):0;seed.set([Math.cos(a)*v*.55+(dir?.x??0)*back,(1.5+h2*2.6)*Math.sqrt(size),Math.sin(a)*v*.55+(dir?.z??0)*back,(.035+h3*.075)*size,h3*.05],i*5);
-      }else{const r=.35+h1*.65,el=h2-.5,sp=kind==="blood"?.75:1.6;
-        const soft=kind==="blood"||kind==="ink"||kind==="sand"||kind==="mist";
+      }else if(kind==="blood"){
+        // 가운데가 짙은 구름 — 고른 고리로 흩뿌리면 구슬을 꿴 것처럼 보였다(2026-12-29)
+        const u=((i*.618034+t0*.37)%1)*2-1,q=Math.sqrt(1-u*u),r=((i+.5)/N)**.7*.95;seed.set([Math.cos(a)*q*r*size,u*r*size*.75,Math.sin(a)*q*r*size,(.5-.22*r+h3*.3)*size,(i%8)*.03],i*5);
+      }else{const r=.35+h1*.65,el=h2-.5,sp=1.6;
+        const soft=kind==="ink"||kind==="sand"||kind==="mist";
         seed.set([Math.cos(a)*r*size*sp,el*.6*size*sp+(soft?.04:.25),Math.sin(a)*r*size*.6*sp,(soft?(.22+h3*.5):(.08+h3*.09))*size,soft?(i%10)*.02:0],i*5);}
       tone[i]=.55+h1*.45;pos.set([x,y,z],i*3);}
     // Subtle reference-colour variation, without pink opaque debris.
     if(kind==="chunk")tone.fill(Math.min(.65,.25+tint.r*.15));
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("alpha",new T.BufferAttribute(alpha,1));g.setAttribute("size",new T.BufferAttribute(sz,1));g.setAttribute("tone",new T.BufferAttribute(tone,1));
-    const pts=new T.Points(g,burstMat(kind));pts.frustumCulled=false;pts.raycast=()=>{};pts.userData={seed,N};scene.add(pts);return{p:pts,t0,x,y,z,kind};
+    const pts=new T.Points(g,burstMat(kind));pts.frustumCulled=false;pts.raycast=()=>{};pts.userData={seed,N};(isMurk(kind)?murkBursts:scene).add(pts);return{p:pts,t0,x,y,z,kind};
   }
   function animateBurst(bu:Burst,now:number){
     const g=bu.p.geometry,P=g.getAttribute("position") as T.BufferAttribute,A=g.getAttribute("alpha") as T.BufferAttribute,S=g.getAttribute("size") as T.BufferAttribute,seed=bu.p.userData.seed as Float32Array,N=bu.p.userData.N as number;
@@ -427,7 +440,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       else if(bu.kind==="glint"){const e=1-Math.exp(-t*1.5),tw=.55+.45*Math.sin(t*11+i*2.3);P.setXYZ(i,bu.x+vx*(.35+e*.5),bu.y+vy*(.4+e*.4)+t*.16,bu.z+vz*(.35+e*.5));S.setX(i,s0*(.35+.35*tw));A.setX(i,t<=0?0:Math.min(1,t*6)*Math.max(0,1-t/2.2)*tw);}
       else if(bu.kind==="mist"){const e=1-Math.exp(-t*1.1);P.setXYZ(i,bu.x+vx*(.3+e*.8),bu.y+vy*(.3+e*.6)+t*.05,bu.z+vz*(.3+e*.8));S.setX(i,s0*(.6+e*1.6));A.setX(i,t<=0?0:Math.min(.2,t*.5)*Math.max(0,1-t/3.6));}
       else if(bu.kind==="sand"){const spread=1-Math.exp(-t*2.2);P.setXYZ(i,bu.x+vx*spread,bu.y+Math.max(0,vy)*spread*1.4-t*t*.05,bu.z+vz*spread);S.setX(i,s0*(.5+spread*1.6));A.setX(i,t<=0?0:Math.min(.4,t*4)*Math.max(0,1-t/2.4));}
-      else if(bu.kind==="blood"){const spread=1-Math.exp(-t*.8),curl=Math.sin(t*.8+i*1.7)*.025*t;P.setXYZ(i,bu.x+vx*spread+curl+t*.025,bu.y+vy*spread-t*.025,bu.z+vz*spread-curl*.6);S.setX(i,s0*(.45+spread*2+t*.12));A.setX(i,t<=0?0:Math.min(.32,t*2)*Math.max(0,1-t/5));}
+      else if(bu.kind==="blood"){const spread=1-Math.exp(-t*.8),curl=Math.sin(t*.8+i*1.7)*.025*t;P.setXYZ(i,bu.x+vx*spread+curl+t*.025,bu.y+vy*spread-t*.025,bu.z+vz*spread-curl*.6);S.setX(i,s0*(.5+spread*1.7+t*.12));A.setX(i,t<=0?0:Math.min(.3,t*2.4)*(bu.k??1)*Math.max(0,1-t/5));}
       else if(bu.kind==="grit"){const up=vy*t-4.9*t*t;P.setXYZ(i,bu.x+vx*t,bu.y+Math.max(0,up),bu.z+vz*t);S.setX(i,s0);A.setX(i,t<=0?0:up>0?.95:Math.max(0,.95-(t-vy/4.9)*3));}
       // 살점 — 튀어 나갔다가 물속에서 느려지고 천천히 가라앉는다
       else if(bu.kind==="chunk"){const spread=1-Math.exp(-t*3);P.setXYZ(i,bu.x+vx*spread,bu.y+vy*spread-t*t*.08-t*.15,bu.z+vz*spread);S.setX(i,s0);A.setX(i,t<=0?0:Math.max(0,1-t/4.2));}
@@ -436,6 +449,21 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     P.needsUpdate=true;A.needsUpdate=true;S.needsUpdate=true;
   }
   function dropBurst(bu:Burst){bu.p.removeFromParent();bu.p.geometry.dispose();}
+  /** 흐르는 피(2026-12-29) — 싸우는 몸의 상처마다 가는 피 줄기가 새어 나와 헤엄친 길을 따라 남는다. 물에 풀려 천천히 옅어진다. 몸 하나에 점 묶음 하나(고리로 돌려 쓴다) */
+  type Bleed={p:T.Points;i:number;acc:number;born:Float32Array;size:Float32Array};
+  const BLEED_N=120,BLEED_LIFE=3.6,bleeds=new Map<T.Object3D,Bleed>(),bleedAt=new T.Vector3();
+  function bleed(root:T.Object3D,rate:number,size:number,dt:number){
+    const f=fightSurfaces.get(root);let b=bleeds.get(root);
+    if(!b){if(!f?.count||rate<=0)return;const g=new T.BufferGeometry();for(const[k,n]of[["position",3],["alpha",1],["size",1],["tone",1]] as const)g.setAttribute(k,new T.BufferAttribute(new Float32Array(BLEED_N*n),n));
+      const p=new T.Points(g,burstMat("blood"));p.frustumCulled=false;p.raycast=()=>{};murkBursts.add(p);b={p,i:0,acc:0,born:new Float32Array(BLEED_N).fill(-99),size:new Float32Array(BLEED_N)};bleeds.set(root,b);}
+    const g=b.p.geometry,P=g.getAttribute("position") as T.BufferAttribute,A=g.getAttribute("alpha") as T.BufferAttribute,S=g.getAttribute("size") as T.BufferAttribute,V=g.getAttribute("tone") as T.BufferAttribute;
+    if(f?.count&&rate>0){b.acc=Math.min(4,b.acc+rate*dt);while(b.acc>=1){b.acc--;const i=b.i=(b.i+1)%BLEED_N,w=i*7.13;f.at(i,bleedAt);P.setXYZ(i,bleedAt.x+Math.sin(w)*size*.25,bleedAt.y+Math.cos(w*1.7)*size*.25,bleedAt.z+Math.sin(w*2.3)*size*.25);b.born[i]=elapsed;b.size[i]=size*(.7+.6*Math.abs(Math.sin(w*3.1)));V.setX(i,.6+.4*Math.abs(Math.sin(w)));}}
+    let live=false;for(let i=0;i<BLEED_N;i++){const t=(elapsed-b.born[i])/BLEED_LIFE;if(t<0||t>=1){A.setX(i,0);continue;}live=true;const e=1-Math.exp(-t*3);S.setX(i,b.size[i]*(.8+e*2.6));A.setX(i,Math.min(1,t*14)*.34*(1-t)**1.3);P.setXYZ(i,P.getX(i)+Math.sin(i*2.1)*size*.12*dt,P.getY(i)-size*.05*dt+Math.cos(i*3.3)*size*.1*dt,P.getZ(i)+Math.cos(i*1.3)*size*.12*dt);}
+    P.needsUpdate=true;A.needsUpdate=true;S.needsUpdate=true;V.needsUpdate=true;
+    if(!live&&(rate<=0||!f)){b.p.removeFromParent();g.dispose();bleeds.delete(root);}
+  }
+  /** 장면이 끝난 뒤 남은 핏줄기를 마저 옅게 한다 */
+  function fadeBleeds(dt:number){for(const root of [...bleeds.keys()])if(!fightSurfaces.has(root))bleed(root,0,.2,dt);}
   /** 먹이의 빛깔 — 살점에 쓴다(그림의 평균 색이 없으면 주황빛) */
   function fleshTint(m:Swimmer){let c:T.Color|null=null;m.root.traverse(o=>{const mat=(o as T.Mesh).material as T.MeshStandardMaterial|undefined;if(!c&&mat&&(mat as T.MeshStandardMaterial).color)c=(mat as T.MeshStandardMaterial).color.clone();});return c??new T.Color(.95,.55,.35);}
   const bankQ = new T.Quaternion(), standQ = new T.Quaternion(), SIDE_AXIS = new T.Vector3(0, 0, 1), FORWARD = new T.Vector3(1, 0, 0), viewH = { x: 0, z: -1 }, viewTmp = new T.Vector3();
@@ -757,7 +785,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(!active)draw(0);
   }
   // 물속 후처리 — 장면을 HDR 그림에 그린 뒤 일렁임 · 빛 번짐 · 비네트 · 톤 매핑을 한 번에(post.ts)
-  const postNow=makePost(renderer,{still:()=>reduced.matches});post=postNow;postNow.setOver(splash.points);
+  const postNow=makePost(renderer,{still:()=>reduced.matches});post=postNow;postNow.setOver(splash.points);postNow.setMurk(murkBursts);
   renderer.debug.onShaderError=()=>{lost=true;schedule();events.error(ERROR_GPU);};
   // 먹이 알갱이(food.ts, 2026-11-12) — 먹이를 주면 물고기가 모이는 자리에 뿌린다. 수조를 열 때 지어 두어 셰이더도 미리 짓는다(빈 동안엔 그리기 범위 0)
   // 물(2026-12-16, tankwater · flow · ocean) — 물고기가 민 물살이 남아 물풀 · 부유물 · 먹이 · 모래 먼지가 같은 물을 탄다. 움직임 줄이기 · 멈춘 그리기는 흐르지 않는다
@@ -786,6 +814,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   function release(root:T.Object3D){
     armGrips.delete(root);
     mealSurfaces.get(root)?.dispose();mealSurfaces.delete(root);
+    fightSurfaces.get(root)?.dispose();fightSurfaces.delete(root);
     disposeFishFace(root);
     const geometry=new Set<T.BufferGeometry>(), materials=new Set<T.Material>(), textures=new Set<T.Texture>();
     const shared=new Set<T.Material>(kit.materials.values());
@@ -815,12 +844,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(!active&&!swapFrame&&swaps.length)swapFrame=requestAnimationFrame(()=>{swapFrame=0;if(disposed)return;flushSwaps();if(!active)draw(0);});
   }
   function queueSwap(job:()=>void){swaps.push(job);requestFlush();}
-  /** 왕관은 몸의 꼭대기에 — 몸을 갈아 끼우면 새 몸으로 다시 잰다(왕관까지 재면 제작 모델이 작고 높게 앉았다) */
+  /** 왕관은 머리 뒤 겉면에 그 폭만큼(crownseat.ts) — 몸을 갈아 끼우면 새 몸으로 다시 잰다(왕관까지 재면 제작 모델이 작고 높게 앉았다) */
   function placeCrown(m:Swimmer){
-    if(!m.crown)return;const box=bodyBounds(m.root),center=box.getCenter(new T.Vector3());
-    // 산호 여왕 — 등 위가 산호라 왕관은 작게, 머리 쪽 어깨에(가운데에 두면 산호를 통째로 가렸다)
-    if(m.coralQueen){const top=bodyBounds(m.root);m.crown.scale.setScalar(.6);m.crown.position.set(top.max.x*.55,top.max.y*.55,center.z);m.crown.updateMatrix();return;}
-    m.crown.position.set(0,box.max.y,center.z);m.crown.updateMatrix();
+    if(!m.crown)return;const seat=crownSeatOf(surfacePoints(m.root),...(CROWN_RANGE[m.family]??[]));
+    if(!seat){const box=bodyBounds(m.root);m.crown.position.set(0,box.max.y,(box.min.z+box.max.z)/2);m.crown.updateMatrix();return;}
+    m.crown.scale.setScalar(seat.r/CROWN_R);m.crown.rotation.z=seat.tilt;m.crown.position.set(seat.x,seat.y+seat.r*.12,seat.z);m.crown.updateMatrix();
   }
   /** prev — 자라서 모습(key)이 바뀐 같은 물고기의 지금 몸. 같은 Map 자리에 새 몸을 넣고 자리 · 방향 · 꼬리 박자를 잇는다 */
   function addFish(f:AquaFish,prev?:Swimmer){
@@ -831,8 +859,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 머리~꼬리 길이로 잰다(anatomy.bodyMeasure) — 키로 재면 엔젤 · 디스커스 같은 키 큰 물고기가 잡은 cm 의 71~90% 로 보였다
     const bounds=new T.Box3().setFromObject(animal.root),size=bounds.getSize(new T.Vector3()),scale=drawn/Math.max(.001,bodyMeasure(f.family,key,size));
     animal.root.scale.setScalar(scale);animal.root.userData={type:"fish",id:f.id};scene.add(animal.root);
-    const m:Swimmer={...animal,coralQueen:!!look?.coral,key,morph,family:f.family,length,shown:drawn,scale,phase:f.id*1.73,glb:false,glbKey:null,fresh:true,crown:null,course:{x:0,y:0,z:0,dx:1,dy:0,dz:0,effort:1,turn:0,amp:1,pulse:0,ground:0,puff:-1,hover:0}};
-    if(f.crown){m.crown=makeCrown(Math.max(size.x,size.z)*.2);m.crown.userData.aquaKeep=true;m.root.add(m.crown);placeCrown(m);}
+    const m:Swimmer={...animal,key,morph,family:f.family,length,shown:drawn,scale,phase:f.id*1.73,glb:false,glbKey:null,fresh:true,crown:null,course:{x:0,y:0,z:0,dx:1,dy:0,dz:0,effort:1,turn:0,amp:1,pulse:0,ground:0,puff:-1,hover:0}};
+    if(f.crown){m.crown=makeCrown(CROWN_R);m.crown.userData.aquaKeep=true;m.root.add(m.crown);placeCrown(m);}
     swimmers.set(f.id,m);
     if(prev){
       // 자랐다(치어 → 어린 → 다 큰, 2026-11-12) — 예전엔 지우고 새로 넣어 크기가 한 프레임에 13~21% 뛰고 임시 모델이 잠깐 보였다.
@@ -919,10 +947,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const ghost:AquaFish={id:ghostId,family:ate.family,stage:ate.stage,...(ate.species?{species:ate.species}:{}),growH:0,goodH:0,totalH:0};
     if(!isFishModelApproved(fishArtKey(ghost)))return false;
     try{addFish(ghost);}catch(e){skip("사냥 장면",e);return false;}
-    const pm=swimmers.get(item.id)!,style=huntOf(pm.family).style;
+    const pm=swimmers.get(item.id)!,note=fightNoteOf(item);let style=huntOf(pm.family).style;
+    // 싸움 끝의 먹기 — 숨어 기다리는 사냥 · 저보다 큰 몸을 통째로 삼키기는 맞지 않는다. 달려들어 물어뜯는다
+    if(note&&(style==="ambush"||style==="strike"||style==="gulp"&&swimmers.get(ghostId)!.length>pm.length*.55))style="charge";
+    const bout:Bout|null=note?{note,sim:null,ph:[0,0],jaws:[],px:0,py:0,pz:0,hx:1,hy:0,hz:0,roll:0,curl:0,bulk:0,fell:-1,eats:isArmed(pm.family),ang:0,dist:0,splash:-9}:null;
     // 임시 사냥꾼은 장면이 열릴 때(두 모델이 다 와서 t0)까지 숨긴다 — 기다리는 동안(최대 5초) 임시 몸으로 수조에 떠 있었다
     if(item.id<=TEMP_HUNTER_ID)pm.root.visible=false;
-    meal={n:item.n,kind,predId:item.id,ghostId,t0:-1,bx:0,by:0,bz:0,bitesDone:0,mx:0,my:0,mz:0,bursts:[],tint:null,jaw:null,wrap:style==="wrap",style,lx:0,ly:0,lz:0,ly0:0,wait:0,sucked:false,camPick:null,pov:povNext,wind:0,hx:1,hy:0,hz:0,via:null,splashed:false};
+    meal={n:item.n,kind,predId:item.id,ghostId,t0:-1,bx:0,by:0,bz:0,bitesDone:0,mx:0,my:0,mz:0,bursts:[],tint:null,jaw:null,wrap:style==="wrap",style,lx:0,ly:0,lz:0,ly0:0,wait:0,sucked:false,camPick:null,pov:povNext,wind:0,hx:1,hy:0,hz:0,via:null,splashed:false,bout,loserId:ate.id};
+    // 싸움은 두 몸이 다 들어오는 바깥 시점으로만 본다(어깨 너머로는 상대가 안 보인다)
+    if(bout)meal.pov=false;
     return true;
   }
   /** 아직 이 기기에서 안 본 잡아먹기 소식(hunt.ts huntPlan) — 가장 새 것 하나만 장면으로 그리고, 나머지 · 그릴 수 없는 것(사냥꾼이 떠났다 · 모델 검수 전 · 움직임 줄이기)은
@@ -975,9 +1008,83 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   function homeward(id:number,m:Swimmer,pi:number,dt:number){const h=homing.get(id);if(!h)return;const u=(elapsed-h.t0)/h.R,k=pi*3,P=motion.positions,H=motion.heading;
     if(u>=1||reduced.matches){homing.delete(id);roam.delete(id);return;}
     legAt(cruise(u),h.from,h.d,[P[k],P[k+1],P[k+2]],[H[k],H[k+1],H[k+2]],h.via,m.length*2.5,legOut);travel(m,pi,legOut,dt,Math.max(0,1-(1-u)*7));}
+  /** 싸움을 연다 — 두 몸의 지금 자리 · 길이 · 굵기로 계산(fight.ts)을 시작한다. 상처 · 입 · 사라짐 재질은 여기서 한꺼번에 짓는다(때리는 순간에 셰이더를 지으면 멎는다) */
+  function startBout(m:Meal,pred:Swimmer,ghost:Swimmer){
+    const bt=m.bout!,P=motion.positions,H=motion.heading,pair=[pred,ghost] as const,at:number[]=[];let j=0;for(const id of swimmers.keys()){if(id===m.predId)at[0]=j;if(id===m.ghostId)at[1]=j;j++;}
+    homing.delete(m.predId);roam.delete(m.predId);warmBursts();for(const s of pair){dropFeedJaw(s);bt.jaws.push(isArmed(s.family)&&huntOf(s.family).style!=="wrap"&&!OPEN_MOUTH.test(s.family)&&!/crab|lobster/.test(s.family)?addJaw(s.root,jawFor(s.family)):null);fightSurfaces.set(s.root,fightSurface(s.root));}
+    mealSurfaces.set(ghost.root,mealSurface(ghost.root,m.style==="gulp",true));
+    const top=waterTop()-.12,big=Math.max(shownLength(pred),shownLength(ghost)),zz=3*deep-.35;
+    // 모래사장 · 바위가 물 위로 오르는 쪽은 싸움터에서 뺀다
+    const end=(sx:number)=>{let x=sx*4.75*wide;while(Math.abs(x)>1.5&&Math.max(heightAt(x,-zz*.7),heightAt(x,0),heightAt(x,zz*.7))>top-big*.3)x-=sx*.35;return x;};
+    const floor=(x:number,z:number)=>{let y=heightAt(x,z);for(const o of motion.obstacles)if(o.kind!=="beach"&&o.kind!=="hall"){const d=Math.hypot(x-o.x,z-o.z);if(d<o.r*1.15)y=Math.max(y,Math.min(top-big*.35,o.h));}return y;};
+    const side=(i:0|1)=>{const s=pair[i],k=at[i]*3;return{len:shownLength(s),rad:clamp(bodyGirth(s.root)/shownLength(s),GIRTH[fightStyleOf(s.family)]*.6,GIRTH[fightStyleOf(s.family)]*1.35)*shownLength(s),family:s.family,armed:isArmed(s.family),pos:[P[k],P[k+1],P[k+2]] as [number,number,number],dir:[H[k],H[k+1],H[k+2]] as [number,number,number]};};
+    bt.sim=createFight({a:side(0),b:side(1),winner:0,by:bt.note.by===m.loserId?1:0,seed:bt.note.s,odds:bt.note.p/100,box:{minX:end(-1)+Math.min(3,big*.2),maxX:Math.max(end(-1)+big*2.2,end(1)-big*.45),minZ:-zz,maxZ:zz,top},floor});
+    bt.ph=[pred.phase,ghost.phase];bt.ang=clamp(angle,-.6,.6);m.tint=fleshTint(ghost);stepBout(m,pred,ghost,0);
+  }
+  /** 싸움 한 프레임 — 계산이 정한 자리 · 방향 · 몸짓을 두 몸에 싣고, 그사이 부딪힌 자리마다 피 · 상처 · 물보라를 낸다 */
+  function stepBout(m:Meal,pred:Swimmer,ghost:Swimmer,dt:number){
+    const bt=m.bout!,sim=bt.sim!,P=motion.positions,H=motion.heading,pair=[pred,ghost];let j=0;
+    if(bt.fell<0)sim.step(dt);
+    const place=(i:0|1,k:number)=>{const b=sim.bodies[i],s=pair[i],f=forwardOf(b);P[k*3]=b.p[0];P[k*3+1]=b.p[1];P[k*3+2]=b.p[2];H[k*3]=f[0];H[k*3+1]=f[1];H[k*3+2]=f[2];motion.rolls[k]=b.roll;
+      bt.ph[i]+=dt*b.beat*Math.PI*2;s.phase=bt.ph[i];boutNow.set(s,b);bt.jaws[i]?.set(b.jaw);
+      if((s as unknown as StepFish).swim?.quad){fitGait(s,b.p[1],standAt(s,b.p[0],b.p[2],f[0],f[2]),waterTop()-s.length*.25,0);const w=clearPaws(pawsOf(s));if(b.paw>0){if(Math.sin(b.curl*9)>=0)w.r=b.paw;else w.l=b.paw;}else if(b.jaw>.3&&b.thrash>.4)w.hold=1;}};
+    if(bt.fell<0)for(const id of swimmers.keys()){if(id===m.predId)place(0,j);if(id===m.ghostId)place(1,j);j++;}
+    for(const h of sim.take())boutHit(m,h,pair);
+    // 물 겉에서 뒤엉키면 물이 튄다
+    for(const b of sim.bodies)if(bt.fell<0&&b.p[1]+b.rad*1.3>waterTop()-.1&&Math.abs(b.u)+Math.hypot(...b.k)>1.2&&elapsed>bt.splash){bt.splash=elapsed+.5;splash.burst(b.p[0],b.p[2],waterTop(),b.len*.45,elapsed,true,-1,1);}
+    if(!sim.done)return;
+    if(bt.fell<0){const w=sim.bodies[0],l=sim.bodies[1],f=forwardOf(l);bt.px=l.p[0];bt.py=l.p[1];bt.pz=l.p[2];bt.hx=f[0];bt.hy=f[1];bt.hz=f[2];bt.roll=l.roll;bt.curl=l.curl;boutNow.delete(ghost);boutNow.delete(pred);preyPhase=ghost.phase;
+      if(bt.eats){m.jaw=bt.jaws[0];bt.jaws[0]=null;m.t0=elapsed;return;}
+      // 이빨 없는 몸이 이겼다 — 먹지 않고 제 길로 돌아가고, 쓰러진 몸은 피를 흘리며 가라앉는다
+      bt.fell=elapsed;let k=0;for(const id of swimmers.keys()){if(id===m.predId)break;k++;}const g=forwardOf(w),R=homeSeconds(Math.hypot(P[k*3]-w.p[0],P[k*3+2]-w.p[2])+pred.length,pred.length);homing.set(m.predId,{from:[w.p[0],w.p[1],w.p[2]],d:g,via:null,t0:elapsed,R:Math.max(2.5,R)});roam.set(m.predId,{x:w.p[0],y:w.p[1],z:w.p[2],hx:g[0],hy:g[1],hz:g[2],seen:elapsed});}
+    driftBout(bt,ghost,dt);j=0;for(const id of swimmers.keys()){if(id===m.ghostId){P[j*3]=bt.px;P[j*3+1]=bt.py;P[j*3+2]=bt.pz;H[j*3]=bt.hx;H[j*3+1]=bt.hy;H[j*3+2]=bt.hz;motion.rolls[j]=bt.roll;}else if(id===m.predId&&homing.has(id))homeward(id,pred,j,dt);j++;}
+  }
+  /** 숨이 끊긴 몸 — 배를 위로 하고 천천히 가라앉으며 돈다 */
+  function driftBout(bt:Bout,ghost:Swimmer,dt:number){if(!(dt>0))return;const L=shownLength(ghost),want=(bt.roll<0?-1:1)*Math.PI*.94;bt.roll+=(want-bt.roll)*Math.min(1,dt*1.2);bt.curl+=(.22*Math.sign(bt.curl||1)-bt.curl)*Math.min(1,dt*.8);const a=.12*dt,x=bt.hx*Math.cos(a)-bt.hz*Math.sin(a);bt.hz=bt.hx*Math.sin(a)+bt.hz*Math.cos(a);bt.hx=x;bt.hy+=(-.12-bt.hy)*Math.min(1,dt);
+    bt.py=Math.max(heightAt(bt.px,bt.pz)+L*.12,bt.py-dt*(.1+.05*Math.sqrt(L)));
+    /* 머리 · 꼬리가 비탈이나 절벽에 박히면 그 반대쪽으로 밀려난다 */
+    for(const e of[-.42,.42]){const up=heightAt(bt.px+bt.hx*L*e,bt.pz+bt.hz*L*e)+L*.08-bt.py;if(up>0){const q=Math.min(up,L*.3)*dt*Math.sign(e);bt.px-=bt.hx*q;bt.pz-=bt.hz*q;}}}
+  /** 부딪힌 순간 — 피 · 살점 · 물보라 · 상처 · 화면 흔들림 */
+  const boutLog:string[]=[];
+  function boutHit(m:Meal,h:FightHit,pair:Swimmer[]){
+    if(process.env.NODE_ENV!=="production"){if(boutLog.length>60)boutLog.length=0;boutLog.push(`${m.bout!.sim!.t.toFixed(1)}${h.kind}${h.by}`);}
+    const sim=m.bout!.sim!,by=sim.bodies[h.by],foe=sim.bodies[1-h.by],L=Math.min(by.len,foe.len),size=clamp(L*.3*h.size,.35,5.5),[x,y,z]=h.at,out=(kind:BurstKind,k:number)=>lingeringBursts.push(makeBurst(x,y,z,size*k,kind,m.tint??new T.Color(.6,.1,.1),elapsed));
+    if(h.kind==="ink"){out("ink",1.6);return;}if(h.kind==="miss"){out("mist",.7);return;}
+    if(h.blood)out("blood",h.kind==="trail"?.8:h.kind==="tear"?1.35:1);
+    if(h.kind==="trail")return;
+    if(h.kind==="ram"||h.kind==="tail"||h.kind==="slam")out("mist",1.2);if(h.kind==="tear")out("chunk",.3);
+    const hard=h.kind==="ram"||h.kind==="tail"||h.kind==="slam"||h.kind==="tear"||h.kind==="paw";if(hard)shakeAt=elapsed;if(h.blood)bloodLevel=Math.min(1,bloodLevel+(h.kind==="tear"?.22:.08));
+    if(h.blood&&h.kind!=="ram"){woundAt.set(x,y,z);woundDir.set(h.dir[0],h.dir[1]+.35,h.dir[2]).normalize();fightSurfaces.get(pair[1-h.by].root)?.add(woundAt,clamp(Math.min(foe.rad*.75,by.len*.075)*(.6+.5*h.size),.05,.9),woundDir,h.kind==="slash"||h.kind==="paw"?.82:.35);}
+  }
+  const boutShot={x:0,y:0,z:0,dist:8,angle:0};
+  /** 보는 자리까지의 선이 바닥 · 산호 절벽 속을 지나는 만큼(0 = 훤하다) — 절벽은 장식 목록에 없는 큰 덩어리라 가림 고르기(clearShot)가 몰랐고, 카메라가 절벽 속으로 들어가 싸움이 통째로 가렸다 */
+  function landHides(x:number,y:number,z:number,dist:number,lift:number,p:{angle:number;elev:number}){const c=Math.cos(p.elev),dx=Math.sin(p.angle)*dist*c,dy=lift+Math.sin(p.elev)*dist,dz=Math.cos(p.angle)*dist*c;let n=0;
+    for(let i=1;i<=12;i++){const k=i/12;if(heightAt(x+dx*k,z+dz*k)>y+dy*k-.25)n++;}return n;}
+  /** 땅에 안 가리는 각 — 지금 각이 훤하면 그대로, 아니면 가장 덜 돌리는 각 */
+  function openShot(x:number,y:number,z:number,dist:number,lift:number,pick:ShotPick):ShotPick{
+    // 옆벽 밖으로는 안 나간다 — 멀리서 비스듬히 보면 카메라가 벽 너머로 가 검은 벽만 보였다
+    const inWall=(a:number,e:number)=>{const r=dist*Math.cos(e),w=4.6*wide;return clamp(a,Math.asin(clamp((-w-x)/r,-1,0)),Math.asin(clamp((w-x)/r,0,1)));};const cap=Math.asin(clamp((waterTop()-.7-y-lift)/dist,-.35,1)); // 물속 싸움은 물속에서 본다 — 높이 올라가면 카메라가 물 밖으로 나가 물 겉만 보였다
+    pick={angle:inWall(pick.angle,pick.elev),elev:Math.min(pick.elev,cap)};
+    if(!landHides(x,y,z,dist,lift,pick))return pick;let best=pick,bs=1e9;
+    for(const d of[0,-.25,.25,-.5,.5,-.75,.75,-1,1])for(const e0 of[pick.elev,.25,.5]){const elev=Math.min(e0,cap),p={angle:inWall(clamp(pick.angle+d,-1.2,1.2),elev),elev},v=landHides(x,y,z,dist,lift,p)*2+Math.abs(d)+Math.abs(elev-pick.elev)*.6;if(v<bs){bs=v;best=p;}}
+    return best;}
+  const boutFwd=new T.Vector3();
+  /** 두 몸이 다 들어오는 화면 — 넓이 · 높이를 카메라 각에서 재고, 가까워질 땐 천천히 · 벗어나려 할 땐 빨리 따라간다 */
+  function boutFrame(bt:Bout,viewW:number,viewH2:number,base:number,dt:number){
+    const [A,B]=bt.sim!.bodies,side=(o:FightBody,m:Swimmer|undefined)=>{if(!m)return{p:o.p,len:o.len,rad:o.rad,f:forwardOf(o)};const r=m.root.position;boutFwd.set(1,0,0).applyQuaternion(m.root.quaternion);return{p:[r.x,r.y,r.z],len:o.len,rad:o.rad,f:[boutFwd.x,boutFwd.y,boutFwd.z]};},a=side(A,meal?swimmers.get(meal.predId):undefined),b=side(B,meal?swimmers.get(meal.ghostId):undefined),gone=bt.fell<0?0:.85*T.MathUtils.smoothstep(elapsed-bt.fell,0,1.4);if(gone>0){a.p=a.p.map((v,i)=>v+(b.p[i]-v)*gone);a.len+=(b.len-a.len)*gone;a.rad+=(b.rad-a.rad)*gone;} /* 이빨 없는 쪽이 이기면 제 길로 떠난다 — 그때부터는 쓰러진 쪽을 본다 */
+    const fa=a.f,fb=b.f,dx=a.p[0]-b.p[0]+(fa[0]*a.len-fb[0]*b.len)*.3,dz=a.p[2]-b.p[2]+(fa[2]*a.len-fb[2]*b.len)*.3;
+    // 두 몸이 옆모습으로 보이는 각(앞 유리 쪽) — 둘의 줄과 큰 몸의 방향을 섞는다
+    const big=a.len>b.len?fa:fb;let px=-(dz+big[2]*a.len*.4),pz=dx+big[0]*a.len*.4;if(pz<0){px=-px;pz=-pz;}const want=clamp(Math.atan2(px,pz),-.75,.75)*.75+clamp(base,-.6,.6)*.25;
+    if(dt>0)bt.ang+=clamp(want-bt.ang,-.32*dt,.32*dt);const cx=Math.cos(bt.ang),sx=-Math.sin(bt.ang);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9,near=-1e9;
+    for(const o of[a,b]){const f=o===a?fa:fb;for(const s of[-.5,.5]){const x=o.p[0]+f[0]*o.len*s,y=o.p[1]+f[1]*o.len*s,z=o.p[2]+f[2]*o.len*s,u=x*cx+z*sx,d=-x*sx+z*cx;u0=Math.min(u0,u-o.rad);u1=Math.max(u1,u+o.rad);v0=Math.min(v0,y-o.rad*1.3);v1=Math.max(v1,y+o.rad*1.3);near=Math.max(near,d);}}
+    const mx=(a.p[0]+b.p[0])/2,mz=(a.p[2]+b.p[2])/2,mid=(u0+u1)/2,md=-mx*sx+mz*cx,gap=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1],a.p[2]-b.p[2])/(a.len+b.len),room=.96+.2*clamp((gap-.3)/.35,0,1),need=Math.max((u1-u0)*room/Math.max(.05,viewW),(v1-v0)*1.4/viewH2)+Math.max(0,near-md)*.8+b.len*.3*gone;
+    const dist=clamp(need,3.4,46);bt.dist=bt.dist&&dt>0?bt.dist+(dist-bt.dist)*Math.min(1,dt*(dist>bt.dist?2.6:1.4)):dist;
+    boutShot.x=mid*cx-md*sx;boutShot.y=(v0+v1)/2;boutShot.z=mid*sx+md*cx;boutShot.dist=bt.dist;boutShot.angle=bt.ang;return boutShot;
+  }
   closingNotice=()=>{if(meal)window.dispatchEvent(mealEndEvent({n:meal.n,replay:meal.kind!=="real"}));};
   function finishMeal(quiet=false){
     const m=meal;if(!m)return;const pred=swimmers.get(m.predId),ghost=swimmers.get(m.ghostId);
+    if(m.bout){for(const s of[pred,ghost])if(s){boutNow.delete(s);const f=fightSurfaces.get(s.root);if(f&&s===ghost){mealSurfaces.get(s.root)?.dispose();mealSurfaces.delete(s.root);}f?.dispose();fightSurfaces.delete(s.root);}for(const j of m.bout.jaws)j?.restore();if(pred){if(pred.course.paws)clearPaws(pred.course.paws);}}
     m.jaw?.restore();
     if(ghost){dropFish(ghost);swimmers.delete(m.ghostId);}
     // 임시 사냥꾼(다시 보기 · 개발 __aquaHunt) — 보인 적 없으면 바로, 보였으면 카메라가 물러날 때까지(최대 1.5초, tempHunterGone) 두었다가 뺀다(코앞에서 툭 사라졌다)
@@ -1127,7 +1234,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 모델을 기다리는 동안(t0 < 0)은 장면이 아직 아니다 — 먹이를 코앞에서 따라가지 않는다
     // 먹이가 사냥꾼의 3분의 1도 안 되면 놓은 뒤에는 돌아가는 사냥꾼을 따라간다 — 가라앉는 조각이 너무 작아 빈 물만 비췄다(범고래가 멸치를 먹은 뒤, 2026-12-28)
     const mealTiny=!!meal&&meal.t0>=0&&(swimmers.get(meal.ghostId)?.length??0)<(swimmers.get(meal.predId)?.length??0)*.34,mealLeft=mealTiny&&mealPose(mealClock(),meal!.style).back>0||!!meal&&meal.t0>=0&&meal.wind>.4&&mealClock()<=0; // 멀리서 쫓아오는 동안도 사냥꾼을 따라간다(먹이 쪽만 비추면 2초 넘게 빈 물이었다)
-    const sel=state.editing?undefined:(meal&&meal.t0>=0?swimmers.get((meal.style==="gulp"&&meal.bitesDone>0)||mealLeft?meal.predId:meal.ghostId):undefined)??swimmers.get(state.selectedFish??-1);
+    const sel=state.editing?undefined:(meal?.bout?.sim&&meal.t0<0?swimmers.get(meal.predId):meal&&meal.t0>=0?swimmers.get((meal.style==="gulp"&&meal.bitesDone>0)||mealLeft?meal.predId:meal.ghostId):undefined)??swimmers.get(state.selectedFish??-1);
     const placeCamera=()=>{
     // 사진 모드의 확대 — 터널 · 돔 안은 시야각으로(걷는 자리 · 고개는 그대로). 밖은 아래에서 거리로(밖의 거리는 시야각에서 다시 재므로 시야각을 바꾸면 상쇄된다)
     // 창 보기(수조 v2, 2026-12-24) [사용자: "진짜 바다를 … 투명하게 보는듯한 느낌"] — 기본 보기는 바다 전체가 아니라 물속 창 하나다. 앞면 바로 밖에서 물기둥 한 폭만 담고(가까운 몸은 크게 · 먼 몸은 작고 물빛에 묻힌다),
@@ -1179,29 +1286,34 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(sel){focusGoal.copy(sel.root.position);const standUp=(sel.course.upright??0)*shownLength(sel)*.38;focusGoal.x=clamp(focusGoal.x,-4.7*wide,habitat?.beachRest?.right?habitat.beachRest.right*wide:4.7*wide);focusGoal.y=clamp(focusGoal.y+standUp,WORLD.floor+.42+.38*Math.min(1,shownLength(sel)/2.5),selBreach?(selBreach.plan.surface+selBreach.plan.peak)/2:Math.max(tallY(4.6,tall),Math.min(sel.root.position.y+.15+standUp,tallY(5.56,tall)+1.6*tall)));focusGoal.z=clamp(focusGoal.z,-zReach,zReach);focusLen=shownLength(sel);}
     if(beachOn&&habitat?.beachRest){const bz=3*deep*BEACH_REST_FRONT*.42,sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),bz):3.2*wide,rx=(habitat.beachRest.right??habitat.beachRest.x)*wide;focusGoal.set((sx+rx)*.5,tallY(5.85,tall),bz);focusLen=closeD*.55/3.4;if(rx>sx)focusLen=Math.max(focusLen,(rx-sx)*.36);}
     beachK=dt>0?beachK+((beachOn?1:0)-beachK)*Math.min(1,dt*1.8):beachOn?1:0;
-    focusLook.lerp(focusGoal,dt>0?Math.min(1,dt*3.5):1);
     {const up=(sel&&!state.editing&&sel.root.position.y>tallY(4.4,tall))||beachOn?1:0;aboveK=dt>0?aboveK+(up-aboveK)*Math.min(1,dt*1.8):up;}
     // 사냥 장면 — 먹이 한 마리가 아니라 사냥꾼의 입과 먹이의 가운데를, 둘이 다 들어오는 거리에서, 둘을 잇는 선의 옆에서(hunt.ts 의 huntShot)
     let shotAng:number|null=null,shotElev=0;
-    if(meal&&meal.t0>=0&&!mealLeft&&mealPredS&&mealGhost&&!state.editing){const Pp=mealPredS.root.position,G=mealGhost.root.position,r=mealPredS.length*mouthReach(mealPredS.family);mealFwd.set(1,0,0).applyQuaternion(mealPredS.root.quaternion);
+    if(meal&&meal.t0>=0&&!meal.bout?.sim&&!mealLeft&&mealPredS&&mealGhost&&!state.editing){const Pp=mealPredS.root.position,G=mealGhost.root.position,r=mealPredS.length*mouthReach(mealPredS.family);mealFwd.set(1,0,0).applyQuaternion(mealPredS.root.quaternion);
       const sh=huntShot(Pp.x+mealFwd.x*r,Pp.y+mealFwd.y*r,Pp.z+mealFwd.z*r,G.x,G.y,G.z,mealPredS.length,mealGhost.length,angle,2*half*camera.aspect);
       focusGoal.set(clamp(sh.x,-4.2*wide,4.2*wide),clamp(sh.y,WORLD.floor+.8,tallY(4.6,tall)),clamp(sh.z,-zReach,zReach));focusLen=sh.dist/3.4;
       // 가리는 것 비키기 — 장면 둘이 아닌 물고기(구)와 장식 · 바위(기둥) 사이로 시선이 지나는 각을 고른다(예전엔 곁의 대문어 · 난파선이 화면을 통째로 막기도 했다)
       fillBlockers(undefined);
       // 물고 나면 자리를 굳힌다 — 곁을 지나는 물고기 하나에 뜯는 도중 카메라가 반대편으로 넘어갔다
       meal.camPick=meal.bitesDone>0&&meal.camPick?meal.camPick:clearShot(focusGoal.x,focusGoal.y,focusGoal.z,sh.dist,sh.dist*(.07+1/Math.max(1,camD)),sh.angle,meal.camPick,mealBlockers);shotAng=meal.camPick.angle;shotElev=meal.camPick.elev;}
+    // 싸움 — 두 몸의 머리 끝 · 꼬리 끝이 다 들어오는 거리에서. 돌며 싸우는 둘을 따라 카메라까지 돌면 어지럽다 — 천천히만 돈다
+    else if(meal?.bout?.sim&&!mealLeft&&mealPredS&&mealGhost&&!state.editing){const bt=meal.bout,f=boutFrame(bt,2*half*camera.aspect,2*half,angle,dt);
+      focusGoal.set(clamp(f.x,-4.4*wide,4.4*wide),clamp(f.y,WORLD.floor+.8,tallY(4.8,tall)),clamp(f.z,-zReach,zReach));focusLen=f.dist/3.4;
+      fillBlockers(undefined);meal.camPick=clearShot(focusGoal.x,focusGoal.y,focusGoal.z,f.dist,f.dist*(.05+1/Math.max(1,camD)),f.angle,meal.camPick,mealBlockers);const o=openShot(focusGoal.x,focusGoal.y,focusGoal.z,f.dist,f.dist*(.05+1/Math.max(1,camD)),meal.camPick);meal.camPick=o;shotAng=o.angle;shotElev=o.elev;}
     // 고른 물고기 따라가기도 가리는 것을 비킨다(2026-11-12) — 광어 · 가오리 같은 바닥 물고기는 앞의 대문어 · 바닥 장식에 가려 통째로 안 보였다.
     //   기준은 사용자가 끈 각(angle) — 끌면 그 각에서 다시 고른다(예전 자리를 붙들면 끌어도 안 돌았다). 터널 · 돔은 보는 곳이 정해져 있어 안 한다
     else if(sel&&!state.editing&&!inTunnel&&!inDome){
       const nd=Math.min(camD*.65,Math.max(3.6,focusLen*3.4))*(selBreach?1.55:1);if(Math.abs(angle-followBase)>.02){followPick=null;followBase=angle;}
       fillBlockers(sel);followPick=clearShot(focusGoal.x,focusGoal.y,focusGoal.z,nd,(1+pitch*10)*nd/camD,angle,followPick,mealBlockers);shotAng=followPick.angle;shotElev=followPick.elev;}
     else followPick=null;
+    // 초점은 여기서 따라간다(2026-12-29) — 위의 '둘의 가운데'를 정하기 전에 따라가서, 사냥 장면이 늘 먹이 한 마리만 따라다니고 사냥꾼이 화면 밖으로 잘렸다
+    focusLook.lerp(focusGoal,dt>0?Math.min(1,dt*3.5):1);
     mealK=dt>0?mealK+((shotAng!==null?1:0)-mealK)*Math.min(1,dt*1.6):shotAng!==null?1:0;
     if(shotAng!==null){mealAng=dt>0?mealAng+(shotAng-mealAng)*Math.min(1,dt*2):shotAng;mealElev=dt>0?mealElev+(shotElev-mealElev)*Math.min(1,dt*2):shotElev;}
     // 자유롭게 보기 — 넓은 좌우 회전(자유 시점일 땐 ±2.75 rad ≈ ±158°까지 자유롭게, 기본 모드도 ±1.45 rad까지 넉넉히)
     if(!inTunnel&&!inDome){const lim=state.freeCam?2.75:Math.min(1.45,Math.atan((5*wide)/(3*deep))*1.18,Math.acos(clamp((3*deep+1.2)/Math.max(1,camD),-1,1)));angle=clamp(angle,-lim,lim);}
     const camA=angle+(mealAng-angle)*mealK-beachK*BEACH_VIEW_YAW;
-    const near=Math.min(camD*(shotAng!==null&&meal&&!mealLeft?.9:.65),Math.max(3.6,focusLen*3.4));let dist=camD+(near-camD)*focusK;
+    const near=Math.min(camD*(shotAng!==null&&meal&&!mealLeft?(meal.bout?1.5:.9):.65),Math.max(3.6,focusLen*3.4));let dist=camD+(near-camD)*focusK;
     // 사진 모드 확대(밖) — 앞유리 안으로는 못 들어간다(photo.ts photoDistance). 안개도 이 거리를 따라간다
     if(photoOn&&!inTunnel)dist=photoDistance({dist,zoom:photoZoom,angle:camA,deep,following:focusK>.5});
     lookAt.set(camX,tallY(win?(habitat?.beachRest?WIN_LOOK_BEACH+(WIN_LOOK_SHORE-WIN_LOOK_BEACH)*shoreK:WIN_LOOK):-.1,tall),0).lerp(focusLook,focusK);
@@ -1222,7 +1334,14 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       camera.position.set(0,eye,walkZ);
       lookAt.set(Math.sin(yaw)*10,eye+Math.tan(up)*10,walkZ-Math.cos(yaw)*10).lerp(focusLook,focusK*.85);
       if(scene.fog instanceof T.Fog){scene.fog.near=3;scene.fog.far=12+6*deep;}
-    }else{const el=mealK*mealElev+aboveK*ABOVE_ELEV+beachK*(BEACH_VIEW_ELEV-ABOVE_ELEV)+overK*overEl*(1-focusK)*(1-beachK)*(1-mealK),ce=Math.cos(el);camera.position.set(lookAt.x+Math.sin(camA)*camD*scale*ce, lookAt.y+(1+pitch*10)*scale+(meal&&meal.t0>=0?mealK*dist*.07:0)+Math.sin(el)*dist,lookAt.z+Math.cos(camA)*camD*scale*ce);} // 사냥 장면은 조금 위에서 — 바닥 장식 너머로
+    }else{const el=mealK*mealElev+aboveK*ABOVE_ELEV+beachK*(BEACH_VIEW_ELEV-ABOVE_ELEV)+overK*overEl*(1-focusK)*(1-beachK)*(1-mealK),ce=Math.cos(el);camera.position.set(lookAt.x+Math.sin(camA)*camD*scale*ce, lookAt.y+(1+pitch*10)*scale+(meal&&meal.t0>=0?mealK*dist*.07:0)+Math.sin(el)*dist,lookAt.z+Math.cos(camA)*camD*scale*ce);
+      // 두 몸을 보는 장면은 앞유리 아래(바닥 밖의 검은 곳)가 화면에 안 들어오게 카메라와 보는 곳을 같이 올린다
+      if(meal&&mealK>.01){const out=camera.position.z-3*deep;if(out>0){const c=camera.position,L=Math.max(.01,c.distanceTo(lookAt)),fx=(lookAt.x-c.x)/L,fy=(lookAt.y-c.y)/L,fz=(lookAt.z-c.z)/L,h=Math.max(.01,Math.hypot(fx,fz));let up=0;
+        // 화면 아래 가운데와 두 모서리의 시선이 앞유리를 지나는 높이 — 비스듬히 볼 때는 모서리가 먼저 바닥 밖으로 나간다
+        for(const k of[-1,0,1]){const dy=fy-h*half,dz=fz+fy*fz/h*half+k*half*camera.aspect*fx/h;if(dz<-.12)up=Math.max(up,WORLD.floor+.15-(c.y+out/-dz*dy));}
+        up=Math.min(up,L*.45);if(up>0){lookAt.y+=up*mealK;camera.position.y+=up*mealK;}}
+        if(meal.bout?.sim){const over=camera.position.y-(waterTop()-.45);if(over>0)camera.position.y-=over*mealK;}}
+      } // 사냥 장면은 조금 위에서 — 바닥 장식 너머로
     // 사냥꾼 시점(다시 보기) — 사냥꾼 눈 자리(머리 옆)에서 먹이를 본다. 사냥꾼의 주둥이 · 벌어지는 턱이 화면 한쪽에 걸린다
     // 시점으로 들어가고 나올 때 부드럽게(povK) — 예전엔 장면이 끝나는 순간 카메라가 밖으로 툭 튀었다
     // 사냥꾼이 제 길로 돌아가기 시작하면(back) 시점에서 빠진다 — 돌아가는 길이 빨라(초당 10 칸 남짓) 카메라가 못 따라가 빈 물만 보였다
@@ -1454,9 +1573,12 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(!pred||!ghost||reduced.matches)finishMeal();
       else{
         // 두 모델(GLB)이 다 온 뒤에 연다 — 임시 모델에 턱을 달면 갈아 끼울 때 턱이 사라지고 첫 1초를 임시 몸으로 놀았다(최대 MEAL_WAIT_MAX 초 기다린다)
-        if(meal.t0<0){meal.wait+=dt;if(mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;mealSurfaces.set(ghost.root,mealSurface(ghost.root,meal.style==="gulp"));warmBursts();dropFeedJaw(pred);dropFeedJaw(ghost);if(!meal.wrap&&!OPEN_MOUTH.test(pred.family))meal.jaw=addJaw(pred.root,jawFor(pred.family));if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}}
-        if(meal.t0>=0){const pose=mealPose(mealClock(),meal.style);let pi=-1,gi=-1,j=0;for(const id of swimmers.keys()){if(id===meal.predId)pi=j;if(id===meal.ghostId)gi=j;j++;}
+        if(meal.t0<0){meal.wait+=dt;if(meal.bout?.sim)stepBout(meal,pred,ghost,dt);else if(meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){startBout(meal,pred,ghost);if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}else if(!meal.bout&&mealReady(!pred.glbKey||pred.glb,!ghost.glbKey||ghost.glb,meal.wait)){meal.t0=elapsed;preyPhase=ghost.phase;mealSurfaces.set(ghost.root,mealSurface(ghost.root,meal.style==="gulp"));warmBursts();dropFeedJaw(pred);dropFeedJaw(ghost);if(!meal.wrap&&!OPEN_MOUTH.test(pred.family))meal.jaw=addJaw(pred.root,jawFor(pred.family));if(meal.predId<=TEMP_HUNTER_ID&&!pred.root.visible){pred.root.visible=true;batchesDirty=true;}}}
+        if(meal&&meal.t0<0&&meal.bout?.sim){mealGhost=ghost;mealPredS=pred;mealLock=true;mealVitality=1;if(meal.bout.fell>=0){const f=clamp((elapsed-meal.bout.fell-1.6)/2.2,0,1);mealGone=f;if(f>=1){finishMeal();mealGhost=mealPredS=null;}}}
+        if(meal&&meal.t0>=0){const pose=mealPose(mealClock(),meal.style);let pi=-1,gi=-1,j=0;for(const id of swimmers.keys()){if(id===meal.predId)pi=j;if(id===meal.ghostId)gi=j;j++;}
         if(pi>=0&&gi>=0){const P=motion.positions,H=motion.heading,calm=reduced.matches;
+          // 싸움에서 이어진 먹기 — 이긴 쪽은 싸움이 끝난 자리에서 떠나고, 진 몸은 축 늘어진 채 그 자리에 떠 있다
+          const bt=meal.bout;if(bt){if(elapsed===meal.t0){const w=bt.sim!.bodies[0],f=forwardOf(w);for(let i=0;i<3;i++){P[pi*3+i]=w.p[i];H[pi*3+i]=f[i];}}driftBout(bt,ghost,dt);P[gi*3]=bt.px;P[gi*3+1]=bt.py;P[gi*3+2]=bt.pz;H[gi*3]=bt.hx;H[gi*3+1]=bt.hy;H[gi*3+2]=bt.hz;motion.rolls[gi]=bt.roll;}
           // 쫓기 — 먹이는 제 길(달아나는 중)을 가고 사냥꾼이 따라붙는다
           // 숨어 기다리기(가물치 · 쏘가리 · 아귀) · 튕기기(뱀장어 · 갈치) — 사냥꾼은 그 자리에 멈춰 떠 있고, 먹이가 모르고 그 앞으로 흘러든다
           let lying=(meal.style==="ambush"||meal.style==="strike")&&!meal.via; // 뭍에서 나선 사냥꾼(모래사장의 수달)은 기다리지 않고 물로 뛰어든다 — 기다리면 먹이가 모래 위로 끌려왔다(2026-12-29)
@@ -1481,7 +1603,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
           //   먹이가 바로 밑이라 수평 방향이 없으면 사냥꾼이 보던 쪽으로. 두족류는 위에서 덮는다
           let fdx=sx-px,fdz=sz-pz,fl2=Math.hypot(fdx,fdz);if(fl2<1e-3){fdx=H[pi*3]||1;fdz=H[pi*3+2];fl2=Math.hypot(fdx,fdz)||1;}
           const dl3=Math.hypot(sx-px,sy-py,sz-pz)||1,pa=clamp(Math.atan2(sy-py,fl2),-ATTACK_PITCH,ATTACK_PITCH),cp=Math.cos(pa);
-          const ux=meal.wrap?(sx-px)/dl3:fdx/fl2*cp,uy=meal.wrap?(sy-py)/dl3:Math.sin(pa),uz=meal.wrap?(sz-pz)/dl3:fdz/fl2*cp,reach=pred.length*mouthReach(pred.family);
+          const ux=meal.wrap?(sx-px)/dl3:fdx/fl2*cp,uy=meal.wrap?(sy-py)/dl3:Math.sin(pa),uz=meal.wrap?(sz-pz)/dl3:fdz/fl2*cp;
+          // 큰 몸을 물 땐 한가운데가 아니라 겉(옆구리)을 문다
+          if(bt&&!pose.bit&&!meal.wrap&&meal.style!=="gulp"){const L=shownLength(ghost),c=Math.min(1,Math.abs(ux*bt.hx+uz*bt.hz)),r=bt.sim!.bodies[1].rad;bt.bulk=Math.hypot(r*.8*Math.sqrt(1-c*c),L*.36*c);}
+          const reach=pred.length*mouthReach(pred.family)+(bt?bt.bulk:0);
           // 숨어 있는 동안도 머리는 먹이를 본다 · 튕기기 전엔 몸을 뒤로 당긴다
           const hold=pose.bit?1-pose.back:pose.chase,aim=lying&&!pose.bit?1:hold;
           // 사냥꾼 — 먹이 앞에 붙어(입 = 몸길이 0.46 배 앞) 머리를 좌우로 세차게 흔든다(물 방향을 수평으로 돌린다)
@@ -1527,17 +1652,19 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
             const hang=ghost.length*.12*pose.grip,flail=calm?0:Math.sin(elapsed*13)*.22*pose.vitality;void nx;void nz;
             P[gi*3]=mx+hx*sw*.4;P[gi*3+2]=mz+hz*sw*.4;P[gi*3+1]=Math.max(my-hang+(calm?0:Math.sin(elapsed*31)*.03),heightAt(P[gi*3],P[gi*3+2])+ghost.length*.1);
             H[gi*3]=hx*(.8+flail);H[gi*3+1]=.25*pose.grip;H[gi*3+2]=hz*(.8+flail);
-            motion.rolls[gi]=calm?0:pose.roll+Math.sin(elapsed*13)*.28*pose.vitality;}
+            motion.rolls[gi]=calm?0:pose.roll+Math.sin(elapsed*13)*.28*pose.vitality;
+            // 싸움에 진 몸은 이미 늘어져 있다 — 제 방향 그대로, 물어뜯는 머리에 끌려 흔들리기만 한다
+            if(bt){const a=-pose.shake*.3;H[gi*3]=bt.hx*Math.cos(a)-bt.hz*Math.sin(a);H[gi*3+1]=bt.hy;H[gi*3+2]=bt.hx*Math.sin(a)+bt.hz*Math.cos(a);motion.rolls[gi]=bt.roll+pose.shake*.35;bt.px=P[gi*3];bt.py=P[gi*3+1];bt.pz=P[gi*3+2];}}
             if(!calm)preyPhase+=dt*18*pose.vitality;
             ghost.phase=preyPhase;
             meal.mx=P[gi*3];meal.my=P[gi*3+1];meal.mz=P[gi*3+2];
             // 뜯을 때마다 — 피가 터지고 살점이 흩어진다
             while(meal.bitesDone<pose.bites){meal.bitesDone++;if(!meal.tint)meal.tint=fleshTint(ghost);
-              const size=Math.max(.35,ghost.length*.8);
+              const size=Math.max(.35,.8*ghost.length**.7);
               // 삼키는 쪽은 입가에 피 조금 · 살점 없음(통째로 넘어간다)
-              if(meal.style==="gulp"){bloodLevel=Math.min(1,bloodLevel+.12);meal.bursts.push(makeBurst(mx,my,mz,size*.45,"blood",meal.tint,elapsed));continue;}
+              if(meal.style==="gulp"){bloodLevel=Math.min(1,bloodLevel+.12);meal.bursts.push({...makeBurst(mx,my,mz,size*.45,"blood",meal.tint,elapsed),k:.62});continue;}
               shakeAt=elapsed;bloodLevel=Math.min(1,bloodLevel+.4);
-              meal.bursts.push(makeBurst(mx,my,mz,size*(meal.bitesDone===1?1:.8),"blood",meal.tint,elapsed),makeBurst(mx,my,mz,size*.22,"chunk",meal.tint,elapsed));}
+              meal.bursts.push({...makeBurst(mx,my,mz,size*(meal.bitesDone===1?1:.8),"blood",meal.tint,elapsed),k:.62},makeBurst(mx,my,mz,size*.22,"chunk",meal.tint,elapsed));}
           }else if(pose.bit&&meal.style!=="gulp"){
             // 놓았다 — 갈가리 찢긴 먹이가 뒤집혀 피 꼬리를 남기며 가라앉는다
             ghost.phase=preyPhase;
@@ -1545,14 +1672,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
             P[gi*3+1]=Math.max(heightAt(P[gi*3],P[gi*3+2])+ghost.length*.12,meal.my-pose.sink*1.6);
             H[gi*3]=hx;H[gi*3+1]=.25*(1-pose.sink);H[gi*3+2]=hz;
             motion.rolls[gi]=Math.PI*.9*pose.sink;
-            if(pose.sink<.6&&Math.floor(pose.sink*10)>Math.floor((pose.sink-dt/2.6)*10)&&meal.tint)meal.bursts.push(makeBurst(P[gi*3],P[gi*3+1],P[gi*3+2],Math.max(.2,ghost.length*.35),"blood",meal.tint,elapsed));
+            if(bt){H[gi*3]=bt.hx;H[gi*3+1]=bt.hy;H[gi*3+2]=bt.hz;motion.rolls[gi]=bt.roll;}
+            if(pose.sink<.6&&Math.floor(pose.sink*10)>Math.floor((pose.sink-dt/2.6)*10)&&meal.tint)meal.bursts.push({...makeBurst(P[gi*3],P[gi*3+1],P[gi*3+2],Math.max(.2,.4*ghost.length**.7),"blood",meal.tint,elapsed),k:.3});
           }
           meal.jaw?.set(calm?Math.min(.4,pose.jaw):pose.jaw);
-          mealGhost=ghost;mealPredS=pred;mealLock=pose.held&&!calm;povBack=pose.back;mealGone=meal.style==="gulp"?pose.swallow:pose.fade;mealGrip=pose.held?pose.grip:0;mealSwallow=pose.swallow;mealVitality=pose.vitality;
+          mealGhost=ghost;mealPredS=pred;mealLock=pose.held&&!calm;povBack=pose.back;mealGone=meal.style==="gulp"?pose.swallow:pose.fade;mealGrip=pose.held?pose.grip:0;mealSwallow=pose.swallow;mealVitality=bt?Math.min(.1,pose.vitality):pose.vitality;
           for(const bu of meal.bursts)animateBurst(bu,elapsed);}
         if(pose.done)finishMeal();}}}
     for(let r=lingeringBursts.length-1;r>=0;r--){const b=lingeringBursts[r];if(elapsed-b.t0>5.3||reduced.matches){dropBurst(b);lingeringBursts.splice(r,1);}else animateBurst(b,elapsed);}
-    if(!meal&&!lingeringBursts.length)dropBurstMats();
+    fadeBleeds(dt);if(!meal&&!lingeringBursts.length&&!bleeds.size)dropBurstMats();
     // 2) 자리 · 방향 · 그림자
     let i=0;
     // 수평 시선 — 몸을 카메라 쪽으로 덜 돌려 옆모습을 보인다(sideon.ts)
@@ -1568,7 +1696,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(m.course.nose)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,-m.course.nose*.5));
       // 특기의 몸 방향(gimmicks.ts) — 왼쪽으로 돌기 · 머리 들기(+)
       const gp=gimNow.get(m);if(gp){if(gp.yaw)targetQuat.multiply(standQ.setFromAxisAngle(UP_AXIS,gp.yaw));const tip=gp.pitch+gp.climb;if(tip)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,tip));}
-      targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,bankAngle(m.course.turn)*(1-landHold(m.course.land))+(motion.rolls[i]??0)));
+      const fb=boutNow.get(m);
+      // 싸우며 몸을 일으킨다(곰 · 물범 · 게) — 앞이 들리고 꼬리 쪽이 남는다
+      if(fb&&fb.rear>.01)targetQuat.multiply(standQ.setFromAxisAngle(SIDE_AXIS,fb.rear*REAR_TILT));
+      targetQuat.multiply(bankQ.setFromAxisAngle(FORWARD,fb?bankAngle(clamp(fb.w/turnOf(fb.len),-1.2,1.2))+fb.roll:bankAngle(m.course.turn)*(1-landHold(m.course.land))+(motion.rolls[i]??0)));
       // 사냥 장면의 둘은 계산한 몸 방향 그대로 — 옆모습 돌리기(sideon)와 느린 따라 돌기(초당 2.8)가 머리 흔들기를 10% 로 죽이고 입 자리를 옮겨, 먹이가 입 옆에 떠 있었다
       const qk=m===mealGhost||m===mealPredS?(mealLock?1:dt*10):dt*turnRate(m.course.land,!!(m as unknown as StepFish).swim?.quad); // 땅을 딛는 몸은 길 방향 그대로(늦게 돌면 발이 옆으로 미끄러진다 — sideon.turnRate)
       if(dt===0||m.fresh||qk>=1){m.root.quaternion.copy(targetQuat);m.fresh=false;}else m.root.quaternion.slerp(targetQuat,Math.min(1,qk));
@@ -1577,8 +1708,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       const sp=startleNow.get(m),ap=anticNow.get(m);
       // 구르는 몸짓은 몸이 바로 따라 돈다(느린 따라 돌기로는 반 바퀴쯤 늦는다)
       if(dt>0&&(ap&&ap.roll||gp))m.root.quaternion.slerp(targetQuat,Math.min(1,dt*(gp?8:6)));
-      if(m!==mealGhost){if(sp&&sp.bend)m.animate(m.phase,1,{...m.course,turn:m.course.turn+sp.bend});else if(gp)m.animate(m.phase,1,{...m.course,turn:m.course.turn+(gp.kind==="coil"||gp.kind==="sleep"?0:gp.p.bend*gp.k),curl:gp.p.bend*gp.k*(gp.kind==="coil"||gp.kind==="sleep"?1:.35),amp:m.course.amp*(1+(gp.p.amp-1)*gp.k)});else if(ap&&(ap.bend||ap.amp!==1)){const ak=anticK.get(m)??1;m.animate(m.phase,1,{...m.course,turn:m.course.turn+ap.bend*ak,amp:m.course.amp*(1+(ap.amp-1)*ak)});}else m.animate(m.phase,1,m.course);}
-      else if(mealVitality>0)m.animate(m.phase,1,{...m.course,dt:dt*mealVitality,turn:0,speed:mealVitality,effort:mealVitality,amp:mealVitality,hover:0});
+      if(fb)m.animate(m.phase,1,{...m.course,dt,turn:clamp(fb.w/turnOf(fb.len),-1.3,1.3)*(1-fb.limp),curl:fb.curl,amp:fb.amp,effort:.4+fb.beat*.4,speed:1-fb.limp*.95,hover:0,ground:0,feed:0,upright:0,sleep:0,arch:0,jet:fb.style==="arm"?Math.min(1,Math.abs(fb.u)/fb.len):0});
+      else if(m!==mealGhost){if(sp&&sp.bend)m.animate(m.phase,1,{...m.course,turn:m.course.turn+sp.bend});else if(gp)m.animate(m.phase,1,{...m.course,turn:m.course.turn+(gp.kind==="coil"||gp.kind==="sleep"?0:gp.p.bend*gp.k),curl:gp.p.bend*gp.k*(gp.kind==="coil"||gp.kind==="sleep"?1:.35),amp:m.course.amp*(1+(gp.p.amp-1)*gp.k)});else if(ap&&(ap.bend||ap.amp!==1)){const ak=anticK.get(m)??1;m.animate(m.phase,1,{...m.course,turn:m.course.turn+ap.bend*ak,amp:m.course.amp*(1+(ap.amp-1)*ak)});}else m.animate(m.phase,1,m.course);}
+      else if(mealVitality>0)m.animate(m.phase,1,{...m.course,dt:dt*mealVitality,turn:0,speed:mealVitality,effort:mealVitality,amp:mealVitality,hover:0,...(meal?.bout?{curl:meal.bout.curl,ground:0,upright:0}:{})});
       // 자란 물고기 — 새 몸을 기다리는 동안은 옛 몸이 그 자리 · 방향으로 헤엄치고, 바꾼 뒤엔 옛 크기에서 1초에 걸쳐 새 크기로(멈춘 그리기는 바로)
       if(m.grow){const g=m.grow;
         if(g.old){g.old.root.position.copy(m.root.position);g.old.root.quaternion.copy(m.root.quaternion);g.old.animate(m.phase,1,m.course);}
@@ -1598,6 +1730,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       i++;
     }
     // Resolve contact AFTER body pose/bones/scale, not from a guessed body length.
+    if(meal?.bout?.sim){for(const s of[mealPredS as Swimmer|null,mealGhost as Swimmer|null])if(s){fightSurfaces.get(s.root)?.update(dt);const b=meal.bout.sim.bodies[s===mealPredS?0:1];if(!reduced.matches)bleed(s.root,8+22*b.hurt,clamp(Math.min(b.rad*.55,s.length*.045),.05,.8),dt);}
+      const bt=meal.bout;if(meal.t0<0&&mealPredS&&mealGhost){const pair=[mealPredS as Swimmer,mealGhost as Swimmer];
+        for(let i=0;i<2;i++){const g=bt.sim!.bodies[i].grip;if(g<=.01||huntOf(pair[i].family).style!=="wrap")continue;let grip=armGrips.get(pair[i].root);if(!grip){grip=makeMealGrip(pair[i].root);armGrips.set(pair[i].root,grip);}grip(pair[1-i].root.position,bt.sim!.bodies[1-i].rad*3,g);}
+        if(bt.fell>=0)mealSurfaces.get(pair[1].root)?.update(pair[1].root.position,oralForward,mealGone);}}
     if(meal&&mealPredS&&mealGhost&&meal.t0>=0){
       const pred=mealPredS,ghost=mealGhost;pred.root.updateWorldMatrix(true,true);
       oralForward.set(1,0,0).applyQuaternion(pred.root.quaternion).normalize();
@@ -1605,6 +1741,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(mealGrip>0){
         contactShift.copy(contact).sub(ghost.root.position);
         if(meal.style==="gulp")contactShift.addScaledVector(oralForward,ghost.length*(.45-mealSwallow*1.1));
+        else if(meal.bout)contactShift.addScaledVector(oralForward,meal.bout.bulk);
         else contactShift.y-=ghost.length*.12;
         ghost.root.position.addScaledVector(contactShift,mealGrip);
         meal.mx=ghost.root.position.x;meal.my=ghost.root.position.y;meal.mz=ghost.root.position.z;
@@ -1668,6 +1805,12 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     try{update({...state,aquarium:{...a,fish}});}finally{openNext=null;state={...state,aquarium:a};povNext=false;}
     if(!meal){dropSwimmer(pid);if(!active)draw(0);}
     return meal?huntOf(pred).style:"skipped";};}
+  // 개발 전용: 싸움을 바로 본다 — host.__aquaFight("orca","great_white"[, seed, 0 이긴 쪽이 건다 | 1 진 쪽이 건다, 승산 %])
+  if(process.env.NODE_ENV!=="production"){let devN=0;const h=host as HTMLElement&{__aquaFight?:(winner:string,loser:string,seed?:number,by?:0|1,p?:number)=>string;__aquaBout?:()=>unknown};
+    h.__aquaFight=(winner,loser,seed=7,by=0,p=55)=>{if(meal)return "busy";devN++;const pid=TEMP_HUNTER_ID-200000-devN,a=state.aquarium,crowd=[...a.fish,{id:pid,family:winner,stage:2,growH:0,goodH:0,totalH:0} as AquaFish];
+      povNext=false;openNext={item:{n:2e6+devN,id:pid,family:winner,stage:2,ate:{id:-1,family:loser,stage:2},fight:{by:by?-1:pid,p,s:seed}},ghostId:-(3e6+devN),kind:"dev"};
+      try{update({...state,aquarium:{...a,fish:crowd}});}finally{openNext=null;state={...state,aquarium:a};}if(!meal){dropSwimmer(pid);if(!active)draw(0);}return meal?"ok":"skipped";};
+    h.__aquaBout=()=>{const s=meal?.bout?.sim;return s?{t:+s.t.toFixed(2),phase:s.phase,done:s.done,hits:boutLog.splice(0),eating:meal!.t0>=0,fell:meal!.bout!.fell,bodies:s.bodies.map(b=>({p:b.p.map(v=>+v.toFixed(2)),len:+b.len.toFixed(2),rad:+b.rad.toFixed(2),roll:+b.roll.toFixed(2),curl:+b.curl.toFixed(2),limp:+b.limp.toFixed(2),jaw:+b.jaw.toFixed(2)}))}:meal?{phase:meal.t0>=0?"meal":"wait"}:null;};}
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaAntics?:(sec?:number,all?:boolean)=>unknown}).__aquaAntics=(sec=0,all=false)=>[...swimmers].map(([id,m])=>{const a=anticAt(id,m.family,m.key,fishT+sec);return all?{id,family:m.family,L:m.length,kind:a?.kind??"",on:anticNow.has(m),p:m.root.position.toArray(),q:m.root.quaternion.toArray()}:a?{id,family:m.family,kind:a.kind,u:+a.u.toFixed(2),on:anticNow.has(m),k:+(anticK.get(m)??0).toFixed(2),upY:+new T.Vector3(0,1,0).applyQuaternion(m.root.quaternion).y.toFixed(2),pos:[+m.root.position.x.toFixed(1),+m.root.position.y.toFixed(1),+m.root.position.z.toFixed(1)]}:null;}).filter(Boolean);
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaTime?:()=>number;__aquaCourse?:()=>unknown}).__aquaTime=()=>elapsed;(host as HTMLElement&{__aquaCourse?:()=>unknown}).__aquaCourse=()=>[...swimmers.values()].map((m)=>({family:m.family,jet:m.course.jet??0,rev:m.course.rev??0,amp:m.course.amp,stand:m.course.stand??0,nose:+(m.course.nose??0).toFixed(2),burst:+(m.course.burst??0).toFixed(2),puff:+(m.course.puff??-1).toFixed(2),pos:m.root.position.toArray().map(v=>+v.toFixed(2)),len:+m.length.toFixed(2)}));if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaRocks?:()=>unknown}).__aquaRocks=()=>motion.obstacles.map(o=>({...o})); // 개발 전용: 지금 수조 시각(장면을 정해진 순간으로 넘겨 찍을 때)
   // 개발 전용: 그 종이 막 잠드는 때로 시계를 옮긴다 — host.__aquaSleep("koi") · 누구나 잠든 정도는 host.__aquaSleep()

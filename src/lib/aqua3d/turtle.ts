@@ -4,6 +4,7 @@ import type { AnimalModel, ModelKit } from "./models.ts";
 import type { SwimPose } from "./anatomy.ts";
 import { WATER_LIGHT, waterLit } from "./waterlight.ts";
 import { coralCrownGeometry, type BossLook } from "./bosslook.ts";
+import { isTurtleRig, turtleMotion } from "./seaturtlemotion.ts";
 import { asset } from "../base.ts";
 /** 산호 여왕의 등 산호 재질 — 정점 색 하나(수조마다 다시 만들 것 없이 나눠 쓴다) */
 let coralMaterial: T.MeshStandardMaterial | null = null;
@@ -325,6 +326,8 @@ export function makeDetailedTurtle(kit: ModelKit, key = "green_sea_turtle", look
  *  등딱지(spine_3, 산호 포함)는 굳은 채 — 물고기 몸 물결(fishMotion)을 쓰면 등딱지가 휘었다.
  *  뼈마다 몸 기준 세 축(앞 X · 위 Y · 옆 Z)을 그 뼈의 쉬는 자세 좌표로 바꿔 둔다(fishMotion 의 굳은 지느러미와 같은 방법 — 뼈 방향이 파일마다 달라도 같은 몸짓) */
 export function turtleGlbMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
+  // 2026-12-29 새로 조각한 몸(목 · 팔꿈치 · 손목 · 뒷발 관절 19)은 바다거북 셋과 같은 날갯짓을 쓴다 — 옛 몸(뼈 10)은 아래 그대로
+  if (isTurtleRig(inner)) return turtleMotion(inner, "sea_turtle");
   inner.updateMatrixWorld(true);
   const innerQ = inner.getWorldQuaternion(new T.Quaternion()).invert();
   const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);

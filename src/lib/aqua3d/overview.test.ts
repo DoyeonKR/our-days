@@ -23,6 +23,8 @@ test("전체 보기가 기본 — 가로를 다 담고, 가로로 긴 수조는 
   assert.match(ui, /const \[outside, setOutside\] = useState\(true\);/, "터널 · 돔 단계도 밖에서 전체를 먼저");
   assert.match(ui, /label: close \? "바다 창으로 보기" : "바다 전체 보기"/);
   assert.match(ui, /Math\.min\(2\.4, Math\.max\(0\.8, shape\)\)/, "수조 칸은 4:5 보다 길어지지 않고 2.4 까지 납작하게");
+  // 2026-12-29 — '바다 전체 보기'(close)만 모양을 안 따라 4:5 로 남아, 납작한 바다 아래 4분의 1 이 검게 비었다
+  assert.doesNotMatch(ui, /const fitShape = !close/, "바다 전체 보기도 수조 모양에 맞춘다");
 });
 
 test("목록에서 고르면 수조로 — 고정 창 안을 직접 스크롤(부드러운 스크롤 · scrollIntoView 는 아이폰에서 안 움직였다)", () => {

@@ -187,6 +187,21 @@ export const HUNT: Readonly<Record<string, HuntProfile>> = {
   common_fangtooth: { style: "ambush", jaw: J("fang", 14, 0.55, 1.2, 0.3) },
   hieroglyphic_hawkfish: { style: "ambush", jaw: J("needle", 36, 0.16, 0.95, 0.2) },
   sailfin_grouper: { style: "gulp", jaw: J("rasp", 62, 0.1, 1.25, 0.3) },
+  // 싸움(lib/brawl.ts, 2026-12-29)에서 이기면 진 쪽을 먹는 종 — PREDATORS 엔 없다(저절로 사냥하지는 않는다)
+  walrus: { style: "charge", jaw: J("none", 0, 0, 0.6, 0.12) }, // 무기는 엄니 — 이빨을 덧그리지 않는다
+  sea_otter: { style: "charge", jaw: J("fang", 24, 0.24, 0.9, 0.14) },
+  pilot_whale: { style: "charge", jaw: J("fang", 34, 0.18, 0.8, 0.15) },
+  sperm_whale: { style: "charge", jaw: J("fang", 40, 0.2, 0.7, 0.18) },
+  bottlenose_dolphin: { style: "charge", jaw: J("needle", 56, 0.1, 0.7, 0.18) },
+  spotted_dolphin: { style: "charge", jaw: J("needle", 60, 0.09, 0.7, 0.19) },
+  beluga: { style: "charge", jaw: J("fang", 40, 0.12, 0.7, 0.14) },
+  giant_trevally: { style: "charge", jaw: J("fang", 34, 0.14, 0.95, 0.22) },
+  yellowfin_tuna: { style: "charge", jaw: J("needle", 52, 0.1, 0.7, 0.2) },
+  amberjack: { style: "charge", jaw: J("needle", 52, 0.1, 0.75, 0.2) },
+  toothfish: { style: "charge", jaw: J("fang", 26, 0.22, 1, 0.26) },
+  ribbon_eel: { style: "strike", jaw: J("needle", 30, 0.2, 0.9, 0.08) },
+  king_crab: { style: "charge", jaw: J("none", 0, 0, 0, 0) },
+  snow_crab: { style: "charge", jaw: J("none", 0, 0, 0, 0) },
 };
 const FALLBACK: HuntProfile = { style: "charge", jaw: J("saw", 40, 0.24, 0.9, 0.24) };
 export const huntOf = (family: string): HuntProfile => HUNT[family] ?? FALLBACK;

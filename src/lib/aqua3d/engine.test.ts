@@ -256,6 +256,8 @@ test("물 · 해변 실사화(2026-12-05) — 바닥 무늬 그림 · 새 셰이
   const postSrc = strip(read("src/lib/aqua3d/post.ts"));
   assert.match(postSrc, /u\.seaFine\.value\s*=\s*level\s*<\s*2\s*\?\s*1\s*:\s*0/, "느린 폰 계단(level>=2)에서 seaFine=0");
   assert.match(FINAL_FRAG, /if\(seaFine>\.5\)/, "굴절은 seaFine 일 때만");
+  // 2026-12-29 — 밀리는 폭을 그 점의 깊이로만 정하면 몸과 바닥이 경계에서 서로 다르게 밀려 윤곽이 찢어졌다
+  assert.match(FINAL_FRAG, /vec2 u2=uv\+off\*min\(d0,d1\);/, "굴절은 밀린 자리의 깊이까지 보고 얕은 쪽으로");
   assert.match(FINAL_FRAG, /if\(seaShore>\.5&&seaFine>\.5&&seaDep<1\.6\)/, "물가 거품도 seaFine 일 때만");
 });
 

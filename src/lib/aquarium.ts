@@ -19,7 +19,8 @@ import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES } from "./galapagos.ts";
 import { SPOT_FAMILIES, SPOT_KELP, SPOT_PLANKTON } from "./spotfamilies.ts";
 import { mealPairs, nextMealTime, pickMeal } from "./predation.ts";
-import { HUNT_CALLS_PER_DAY, huntCallsLeft, isHuntCaller, noteHuntCall, weakestPrey } from "./huntcall.ts";
+import { HUNT_CALLS_PER_DAY, huntCallsLeft, isHuntCaller, noteHuntCall } from "./huntcall.ts";
+import { canRival, isEasyPrey, isShielded, nextFightTime, pickFight, settleFight, winOdds, type FightNote, type Fighter } from "./brawl.ts";
 import { adoptMorphs, morphOf as bookMorph, noteMorph, readMorphBook, rollMorph, type Morph, type MorphBook } from "./aquamorph.ts";
 import { checkFishName, lifeLeave, lifeLog, lifeName, lifeSettle, lifeTime, readLife, type AquaLife, type LifeEntry, type LifeRef } from "./aqualife.ts";
 import type { IslandState } from "./island.ts";
@@ -373,6 +374,8 @@ export function decorPose(p: { rotation?: number; scale?: number }): DecorPose {
 export type AquaNews = { n: number; id: number; family: string; stage: 0 | 1 | 2; species?: string; egg?: boolean;
   /** 잡아먹기(2026-11-11, lib/predation) — id · family · stage · species 는 사냥꾼, ate 는 먹힌 물고기 */
   ate?: { id: number; family: string; stage: 0 | 1 | 2; species?: string };
+  /** 싸움(2026-12-29, lib/brawl) — id 쪽이 이기고 ate 쪽이 졌다. 옛 앱은 모르는 칸이라 보통 사냥 장면으로 보인다 */
+  fight?: FightNote;
   /** 일어난 때(ms, 2026-11-15) — 잡아먹힌 장면 다시 보기는 24시간만 목록에 남는다(EATEN_REPLAY_MS). 옛 소식엔 없다 */
   at?: number };
 /** 잡아먹힌 장면 다시 보기를 목록에 두는 시간(2026-11-15) [사용자: "물고기 잡아먹힌거 리플레이는 자동으로 24시간 후 삭제시켜줘"] */
@@ -943,7 +946,14 @@ function settleSpan(input: AquaState, now: number, seen: readonly string[], evol
   for (let guard = 0; guard < 500; guard++) {
     const ev = nextEvent(a, now);
     // 잡아먹기 — 성장 · 알 사건보다 먼저 오면 그 때까지 정산하고 한 번 굴린다(절대 시각 · 날짜 번호뿐이라 쪼개 정산해도 같다)
-    const meal = nextMealTime(a.at, ev ? Math.min(now, a.at + ev.h * HOUR) : now);
+    const until = ev ? Math.min(now, a.at + ev.h * HOUR) : now, meal = nextMealTime(a.at, until), brawl = nextFightTime(a.at, until);
+    // 저절로 붙는 싸움(2026-12-29, lib/brawl) — 사냥과 같은 규칙(절대 시각 · 칸 번호). 둘 다 있으면 먼저 오는 것부터
+    if (brawl && (!meal || brawl.t < meal.t)) {
+      const r = tickCore(a, brawl.t, seen);
+      evolved.push(...r.evolved);
+      a = brawlOnce(r.a, brawl.d, brawl.t);
+      continue;
+    }
     if (meal) {
       const r = tickCore(a, meal.t, seen);
       evolved.push(...r.evolved);
@@ -966,10 +976,22 @@ function eatOnce(a: AquaState, d: number, t: number): AquaState {
   if (!pick) return a;
   return eat(a, a.fish.find((f) => f.id === pick[0].id)!, a.fish.find((f) => f.id === pick[1].id)!, t);
 }
-function eat(a: AquaState, pred: AquaFish, prey: AquaFish, t: number): AquaState {
+/** 저절로 붙은 싸움 — 진 쪽이 수조에서 빠지고 소식에 남는다. 붙을 짝이 없으면 그대로 */
+function brawlOnce(a: AquaState, d: number, t: number): AquaState {
+  const pick = pickFight(a.fish.map(fighterOf), d);
+  return pick ? clash(a, pick[0], pick[1], d, 0, t, true) : a;
+}
+/** 겨루고 진 쪽을 뺀다 — by(건 쪽)는 첫째 */
+function clash(a: AquaState, one: Fighter, two: Fighter, d: number, nth: number, t: number, auto = false): AquaState {
+  const r = settleFight(one, two, d, nth), find = (id: number) => a.fish.find((f) => f.id === id)!;
+  return eat(a, find(r.winner.id), find(r.loser.id), t, { by: one.id, p: Math.round(r.odds * 100), s: r.seed, ...(auto ? { auto: true as const } : {}) });
+}
+/** 싸움 · 사냥 규칙이 보는 한 마리 */
+export const fighterOf = (f: AquaFish): Fighter => ({ id: f.id, family: f.family, stage: f.stage, crown: f.crown, cm: fishCm(f), grade: GRADES.indexOf(speciesOf(f.species)?.grade ?? familyOf(f.family)?.finals[0].grade ?? GRADES[0]) });
+function eat(a: AquaState, pred: AquaFish, prey: AquaFish, t: number, fight?: FightNote): AquaState {
   return pushNews({ ...a, fish: a.fish.filter((f) => f.id !== prey.id) }, {
     id: pred.id, family: pred.family, stage: pred.stage, ...(pred.species ? { species: pred.species } : {}),
-    ate: { id: prey.id, family: prey.family, stage: prey.stage, ...(prey.species ? { species: prey.species } : {}) }, at: t,
+    ate: { id: prey.id, family: prey.family, stage: prey.stage, ...(prey.species ? { species: prey.species } : {}) }, ...(fight ? { fight } : {}), at: t,
   }, { preyMorph: bookMorph(a.morph, prey) });
 }
 /** 지금 수조에서 상성이 안 맞는 짝 — 화면이 미리 알린다(배를 채워 두면 안 먹힌다) */
@@ -1292,29 +1314,60 @@ export function releaseFish(st: IslandState, id: number, now: number): AquaResul
   return { ...r, state: { ...r.state, eventKept: left.length ? left : undefined } };
 }
 
-/** 사냥시키면 먹힐 물고기(2026-12-28, lib/huntcall) — 카드가 먼저 보여 준다. 사냥꾼이 아니거나 먹을 만한 게 없으면 null */
-export function huntTarget(a: Pick<AquaState, "fish">, predId: number): AquaFish | null {
-  const row = (f: AquaFish) => ({ id: f.id, family: f.family, stage: f.stage, crown: f.crown, cm: fishCm(f), grade: GRADES.indexOf(speciesOf(f.species)?.grade ?? familyOf(f.family)?.finals[0].grade ?? GRADES[0]) });
-  const pred = a.fish.find((f) => f.id === predId);
-  if (!pred) return null;
-  const hit = weakestPrey(row(pred), a.fish.map(row));
-  return hit ? a.fish.find((f) => f.id === hit.id) ?? null : null;
+/** 사냥꾼이 고를 수 있는 먹이(2026-12-29) [사용자: "사냥할 수 있는 개체는 고를 수 있었으면 좋겠어" → "크기 상관없이 전부"] — 약한 것부터.
+ *  odds 1 = 작은 놈이라 바로 사냥, 그보다 작으면 목숨을 건 싸움의 승산. 왕관 · 이무기의 못 · 빨판상어 · 갓파 · 유진은 빠진다(lib/brawl isShielded) */
+export type FightChoice = { fish: AquaFish; odds: number };
+export function huntChoices(a: Pick<AquaState, "fish">, predId: number): FightChoice[] {
+  const hunter = a.fish.find((f) => f.id === predId);
+  if (!hunter || !isHuntCaller(hunter.family) || hunter.stage === 0 || isShielded(fighterOf(hunter))) return [];
+  const p = fighterOf(hunter), rows = a.fish.filter((f) => f.id !== predId).map((f) => ({ f, r: fighterOf(f) })).filter((x) => x.r.cm > 0 && !isShielded(x.r));
+  return rows.map(({ f, r }) => ({ f, r, odds: isEasyPrey(p, r) ? 1 : winOdds(p, r) }))
+    .sort((x, y) => y.odds - x.odds || x.r.grade - y.r.grade || x.r.cm - y.r.cm || x.f.id - y.f.id).map(({ f, odds }) => ({ fish: f, odds }));
 }
-/** 사냥시키기 — 먹이가 수조에서 빠지고 소식(ate)이 남는다. 그 소식으로 두 폰 모두 3D 사냥 장면 · 잡아먹혔어요 카드 · 추모 칸이 예전 사냥과 똑같이 나온다.
- *  preyId = 카드가 보여 준 먹이. 그 사이 수조가 바뀌어 제일 약한 놈이 달라졌으면 먹지 않는다(보여 준 것과 다른 물고기가 사라지지 않게) */
+/** 싸움을 붙일 수 있는 맞수 — 승산이 높은 것부터. 사냥꾼(범고래 · 북극곰)은 위의 huntChoices 를 쓴다 */
+export function rivalChoices(a: Pick<AquaState, "fish">, id: number): FightChoice[] {
+  const me = a.fish.find((f) => f.id === id);
+  if (!me) return [];
+  const p = fighterOf(me);
+  return a.fish.map((f) => ({ f, r: fighterOf(f) })).filter((x) => canRival(p, x.r)).map(({ f, r }) => ({ fish: f, odds: winOdds(p, r) })).sort((x, y) => y.odds - x.odds || x.fish.id - y.fish.id);
+}
+const kstDay = (now: number) => Math.floor((now + 9 * HOUR) / (24 * HOUR));
+/** 사냥시키기 — 고른 한 마리. 작은 놈(몸길이 절반 이하 · 치어)은 바로 먹히고, 비슷하거나 큰 놈이면 싸움이 되어 **지면 사냥꾼이 사라진다**.
+ *  소식(ate)으로 두 폰 모두 3D 장면 · 카드 · 추모 칸이 나온다. 고른 먹이가 그 사이 없어졌으면 횟수를 쓰지 않는다 */
 export function huntNow(st: IslandState, predId: number, preyId: number, now: number): AquaResult {
   const { s, a } = begin(st, now);
   const pred = a.fish.find((f) => f.id === predId);
   if (!pred) return { ok: false, reason: "이미 떠난 물고기예요" };
   if (!isHuntCaller(pred.family)) return { ok: false, reason: "사냥을 시킬 수 없는 물고기예요" };
   if (pred.stage === 0) return { ok: false, reason: "아직 어려서 사냥을 못 해요" };
-  const today = kstDate(now);
-  if (huntCallsLeft(s, predId, today) <= 0) return { ok: false, reason: `배가 불러요 — 하루에 ${HUNT_CALLS_PER_DAY}번까지만 사냥해요` };
-  const prey = huntTarget(a, predId);
-  if (!prey) return { ok: false, reason: "잡아먹을 만큼 작은 물고기가 없어요" };
-  if (prey.id !== preyId) return { ok: false, reason: "그 사이 수조가 바뀌었어요 — 먹이를 다시 봐 주세요" };
-  const r = put(s, eat(a, pred, prey, now), s.coins, `${josa(fishName(pred), "이/가")} ${josa(fishName(prey), "을/를")} 잡아먹었어요`);
+  const today = kstDate(now), left = huntCallsLeft(s, predId, today);
+  if (left <= 0) return { ok: false, reason: `배가 불러요 — 하루에 ${HUNT_CALLS_PER_DAY}번까지만 사냥해요` };
+  const choices = huntChoices(a, predId), pick = choices.find((x) => x.fish.id === preyId);
+  if (!choices.length) return { ok: false, reason: "사냥할 만한 물고기가 없어요" };
+  if (!pick) return { ok: false, reason: "그 사이 수조가 바뀌었어요 — 먹이를 다시 봐 주세요" };
+  const r = isEasyPrey(fighterOf(pred), fighterOf(pick.fish))
+    ? put(s, eat(a, pred, pick.fish, now), s.coins, `${josa(fishName(pred), "이/가")} ${josa(fishName(pick.fish), "을/를")} 잡아먹었어요`)
+    : put(s, clash(a, fighterOf(pred), fighterOf(pick.fish), kstDay(now), HUNT_CALLS_PER_DAY - left, now), s.coins, FIGHT_ON);
   return r.ok ? { ...r, state: { ...r.state, aquaHunt: noteHuntCall(s, predId, today) } } : r;
+}
+/** 결과는 수조의 싸움 장면이 말한다 — 안내 글이 먼저 말해 버리지 않게 */
+const FIGHT_ON = "싸움이 붙었어요 — 수조에서 지켜봐 주세요";
+/** 싸움 붙이기 — 무기 있는 물고기가 몸집이 비슷한 맞수에게 덤빈다. 진 쪽이 사라진다. 한 마리당 하루 3번(사냥시키기와 같은 칸에 센다) */
+export function fightNow(st: IslandState, id: number, rivalId: number, now: number): AquaResult {
+  const { s, a } = begin(st, now);
+  const me = a.fish.find((f) => f.id === id), foe = a.fish.find((f) => f.id === rivalId);
+  if (!me) return { ok: false, reason: "이미 떠난 물고기예요" };
+  if (!foe) return { ok: false, reason: "그 사이 수조가 바뀌었어요 — 상대를 다시 골라 주세요" };
+  if (!canRival(fighterOf(me), fighterOf(foe))) return { ok: false, reason: "이 둘은 싸움이 안 돼요" };
+  const today = kstDate(now), left = huntCallsLeft(s, id, today);
+  if (left <= 0) return { ok: false, reason: `지쳤어요 — 하루에 ${HUNT_CALLS_PER_DAY}번까지만 싸워요` };
+  const r = put(s, clash(a, fighterOf(me), fighterOf(foe), kstDay(now), HUNT_CALLS_PER_DAY - left, now), s.coins, FIGHT_ON);
+  return r.ok ? { ...r, state: { ...r.state, aquaHunt: noteHuntCall(s, id, today) } } : r;
+}
+/** 저절로 붙을 수 있는 다음 싸움 — 때와 둘(화면이 미리 알린다). 72시간 안에 없으면 null. 그 사이 수조가 바뀌면 짝도 바뀐다 */
+export function nextFight(a: Pick<AquaState, "fish">, now: number): { at: number; a: AquaFish; b: AquaFish } | null {
+  const n = nextFightTime(now, now + 72 * HOUR), pick = n && pickFight(a.fish.map(fighterOf), n.d);
+  return n && pick ? { at: n.t, a: a.fish.find((f) => f.id === pick[0].id)!, b: a.fish.find((f) => f.id === pick[1].id)! } : null;
 }
 
 /* ── 대기 그물(2026-11-05) ─────────────────────────────

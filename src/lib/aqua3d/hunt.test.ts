@@ -54,16 +54,16 @@ test("수조가 쓰는 곳 — 유령으로 다시 그리기 · 피 · 카메라
   assert.match(scene, /huntShot\(/, "사냥 카메라는 둘을 같이 본다");
   assert.match(scene, /const inMeal=m===mealGhost\|\|m===mealPredS,so=inMeal\?0:sideOnOf/, "장면의 둘은 옆모습 돌리기를 안 한다(입 자리가 어긋난다)");
   assert.match(scene, /m\.phase\+=dt\*m\.course\.effort\*\(tailBeat\(f\)-1\)/, "겁 · 살금살금이 꼬리 박자를 바꾼다");
-  assert.match(scene, /"blood",meal\.tint,elapsed\),makeBurst\(mx,my,mz,size\*\.22,"chunk"/, "국소 출혈과 작은 조각");
+  assert.match(scene, /"blood",meal\.tint,elapsed\),k:\.62\},makeBurst\(mx,my,mz,size\*\.22,"chunk"/, "국소 출혈과 작은 조각");
   assert.match(scene, /preyPhase\+=dt\*18\*pose\.vitality/, "먹이는 점차 힘을 잃는다");
   // 카메라는 먹이를 따라가고, 통째로 삼킨 뒤엔 사냥꾼을. 먹이가 아주 작으면(범고래와 멸치) 다 먹고 돌아서는 사냥꾼을 따라간다 — 빈 물을 비추지 않는다
-  assert.match(scene, /\(meal&&meal\.t0>=0\?swimmers\.get\(\(meal\.style==="gulp"&&meal\.bitesDone>0\)\|\|mealLeft\?meal\.predId:meal\.ghostId\):undefined\)\?\?swimmers\.get/);
+  assert.match(scene, /\(meal\?\.bout\?\.sim&&meal\.t0<0\?swimmers\.get\(meal\.predId\):meal&&meal\.t0>=0\?swimmers\.get\(\(meal\.style==="gulp"&&meal\.bitesDone>0\)\|\|mealLeft\?meal\.predId:meal\.ghostId\):undefined\)\?\?swimmers\.get/);
   assert.match(scene, /window\.dispatchEvent\(mealEndEvent\(\{n:m\.n,replay:m\.kind!=="real"\}\)\)/, "장면이 끝나면 그 소식 번호로 알린다");
   const game = readFileSync(join(process.cwd(), "src/components/AquariumGame.tsx"), "utf8");
   assert.match(game, /if \(waits && !late\) return null;/);
   assert.match(game, /aquaDangers\(a\)/);
   assert.match(game, /window\.addEventListener\(MEAL_END_EVENT, onEnd\)/, "소식 카드는 사냥 장면이 끝났다는 알림 뒤에(화면이 번호를 모은다)");
-  assert.match(game, /setTimeout\(\(\) => setLate\(true\), \(MEAL_LONGEST \+ MEAL_WAIT_MAX\) \* 1000/, "못 들으면 가장 긴 장면 + 모델 기다림 뒤에");
+  assert.match(game, /setTimeout\(\(\) => setLate\(true\), \(\(g\.fight \? FIGHT_LONGEST : 0\) \+ MEAL_LONGEST \+ MEAL_WAIT_MAX\) \* 1000/, "못 들으면 가장 긴 장면 + 모델 기다림 뒤에");
 });
 
 test("사냥 방식 · 이빨 — 사냥하는 종마다 정해져 있고, 방식마다 장면이 다르다", () => {

@@ -72,7 +72,10 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 | 두 발로 서는 몸 — 펭귄 | 거리 함수로 조각(헤엄 자세 · 발은 45° · 목 관절은 목구멍 쪽) | `galapagos/sculpt/penguin-build.mjs` | `penguinmotion.ts`(물속 비행 · 서기 · 발 딛는 걸음) |
 | 사람처럼 선 몸 — 갓파 | 부위로 짓기 | `polar/kappa-build.mjs` | `fishMotion` 의 `HUMAN_WALKERS` |
 | 바다사자 · 물개 | 거리 함수로 조각 | `galapagos/sculpt/sealion-build.mjs` | `sealionmotion.ts`(앉기 · 네 발 걷기 · 앞지느러미 비행) |
+| 바다사자 · 물개 — 네 방향 시트가 있다 | 시트의 칸에서 윤곽 · 색 · 털결을 재서 조각한 몸에 입힌다(2026-12-29). 종마다 다른 값은 `sealion-sheets.mjs` 한 곳 | `sculpt/sealion-build.mjs` + `sheet-strip.mjs` · `sealion-skin.mjs` | 〃. **어깨 높이는 배 바닥에서 잰다** — 시트의 몸은 배가 깊어 옛 높이면 앞발이 땅에 못 닿아 미끄러진다 |
 | 물범 · 바다코끼리 · 수달 · 해달 | 거리 함수로 조각 | `galapagos/sculpt/seal-build.mjs` · `walrus/walrus-build.mjs` · `galapagos/sculpt/otter-build.mjs` · `seaotter-build.mjs` | `sealmotion.ts`(배로 기기 · 뒷지느러미 좌우) · `walrusmotion.ts` · `ottermotion.ts` |
+| 리본처럼 긴 몸 — 산갈치 · 이무기어(카드가 휜 자세다) | 카드의 등뼈 선을 따라 살갗을 곧게 펴서 납작한 관에 입힌다. 볏 · 수염은 카드에서 따라 그린 관(2026-12-29) | `longbody/oarfish.mjs` · `longbody/imugi-fish.mjs`(뼈 이름은 `dragon.mjs` 와 같다) | `longbody.ts` |
+| 가오리 — 네 방향 시트가 있다 | 위 · 아래 칸에서 윤곽과 색을 바로 잰다(2026-12-29) | `sculpt/rays-build.mjs` 의 `sheet` 칸 + `sculpt/ray-sheet.mjs` | `raymotion.ts` |
 | 해파리 | 격자 · 얇은 한 겹 갓(알파 텍스처) | `galapagos/sculpt/jelly-build.mjs` | `jellymotion.ts`(갓 둘레가 접힌다 · 입팔이 늦게) |
 | 바다거북 | 조각 + 등딱지 판 | `galapagos/sculpt/turtles-build.mjs` | `seaturtlemotion.ts` |
 | 게 · 가재 · 걷는 물고기 | 격자 · 다리마다 뼈 셋 | `galapagos/sculpt/crustaceans-build.mjs` | `legmotion.ts` 의 `Walker`(발 자리를 기억해 미끄러지지 않는다) |
@@ -87,6 +90,14 @@ node design/aqua3d-review/tools/measure.mjs 〈marine_iguana〉
 ---
 
 ## 3. 순서
+
+> ⚠ **빌더는 `--out` 을 빼면 게임 폴더(`public/aqua/models/fish`)를 바로 덮어쓴다. `--help` 도 짓는다.** 승인 전에는 늘 `--out design/aqua3d-review/out/<종>` 을 붙이고, 끝나면 `git status --short public` 이 비었는지 본다(2026-12-29 에 매너티 셋을 덮었다가 되살렸다).
+
+> **게임 한도(테스트가 막는다)**: 모델 그림은 512px 까지 — 더 크게 쓰려면 `sculpt/rigs.json`(긴 몸은 `longbody/rigs.json`)에 그 종의 줄이 있어야 한다. 새끼(`fry_`)는 넓힌 계열이면 삼각형 3,000 까지. 한도를 올리지 말고 모델을 줄인다.
+>
+> **승인 전 모델로 게임 테스트를 돌리려면** 레포를 다른 폴더로 복사해 그쪽에서 등록한다. 진짜 `public/` 은 건드리지 않는다.
+>
+> **미끄러짐은 가운데값만 보지 않는다** — 가운데값이 0 이어도 열 칸 중 하나가 크게 끌릴 수 있다. 90% 값과 미끄러진 칸의 몫을 옛 모델과 같은 조건으로 견준다(2026-12-29).
 
 Node 는 **22.18 이상**이어야 한다(`.ts` 를 바로 읽는다). 이 PC 의 기본 `node` 는 20 이라 안 되고, `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe`(24)를 쓴다. 아래 `node` 는 전부 그것이다. 크롬이나 엣지가 있으면 그림 도구가 창 없이 돈다.
 

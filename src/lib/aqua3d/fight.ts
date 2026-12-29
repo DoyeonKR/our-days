@@ -1,0 +1,470 @@
+/** 수조 싸움의 몸 계산(2026-12-29) [사용자: "제일 중요한건 그 전투 애니메이션이 실제와 같았으면 좋겠어"]
+ *  정해진 자세를 이어 붙이지 않는다. 두 몸이 무게 · 속도 · 회전 관성을 갖고 실제로 부딪히는 계산을 한 프레임씩 푼다 —
+ *  들이받으면 맞은 쪽이 밀리며 몸이 맞은 자리에서 휘고 구르고, 때린 쪽도 튕겨 느려진다. 물고 흔들면 물린 몸이 이빨 자리에 끌려다닌다.
+ *  큰 몸은 느리게 돌고 늦게 빨라진다. 몸끼리 파고들지 않는다(캡슐 둘을 밀어낸다).
+ *  차례는 실제 싸움의 차례다: 다가섬 → 겨루기(위협) → 서로 돌며 재기 → 주고받기(들이받기 · 물기 · 꼬리치기 · 빗나감) → 엉겨 붙기 → 지친 쪽이 달아남 → 마지막 한 방 → 축 늘어짐.
+ *  누가 이기는지는 lib/brawl 이 이미 정했다 — 여기는 그 싸움을 보여 주기만 한다. 끝나면 사냥 장면(hunt.ts)이 그 자리에서 이어받는다.
+ *  순수 — three · 화면 · Math.random 없음. 같은 seed 면 같은 싸움이다. */
+
+export type FightStyle = "whale" | "shark" | "fish" | "bill" | "eel" | "arm" | "bear" | "seal" | "croc" | "claw" | "bulk";
+type V = [number, number, number];
+
+const STYLE: readonly [FightStyle, RegExp][] = [
+  ["bear", /^polar_bear$/],
+  ["seal", /(walrus|sea_lion|fur_seal|_seal$|^seal$|otter|penguin)/],
+  ["claw", /(crab|lobster|crayfish|shrimp|isopod)/],
+  ["arm", /(octopus|squid|kraken|cuttlefish|nautilus)/],
+  ["croc", /(caiman|crocodile|iguana)/],
+  ["bill", /(marlin|sailfish|swordfish|sawfish|sawshark|narwhal|garfish|needlefish|paddlefish)/],
+  ["eel", /(eel$|moray|sea_snake|oarfish|hairtail|cutlassfish|wolffish|frilled_shark)/],
+  ["shark", /(shark|great_white|hammerhead|megalodon)/],
+  ["whale", /(orca|dolphin(?!fish)|pilot_whale|sperm_whale|beluga|porpoise|beaked_whale)/],
+];
+/** 이빨 없이 몸으로만 맞서는 큰 몸 */
+const BULK = /(whale_shark|megamouth|basking_shark|manta|blue_whale|humpback|brydes|gray_whale|minke|fin_whale|manatee|dugong|sunfish|mola|turtle|sturgeon)/;
+export function fightStyleOf(family: string): FightStyle {
+  if (BULK.test(family)) return "bulk";
+  for (const [s, re] of STYLE) if (re.test(family)) return s;
+  return "fish";
+}
+/** 몸 굵기(반지름 ÷ 몸길이) — 모델을 아직 못 쟀을 때 */
+export const GIRTH: Record<FightStyle, number> = { whale: 0.13, shark: 0.11, fish: 0.13, bill: 0.08, eel: 0.05, arm: 0.13, bear: 0.2, seal: 0.16, croc: 0.1, claw: 0.2, bulk: 0.15 };
+
+/** 화면이 그 순간에 그려야 하는 것 — blood 는 피구름, size 는 그 몸길이 대비 크기 */
+export type FightHit = { kind: "ram" | "bite" | "tear" | "slash" | "tail" | "slam" | "paw" | "miss" | "trail" | "ink"; at: V; dir: V; by: 0 | 1; size: number; blood: boolean };
+export type FightPhase = "near" | "display" | "circle" | "trade" | "clinch" | "flee" | "finish" | "fall" | "done";
+
+export type FightBody = {
+  id: 0 | 1; len: number; rad: number; mass: number; style: FightStyle; armed: boolean;
+  p: V; yaw: number; pitch: number; /** 나아가는 빠르기 */ u: number; /** 밀려나는 속도(부딪힌 힘 · 옆걸음) */ k: V;
+  /** 도는 빠르기(좌우 · 위아래) */ w: number; q: number; roll: number; rr: number; curl: number; cr: number;
+  rollTo: number; curlTo: number;
+  /** 입 벌림 0~1 · 축 늘어짐 0~1 · 꼬리 박자(Hz) · 꼬리 폭 · 앞발 0~1 · 몸 일으킴 0~1 · 팔로 감기 0~1 · 다친 정도 */
+  jaw: number; jawTo: number; limp: number; beat: number; amp: number; paw: number; rear: number; rearTo: number; grip: number; hurt: number; thrash: number;
+};
+export type FightSetup = {
+  a: { len: number; rad?: number; family: string; armed: boolean; pos: V; dir: V };
+  b: { len: number; rad?: number; family: string; armed: boolean; pos: V; dir: V };
+  /** 이기는 쪽 · 먼저 건 쪽 */ winner: 0 | 1; by: 0 | 1;
+  seed: number;
+  /** 이긴 쪽의 승산(0~1) — 팽팽할수록 오래 주고받는다 */ odds: number;
+  box: { minX: number; maxX: number; minZ: number; maxZ: number; top: number };
+  floor: (x: number, z: number) => number;
+};
+
+/** 무슨 일이 있어도 이 시간 안에 끝난다(초) — 화면의 '끝났다' 타이머가 기댄다 */
+export const FIGHT_LONGEST = 24;
+/** 여기를 넘기면 남은 차례를 건너뛰고 마지막 한 방으로 */
+const HURRY = 13.5;
+const TAU = Math.PI * 2;
+const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** 몸 크기에 따른 빠르기 — 큰 몸은 몸길이당 느리다. charge 는 온 힘으로 내달릴 때, turn 은 초당 라디안 */
+export const cruiseOf = (len: number) => 1.15 * Math.max(0.3, len) ** 0.55;
+export const chargeOf = (len: number) => 4.5 * Math.max(0.3, len) ** 0.55;
+export const turnOf = (len: number) => 3.6 / Math.max(0.6, len) ** 0.42;
+/** 물고 머리를 흔드는 박자(Hz) */
+const shakeOf = (len: number) => clamp(2.7 / Math.max(0.5, len) ** 0.38, 0.9, 3.2);
+
+export const forwardOf = (b: { yaw: number; pitch: number }): V => { const c = Math.cos(b.pitch); return [Math.cos(b.yaw) * c, Math.sin(b.pitch), Math.sin(b.yaw) * c]; };
+/** 몸을 일으킨 만큼(rear 1) 눈에 보이는 몸통이 더 서는 각 — 장면도 같은 값으로 그린다 */
+export const REAR_TILT = 0.85;
+/** 눈에 보이는 몸통이 향하는 쪽 — 일어선 몸은 헤엄치는 쪽보다 더 위를 본다. 닿는 자리는 이 몸통으로 잰다(누운 몸통으로 재면 일어선 두 몸이 떨어진 채 부딪쳤다) */
+const axisOf = (b: FightBody): V => { const e = b.pitch + b.rear * REAR_TILT, c = Math.cos(e); return [Math.cos(b.yaw) * c, Math.sin(e), Math.sin(b.yaw) * c]; };
+const sideOf = (b: { yaw: number }): V => [-Math.sin(b.yaw), 0, Math.cos(b.yaw)];
+export const noseOf = (b: FightBody): V => { const f = axisOf(b); return [b.p[0] + f[0] * b.len * 0.47, b.p[1] + f[1] * b.len * 0.47, b.p[2] + f[2] * b.len * 0.47]; };
+/** 몸을 캡슐로 볼 때 가운데 선의 반 길이 */
+const HALF = 0.34;
+
+/** 두 몸의 가운데 선에서 가장 가까운 두 점 */
+export function closest(a: FightBody, b: FightBody): { d: number; pa: V; pb: V; sa: number; sb: number } {
+  const fa = axisOf(a), fb = axisOf(b), ha = a.len * HALF, hb = b.len * HALF;
+  const r: V = [a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]], k = dot(fa, fb), c = dot(fa, r), f = dot(fb, r), den = 1 - k * k;
+  let s = den > 1e-5 ? clamp((k * f - c) / den, -ha, ha) : 0;
+  let t = clamp(k * s + f, -hb, hb);
+  s = clamp(k * t - c, -ha, ha); t = clamp(k * s + f, -hb, hb);
+  const pa: V = [a.p[0] + fa[0] * s, a.p[1] + fa[1] * s, a.p[2] + fa[2] * s], pb: V = [b.p[0] + fb[0] * t, b.p[1] + fb[1] * t, b.p[2] + fb[2] * t];
+  return { d: Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]), pa, pb, sa: s, sb: t };
+}
+/** 점에서 몸 겉까지의 거리(안이면 음수) · 몸의 어디(−.5 꼬리 ~ .5 머리) */
+function toBody(p: V, b: FightBody): { gap: number; s: number; at: V } {
+  const f = axisOf(b), s = clamp(dot([p[0] - b.p[0], p[1] - b.p[1], p[2] - b.p[2]], f), -b.len * 0.42, b.len * 0.42);
+  const at: V = [b.p[0] + f[0] * s, b.p[1] + f[1] * s, b.p[2] + f[2] * s];
+  return { gap: Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) - b.rad, s: s / b.len, at };
+}
+
+export type Fight = {
+  bodies: [FightBody, FightBody]; readonly t: number; readonly phase: FightPhase; readonly done: boolean;
+  step(dt: number): void;
+  /** 그사이 생긴 일을 꺼낸다(꺼내면 비운다) */ take(): FightHit[];
+};
+
+export function createFight(o: FightSetup): Fight {
+  let seed = (o.seed >>> 0) || 1;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const make = (id: 0 | 1, s: FightSetup["a"]): FightBody => {
+    const style = fightStyleOf(s.family), len = Math.max(0.2, s.len), rad = clamp(s.rad ?? len * GIRTH[style], len * 0.03, len * 0.26), flat = Math.hypot(s.dir[0], s.dir[2]);
+    return { id, len, rad, mass: len * rad * rad, style, armed: s.armed, p: [...s.pos], yaw: Math.atan2(s.dir[2], s.dir[0]), pitch: Math.atan2(s.dir[1], flat || 1), u: cruiseOf(len) * 0.6, k: [0, 0, 0],
+      w: 0, q: 0, roll: 0, rr: 0, curl: 0, cr: 0, rollTo: 0, curlTo: 0, jaw: 0, jawTo: 0, limp: 0, beat: 1, amp: 1, paw: 0, rear: 0, rearTo: 0, grip: 0, hurt: 0, thrash: 0 };
+  };
+  const A = make(0, o.a), B = make(1, o.b), bodies: [FightBody, FightBody] = [A, B];
+  const W = bodies[o.winner], L = bodies[o.winner === 0 ? 1 : 0], first = bodies[o.by], foeOf = (b: FightBody) => (b === A ? B : A);
+  const shareOf = (b: FightBody) => { const f = foeOf(b); return f.mass / (b.mass + f.mass); }; // 밀리는 몫 — 가벼울수록 많이
+  let t = 0, phase: FightPhase = "near", h = 1 / 120;
+  let hits: FightHit[] = [];
+  /** 물고 있는 동안의 이음 — 문 쪽 주둥이가 물린 몸의 한 점에 붙어 있다 */
+  let bond: { by: FightBody; s: number; side: number; up: number } | null = null;
+  const hit = (kind: FightHit["kind"], by: FightBody, at: V, dir: V, size: number, blood: boolean) => { hits.push({ kind, by: by.id, at: [...at], dir: [...dir], size, blood }); };
+
+  /* ── 몸을 모는 법 ── */
+  const box = o.box, floorAt = (x: number, z: number) => o.floor(x, z);
+  /** 벽 · 바닥 · 수면이 가까우면 안쪽으로 튼 방향 */
+  const steerIn = (b: FightBody, d: V): V => {
+    const m = b.len * 0.75, push = (gap: number) => (gap < m ? (1 - gap / m) ** 2 * 1.6 : 0), n = Math.hypot(...d) || 1;
+    const x = d[0] / n + push(b.p[0] - box.minX) - push(box.maxX - b.p[0]), z = d[2] / n + push(b.p[2] - box.minZ) - push(box.maxZ - b.p[2]);
+    const lo = b.p[1] - b.rad - floorAt(b.p[0], b.p[2]), hi = box.top - b.p[1] - b.rad, mv = b.len * 0.35, pv = (g: number) => (g < mv ? (1 - Math.max(0, g) / mv) * 0.8 : 0);
+    return [x, d[1] / n + pv(lo) - pv(hi), z];
+  };
+  /** 한 점을 향해 speed 로 — agility 는 그 몸의 보통 회전력의 몇 배 */
+  const drive = (b: FightBody, to: V, speed: number, agility = 1, pitchMax = 1.05) => {
+    const d = steerIn(b, [to[0] - b.p[0], to[1] - b.p[1], to[2] - b.p[2]]);
+    face(b, d, agility, pitchMax); throttle(b, speed);
+  };
+  const face = (b: FightBody, d: V, agility = 1, pitchMax = 1.05) => {
+    const flat = Math.hypot(d[0], d[2]), max = turnOf(b.len) * agility * (1 - 0.75 * b.limp) * (1 - 0.35 * b.hurt);
+    if (flat > 1e-4) { const e = wrapPi(Math.atan2(d[2], d[0]) - b.yaw), want = clamp(e * 3.6, -max, max); b.w += (want - b.w) * Math.min(1, h * 7.5); }
+    const e = clamp(Math.atan2(d[1], Math.max(1e-4, flat)), -pitchMax, pitchMax) - b.pitch, want = clamp(e * 3.2, -max * 0.75, max * 0.75); b.q += (want - b.q) * Math.min(1, h * 6);
+  };
+  const throttle = (b: FightBody, speed: number) => { const s = speed * (1 - b.limp) * (1 - 0.3 * b.hurt); b.u += (s - b.u) * Math.min(1, h * (s > b.u ? 5 : 1.8)); };
+  /** 옆걸음 — 상대를 마주 본 채 옆으로(네발 · 물범 · 문어 · 게) */
+  const strafe = (b: FightBody, v: V) => { for (let i = 0; i < 3; i++) b.k[i] += (v[i] - b.k[i]) * Math.min(1, h * 4); };
+  const toward = (a: FightBody, b: FightBody): V => [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]];
+  const gapOf = (a: FightBody, b: FightBody) => Math.hypot(...toward(a, b));
+  const upright = (b: FightBody) => b.style === "bear" || b.style === "seal";
+  const crawls = (b: FightBody) => upright(b) || b.style === "arm" || b.style === "claw";
+
+  /* ── 부딪힘 ── 빠르기 · 무게로 밀리고, 맞은 자리에 따라 돌고 휘고 구른다 */
+  const strike = (by: FightBody, at: V, dir: V, speed: number, power: number) => {
+    const b = foeOf(by), f = forwardOf(b), sd = sideOf(b), n = Math.hypot(...dir) || 1, d: V = [dir[0] / n, dir[1] / n, dir[2] / n];
+    const s = clamp(dot([at[0] - b.p[0], at[1] - b.p[1], at[2] - b.p[2]], f) / b.len, -0.5, 0.5), push = speed * power * shareOf(b) * 1.25, lat = dot(d, sd), small = 1 / Math.max(0.7, b.len) ** 0.4;
+    for (let i = 0; i < 3; i++) { b.k[i] += d[i] * push; by.k[i] -= d[i] * speed * power * shareOf(by) * 0.5; }
+    by.u *= 0.22; b.u *= 0.45;
+    b.w += clamp(lat * (s * 2 || 0.2) * push * 1.5 * small, -3.4, 3.4); b.q += clamp(d[1] * s * push * small, -1.6, 1.6);
+    b.rr += clamp((lat * 1.1 + d[1] * 1.4 * (lat < 0 ? -1 : 1)) * push * small, -5, 5);
+    b.cr -= clamp((lat || 0.4) * push * 2.4 * small, -9, 9); // 가운데가 밀리고 머리 · 꼬리가 뒤처진다 — 맞은 쪽으로 몸이 활처럼 휜다
+    by.cr += clamp(lat * 1.5, -2, 2); by.q -= 0.5;
+    b.hurt = Math.min(1, b.hurt + 0.12 * power);
+  };
+
+  /** 한 걸음의 몸 — 관성 · 휨 · 구름 · 벽 · 서로 밀어내기 */
+  const settle = () => {
+    for (const b of bodies) {
+      b.yaw += b.w * h; b.pitch = clamp(b.pitch + b.q * h, -1.35, 1.35);
+      b.w *= 1 - 0.6 * h; b.q *= 1 - 0.6 * h;
+      // 게 · 가재는 바닥을 딛고 싸운다 — 몸은 조금만 들리고, 상대가 헤엄치는 몸이면 그쪽이 바닥 가까이 내려온다
+      if (b.style === "claw") { b.pitch = clamp(b.pitch, -0.12, 0.16); b.rear = Math.min(b.rear, 0.12); b.k[1] *= 1 - 4 * h; b.p[1] += clamp((floorAt(b.p[0], b.p[2]) + b.rad - b.p[1]) * Math.min(1, h * 5), -b.len * 1.6 * h, b.len * 1.6 * h); }
+      else if (foeOf(b).style === "claw") b.p[1] += clamp((floorAt(b.p[0], b.p[2]) + b.rad * 1.6 - b.p[1]) * Math.min(1, h * 0.9), -b.len * 1.2 * h, b.len * 1.2 * h);
+      const f = forwardOf(b), dv = b.u * h; for (let i = 0; i < 3; i++) b.p[i] += f[i] * dv + b.k[i] * h;
+      const drag = Math.exp(-h * (b.limp > 0.5 ? 1.1 : 1.9)); for (let i = 0; i < 3; i++) b.k[i] *= drag;
+      // 구름 · 휨은 되돌아오는 용수철 — 맞으면 넘치게 돌았다가 가라앉는다
+      const e = b.rollTo - b.roll; b.rr += (e * 13 - b.rr * 4.6) * h; b.roll += b.rr * h;
+      const bend = b.style === "whale" || b.style === "bulk" ? 0.75 : b.style === "eel" ? 1.9 : 1.25;
+      b.rear += (b.rearTo - b.rear) * Math.min(1, h * 5);
+      b.cr += ((b.curlTo - b.curl) * 58 - b.cr * 7.5) * h; b.curl = clamp(b.curl + b.cr * h, -bend, bend);
+      b.jaw += (b.jawTo - b.jaw) * Math.min(1, h * (b.jawTo < b.jaw ? 20 : 11));
+      const live = 1 - b.limp, stroke = Math.abs(b.u) / Math.max(0.2, b.len) / 0.72;
+      b.beat += (clamp((0.35 + stroke + b.thrash * shakeOf(b.len) * 1.3) * live, 0.05, 5) - b.beat) * Math.min(1, h * 6);
+      b.amp += (clamp((0.75 + 0.4 * Math.min(1, stroke) + 0.75 * b.thrash) * live, 0.04, 1.7) - b.amp) * Math.min(1, h * 6);
+    }
+    // 이빨이 박힌 자리 — 문 쪽 주둥이와 물린 자리를 무게대로 서로 끌어 붙인다
+    if (bond) {
+      const by = bond.by, b = foeOf(by), f = forwardOf(b), sd = sideOf(b), n = noseOf(by), r = b.rad * 0.72, wb = shareOf(b);
+      for (let i = 0; i < 3; i++) { const c = b.p[i] + f[i] * bond.s * b.len + sd[i] * bond.side * r + (i === 1 ? bond.up * r : 0), e = (c - n[i]) * Math.min(1, h * 26); b.p[i] -= e * wb; by.p[i] += e * (1 - wb); }
+    }
+    // 몸끼리 파고들지 않게(물고 있는 동안은 주둥이만 닿아 있다)
+    for (let pass = 0; pass < 2; pass++) {
+      const c = closest(A, B), need = (A.rad + B.rad) * (bond ? 0.86 : 0.96), over = need - c.d;
+      if (over > 0) {
+        let n: V = c.d > 1e-3 ? [(c.pa[0] - c.pb[0]) / c.d, (c.pa[1] - c.pb[1]) / c.d, (c.pa[2] - c.pb[2]) / c.d] : [0, 1, 0]; if (!Number.isFinite(n[0])) n = [0, 1, 0];
+        const wa = shareOf(A), g = Math.min(over, h * (3 + 2.2 * Math.max(A.len, B.len)));
+        for (let i = 0; i < 3; i++) { A.p[i] += n[i] * g * wa; B.p[i] -= n[i] * g * (1 - wa); }
+        const va = forwardOf(A), vb = forwardOf(B), rel = (va[0] * A.u + A.k[0] - vb[0] * B.u - B.k[0]) * n[0] + (va[1] * A.u + A.k[1] - vb[1] * B.u - B.k[1]) * n[1] + (va[2] * A.u + A.k[2] - vb[2] * B.u - B.k[2]) * n[2];
+        if (rel < 0) { const j = -rel; for (let i = 0; i < 3; i++) { A.k[i] += n[i] * j * wa; B.k[i] -= n[i] * j * (1 - wa); } A.u *= 1 - 3 * h; B.u *= 1 - 3 * h; }
+      }
+      for (const b of bodies) contain(b);
+    }
+  };
+  /** 몸 전체가 수조 안에 — 머리 · 꼬리 끝까지 잰다 */
+  const contain = (b: FightBody) => {
+    const f = forwardOf(b), ex = Math.abs(f[0]) * b.len * 0.46 + b.rad, ez = Math.abs(f[2]) * b.len * 0.46 + b.rad, ey = Math.abs(f[1]) * b.len * 0.42 + b.rad * 0.9;
+    const fit = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi)), x = fit(b.p[0], box.minX + ex, box.maxX - ex), z = fit(b.p[2], box.minZ + ez, box.maxZ - ez);
+    if (x !== b.p[0]) b.k[0] *= 0.6; if (z !== b.p[2]) b.k[2] *= 0.6;
+    const lo = floorAt(x, z) + ey, y = Math.max(lo, Math.min(box.top - ey * 0.8, b.p[1])); if (b.p[1] <= lo && b.k[1] < 0) b.k[1] = 0;
+    // 한 번에 옮기지 않는다 — 벽 밖에서 시작한 몸도 미끄러져 들어온다
+    const lim = h * (1.5 + 1.2 * b.len), dx = x - b.p[0], dy = y - b.p[1], dz = z - b.p[2], n = Math.hypot(dx, dy, dz), g = n > lim ? lim / n : 1; b.p[0] += dx * g; b.p[1] += dy * g; b.p[2] += dz * g;
+  };
+
+  /* ── 차례 ── 한 걸음마다 yield. 모든 고리에 시간 상한이 있다 */
+  const rest = (b: FightBody) => { b.thrash = 0; b.curlTo = 0; b.rollTo = 0; b.jawTo = 0; b.paw = 0; b.rearTo = 0; b.grip = 0; };
+  const middle = (): V => { const m = (lo: number, hi: number, v: number, pad: number) => (hi - lo < pad * 2 ? (lo + hi) / 2 : clamp(v, lo + pad, hi - pad)), x = m(box.minX, box.maxX, (A.p[0] + B.p[0]) / 2, Math.max(A.len, B.len) * 0.8), z = m(box.minZ, box.maxZ, (A.p[2] + B.p[2]) / 2, Math.max(A.len, B.len) * 0.55), g = floorAt(x, z), r = Math.max(A.rad, B.rad); return [x, m(g, box.top, (A.p[1] + B.p[1]) / 2, r * 2.4), z]; };
+
+  function* near(): Generator<void> {
+    phase = "near"; const t0 = t, stop = 0.62 * (A.len + B.len), other = foeOf(first), run = Math.max(cruiseOf(first.len) * 1.5, (gapOf(A, B) - stop) / 2.1);
+    while (t - t0 < 3.4 && gapOf(A, B) > stop) {
+      const far = gapOf(A, B) - stop, m = middle();
+      drive(first, other.p, Math.min(run, 0.6 + far * 1.6)); first.jawTo = 0;
+      // 다가오는 것을 알아채고 돌아선다 — 멀면 가운데로 마주 나온다
+      if (t - t0 > 0.35) drive(other, far > other.len ? m : first.p, far > other.len ? cruiseOf(other.len) * 1.2 : cruiseOf(other.len) * 0.2); else throttle(other, cruiseOf(other.len) * 0.5);
+      yield;
+    }
+  }
+  /** 겨루기 — 종마다 실제 위협 몸짓: 상어는 몸을 과장해 흔들며 느리게, 물고기는 옆구리를 보이며 꼬리로 물을 밀고, 물범 · 곰은 몸을 일으켜 입을 벌린다 */
+  const threaten = (b: FightBody, s: number, lead: number) => {
+    const f = foeOf(b), to = toward(b, f), T = s * TAU, slow = shakeOf(b.len) * 0.55, wave = Math.sin(T * slow + lead);
+    if (b.style === "shark") { face(b, [to[0] - to[2] * 0.55 * wave, to[1], to[2] + to[0] * 0.55 * wave], 1.2); throttle(b, cruiseOf(b.len) * 0.35); b.rollTo = 0.38 * wave; b.curlTo = 0.42 * wave; b.jawTo = 0.35; b.thrash = 0.25; }
+    else if (b.style === "fish" || b.style === "eel") {
+      if (b.style === "eel") { face(b, [to[0], Math.abs(to[0] + to[2]) * 0.25 + 0.4, to[2]], 1); b.jawTo = 0.55 + 0.45 * wave; b.curlTo = 0.9 * Math.sin(T * slow * 0.7); throttle(b, 0); }
+      else { const sg = lead > 1 ? 1 : -1; face(b, [-to[2] * sg, to[1] * 0.3, to[0] * sg], 1.3); throttle(b, cruiseOf(b.len) * 0.12); b.curlTo = 0.62 * Math.sin(T * slow * 2.1 + lead); b.thrash = 0.55; b.jawTo = 0.15; }
+    } else if (upright(b)) { face(b, to, 1.2); throttle(b, 0); b.rearTo = Math.min(1, s / 0.55); b.jawTo = 0.65 + 0.35 * Math.sin(T * 0.9 + lead); b.curlTo = 0.28 * Math.sin(T * 0.7 + lead); }
+    else if (b.style === "bill") { face(b, [to[0] - to[2] * 0.4 * wave, to[1], to[2] + to[0] * 0.4 * wave], 1.5); throttle(b, cruiseOf(b.len) * 0.15); b.rollTo = 0.3 * wave; }
+    else if (b.style === "whale") { face(b, [to[0], to[1] + Math.hypot(to[0], to[2]) * 0.22 * wave, to[2]], 1.1); throttle(b, cruiseOf(b.len) * 0.1); b.jawTo = Math.sin(T * 1.25 + lead) > 0.2 ? 0.95 : 0.05; b.rollTo = 0.22 * wave; }
+    else if (b.style === "arm") { face(b, to, 1.2); throttle(b, 0); b.grip = 0; b.curlTo = 0.2 * wave; b.jawTo = 0; b.thrash = 0.4; }
+    else if (b.style === "claw") { face(b, to, 1); throttle(b, 0); strafe(b, [-to[2] * 0.25 * wave, 0, to[0] * 0.25 * wave]); b.rearTo = 0.5; b.paw = 1; }
+    else if (b.style === "croc") { face(b, to, 1); throttle(b, 0); b.jawTo = 0.9; b.curlTo = 0.55 * Math.sin(T * slow); }
+    else { face(b, [-to[0] - to[2] * 0.7, to[1], -to[2] + to[0] * 0.7], 0.8); throttle(b, cruiseOf(b.len) * 0.4); b.curlTo = 0.25 * wave; }
+  };
+  function* display(): Generator<void> {
+    phase = "display"; const t0 = t, dur = 1.45 + rnd() * 0.3;
+    while (t - t0 < dur) { threaten(first, t - t0, 0); threaten(foeOf(first), Math.max(0, t - t0 - 0.25), 1.7); yield; }
+    rest(A); rest(B);
+  }
+  /** 서로 돌며 재기 — 지름을 좁혀 가며. 헤엄치는 몸은 원을 그리고, 기어다니는 몸은 마주 본 채 옆걸음 */
+  function* circle(): Generator<void> {
+    phase = "circle"; const t0 = t, dur = 1.35 + rnd() * 0.4, spin = rnd() < 0.5 ? 1 : -1, m = middle(), big = Math.max(A.len, B.len);
+    while (t - t0 < dur) {
+      const u = (t - t0) / dur, rx = Math.min((box.maxX - box.minX) * 0.32, big * (0.78 - 0.24 * u)), rz = Math.min((box.maxZ - box.minZ) * 0.3, big * (0.62 - 0.2 * u));
+      for (const b of bodies) {
+        const f = foeOf(b), a = Math.atan2((b.p[2] - m[2]) / rz, (b.p[0] - m[0]) / rx) + spin * 0.95;
+        if (crawls(b)) { const to = toward(b, f), n = Math.hypot(to[0], to[2]) || 1, v = cruiseOf(b.len) * 0.75; face(b, to, 1.3); throttle(b, 0); strafe(b, [-to[2] / n * v * spin, 0, to[0] / n * v * spin]); }
+        else drive(b, [m[0] + Math.cos(a) * rx, m[1] + Math.sin(a * 2 + b.id) * b.rad, m[2] + Math.sin(a) * rz], cruiseOf(b.len) * (1.35 + 0.5 * u), 1.35);
+        b.jawTo = b.armed ? 0.3 : 0; b.rollTo = -spin * 0.12;
+      }
+      yield;
+    }
+    rest(A); rest(B);
+  }
+
+  type Move = "ram" | "bite" | "slash" | "tail" | "wrap" | "paw";
+  const movesOf = (b: FightBody): readonly Move[] => b.style === "whale" ? ["ram", "tail", "bite"] : b.style === "shark" ? ["ram", "bite", "bite"] : b.style === "bill" ? ["slash", "slash", "ram"] : b.style === "eel" ? ["bite"] : b.style === "arm" ? ["wrap"]
+    : b.style === "bear" ? ["paw", "bite"] : b.style === "seal" ? ["bite", "ram"] : b.style === "croc" ? ["bite", "tail"] : b.style === "claw" ? ["paw"] : b.style === "bulk" ? ["tail", "ram"] : ["ram", "bite"];
+
+  /** 내달려 주둥이가 닿을 때까지. dodge 면 마지막 순간 상대가 몸을 꺾어 피한다. 닿으면 true */
+  function* charge(by: FightBody, s: number, reach: number, dodge: boolean, below = 0): Generator<void, boolean> {
+    const b = foeOf(by), t0 = t, room = by.len * (0.5 + 0.3 * b.len / (b.len + by.len)), top = chargeOf(by.len);
+    // 물러나 자리를 만든다 — 바로 앞에서는 힘이 안 실린다
+    const away = Math.atan2(by.p[2] - b.p[2], by.p[0] - b.p[0]) + (rnd() - 0.5) * 1.1;
+    while (phase !== "finish" && t - t0 < 0.4 && gapOf(by, b) < room) {
+      if (crawls(by)) { face(by, toward(by, b), 1.2); strafe(by, [Math.cos(away) * cruiseOf(by.len) * 1.4, below ? -1 : 0, Math.sin(away) * cruiseOf(by.len) * 1.4]); throttle(by, 0); }
+      else drive(by, [by.p[0] + Math.cos(away) * by.len, by.p[1] - below * by.len, by.p[2] + Math.sin(away) * by.len], cruiseOf(by.len) * 1.9, 1.7);
+      watch(b, by); yield;
+    }
+    const t1 = t; let ducked = 0;
+    while (t - t1 < 1.9) {
+      const f = forwardOf(b), n = noseOf(by), d = gapOf(by, b), lead = clamp(d / top, 0, 0.5) * 0.7, aim: V = [0, 0, 0];
+      for (let i = 0; i < 3; i++) aim[i] = b.p[i] + f[i] * (s * b.len + b.u * lead) + b.k[i] * lead;
+      aim[1] -= below * b.rad * 1.2;
+      const g = toBody(n, b), look = forwardOf(by), to: V = [aim[0] - by.p[0], aim[1] - by.p[1], aim[2] - by.p[2]], line = dot(look, to) / (Math.hypot(...to) || 1);
+      // 겨냥이 맞을수록 힘껏 — 옆을 보며 내달리지 않는다
+      drive(by, aim, top * clamp((line - 0.35) / 0.5, 0.25, 1), 1.9, 1.25); by.jawTo = reach > 0.02 ? clamp(1.5 - g.gap / (by.len * 0.5), 0, 1) : 0; by.thrash = 0.35;
+      if (dodge && !ducked && g.gap < by.len * 0.34) {
+        ducked = t; const side = dot(sideOf(b), look) > 0 ? 1 : -1; b.w += side * turnOf(b.len) * 2.2; b.cr += side * 8; b.u = chargeOf(b.len) * 0.85; b.k[1] += (rnd() < 0.5 ? 1 : -1) * cruiseOf(b.len);
+      }
+      if (ducked) { throttle(b, chargeOf(b.len) * 0.8); if (t - ducked > 0.42) { by.jawTo = 0; hit("miss", by, n, look, 0.4, false); return false; } } else watch(b, by);
+      const c = closest(by, b), brushed = c.d < (by.rad + b.rad) * 1.02 && c.sa > by.len * 0.12;
+      if (!ducked && (g.gap < by.len * reach || (brushed && g.gap < by.len * 0.16))) return true;
+      if (ducked && g.gap < by.len * 0.01) return false;
+      yield;
+    }
+    return !dodge && toBody(noseOf(by), b).gap < by.len * 0.3;
+  }
+  /** 공격받는 쪽 — 상대를 보며 돌아서려 하지만 늦다 */
+  const watch = (b: FightBody, by: FightBody) => {
+    if (b.limp > 0.3) { throttle(b, 0); return; }
+    // 마지막 한 방 앞 — 진 쪽은 더 버티지 못한다: 기운 채 거의 서서 꼬리만 움찔거린다
+    if (phase === "finish" && b === L) { b.rollTo = b.roll < 0 ? -0.75 : 0.75; b.curlTo = 0.3 * Math.max(0, Math.sin(t * 5.3)) * Math.sin(t * 13); b.jawTo = 0.4; b.w *= 1 - 1.2 * h; throttle(b, cruiseOf(b.len) * 0.12); return; }
+    face(b, toward(b, by), 0.62); throttle(b, cruiseOf(b.len) * 0.35); b.jawTo = b.armed ? 0.45 : 0; };
+  /** 때린 뒤 지나쳐 가며 숨을 고른다 */
+  function* pass(by: FightBody, dur: number): Generator<void> {
+    const b = foeOf(by), t0 = t, side = rnd() < 0.5 ? 1 : -1, f = forwardOf(by), yaw = Math.atan2(f[2], f[0]) + side * 0.9; by.jawTo = 0; by.thrash = 0;
+    while (t - t0 < dur) { drive(by, [by.p[0] + Math.cos(yaw) * by.len, by.p[1] + (by.p[1] > b.p[1] ? 0.3 : -0.1) * by.len, by.p[2] + Math.sin(yaw) * by.len], cruiseOf(by.len) * 1.6, 1.2); face(b, toward(b, by), 0.5 * Math.min(1, (t - t0) / 0.4)); throttle(b, cruiseOf(b.len) * 0.4); b.jawTo = 0.2; yield; }
+  }
+  /** 물고 흔들기 — 이빨 자리에 붙은 채 머리를 좌우로. 물린 쪽은 몸부림친다. spin 이면 몸을 축으로 돌려 비튼다(악어 · 장어) */
+  function* shake(by: FightBody, dur: number, spin: number, quiet = 0): Generator<void> {
+    const b = foeOf(by), n = noseOf(by), g = toBody(n, b), sd = sideOf(b), t0 = t, hz = shakeOf(by.len), hz2 = shakeOf(b.len) * 1.15, yaw0 = by.yaw, roll0 = b.roll, own0 = by.roll;
+    const dx: V = [n[0] - g.at[0], n[1] - g.at[1], n[2] - g.at[2]], r = Math.max(b.rad * 0.5, Math.hypot(...dx)); bond = { by, s: g.s, side: clamp(dot(dx, sd) / r, -1, 1), up: clamp(dx[1] / r, -1, 1) };
+    let next = 0.16; by.jaw = Math.max(by.jaw, 0.7);
+    while (t - t0 < dur) {
+      const s = t - t0, ease = Math.min(1, s / 0.18) * Math.min(1, (dur - s) / 0.15), wave = Math.cos(s * TAU * hz);
+      by.jawTo = 0.32; by.thrash = 0.7; by.w = 0.36 * TAU * hz * wave * ease + wrapPi(yaw0 - by.yaw) * 1.5; by.curlTo = -0.3 * Math.sin(s * TAU * hz); by.q += ((0.12 * Math.sin(s * TAU * hz * 0.5)) - by.pitch * 0.4 - by.q) * Math.min(1, h * 5); throttle(by, cruiseOf(by.len) * 0.35);
+      const fight = 1 - quiet * Math.min(1, s / (dur * 0.7)); b.thrash = fight; b.curlTo = 0.85 * fight * Math.sin(s * TAU * hz2 + 0.8); b.w += (0.9 * turnOf(b.len) * fight * Math.sin(s * TAU * hz2 * 0.8) - b.w) * Math.min(1, h * 8); throttle(b, cruiseOf(b.len) * 0.9 * fight * Math.max(0, Math.sin(s * TAU * 0.9))); b.jawTo = 0.75 * fight;
+      if (spin) { by.rollTo = own0 + spin * TAU * s * 0.95; b.rollTo = roll0 + spin * TAU * s * 0.75; } else b.rollTo = 0.35 * Math.sin(s * TAU * hz * 0.5);
+      if (quiet) b.limp = Math.max(b.limp, quiet * Math.min(1, Math.max(0, s / dur - 0.35) / 0.6));
+      if (s > next) { next += 0.5 / hz; hit("bite", by, noseOf(by), sideOf(by), 0.55, true); b.hurt = Math.min(1, b.hurt + 0.07); }
+      yield;
+    }
+    bond = null; const f = forwardOf(by), nn = noseOf(by); hit("tear", by, nn, [-f[0], -f[1], -f[2]], 0.8, true);
+    for (let i = 0; i < 3; i++) { b.k[i] += f[i] * chargeOf(b.len) * 0.3; by.k[i] -= f[i] * cruiseOf(by.len) * 0.6; }
+    // 도는 동안 감긴 바퀴를 되감지 않는다
+    for (const x of bodies) { const k = Math.round(x.roll / TAU) * TAU; x.roll -= k; x.rollTo = 0; } rest(by); b.thrash = 0; b.curlTo = 0; b.jawTo = 0;
+  }
+  /** 꼬리치기 — 몸을 홱 돌려 꼬리로 때린다(범고래의 옆치기) */
+  function* tailSwing(by: FightBody): Generator<void, boolean> {
+    const b = foeOf(by), t0 = t;
+    while (t - t0 < 1.9 && toBody(by.p, b).gap > by.len * 0.4 + by.rad) { drive(by, b.p, cruiseOf(by.len) * 2.1, 1.6); watch(b, by); yield; }
+    const side = dot(sideOf(by), toward(by, b)) > 0 ? -1 : 1, t1 = t, y0 = by.yaw; let landed = false;
+    while (t - t1 < 0.95) {
+      const s = (t - t1) / 0.95, spinTo = 2.75 * (s * s * (3 - 2 * s)); by.w += (wrapPi(y0 + side * spinTo - by.yaw) * 9 - by.w) * Math.min(1, h * 14); by.curlTo = -side * (s < 0.45 ? 0.9 : -0.7); by.thrash = 0.6; throttle(by, cruiseOf(by.len) * 0.5); watch(b, by);
+      const f = forwardOf(by), tail: V = [by.p[0] - f[0] * by.len * 0.44, by.p[1] - f[1] * by.len * 0.44, by.p[2] - f[2] * by.len * 0.44], g = toBody(tail, b);
+      if (!landed && s > 0.3 && g.gap < by.len * 0.13) { landed = true; const sw = sideOf(by), d: V = [-sw[0] * side, 0.18, -sw[2] * side]; strike(by, tail, d, chargeOf(by.len), 1.05); hit("tail", by, g.at, d, 1, b.hurt > 0.3); }
+      yield;
+    }
+    rest(by); return landed;
+  }
+  /** 창날 휘두르기 — 스쳐 지나가며 주둥이를 옆으로 후려친다(청새치 · 톱상어) */
+  function* slash(by: FightBody, dodge: boolean): Generator<void, boolean> {
+    if (!(yield* charge(by, 0.12, 0.12, dodge))) return false;
+    const b = foeOf(by), t0 = t, side = dot(sideOf(by), toward(by, b)) > 0 ? 1 : -1; let cuts = 0;
+    while (t - t0 < 0.8) { const s = t - t0, k = Math.sin(s * TAU * 2.5) * side; by.w += (k * 6.5 - by.w) * Math.min(1, h * 16); by.curlTo = -0.5 * k; throttle(by, cruiseOf(by.len) * 1.4);
+      if (s > cuts * 0.2 + 0.06 && cuts < 3) { const n = noseOf(by), g = toBody(n, b), d = sideOf(by), sg = k > 0 ? 1 : -1; if (g.gap < by.len * 0.22) { strike(by, g.at, [d[0] * sg, 0.1, d[2] * sg], chargeOf(by.len) * 0.55, 0.6); hit("slash", by, g.at, [d[0] * sg, 0, d[2] * sg], 0.75, true); } cuts++; }
+      watch(b, by); yield; }
+    rest(by); return true;
+  }
+  /** 앞발 · 집게로 후려치기 — 몸을 일으켜 번갈아(북극곰) */
+  function* paws(by: FightBody, blows: number): Generator<void, boolean> {
+    const b = foeOf(by), t0 = t, near = by.len * 0.42 + by.rad * 0.3;
+    while (t - t0 < 2 && toBody(by.p, b).gap > near) { drive(by, b.p, cruiseOf(by.len) * 2.4, 1.6); by.rearTo = Math.min(0.5, (t - t0)); by.jawTo = 0.5; watch(b, by); yield; }
+    let landed = false;
+    for (let i = 0; i < blows; i++) {
+      const t1 = t; let done = false; const sg = i % 2 ? 1 : -1;
+      while (t - t1 < 0.62) {
+        const s = (t - t1) / 0.62; by.paw = s; by.rearTo = 0.85; by.jawTo = 0.55; by.curlTo = 0.3 * sg * Math.sin(s * Math.PI); face(by, toward(by, b), 1.8); throttle(by, toBody(by.p, b).gap > near ? cruiseOf(by.len) * 1.4 : 0);
+        if (!done && s > 0.55) { done = true; const g = toBody(noseOf(by), b); if (g.gap < by.len * 0.34) { landed = true; const d = sideOf(by), f = forwardOf(by), v: V = [d[0] * sg * 0.8 + f[0] * 0.5, -0.25, d[2] * sg * 0.8 + f[2] * 0.5]; strike(by, g.at, v, chargeOf(by.len) * 0.62, 0.8); hit("paw", by, g.at, v, 0.8, true); } }
+        if (b.limp < 0.3 && upright(b)) { b.rearTo = 0.7; b.jawTo = 0.8; } watch(b, by); yield;
+      }
+    }
+    by.paw = 0; by.rearTo = 0; by.jawTo = 0; b.rearTo = 0; return landed;
+  }
+  /** 팔로 감기 — 덮쳐 감고 조인다. 물린 쪽은 비틀며 끌고 다닌다(문어 · 오징어) */
+  function* wrap(by: FightBody, dur: number, quiet = 0): Generator<void, boolean> {
+    if (!(yield* charge(by, 0.05, 0.1, false))) return false;
+    const b = foeOf(by), t0 = t, hz = shakeOf(b.len); bond = { by, s: 0.08, side: 0.4, up: 0.7 }; hit("bite", by, noseOf(by), forwardOf(by), 0.4, false);
+    while (t - t0 < dur) { const s = t - t0, fight = 1 - quiet * Math.min(1, s / dur); by.grip = Math.min(1, s / 0.35); by.jawTo = 0.4; face(by, toward(by, b), 0.8); throttle(by, 0); b.thrash = fight; b.curlTo = 0.9 * fight * Math.sin(s * TAU * hz); b.rollTo = 1.1 * fight * Math.sin(s * TAU * 0.55); b.w += (turnOf(b.len) * 1.3 * fight * Math.sin(s * TAU * 0.8) - b.w) * Math.min(1, h * 6); throttle(b, cruiseOf(b.len) * 1.7 * fight); if (quiet) b.limp = Math.max(b.limp, quiet * Math.max(0, s / dur - 0.35) / 0.65); if (Math.floor(s * 2.4) !== Math.floor((s - h) * 2.4) && s > 0.3) { hit("bite", by, noseOf(by), forwardOf(by), 0.45, true); b.hurt = Math.min(1, b.hurt + 0.05); } yield; }
+    bond = null; rest(by); b.thrash = 0; b.curlTo = 0; b.rollTo = 0; return true;
+  }
+  /** 가슴 부딪치기 — 둘 다 몸을 일으켜 가슴으로 밀치고 목을 문다(코끼리물범 · 바다코끼리 · 곰) */
+  /** 맞붙은 둘이 서로의 둘레를 돌아 앞 유리와 나란히 선다 — 유리와 직각으로 붙으면 한 몸의 등만 보였다 */
+  const wheel = (b: FightBody): V => {
+    const to = toward(b, foeOf(b)), n = Math.hypot(to[0], to[2]) || 1, sn = -to[2] / n, cs = -to[0] / n, w = -Math.sign(sn * cs || 1) * Math.min(1, Math.abs(sn) * 2) * 0.9;
+    return [to[2] * 0.5 * w, 0, -to[0] * 0.5 * w];
+  };
+  function* chests(blows: number): Generator<void> {
+    phase = "clinch"; const near = (A.rad + B.rad) * 0.92;
+    // 먼저 마주 서서 가슴이 닿을 때까지 다가선다
+    for (const t0 = t; t - t0 < 1.6 && (closest(A, B).d > near * 1.25 || A.rear < 0.9);) { for (const x of bodies) { const to = toward(x, foeOf(x)), n = Math.hypot(to[0], to[2]) || 1, v = cruiseOf(x.len) * 1.5 * clamp((closest(A, B).d - near) / x.len * 6, -0.6, 1); x.rearTo = 1.3; x.jawTo = 0.7; face(x, [to[0], 0, to[2]], 1.6); throttle(x, 0); const o = wheel(x); strafe(x, [to[0] / n * v + o[0], to[1] * 1.2, to[2] / n * v + o[2]]); } yield; }
+    for (let i = 0; i < blows; i++) {
+      const by = i % 2 ? foeOf(first) : first, b = foeOf(by), t0 = t; let done = false;
+      while (t - t0 < 1.05) {
+        const s = (t - t0) / 1.05;
+        for (const x of bodies) { const f = foeOf(x), to = toward(x, f), n = Math.hypot(to[0], to[2]) || 1, back = s < 0.3, g = closest(A, B).d - near, v = back ? -cruiseOf(x.len) * 0.7 : x === by ? chargeOf(x.len) * 0.95 : cruiseOf(x.len) * 0.8; x.rearTo = 1.3; face(x, [to[0], 0, to[2]], 1.5); throttle(x, 0); const o = wheel(x), e = g > 0.02 || back ? v : 0; strafe(x, [to[0] / n * e + o[0], to[1] * 1.2, to[2] / n * e + o[2]]); x.jawTo = back ? 0.35 : 0.95; x.curlTo = (x === by ? 0.35 : -0.25) * Math.sin(s * TAU); }
+        if (!done && s > 0.45 && closest(A, B).d < near * 1.12) { done = true; const c = closest(A, B), d = toward(by, b); strike(by, c.pb, [d[0], 0.25 * Math.hypot(d[0], d[2]), d[2]], chargeOf(by.len) * 0.8, 0.85); hit("slam", by, [(c.pa[0] + c.pb[0]) / 2, Math.max(A.p[1], B.p[1]) + Math.min(A.len, B.len) * 0.2, (c.pa[2] + c.pb[2]) / 2], d, 1, i > 0); }
+        yield;
+      }
+    }
+    rest(A); rest(B);
+  }
+  /** 입 맞물고 밀기 — 비슷한 물고기끼리의 힘겨루기 */
+  function* jawLock(dur: number): Generator<void> {
+    phase = "clinch"; const t0 = t;
+    while (t - t0 < 1.3 && Math.hypot(...((): V => { const a = noseOf(A), b = noseOf(B); return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; })()) > Math.min(A.len, B.len) * 0.12) { for (const b of bodies) { drive(b, noseOf(foeOf(b)), cruiseOf(b.len) * 1.5, 2); b.jawTo = 0.9; } yield; }
+    const t1 = t; let next = 0.45;
+    while (t - t1 < dur) {
+      const s = t - t1, a = noseOf(A), b = noseOf(B), pull = Math.min(1, h * 22), wa = shareOf(A);
+      for (let i = 0; i < 3; i++) { const e = (b[i] - a[i]) * pull; A.p[i] += e * wa; B.p[i] -= e * (1 - wa); }
+      for (const x of bodies) { const f = foeOf(x), shove = Math.sin(s * TAU * 0.75 + x.id * Math.PI) * 0.5 + (x === W ? 0.35 : 0.1); face(x, toward(x, f), 1.6); x.w += Math.sin(s * TAU * shakeOf(x.len) + x.id * 2) * 5 * h * turnOf(x.len); throttle(x, cruiseOf(x.len) * 1.3 * shove); x.thrash = 0.95; x.jawTo = 0.35; x.curlTo = 0.4 * Math.sin(s * TAU * shakeOf(x.len) + x.id * 2); x.rollTo = 0.45 * Math.sin(s * TAU * 0.5) * (x.id ? -1 : 1); }
+      if (s > next) { next += 0.55; hit("bite", W, a, forwardOf(W), 0.45, true); } yield;
+    }
+    const f = forwardOf(W); for (let i = 0; i < 3; i++) L.k[i] += f[i] * chargeOf(L.len) * 0.35; hit("tear", W, noseOf(L), f, 0.7, true); rest(A); rest(B);
+  }
+
+  function* attack(by: FightBody, move: Move, dodge: boolean): Generator<void> {
+    phase = "trade";
+    if (move === "tail") { yield* tailSwing(by); yield* pass(by, 0.25); return; }
+    if (move === "slash") { yield* slash(by, dodge); yield* pass(by, 0.3); return; }
+    if (move === "paw") { yield* paws(by, 2); return; }
+    if (move === "wrap") { if (yield* wrap(by, 1.25)) { const b = foeOf(by), f = forwardOf(by); if (by.style === "arm") hit("ink", by, by.p, f, 1, false); for (let i = 0; i < 3; i++) by.k[i] -= f[i] * chargeOf(by.len) * 0.7; b.w += turnOf(b.len); } yield* pass(by, 0.4); return; }
+    const bite = move === "bite", s = (rnd() - 0.35) * 0.5, below = by.style === "whale" || by.style === "shark" ? 0.35 + rnd() * 0.4 : 0;
+    if (!(yield* charge(by, s, bite ? 0.035 : 0.012, dodge, below))) { yield* pass(by, 0.2); return; }
+    const v = by.u + 0.3 * chargeOf(by.len), n = noseOf(by), f = forwardOf(by), g = toBody(n, foeOf(by));
+    strike(by, g.at, f, v, bite ? 0.4 : 1); hit(bite ? "bite" : "ram", by, n, f, bite ? 0.8 : 1, bite || by.armed);
+    if (bite) yield* shake(by, 0.75 + rnd() * 0.35, by.style === "eel" || by.style === "croc" ? (rnd() < 0.5 ? 1 : -1) : 0); else by.cr += (rnd() - 0.5) * 6;
+    yield* pass(by, bite ? 0.25 : 0.35);
+  }
+  /** 지친 쪽이 피를 흘리며 달아난다 — 몸이 한쪽으로 기운다 */
+  function* flee(): Generator<void> {
+    phase = "flee"; const t0 = t, tilt = rnd() < 0.5 ? 0.5 : -0.5; L.hurt = Math.max(L.hurt, 0.72); let next = 0;
+    while (t - t0 < 1.05) {
+      const s = t - t0, d = toward(W, L), n = Math.hypot(...d) || 1; drive(L, [L.p[0] + d[0] / n * L.len, L.p[1] - 0.1 * L.len, L.p[2] + d[2] / n * L.len], cruiseOf(L.len) * 1.9, 1); L.rollTo = tilt; L.curlTo = 0.3 * Math.sin(s * TAU * 0.8); L.jawTo = 0.35;
+      if (crawls(W)) { face(W, d, 1.2); throttle(W, cruiseOf(W.len) * 1.2); } else drive(W, [L.p[0] - d[0] / n * W.len * 0.4, L.p[1] - (W.style === "whale" || W.style === "shark" ? 0.55 : 0) * W.len, L.p[2] - d[2] / n * W.len * 0.4], cruiseOf(W.len) * 1.5, 1.5); W.jawTo = 0.25;
+      if (s > next) { next += 0.2; hit("trail", W, L.p, [0, 0, 0], 0.35, true); } yield;
+    }
+  }
+  /** 마지막 한 방 */
+  function* finish(): Generator<void> {
+    phase = "finish"; const st = W.style;
+    if (st === "arm") yield* wrap(W, 1.6, 1);
+    else if (st === "bear" || st === "claw") { yield* paws(W, 2); if (st === "bear" && (yield* charge(W, 0.3, 0.06, false))) yield* shake(W, 0.9, 0, 1); }
+    else if (st === "bulk" || !W.armed) { if (!(yield* tailSwing(W))) { yield* charge(W, 0.1, 0.02, false); const f = forwardOf(W), n = noseOf(W); strike(W, n, f, chargeOf(W.len), 1.2); hit("ram", W, n, f, 1.2, true); } }
+    else if (st === "whale") { // 아래에서 솟구쳐 배를 들이받아 뒤집는다 — 범고래가 상어를 기절시키는 법
+      const t0 = t, d = toward(L, W), n0 = Math.hypot(d[0], d[2]) || 1; // 먼저 비스듬히 아래로 빠져 솟구칠 거리를 만든다
+      while (t - t0 < 0.6) { drive(W, [L.p[0] + d[0] / n0 * W.len * 0.7, L.p[1] - W.len * 0.75, L.p[2] + d[2] / n0 * W.len * 0.7], cruiseOf(W.len) * 2.1, 1.7); watch(L, W); yield; }
+      yield* charge(W, 0.06, 0.015, false, 1); const f = forwardOf(W), n = noseOf(W), up: V = [f[0], Math.max(0.55, f[1]), f[2]]; strike(W, toBody(n, L).at, up, chargeOf(W.len), 1); hit("ram", W, n, up, 1.4, true);
+    } else { yield* charge(W, 0.26, 0.04, false, st === "shark" ? 0.7 : 0); const f = forwardOf(W), n = noseOf(W); strike(W, toBody(n, L).at, f, W.u + 0.3 * chargeOf(W.len), 0.6); hit("bite", W, n, f, 1.2, true); yield* shake(W, 1.05, st === "eel" || st === "croc" ? 1 : 0, 1); }
+  }
+  /** 축 늘어져 뒤집힌다 — 이긴 쪽은 한 바퀴 돌아 다시 본다 */
+  function* fall(): Generator<void> {
+    phase = "fall"; bond = null; const t0 = t, turn = L.roll >= 0 ? 1 : -1, side = rnd() < 0.5 ? 1 : -1; let next = 0.1; rest(L); const away = W.yaw + side * 1.4;
+    while (t - t0 < 1.25) {
+      const s = t - t0; L.limp = Math.max(L.limp, Math.min(1, s / 0.55)); L.rollTo = turn * Math.PI * Math.min(1, s / 0.9); L.curlTo = 0.35 * turn; L.jawTo = 0.3; L.q += (-L.pitch * 1.2 - L.q) * Math.min(1, h * 3); L.w *= 1 - 1.5 * h; L.k[1] -= 0.35 * h * L.len ** 0.5; throttle(L, 0);
+      if (s < 0.6 && !crawls(W)) drive(W, [W.p[0] + Math.cos(away) * W.len, W.p[1], W.p[2] + Math.sin(away) * W.len], cruiseOf(W.len) * 1.3, 1.3); else { face(W, toward(W, L), 1.4); throttle(W, cruiseOf(W.len) * 0.3); } W.jawTo = 0;
+      if (s > next) { next += 0.22; hit("trail", W, L.p, [0, 0, 0], 0.4, true); } yield;
+    }
+  }
+  function* script(): Generator<void> {
+    yield* near(); yield* display(); yield* circle();
+    const second = foeOf(first), even = 1 - Math.abs(clamp(o.odds, 0, 1) - 0.5) * 2, meek = !L.armed && L.style === "bulk";
+    // 주고받기 — 팽팽하면 다섯, 기울면 넷. 첫 합은 비키지 못한다(첫 충돌이 늦으면 서로 빙빙 돌기만 하는 것으로 보였다). 진 쪽도 한 번은 제대로 때린다(순한 몸은 달아나기만 한다)
+    const order = even > 0.45 ? [first, second, W, L, W] : [first, second, W, W]; let misses = 0, beat = 0;
+    for (const by of order) {
+      if (t > HURRY) break; if (meek && by === L) { yield* pass(L, 0.8); continue; }
+      const list = movesOf(by), dodge = beat++ > 0 && misses < 1 && foeOf(by).style !== "bulk" && rnd() < (by === W ? 0.16 : 0.4); if (dodge) misses++;
+      yield* attack(by, list[Math.floor(rnd() * list.length) % list.length], dodge); rest(A); rest(B);
+    }
+    if (t < HURRY && !meek) {
+      if (upright(A) && upright(B)) yield* chests(3);
+      else if (A.style === "fish" && B.style === "fish" && Math.max(A.len, B.len) < 1.7 * Math.min(A.len, B.len)) yield* jawLock(1.5);
+      else if (W.armed && movesOf(W).includes("bite")) { phase = "clinch"; if (yield* charge(W, 0.2, 0.035, false)) { hit("bite", W, noseOf(W), forwardOf(W), 0.9, true); yield* shake(W, 1.15, W.style === "eel" || W.style === "croc" ? 1 : 0); } }
+    }
+    rest(A); rest(B); yield* flee(); yield* finish(); yield* fall();
+  }
+  const run = script(); let over = false;
+  return {
+    bodies, get t() { return t; }, get phase() { return phase; }, get done() { return over; },
+    step(dt) {
+      if (over || !(dt > 0)) return; const n = Math.max(1, Math.ceil(Math.min(dt, 0.25) * 120)); h = Math.min(dt, 0.25) / n;
+      for (let i = 0; i < n && !over; i++) { t += h; if (run.next().done || t >= FIGHT_LONGEST - 0.5) { over = true; phase = "done"; bond = null; L.limp = 1; } settle(); }
+    },
+    take() { const r = hits; hits = []; return r; },
+  };
+}

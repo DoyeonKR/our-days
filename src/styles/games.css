@@ -1904,8 +1904,20 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 .aqua-breed-bar b { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f9a8d4, #fde68a); }
 .aqua-breed-bar small { flex: none; color: #a9c9de; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
 .aqua-fish-danger { margin-top: 8px; }
-/* 사냥시키기(2026-12-28) — 범고래 · 북극곰 카드의 다음 먹이 한 줄 */
-.aqua-hunt { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px; border-radius: 14px; border: 1px solid rgba(253,164,175,.32); background: rgba(159,18,57,.2); }
+/* 사냥시키기 · 싸움 붙이기(2026-12-28 · 고르기 2026-12-29) — 고른 상대 한 줄 + 펼치면 목록 */
+.aqua-hunt-box { margin: 8px 0; padding: 8px; border-radius: 14px; border: 1px solid rgba(253,164,175,.32); background: rgba(159,18,57,.2); }
+.aqua-hunt { display: flex; align-items: center; gap: 8px; }
+.aqua-odds { display: inline-block; padding: 0 8px; border-radius: 999px; background: rgba(255,255,255,.14); color: #e2f1fb; font-size: 12px; font-family: var(--font-micro); line-height: 18px; white-space: nowrap; }
+.aqua-odds.is-good { background: rgba(52,211,153,.24); color: #a7f3d0; }
+.aqua-odds.is-even { background: rgba(251,191,36,.24); color: #fde68a; }
+.aqua-odds.is-bad { background: rgba(251,113,133,.28); color: #fecdd3; }
+.aqua-hunt-pick { margin-top: 8px; }
+.aqua-hunt-pick > summary { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; border: 1px solid rgba(253,164,175,.3); color: #fecdd3; cursor: pointer; font-size: 15px; font-family: var(--font-body); line-height: 24px; list-style: none; }
+.aqua-hunt-pick > summary::-webkit-details-marker { display: none; }
+.aqua-hunt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: 296px; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.aqua-hunt-list button { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 8px; border-radius: 12px; border: 1px solid transparent; background: rgba(255,255,255,.06); color: inherit; text-align: left; }
+.aqua-hunt-list button.is-on { border-color: #fda4af; background: rgba(253,164,175,.18); }
+.aqua-hunt-list b { font-size: 15px; font-family: var(--font-body); line-height: 24px; }
 .aqua-hunt strong { font-size: 15px; font-family: var(--font-body); line-height: 24px; }
 .aqua-btn.is-danger { flex: none; background: #fda4af; border-color: #fda4af; color: #4c0519; }
 .aqua-hunt-note { margin-top: 8px; }

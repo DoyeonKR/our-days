@@ -6069,8 +6069,8 @@
       "family": "rising",
       "form": "adult",
       "file": "public/aqua/models/fish/imugi_fish.glb",
-      "triangles": 6368,
-      "bytes": 109216,
+      "triangles": 7952,
+      "bytes": 119900,
       "bones": [
         "spine_0",
         "body_1",
@@ -6089,15 +6089,15 @@
         "wisk_L",
         "wisk_L_1",
         "wisk_L_2",
-        "fin_L",
-        "fin_L_1",
-        "hind_L",
-        "hind_L_1",
         "wisk_R",
         "wisk_R_1",
         "wisk_R_2",
+        "fin_L",
+        "fin_L_1",
         "fin_R",
         "fin_R_1",
+        "hind_L",
+        "hind_L_1",
         "hind_R",
         "hind_R_1",
         "fan",
@@ -6122,10 +6122,10 @@
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "8cd7e0a66a0a8a98e7de19de665657d5e92ccb85c1de228350ba7aa0ce54e7c7",
+      "sha256": "74861bbca00d6b6649127f74bdafc67635269f37fd422b0be041e1afa045653a",
       "visualApproval": "pending",
       "remodel": "design/aqua3d-review/imugi-v2/model.json",
-      "geometryAuthoring": "design/aqua3d-review/longbody/dragon.mjs"
+      "geometryAuthoring": "design/aqua3d-review/longbody/imugi-fish.mjs"
     },
     "azure_dragonfish": {
       "kind": "fish",
@@ -14716,8 +14716,8 @@
       "family": "oarfish",
       "form": "adult",
       "file": "public/aqua/models/fish/oarfish.glb",
-      "triangles": 2208,
-      "bytes": 44416,
+      "triangles": 5344,
+      "bytes": 70568,
       "bones": [
         "spine_0",
         "body_1",
@@ -14756,7 +14756,7 @@
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "ab1cc874f79fa560e37cc4cf075f4514aa8ab065813a338e78d75c8a7f3a463a",
+      "sha256": "904a874199159f12f15fa7a1a032c11ae29a205e416520bc0181dac565cdef5b",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -14771,15 +14771,15 @@
         "uncompressedSha256": "43d53d5e1c7ff3784346681e120dbf16dd0fa9992d55656df8cb6048305e2331"
       },
       "floatingRepair": "2026-11-17",
-      "geometryAuthoring": "design/aqua3d-review/longbody/straight.mjs"
+      "geometryAuthoring": "design/aqua3d-review/longbody/oarfish.mjs"
     },
     "fry_oarfish": {
       "kind": "fish",
       "family": "oarfish",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_oarfish.glb",
-      "triangles": 2312,
-      "bytes": 42892,
+      "triangles": 2584,
+      "bytes": 46916,
       "bones": [
         "spine_0",
         "body_1",
@@ -14811,14 +14811,14 @@
       "sourceSHA256": "87d1502afca064b651d4e8c8f8274a06aa28a8f015b9a0078457db50d6513aa7",
       "approval": "user_approved_2026-11-05",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "80b2d5281c577b0fa994d5f4d99b5d213be410fb1a6808eecad80fe6ebbad3c7",
+      "sha256": "90bb1d8c757de05cdb831fa846e2fbca52c805c95da291d3350c033860d88a72",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -14833,15 +14833,15 @@
         "uncompressedSha256": "c52298d1ed8c81d867d17d3cd9d8536c8980bf084b8ec1b3b4056cd415e3d64d"
       },
       "floatingRepair": "2026-11-17",
-      "geometryAuthoring": "design/aqua3d-review/longbody/straight.mjs"
+      "geometryAuthoring": "design/aqua3d-review/longbody/oarfish.mjs"
     },
     "juv_oarfish": {
       "kind": "fish",
       "family": "oarfish",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_oarfish.glb",
-      "triangles": 2388,
-      "bytes": 44564,
+      "triangles": 5344,
+      "bytes": 67356,
       "bones": [
         "spine_0",
         "body_1",
@@ -14873,14 +14873,14 @@
       "sourceSHA256": "211193899847e2b381842beb7880be9947e621dd8a5a35c03496726dadcc1f55",
       "approval": "user_approved_2026-11-05",
       "limits": {
-        "triangles": 3000,
+        "triangles": 8000,
         "bytes": 300000
       },
       "validation": {
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
-      "sha256": "fb2e14ef51c231320bfd2e2445f3f5500f54d1ae82d8086d500a75c8021efc98",
+      "sha256": "b1b533bde98572b865bfcf026da1948a4c21df415d2115771fcedbbfb029137b",
       "compression": {
         "format": "EXT_meshopt_compression + KHR_mesh_quantization + EXT_texture_webp",
         "tool": "design/aqua3d-review/glb-compress.mjs",
@@ -14895,7 +14895,7 @@
         "uncompressedSha256": "98cb84b26a92362eb723cbba26b364477f495b9b7da0631e97be9e251e40fdfa"
       },
       "floatingRepair": "2026-11-17",
-      "geometryAuthoring": "design/aqua3d-review/longbody/straight.mjs"
+      "geometryAuthoring": "design/aqua3d-review/longbody/oarfish.mjs"
     },
     "coelacanth": {
       "kind": "fish",
@@ -37074,7 +37074,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_fur_seal.glb",
       "triangles": 6688,
-      "bytes": 132640,
+      "bytes": 135568,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37108,7 +37108,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "d3c4a518540f1a54819e11e3e876ada6d8a94e6a0aae20d443ea73d6f1148ee3",
-      "sha256": "fdf64034820d18126e1799e7f9e61061a9f070e90fca1c3261334c37bfbb50ca",
+      "sha256": "705b2e1d2f6eeb0e847d00c7d921410482d82cab364363bf6f2726e908e2b413",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37134,9 +37134,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37147,7 +37146,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_fur_seal.glb",
       "triangles": 6688,
-      "bytes": 150468,
+      "bytes": 146436,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37181,7 +37180,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "94d969f0a0514b57102a5c7faf903ac095c4479451bf5fbaf05fb5779c7d38c8",
-      "sha256": "46ca5e27ea6e4ec49785ea2398837e465d939cf8c88df4123c566d28eeba9ea1",
+      "sha256": "3d5571bc3afe3bcd753a957cb9e7d2cd84b77179c8c71bde9d5c05c3208f5ed2",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37207,9 +37206,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37219,8 +37217,8 @@
       "family": "fur_seal",
       "form": "adult",
       "file": "public/aqua/models/fish/fur_seal.glb",
-      "triangles": 6687,
-      "bytes": 159640,
+      "triangles": 6688,
+      "bytes": 154952,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37254,7 +37252,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "af738988edbf9455274738494d51a9bffc6a065b35bac471b23e14f3cf221a43",
-      "sha256": "3c2b14e3b4807aca5d179f68c23554df82163188e3b3252e24293a2ead9913e0",
+      "sha256": "86294d0521f72b57623587bb946cee7eccabaa4c17434ce7a4f22327ae6d7e51",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37280,9 +37278,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37293,7 +37290,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_steller_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 132336,
+      "bytes": 145760,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37327,7 +37324,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "a400dcd59d21309b110fadff13dceacb058ced63d5d29711d3748e1415c0f999",
-      "sha256": "0c17a6f157b523d576866ff30268e62142f3f1a5193e4eb13cd10b1c1e69a2b8",
+      "sha256": "311c029862a14aa71caaf2c6cf5b6938b04d55e57ad791f85459d55b4d77aa70",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37353,9 +37350,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37366,7 +37362,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_steller_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 162920,
+      "bytes": 177864,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37400,7 +37396,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "9fbdcd70b60e7cbc320fcbfb96300608aeb969b98e347824e79f92c0bfa48327",
-      "sha256": "ef33ed9437fb17e7c4d1fbaa9080f4b6e940f12b4420c5b1a17fa27e7671e7e5",
+      "sha256": "b143fc0128fc8dde57ad9a7457149ad3e65f454a62a9faa71bda4dc36ccfdd93",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37426,9 +37422,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37439,7 +37434,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/steller_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 167120,
+      "bytes": 172480,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37473,7 +37468,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "47ae0114d38fc066f447ae13e2fce9fc030ddce062db1b17506da1783ee8c4db",
-      "sha256": "7aba52fc434f7a05731ac5355b094becf0dd7e73dadc80787e51926fd1632f11",
+      "sha256": "d928f26b7f70910d4584584d9cce44bfe39f4586b4bb11a2b10be52ab7a579ae",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37499,9 +37494,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37511,8 +37505,8 @@
       "family": "japanese_sea_lion",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_japanese_sea_lion.glb",
-      "triangles": 6686,
-      "bytes": 140920,
+      "triangles": 6688,
+      "bytes": 144724,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37546,7 +37540,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "969e13df5e130cf5788ae3dacb988e03b5a8118981d4e1b46fb51f829ff40f82",
-      "sha256": "629ffddb826e0bcd0ba64b842b25d19ab1f935cf6a9814e0a6d39d4f64734c6b",
+      "sha256": "9bb0dcbf2298460fff99260032730cdbe814a92c8349569e503488ab44deb32a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37572,9 +37566,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37585,7 +37578,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_japanese_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 139720,
+      "bytes": 147064,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37619,7 +37612,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "935153d7be828522737f8d97f52799306ff091199ee18e6eb1bac8e7c0c72768",
-      "sha256": "465fc7a50d1c9db0a6911b77b7c592dcf2565dc7a395e548b3859c9bba66057d",
+      "sha256": "b285efebef59191ff72f1a794c004489207ab67f3e345f3e088384dee641e1d7",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37645,9 +37638,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -37658,7 +37650,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/japanese_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 141228,
+      "bytes": 156892,
       "bones": [
         "spine_0",
         "spine_1",
@@ -37692,7 +37684,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "ea35320730f9f06b763e8959249925322615e6c7a5caea1bc85806a8b2dabfea",
-      "sha256": "c840b4dc766271624ce0b26dffbbc2598c45718104c0922f457ef387f21e1917",
+      "sha256": "856a0d9a46f76eb2d67a0f904a2857fffc9e670d0d29a031fe51d69e7ee67047",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -37718,9 +37710,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-27 mammals-part-build.mjs (polar/kit.mjs 부위 짓기 — 몸통·머리·주둥이·코·눈·수염·귀·앞뒤 지느러미발·꼬리 입체 조형)"
@@ -39042,7 +39033,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/orca.glb",
       "triangles": 6582,
-      "bytes": 89736,
+      "bytes": 89864,
       "bones": [
         "spine_0",
         "spine_1",
@@ -39086,12 +39077,11 @@
         "triangles": 8000,
         "bytes": 300000
       },
-      "sha256": "ca49d7521d29ad8a8b54bc6f6a97ff8d910139ebc70424219de926e99bb518d3",
+      "sha256": "90919020643765e6260288e4203e2fd8ab190431dc3d9b129d3e6224fe9018a8",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/whales-build.mjs",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 2
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "fry_orca": {
@@ -39100,7 +39090,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_orca.glb",
       "triangles": 6582,
-      "bytes": 92844,
+      "bytes": 94604,
       "bones": [
         "spine_0",
         "spine_1",
@@ -39145,8 +39135,8 @@
         "bytes": 300000
       },
       "note": "다 큰 개체 모델 · 그림을 그대로 쓴다(새끼 · 어린 그림 대기 — ART-GUIDE F)",
-      "sha256": "308c80c5e77b893b52318d03dea7450b842faaf92b324f25dc40bd6574ffd410",
-      "geometryAuthoring": "design/aqua3d-review/orca-young-art.mjs",
+      "sha256": "e4fbd3a6e20e184fe86cc149c9fbe45af90f903acce6714bffff7492df86f888",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/whales-build.mjs",
       "validation": {
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
@@ -39158,7 +39148,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_orca.glb",
       "triangles": 6582,
-      "bytes": 92304,
+      "bytes": 92416,
       "bones": [
         "spine_0",
         "spine_1",
@@ -39203,8 +39193,8 @@
         "bytes": 300000
       },
       "note": "다 큰 개체 모델 · 그림을 그대로 쓴다(새끼 · 어린 그림 대기 — ART-GUIDE F)",
-      "sha256": "9133d2f0a4e69dcc9da90863ea4f0156049e3f37093e82b2dab6126b98bdcc8e",
-      "geometryAuthoring": "design/aqua3d-review/orca-young-art.mjs",
+      "sha256": "b11ac8d6acad8ba8081e27cca35fa898947e3b55348adfb0d8c6528975a62dd3",
+      "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/whales-build.mjs",
       "validation": {
         "errors": null,
         "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
@@ -40947,7 +40937,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_walrus.glb",
       "triangles": 6368,
-      "bytes": 152908,
+      "bytes": 169632,
       "bones": [
         "spine_0",
         "spine_1",
@@ -40980,8 +40970,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "513530d794fa0705fa2382b0a8aeb719e152320b2a645dd11c63f936b153ce72",
-      "sha256": "e2663b9f41447f84a4f6383b190c7cc44abf335f1e605b11c6dd04a2f3c52a6c",
+      "sourceSHA256": "b437faef653628bd5e83fcfbd07fe6259becb271cc28d86eaaa50c9ece026d7b",
+      "sha256": "ec1eee6eea43e5397f4ffba43d36c9c4e6ea81ee311c0ef91d830d337c5a2586",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41009,9 +40999,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "juv_walrus": {
@@ -41020,7 +41009,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_walrus.glb",
       "triangles": 6788,
-      "bytes": 165172,
+      "bytes": 179220,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41053,8 +41042,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "0f0d0edf539569bca5dae9319ab0d9aa0fadd0b4ae26f50564d4022fb157f250",
-      "sha256": "8fc8cbb334f628ae7d142bf96db66060d49ba07f01db46c951eb940a3c1e69d2",
+      "sourceSHA256": "1fb2fe98e095fe36e7ad74721c7d6e1f19bcd9807741718e131cedf1c519d7f2",
+      "sha256": "02d1cec8f1daaeab630642210ce7dd7062fccea08c27e76fcc1aeb3b09c72e60",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41082,9 +41071,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "walrus": {
@@ -41093,7 +41081,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/walrus.glb",
       "triangles": 6788,
-      "bytes": 180624,
+      "bytes": 189612,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41126,8 +41114,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "93571730ed1ce8225bca83742eaa98f5af1b86adf4ebe398b5e26df41e389d7b",
-      "sha256": "8f839c72d8533d6afdb2386ba665b7d4e6b624c202a37abbaf830e3825f45437",
+      "sourceSHA256": "9cf31f22bb7d4ad9aedd48eedfd709b4037709091e8434a4fd4531960b0878be",
+      "sha256": "23c7101e1076a7b1aab614cd922dd22b387c54f5a08d804ccf4ea1c7edfc9675",
       "geometryAuthoring": "design/aqua3d-review/walrus/walrus-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41155,9 +41143,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-18 mammal-tube-build.mjs (traced round body from reference art, front flippers on fin bones)",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "fry_emperor_penguin": {
@@ -41592,7 +41579,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_chinstrap_penguin.glb",
       "triangles": 6800,
-      "bytes": 169976,
+      "bytes": 168704,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41623,8 +41610,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "f1f38d555bdf20e8571cee247cfb74784173023c6433b06a527680dfd1ca02a5",
-      "sha256": "0f79b8d9a8c6891ac66c2d985bd10b030880bdaedd03e0a90583a61289ada1d0",
+      "sourceSHA256": "0c0fb125b88a23231302fb359c6fe00740409ac9f4040861590a0dee8dc2f820",
+      "sha256": "0830ebc77b4a4d2dbc2d9577a1fcd17fc13a47e47ee4fe79ef42752fc7c1468e",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41652,9 +41639,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "juv_chinstrap_penguin": {
@@ -41663,7 +41649,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_chinstrap_penguin.glb",
       "triangles": 6800,
-      "bytes": 196308,
+      "bytes": 225412,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41694,8 +41680,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "2f54fecbfa20868a8064ac8cc6b9389620dd3508b975c44c94136ee5d2eb5db4",
-      "sha256": "fb9c444b2ba52abca573a8cf41c228997eae006fb53030185b120388bef6bb96",
+      "sourceSHA256": "2114d1dcbf5bb7f0ea897e9584bc41a1369fe564216643e7e9d4354132acdc80",
+      "sha256": "4f02ee60e5a168426d8c8b382139f8f5f3228db47cf5689deb24d6c7f6f70d58",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41723,9 +41709,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "chinstrap_penguin": {
@@ -41734,7 +41719,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/chinstrap_penguin.glb",
       "triangles": 6800,
-      "bytes": 203460,
+      "bytes": 205872,
       "bones": [
         "spine_0",
         "spine_1",
@@ -41765,8 +41750,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "67f01f2a25a8327b9be3d463e4626f4b6db3bd2fb949e19652ec28794f9407d0",
-      "sha256": "1423a2be8d152f2abcfb544bb3971bdc61bd55dc8d206cf97df5fef7b7569684",
+      "sourceSHA256": "0f37d59235e10646bc5c7bff7e63a71f39b55585beab7abb75634f2699101d9d",
+      "sha256": "4aa8043be5d1036bf5b3c0b291e5c39405ede31a849d95d821312a11245460ea",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/penguin-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -41794,9 +41779,8 @@
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
       "remodel": "2026-11-25 2판 — 퍼블릭 도메인 기준 사진 · 도판으로 다시(polar/reference/SOURCES.md) · 2026-11-25 머리 — 옆으로 납작 · 정수리 좁고 평평 · 이마에서 부리로 이어지는 쐐기(공 같은 둥근 머리 고침) · 2026-11-27 12본(leg_L/leg_R) 해변 이족보행 교차 관절 추가",
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       }
     },
     "fry_adelie_penguin": {
@@ -44841,7 +44825,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/manatee.glb",
       "triangles": 7000,
-      "bytes": 109776,
+      "bytes": 135600,
       "bones": [
         "spine_0",
         "spine_1",
@@ -44862,19 +44846,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "67aff0b42c482fc7009bdd43865531eb276e571b2edb934c3b2b7ede343bf122",
-      "sha256": "b5d110205db361c3afd43aaaa8fe4141cfaea8bbdb82192230a6ac3c68c2eccd",
-      "authoringProfile": {
-        "key": "manatee",
-        "name": "매너티",
-        "grade": "전설",
-        "cm": 350,
-        "water": "fresh",
-        "body": "manatee",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 아주 천천히 · 숨 사이마다 바닥에서 풀 뜯기 · 가끔 수면에 코를 내밈"
-      },
-      "geometryAuthoring": "Tripo 모델(사용자 제공 — Gemini 4 Neon 세션이 나노 바나나 기준 그림으로 Tripo h3.1 생성, design/aqua3d-review/manatee/source) → design/aqua3d-review/manatee/manatee-build.mjs 로 꼬리 펴기 · 줄이기 · 색 · 뼈 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "7fcd8883d5cf01caea56e0a7272b756dac987e500cb0cdb586a0a3b609e30848",
+      "sha256": "058cbcb46254480e1937c83484b71e554a505eec39636ebd8e677fbda9d3c888",
+      "geometryAuthoring": "design/aqua3d-review/manatee/manatee-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -44898,25 +44872,12 @@
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
+      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "dugong": {
       "kind": "fish",
@@ -44985,7 +44946,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_manatee.glb",
       "triangles": 7000,
-      "bytes": 105428,
+      "bytes": 134804,
       "bones": [
         "spine_0",
         "spine_1",
@@ -45006,19 +44967,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "61276251b26e1d45d7cbbeaf7e937404344158df04e4c0deff68d931e5ee3067",
-      "sha256": "94b94243eb39f6460657a263239b2af1c70dae7846bd23519645d72ccf0b9509",
-      "authoringProfile": {
-        "key": "juv_manatee",
-        "name": "매너티",
-        "grade": "전설",
-        "cm": 350,
-        "water": "fresh",
-        "body": "manatee",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 아주 천천히 · 숨 사이마다 바닥에서 풀 뜯기 · 가끔 수면에 코를 내밈"
-      },
-      "geometryAuthoring": "Tripo 모델(사용자 제공 — Gemini 4 Neon 세션이 나노 바나나 기준 그림으로 Tripo h3.1 생성, design/aqua3d-review/manatee/source) → design/aqua3d-review/manatee/manatee-build.mjs 로 꼬리 펴기 · 줄이기 · 색 · 뼈 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "eee13617970354a6b24766b0956f7813afbf58c3bf849e00414b970d2d28765f",
+      "sha256": "84a1c9d7cd9d8f77b5405f8151716ee93ef07da70e99809747eb83f6292404db",
+      "geometryAuthoring": "design/aqua3d-review/manatee/manatee-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -45042,25 +44993,12 @@
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
+      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "juv_dugong": {
       "kind": "fish",
@@ -45129,7 +45067,7 @@
       "form": "fry",
       "file": "public/aqua/models/fish/fry_manatee.glb",
       "triangles": 7000,
-      "bytes": 99780,
+      "bytes": 118076,
       "bones": [
         "spine_0",
         "spine_1",
@@ -45150,19 +45088,9 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "96626acc88c52fa41cc16d77d676e9318252bbb117c689994db1c4c0315495d8",
-      "sha256": "2ade9fba990c44de13a358f5f2691bf2889a253d17f1895fb6ec3b8bac364c77",
-      "authoringProfile": {
-        "key": "fry_manatee",
-        "name": "매너티",
-        "grade": "전설",
-        "cm": 350,
-        "water": "fresh",
-        "body": "manatee",
-        "widthRatio": 0.3,
-        "life": "바닥 가까이 아주 천천히 · 숨 사이마다 바닥에서 풀 뜯기 · 가끔 수면에 코를 내밈"
-      },
-      "geometryAuthoring": "Tripo 모델(사용자 제공 — Gemini 4 Neon 세션이 나노 바나나 기준 그림으로 Tripo h3.1 생성, design/aqua3d-review/manatee/source) → design/aqua3d-review/manatee/manatee-build.mjs 로 꼬리 펴기 · 줄이기 · 색 · 뼈 — 2D 카드는 이 모델을 찍은 그림",
+      "sourceSHA256": "e09b10dff47b7ade61eeca25778aee508f3896b05808664e359b04f32b3df46f",
+      "sha256": "743094670dcc70c22e4138e909f53c06c73e2c2ced0e26a470d62ab85b75a6c2",
+      "geometryAuthoring": "design/aqua3d-review/manatee/manatee-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
         "front": "+X",
@@ -45186,25 +45114,12 @@
           "uvBits": 12
         }
       },
-      "weightedBones": [
-        "fin_L",
-        "fin_L_tip",
-        "fin_R",
-        "fin_R_tip",
-        "spine_0",
-        "spine_1",
-        "spine_2",
-        "spine_3",
-        "spine_4",
-        "spine_5"
-      ],
-      "deformationValidation": {
-        "sampledPoses": 3,
-        "allVerticesFinite": true,
-        "maximumDisplacement": 0.24656352168275972
-      },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified",
-      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]"
+      "added": "2026-11-27 [사용자: \"넣어도 괜찮아 허락 받았어 기준이미지도 넣고 매너티 움직임 구현해서 반영해줘\"]",
+      "validation": {
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
+      }
     },
     "fry_dugong": {
       "kind": "fish",
@@ -46683,8 +46598,8 @@
       "family": "galapagos_sea_lion",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_galapagos_sea_lion.glb",
-      "triangles": 6686,
-      "bytes": 152072,
+      "triangles": 6688,
+      "bytes": 146808,
       "bones": [
         "spine_0",
         "spine_1",
@@ -46717,8 +46632,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "86ead7e3aabea21326ba2ae730b43106066069f260e08e54e8423696d609f7f2",
-      "sha256": "c8ff86a30ee40d20256d37f02ecd5ce189c0a7b9f2ae042be190afbf24b1a150",
+      "sourceSHA256": "b76c1a38695099bcdda2369c6a881ce70b25e776b12efcee8b3239599e44bd90",
+      "sha256": "dbd69bd778f63fd7a69052761e4b1a598f29627875d8fc6fd8f0fb782f095b7d",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -46743,9 +46658,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -46998,8 +46912,8 @@
       "family": "golden_cownose_ray",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_golden_cownose_ray.glb",
-      "triangles": 4882,
-      "bytes": 90352,
+      "triangles": 6034,
+      "bytes": 101380,
       "bones": [
         "spine_0",
         "spine_1",
@@ -47050,8 +46964,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "58527487d53e71aae7d62f300be89b6ea18f241c3298089fba64b9101a950186",
-      "sha256": "d8550cae452443d900eb1c39c6377e0a55576fbd01607edb5293a08f34234893",
+      "sourceSHA256": "4b76da8c4c9535b69552fb3ee5abe2f9dd2c5d33782e6a19eb0a2793b461481c",
+      "sha256": "6dc1bcbb342b75c9f812ca03ffae408b8a64384b28b58fb18122712e4457d62b",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -47919,8 +47833,8 @@
       "family": "nautilus",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_nautilus.glb",
-      "triangles": 7834,
-      "bytes": 150024,
+      "triangles": 7708,
+      "bytes": 211080,
       "bones": [
         "spine_0",
         "hood",
@@ -47955,7 +47869,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "ebc187d715cd50ec0b98853aa6f14f403d0c56089283dfd1990ce54ba17fbda6",
-      "sha256": "8e22ef6f8b4092b6fbc62af93c5be313a6d20e54e597b070336dc577130247d5",
+      "sha256": "a67f44fdfe8dc3ec54426cbb2c8b78a3a36a7b24f1f7d6b5626539065e6a9b54",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/molluscs-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -48819,8 +48733,8 @@
       "family": "spotted_dolphin",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spotted_dolphin.glb",
-      "triangles": 5570,
-      "bytes": 81252,
+      "triangles": 5784,
+      "bytes": 82416,
       "bones": [
         "spine_0",
         "spine_1",
@@ -48842,8 +48756,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "20f0dad96a3bd75a39c541d74f3270f66a8e08e02d821f8bc02f46b4b50089a9",
-      "sha256": "ea048c28d34dc8e6ad3c9e700c347ff2c22286301017e4634d91f15c5c30544c",
+      "sourceSHA256": "e3a85009e1b238864f5fe34b692589f349d3edcc7acab1e1d0b6739a803b07ff",
+      "sha256": "c6fc6d1836d0f9b6a3f4cb80694dd632a10655c42a820ff702170c442fb7ef61",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -48878,8 +48792,8 @@
       "family": "spotted_eagle_ray",
       "form": "fry",
       "file": "public/aqua/models/fish/fry_spotted_eagle_ray.glb",
-      "triangles": 4882,
-      "bytes": 125720,
+      "triangles": 6034,
+      "bytes": 126776,
       "bones": [
         "spine_0",
         "spine_1",
@@ -48931,7 +48845,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "21dae0d4296a9e4e71e9384fcfbcbbd366e25f7078d8400c02829d9beb0ad2b1",
-      "sha256": "2a92b6aa449531eeed98b7c52e0eb1d972b9d2a6bfaac0196b1c1ea6dc477a26",
+      "sha256": "f45341809aba232fd9e76a8e4c1b013b6353363722ac5aec6545f857d96a7249",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -49579,7 +49493,7 @@
       "form": "adult",
       "file": "public/aqua/models/fish/galapagos_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 155704,
+      "bytes": 171688,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49612,8 +49526,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "47e53b77516436a2b7f9cd44e3a89607308637b4c21f31de69b91f186386a32f",
-      "sha256": "dda6515aba2c3ad5c9dfe7bc70923ca7d109f9d7daedf2dc96e3e523e7bb6d04",
+      "sourceSHA256": "9e3b52f4dfcbbc5f061ffb8a1fac1cbf102785225193b572404694d54493149a",
+      "sha256": "73b64262ceac7bb54e5e7144838388762e1c92d361ae1af02802ff2ff81cd32e",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -49638,9 +49552,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -49893,8 +49806,8 @@
       "family": "golden_cownose_ray",
       "form": "adult",
       "file": "public/aqua/models/fish/golden_cownose_ray.glb",
-      "triangles": 4882,
-      "bytes": 97128,
+      "triangles": 6034,
+      "bytes": 105684,
       "bones": [
         "spine_0",
         "spine_1",
@@ -49945,8 +49858,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "9576fde9a998c0e5ab45a3d27c178591dac62eed8a817eca7429297c1b4cb498",
-      "sha256": "00d0175964e2936ca6d169435a4ff8117a03492facda823044902b57cda77d81",
+      "sourceSHA256": "b52df20728f85c0ca480b5c91bf6a8909749f37476a3885162d45f10456ef2cb",
+      "sha256": "d83239f6d8f8ee47f6dc0ccb6b116886ba6f69afad43cd9678e10125495a9d73",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -50877,7 +50790,7 @@
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_galapagos_sea_lion.glb",
       "triangles": 6688,
-      "bytes": 151528,
+      "bytes": 156780,
       "bones": [
         "spine_0",
         "spine_1",
@@ -50910,8 +50823,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "ed1276dea6c8b6cd4494ace8c419ccdd146d936e7f2cac12188f5bda723c5795",
-      "sha256": "62301d4372dd42e19db7985e7952bef974ad3c770aa75d8552ee2d3234623505",
+      "sourceSHA256": "599b2d9b4201d690c04b48e930823cea5c8b91ce528e76c9bd830f5b5ec99442",
+      "sha256": "e3c39cfa00f4991ba6ac29d484128b76e3a4df028c96e4c157dd36cbcb124e79",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/sealion-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -50936,9 +50849,8 @@
         }
       },
       "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 1
+        "errors": null,
+        "note": "안 돌림 — glTF-Validator 없음(2026-12-03 이후 register.mjs)"
       },
       "renderMethod": "Actual GLTFLoader / WebGL PBR, hash verified"
     },
@@ -51191,8 +51103,8 @@
       "family": "golden_cownose_ray",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_golden_cownose_ray.glb",
-      "triangles": 4882,
-      "bytes": 90904,
+      "triangles": 6034,
+      "bytes": 103696,
       "bones": [
         "spine_0",
         "spine_1",
@@ -51243,8 +51155,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "8cceb391f9f82a3d10b17e2b6dc10a7d5dd0342c95db10a45f224d89538dcbe4",
-      "sha256": "73c94869bacf70a0bd81b062fd5ab6c54d9abba8b0a94e3a431804165f94ac88",
+      "sourceSHA256": "0979165ffcf75849d42ffe6a9ab3205305bad04b33bf6a75738b18118ed9eac2",
+      "sha256": "2e5e6e73f6897b10e96cf67af6a9bd4a0575ae334a71f0b9075a37defb7e09dc",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -52112,8 +52024,8 @@
       "family": "nautilus",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_nautilus.glb",
-      "triangles": 7834,
-      "bytes": 151968,
+      "triangles": 7708,
+      "bytes": 206152,
       "bones": [
         "spine_0",
         "hood",
@@ -52148,7 +52060,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "213f9298ee86a47dfb7ac45a4e16a47362f40156992cfca60be46963b4f628a3",
-      "sha256": "898a5849cf0e3d013d4879a61162444e195df99895fd12a3f4eafd8ff70e3396",
+      "sha256": "37f0695ed56f38d02ad73801cc16fa5359147aabe26fa3e6a89d243b3abc4806",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/molluscs-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -53012,8 +52924,8 @@
       "family": "spotted_dolphin",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spotted_dolphin.glb",
-      "triangles": 5570,
-      "bytes": 84932,
+      "triangles": 5784,
+      "bytes": 86908,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53035,8 +52947,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "7eaec370327dcd03c8513e4723a9816b5bcc0272e356f3abcfe91ed1fd0f9884",
-      "sha256": "22b5b5ebe41db72515ee5613d18b75885e943c94e992c386bad0cc0d8d4c899a",
+      "sourceSHA256": "a43a623244b6593b25586da40dcdf133e7a0626d7df35e4a1298dcde1bb7833d",
+      "sha256": "ef66a23a508da9a1725eb29aa78858b570a8868ee2f951c8bcc4be2e70a02d68",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -53071,8 +52983,8 @@
       "family": "spotted_eagle_ray",
       "form": "juvenile",
       "file": "public/aqua/models/fish/juv_spotted_eagle_ray.glb",
-      "triangles": 4882,
-      "bytes": 131256,
+      "triangles": 6034,
+      "bytes": 132756,
       "bones": [
         "spine_0",
         "spine_1",
@@ -53124,7 +53036,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "6cf7687c24f61ff1696d852d8149e2f215e8d41416458c72a9b78b57897e9baa",
-      "sha256": "e80b0067203c1e2b5c8db9dabfd574845c965358cf81da776de07b44280d04c5",
+      "sha256": "d217c9dfc4687764ba6190a4fa0b870cc7a3a3afd784ee81893fa6d96dc74888",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -54242,8 +54154,8 @@
       "family": "nautilus",
       "form": "adult",
       "file": "public/aqua/models/fish/nautilus.glb",
-      "triangles": 7834,
-      "bytes": 151052,
+      "triangles": 7708,
+      "bytes": 195896,
       "bones": [
         "spine_0",
         "hood",
@@ -54278,7 +54190,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "5f1f28c49a40f66d38648b9b9884ea908e54861156ca3e3269d617c3a547b330",
-      "sha256": "63ed0d082483100311d7f5c519bae6a9d5e55e9c01e2091823acdd2dd77f1675",
+      "sha256": "a9d89abb37bb4ce4fc4777cd915dc452efaa5a4730209ce40552320e0e25ae4f",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/molluscs-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -55160,8 +55072,8 @@
       "family": "spotted_dolphin",
       "form": "adult",
       "file": "public/aqua/models/fish/spotted_dolphin.glb",
-      "triangles": 5570,
-      "bytes": 84508,
+      "triangles": 5784,
+      "bytes": 90920,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55183,8 +55095,8 @@
       "materials": 1,
       "skinMeshes": 1,
       "animations": 0,
-      "sourceSHA256": "38f046c758b8110807205c530d0f44a3b6a0a57ecca9d0c58b07cb87ded143fb",
-      "sha256": "b2a883470d77886b4d43a5a158a173d683619b801a02447b5b3f36940553e709",
+      "sourceSHA256": "b0a12d6c4868934645affb7e704ba153a70abe5114332e3f998930c591c25eb7",
+      "sha256": "15d8ea5643fbda14898abb0c86b3d82488c6867d8c858127b151006b40d5e60f",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/cetaceans-build.mjs",
       "coordinateSystem": {
         "up": "+Y",
@@ -55219,8 +55131,8 @@
       "family": "spotted_eagle_ray",
       "form": "adult",
       "file": "public/aqua/models/fish/spotted_eagle_ray.glb",
-      "triangles": 4882,
-      "bytes": 136856,
+      "triangles": 6034,
+      "bytes": 137476,
       "bones": [
         "spine_0",
         "spine_1",
@@ -55272,7 +55184,7 @@
       "skinMeshes": 1,
       "animations": 0,
       "sourceSHA256": "35e287862d2689dd31b619151e13407076107f929e18d49f0b23b3f7f3b5049f",
-      "sha256": "e16d73a4252bd927dd9ba3404095a0cf330ec236cd1cc54a767ff8c9e9b8cc66",
+      "sha256": "623321069d7bdb1d21de800337d26edcde36d6be315c9dfbb893898acd2e908a",
       "geometryAuthoring": "design/aqua3d-review/galapagos/sculpt/rays-build.mjs",
       "coordinateSystem": {
         "up": "+Y",

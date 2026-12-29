@@ -3,10 +3,13 @@
 import { ALL_FORMS, fishName, type AquaState } from "./aquarium.ts";
 import { lifeDays, type LifeEntry, type LifeRef, type Memorial } from "./aqualife.ts";
 import { MORPH_INFO } from "./aquamorph.ts";
+import { isArmed } from "./brawl.ts";
 import { spotOf } from "./fishing.ts";
 import { josa } from "./josa.ts";
 import { kstDate } from "./kst.ts";
 
+/** 이긴 쪽이 먹었나 — 이빨 없는 고래에게 진 물고기는 먹힌 게 아니라 쓰러졌다(lib/brawl). 모르는 모습이면 먹힌 것으로 */
+const ateIt = (by: LifeRef | undefined) => { const f = by && ALL_FORMS.find((x) => x.key === by.key); return !f || isArmed(f.family); };
 /** 그림 key → 모습 이름(코브라 구피 · 구피 치어 …). 모르는 key 면 '물고기' */
 export function formName(key: string): string {
   const f = ALL_FORMS.find((x) => x.key === key);
@@ -47,7 +50,7 @@ export function storyLine(e: LifeEntry, c: StoryCtx): [string, string] {
 
 /** 추모 칸 한 줄 — 까닭 · 함께한 날 */
 export function memorialLine(m: Memorial, a: Pick<AquaState, "life">): { name: string; form: string; cause: string; span: string } {
-  const cause = m.cause === "eaten" ? `${m.by ? `${refName(m.by, a)}에게 ` : ""}잡아먹혔어요` : m.cause === "released" ? "바다로 보내 줬어요" : "수조를 떠났어요";
+  const cause = m.cause === "eaten" ? `${m.by ? `${refName(m.by, a)}에게 ` : ""}${ateIt(m.by) ? "잡아먹혔어요" : "쓰러졌어요"}` : m.cause === "released" ? "바다로 보내 줬어요" : "수조를 떠났어요";
   const span = m.from !== undefined ? `${storyDate(m.from)} ~ ${storyDate(m.to, m.a === 1)} · ${lifeDays(m.from, m.to)}일 함께했어요` : `${storyDate(m.to, m.a === 1)}에 떠났어요`;
   return { name: m.name || formName(m.key), form: formName(m.key), cause, span };
 }

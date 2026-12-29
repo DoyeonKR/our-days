@@ -185,7 +185,8 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   }
   const photoView = view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "dome" : "tunnel") : "outside";
   const chrome = !photo;
-  const fitShape = !hero && !close && !full && !photo && !view.tunnel && !view.editing && shape ? Math.min(2.4, Math.max(0.8, shape)) : null;
+  // 2026-12-29 — 수조 v2 때 close 의 뜻이 뒤집혔는데(켜면 '바다 전체 보기') 여기 조건만 옛 뜻으로 남아, 정작 전체 보기에서만 칸이 4:5 로 굳어 아래 4분의 1이 검게 비었다. 창 보기의 모양은 장면이 0.8 로 보낸다(WIN_SHAPE)
+  const fitShape = !hero && !full && !photo && !view.tunnel && !view.editing && shape ? Math.min(2.4, Math.max(0.8, shape)) : null;
   return <div ref={shell} className={`aqua-tank aqua-tank-3d ${hero ? "is-hero" : ""} ${freeCam || full ? "is-free-cam" : ""} ${view.editing ? "is-editing" : ""} ${full || photo ? "is-full" : ""} ${photo ? "is-photo" : ""}`} style={fitShape ? { aspectRatio: String(Math.round(fitShape * 100) / 100) } : undefined}>
     <div ref={host} className="aqua-webgl" />
     {photo && <AquaPhoto tank={photo.tank} host={photo.host} view={photoView} fishNames={fishNames} people={people ?? []} subscribe={subscribeCam} onExit={exitPhoto} dead={!!photo.dead} onShot={setHasShot} />}

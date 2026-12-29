@@ -1,10 +1,11 @@
 /** 수조 한 프레임의 물고기 자리(2026-11-11) — scene.ts 의 draw 가 부르던 길 → 늘리기 → 겹침 밀기 → 모래에 앉히기를 한 함수로 뺐다.
  *  화면과 테스트(motion.test · aquamotion.test)가 같은 식을 쓰게 하려고(예전엔 테스트가 화면 식을 흉내 내다 깊이 · 높이 변환이 어긋난 채 통과했다).
  *  three 를 쓰지 않는다. 결과는 buffers 에 쓴다(할당 없음). 같은 입력 = 같은 자리(겹침 밀기 보정값만 프레임마다 이어진다). */
-import { BEACH_RIGHT_X, FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, haulInLane, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
+import { BEACH_RIGHT_X, FLOAT_Y, denAssign, denCourse, seatCourse, haulAssign, haulBlend, haulInLane, planSpots, habitKey, habitOf, hyp2, hyp3, roomX, type Course, type Feed, type Hall, type Obstacle } from "./habits.ts";
 import { HUMAN_WALKERS, anatomy, bendProfile } from "./anatomy.ts";
 import { starCourse } from "./invertebrates.ts";
 import { bearCourse, bearLane, bearNear, type BearWorld } from "./bearcourse.ts";
+import type { Spot, SpotFish } from "./beachspots.ts";
 import { haulSpecies, haulTempo, newTempo, type HaulTempo } from "./haultraits.ts";
 import { WORLD, floorPose, resolveContacts, schoolCourse, separate, swimObstacles, tallY, type SeparateOptions } from "./world.ts";
 const SEP: SeparateOptions = {};
@@ -145,6 +146,15 @@ const BEAR_LANE_PAD = 0.3;
 /** 곰 길에 쉼터가 걸친 같은 종 무리의 대장 id — 프레임마다 다시 채운다 */
 const GROUP_FLEE = new Set<number>();
 const HAUL_FISH: { id: number; length: number; leader?: number }[] = [];
+/** 해변 자리 나누기 — 구성(id · 그려진 크기)이나 수조 크기가 바뀔 때만 다시 짓는다 */
+const SPOT_FISH: SpotFish[] = [];
+let SPOT_KEY = "", SPOTS: ReadonlyMap<number, Spot> = new Map();
+function beachSpots(swimmers: Iterable<[number, StepFish]>, schools: ReadonlyMap<number, { leader: number; slot: number }>, beach: Obstacle, scale: number, deep: number) {
+  let key = `${scale}|${deep}|${beach.x}|${beach.maxX}`; for (const [id, m] of swimmers) { const sw = m.swim!; if (sw.haul && !sw.quad && !sw.float && !sw.human && !m.visit) key += `|${id}:${drawnLen(m).toFixed(3)}:${schools.get(id)?.leader ?? id}`; }
+  if (key === SPOT_KEY) return SPOTS; SPOT_KEY = key; SPOT_FISH.length = 0;
+  for (const [id, m] of swimmers) { const sw = m.swim!; if (!sw.haul || sw.quad || sw.float || sw.human || m.visit) continue; const L = drawnLen(m), sc = schools.get(id); SPOT_FISH.push({ id, L, half: L * (sw.fours ? 0.42 : 0.3), leader: sc?.leader ?? id, slot: sc?.slot ?? 0 }); }
+  return (SPOTS = planSpots(SPOT_FISH, beach, scale, deep));
+}
 let HAUL_SCALE = 1, HAUL_KEY = "", HAUL_OBS: readonly Obstacle[] | undefined, HAUL_MAP: ReturnType<typeof haulAssign> = new Map();
 function haulPlan(swimmers: Iterable<[number, StepFish]>, schools: ReadonlyMap<number, { leader: number; slot: number }>, obstacles: readonly Obstacle[], scale: number, beach?: Obstacle) {
   if (scale !== HAUL_SCALE) { HAUL_SCALE = scale; HAUL_KEY = ""; }
@@ -366,7 +376,9 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
   let bearLaneZ: number | undefined; if (bears && b.shore) { let z = -Infinity; for (const q of BEARS) z = Math.max(z, bearLane(bearLead ? bearLead.L : q.L, BEAR_W)); if (Number.isFinite(z)) bearLaneZ = (z + BEAR_LANE_PAD) / deep; }
   // 같은 종 무리(가족이 아닌 펭귄 등)는 한 마리라도 곰 길에 쉼터가 걸치면 함께 비킨다 — 한 마리만 물에 있고 나머지는 뭍에 남으면 같은 종이 따로 노는 것으로 보인다
   GROUP_FLEE.clear();
-  if (bearLaneZ !== undefined) for (const [id, m] of swimmers) { const sw = m.swim!; if (!sw.haul || sw.quad || sw.pod || sw.human || sw.float) continue; const sc = schools.get(id), a = hauls.get(id); if (!sc || !a) continue;
+  const spots = b.beach && b.shore ? beachSpots(swimmers, schools, b.beach, wide, deep) : undefined;
+  if (bearLaneZ !== undefined) for (const [id, m] of swimmers) { const sw = m.swim!; if (!sw.haul || sw.quad || sw.human || sw.float) continue; const sc = schools.get(id), a = hauls.get(id); if (!sc || !a) continue;
+    const spot = spots?.get(id); if (spot) { if (spot.z / deep < bearLaneZ + (spot.L * 0.5) / deep) GROUP_FLEE.add(sc.leader); continue; } if (sw.pod) continue;
     if (haulInLane(drawnLen(m), wide, { rock: a.rock ?? null, share: a.share ?? 0, deep, lane: bearLaneZ })) GROUP_FLEE.add(sc.leader); }
   // 1) 이번 프레임 길 — 모두의 자리를 먼저 채운다
   for (const [id, m] of swimmers) {
@@ -384,7 +396,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       opts.leaderLength = leadLen; opts.out = c; const lag = m.lag ?? 0; opts.feed = m.visit ? null : w.feed; if (lag && opts.feed) opts.feed = lagFeed(opts.feed, lag); schoolCourse(sc?.leader ?? id, sc?.slot ?? 0, id, elapsed - lag, m.length, habitKey(m.family, m.key), wide, opts);
       // 해양 포유류 — 헤엄 길을 바위 · 모래사장 · 수면 쉼터와 섞는다(가족이면 어미와 같은 시각 · 이웃 자리)
       const sw = m.swim!;
-      if (sw.haul) { const a = hauls.get(id); const hl = m.haulLag ?? 0; sw.rest = haulBlend(id, elapsed - hl, drawnLen(m), wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, walkV: sw.walkV, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? (hl ? (s: number) => bearAway(s + hl) : bearAway) : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: (sc && DRAWN.get(sc.leader)) ?? leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) }, c); }
+      if (sw.haul) { const a = hauls.get(id); const hl = m.haulLag ?? 0; sw.rest = haulBlend(id, elapsed - hl, drawnLen(m), wide, WORLD.floor, { rock: a?.rock ?? null, share: a?.share ?? 0, deep, tall, float: sw.float, walk: sw.walk, human: sw.human, fours: sw.fours, landStand: sw.landStand, walkV: sw.walkV, thick: sw.thick, sand: b.shore ? (sx: number, sz: number) => WORLD.floor + (w.heightAt(sx, sz * deep) - WORLD.floor) / tall : undefined, away: bears && b.shore ? (hl ? (s: number) => bearAway(s + hl) : bearAway) : undefined, lane: bearLaneZ, tempo: sw.tempo, podLeader: sw.pod && sc ? sc.leader : undefined, podSlot: sw.pod && sc ? sc.slot : 0, podLeaderLength: (sc && DRAWN.get(sc.leader)) ?? leadLen, podSize: sw.pod && sc ? POD_SIZE.get(sc.leader) : undefined, flee: !sw.pod && !!sc && GROUP_FLEE.has(sc.leader) || !!sc && !!spots?.has(id) && GROUP_FLEE.has(sc.leader), spot: spots?.get(id), spots }, c); }
     }
     // 위로 늘리기 — 바닥에 붙은 만큼(ground)은 모래 높이만 따르고 몸 높이(hug)는 안 늘린다(2026-11-11 — 6단계에서 바닥 물고기가 몸 높이의 1.5배 떠 있었다). 헤엄치는 물고기는 그대로 tallY
     const own = m.swim!.quad && !m.visit;
@@ -441,7 +453,9 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     // 행사 손님도 — 유리 밖에서 들어오고 나가는 길이 겹침 밀기로 흐트러지지 않게(비키는 건 수조 물고기 몫)
     for (let k = 0; k < n; k++) if (fishes[k].visit || RIDER_SKIP[k]) off[k * 3] = off[k * 3 + 1] = off[k * 3 + 2] = 0;
     // 바위 위에서 쉬는 포유류는 바위에서 떨어지지 않게 밀지 않고, 넓은 해변 위에 완전히 올라선 뒤(lk > 0.85)에는 수평(x, z)으로만 부드럽게 비켜 엉킴을 막는다(y 는 0)
-    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? 0.35 : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
+    //   남기는 몫은 0.1초에 0.35 배다(2026-12-29) — 예전엔 프레임마다 0.35 배라 초당 60장 폰에서는 비켜난 만큼이 바로 사라져 겹친 채로 남았다
+    const landKeep = dt > 0 ? Math.pow(0.35, Math.min(dt, 0.25) * 10) : 1;
+    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? landKeep : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
   }
   // 3) 모래에 앉히기 · 터널 · 돔 밖에 두기
   const hallTop = hall ? WORLD.floor + hall.h * tall : 0;

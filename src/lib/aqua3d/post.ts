@@ -64,6 +64,8 @@ export type Post = {
   setSea: (sea: Sea | null) => void;
   /** 물 위로 튄 물보라(splash.ts) — 위에서 보면 마지막 그리기가 뒤의 바닷물로 덮어 하늘 앞에서만 보였다(2026-12-29). 눈이 물 위에 있을 때 그 뒤에 한 번 더, 장면의 깊이에 가려지게 그린다 */
   setOver: (points: T.Points | null) => void;
+  /** 물속에 번지는 것(피 · 먹물 · 살점) — 이 장면의 점들은 마지막 그리기 뒤에 덧그린다. 물빛은 화소 뒤의 깊이로 칠해져서, 장면에 섞어 두면 먼 바다를 등진 피가 물색으로 덮여 몸 위에서만 보였다(2026-12-29) */
+  setMurk: (points: T.Scene | null) => void;
   /** 장면 그림 크기 ÷ 화면 그림 크기(계단 3 이면 .75) — 점 입자 크기를 맞춘다 */
   scale: () => number;
   /** 지금 그림들이 쓰는 GPU 바이트(색 · 깊이) — 개발 진단용 */
@@ -111,6 +113,8 @@ void main(){vec4 m=texture2D(tHalf,vUv);float r0=m.a;vec3 acc=m.rgb;float wsum=1
 // Hidden fish outline (2026-11-14): tXray holds the fish-only depth (RGBA packed, white = none). Where a fish sits more than XRAY_GAP behind
 // the visible surface (a plant, rock or decoration covers it), mix in a soft light tint and a brighter rim, so a resting seal behind the weeds is still seen.
 export const XRAY_GAP = 0.9;
+/** 굴절(2026-12-29) — 물 위에서 보면 몸 윤곽이 갈기갈기 찢어졌다. 밀리는 폭을 그 점의 깊이로만 정해, 몸(얕음)과 바닥(깊음)이 경계에서 서로 다르게 밀렸다.
+ *    밀린 자리의 깊이까지 보고 얕은 쪽으로 맞춰 윤곽이 한 덩어리로 일렁이고, 세기도 0.9 → 0.35(실제 물은 약 0.25)로 낮췄다. */
 export const FINAL_FRAG = `varying vec2 vUv;${COMMON}uniform sampler2D tBlur;uniform sampler2D tGlow;uniform float time;uniform float split;uniform float bloom;uniform float murk;uniform vec3 murkColor;
 uniform vec3 lightMul;uniform float gradeOn;uniform vec4 grade;uniform vec3 gradeTint;uniform vec3 gradeShade;uniform float gradeGrain;
 uniform sampler2D tXray;uniform float xray;
@@ -148,8 +152,10 @@ void main(){
         seaHit=1.;seaT=ts*ln;
         seaS=aquaSlope(tWave,seaP.xz,time,smoothstep(14.,90.,seaT));
         if(seaFine>.5){
-          vec3 w=vec3(seaS.x,0.,seaS.y)*clamp(seaBox.z-(camPos.y+seaRd.y*zz),0.,3.)*.9;
-          vec2 u2=uv+vec2(dot(w,rayX)/dot(rayX,rayX),dot(w,rayY)/dot(rayY,rayY))/(2.*ts);
+          vec3 w=vec3(seaS.x,0.,seaS.y)*.35;
+          vec2 off=vec2(dot(w,rayX)/dot(rayX,rayX),dot(w,rayY)/dot(rayY,rayY))/(2.*ts);
+          float d0=clamp(seaBox.z-(camPos.y+seaRd.y*zz),0.,3.),d1=clamp(seaBox.z-(camPos.y+seaRd.y*viewZ(uv+off*d0)),0.,3.);
+          vec2 u2=uv+off*min(d0,d1);
           float z2=viewZ(u2);if(z2>ts){uv=u2;zz=z2;}
         }
       }
@@ -255,7 +261,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
   const postScene = new T.Scene();
   postScene.add(quad);
   const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  let over: T.Points | null = null;
+  let over: T.Points | null = null, murkScene: T.Scene | null = null;
   let level = 0;
   const sceneScale = () => (level >= 3 ? 0.75 : 1);
   const fit = (t: T.WebGLRenderTarget, w: number, h: number) => { if (t.width !== w || t.height !== h) t.setSize(w, h); };
@@ -314,6 +320,13 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
         // 깊이 그림을 물린 채 두면 다음 장에서 그 그림에 그리며 읽는 꼴이 된다
         renderer.autoClear = clear; ou.over.value = 0; ou.tDepth.value = null;
       }
+      if (murkScene && murkScene.children.length) {
+        const box = mat.uniforms.seaBox.value as T.Vector4, mats = new Set<T.ShaderMaterial>(), clear = renderer.autoClear;
+        for (const o of murkScene.children) mats.add((o as T.Points).material as T.ShaderMaterial);
+        for (const m of mats) { const u = m.uniforms; u.tDepth.value = target.depthTexture; (u.res.value as T.Vector2).copy(size); (u.zRange.value as T.Vector2).set(camera.near, camera.far); (u.water.value as T.Vector2).set(mat.uniforms.sea.value > 0 ? (mat.uniforms.seaHaze.value as number) : 0, box.z); }
+        renderer.autoClear = false; renderer.render(murkScene, camera); renderer.autoClear = clear;
+        for (const m of mats) m.uniforms.tDepth.value = null;
+      }
     },
     compile(scene, camera) {
       // ⚠ 그림(렌더 타깃)을 묶고 지어야 한다(2026-11-11) — 묶지 않고 지으면 톤 매핑 · sRGB 가 화면용으로 붙은 프로그램이 나와,
@@ -348,6 +361,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       u.seaShore.value = sea.shore ? 1 : 0; u.seaAir.value = sea.air; u.seaHaze.value = sea.haze ?? 0; (u.seaExt.value as T.Vector3).set(sea.ext?.[0] ?? 0, sea.ext?.[1] ?? 0, sea.ext?.[2] ?? 0);
     },
     setOver(points) { over = points; },
+    setMurk(points) { murkScene = points; },
     setLight(r, g, b) { (mat.uniforms.lightMul.value as T.Vector3).set(r, g, b); },
     setWater(murk, color) { mat.uniforms.murk.value = Math.max(0, Math.min(1, murk)); (mat.uniforms.murkColor.value as T.Color).copy(color); },
     scale: sceneScale,
