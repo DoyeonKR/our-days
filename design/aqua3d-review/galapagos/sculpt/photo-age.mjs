@@ -8,8 +8,11 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {noise, fbm, clamp, smooth, mix3, L3, len, hash, cell, writeModel} from './deps.mjs';
 import {ageMap} from './fishkit.mjs';
+import {MeshoptSimplifier} from 'meshoptimizer';
 const args = process.argv.slice(2), oi = args.indexOf('--out'), OUT = oi >= 0 ? args.splice(oi, 2)[1] : 'public/aqua/models/fish', mul = (c, k) => c.map((v) => v * k), sat = (c, k) => { const l = (c[0] + c[1] + c[2]) / 3; return c.map((v) => l + (v - l) * k); };
-await MeshoptDecoder.ready;
+await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
+/** 어른 그물이 어린 모습의 상한(3,000)보다 촘촘하면 줄인다(SPEC 의 tris) — 남는 점은 어른의 점 그대로라 UV 로 자리를 옮겨 적을 수 있고, 다문 입술처럼 갈라진 가장자리는 건드리지 않는다 */
+const thin = (M, tris) => { const [I] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(M.I), new Float32Array(M.P.flat()), 3, new Float32Array(M.UV), 2, [.6, .6], null, tris * 3, .05, ['LockBorder']); const to = new Map(), pick = []; const J = [...I].map((v) => { if (!to.has(v)) { to.set(v, pick.length); pick.push(v); } return to.get(v); }); return {...M, I: J, P: pick.map((i) => M.P[i]), N: pick.map((i) => M.N[i]), W: pick.map((i) => M.W[i]), UV: pick.flatMap((i) => [M.UV[i * 2], M.UV[i * 2 + 1]])}; };
 
 async function open(key) {
   const b = readFileSync(`public/aqua/models/fish/${key}.glb`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n), bv = j.bufferViews[j.images[0].bufferView], img = await sharp(bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength)).removeAlpha().raw().toBuffer({resolveWithObject: true});
@@ -30,7 +33,7 @@ const blueSpots = (q, s, thr = .5) => { const a = cell(q[0] / s, q[1] / s, q[2] 
 export const SPEC = {};
 await import('./photo-age-spec.mjs').then((m) => m.default(SPEC, {noise, fbm, clamp, smooth, mix3, L3, len, hash, cell, mul, sat, blueSpots}));
 for (const fam of args.length ? args : Object.keys(SPEC)) {
-  const S = SPEC[fam], M = await open(fam), side = sideMap(M);
+  const S = SPEC[fam], full = await open(fam), side = sideMap(full), M = S.tris ? thin(full, S.tris) : full;
   for (const [pre, g] of [['juv_', .5], ['fry_', 1]]) {
     const A = ageMap({g, age: {head: .1, deep: .06, tail: -.06, fin: 0, eye: 0, xo: .4, ...S.age}}), warp = (p) => { let y = p[1]; if (S.hump && y > 0) y *= L3(1, S.hump(p[0], y), g); if (S.chin && y < 0) y *= L3(1, S.chin(p[0], y), g); const h = A.H(p[0]); return [A.X(p[0]), y * h, p[2] * h * (1 + g * (S.fat ?? .06))]; };
     const J = (p, n) => { const e = 1e-3, o = warp(p), cx = [0, 1, 2].map((k) => { const q = [...p]; q[k] += e; return warp(q).map((v, i) => (v - o[i]) / e); }), m = new T.Matrix3().set(cx[0][0], cx[1][0], cx[2][0], cx[0][1], cx[1][1], cx[2][1], cx[0][2], cx[1][2], cx[2][2]).invert().transpose(); return new T.Vector3(...n).applyMatrix3(m).normalize().toArray(); };

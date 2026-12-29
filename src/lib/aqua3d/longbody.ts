@@ -25,7 +25,12 @@ const STYLE: Readonly<Record<string, Style>> = {
 };
 const LOACH: Style = { waves: 1.1, amp: 0.56, head: 0.14, from: 0.8, up: 0, rest: 0.4 };
 /** 마디가 앞마디를 따라오는 데 걸리는 시간(초) */
-const FOLLOW = 0.075, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const FOLLOW = 0.075;
+/** 이웃한 두 마디가 꺾일 수 있는 각(rad) — KNEE 까지는 그대로, 그 위는 눌러서 LIMIT 을 못 넘는다(2026-12-29).
+ *  몸부림칠 때 물결 · 몸 말기 · 돌기가 한 마디에 겹치면 곰치 꼬리가 한 점에서 180도로 접혀 잘린 관처럼 보였다. 넘친 몫은 다음 마디들이 나눠 굽는다 */
+export const KNEE = 0.36, LIMIT = 0.48;
+export const joint = (d: number): number => { const a = Math.abs(d); return a <= KNEE ? d : Math.sign(d) * (KNEE + (LIMIT - KNEE) * (1 - Math.exp(-(a - KNEE) / (LIMIT - KNEE)))); };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** 무게중심 — 몸은 앞이 무겁다. 모든 마디를 똑같이 치면 가는 꼬리가 흔들릴 때 머리까지 크게 흔들렸다 */
 const MASS = Array.from({ length: N }, (_, i) => 1 - 0.9 * (i / (N - 1))).map((m, _, a) => m / a.reduce((x, y) => x + y, 0));
@@ -48,14 +53,16 @@ export function longBody(inner: T.Object3D, family: string): { dragon: boolean; 
     const m = inner.matrixWorld.elements, yaw = Math.atan2(-m[2], m[0]), el = Math.asin(clampN(m[1] / (Math.hypot(m[0], m[1], m[2]) || 1), -1, 1)), k = ex(FOLLOW);
     if (!ready || Math.abs(wrap(yaw - yaws[0])) > 1.2 || Math.abs(el) > 1.2) { yaws.fill(yaw); els.fill(el); ready = true; }
     for (let i = N - 1; i > 0; i--) { yaws[i] += wrap(yaws[i - 1] - yaws[i]) * k; els[i] += (els[i - 1] - els[i]) * k; } yaws[0] += wrap(yaw - yaws[0]) * k; els[0] += (el - els[0]) * k;
-    for (let i = 0; i < N; i++) {
+    // 머리는 거의 안 흔들린다 — 꼬리와 반대로 조금만
+    const headSide = -0.12 * S.amp * A * Math.sin(w - 0.7) + clampN(wrap(yaws[0] - yaw), -0.3, 0.3); let lastSide = headSide, lastUp = nod;
+    for (let i = 1; i < N; i++) {
       const s = i / (N - 1), g = S.amp * A * lerp(S.head, 1, ease(0, S.from, s)), a = w - s * TAU * S.waves;
       const side = g * Math.sin(a) + S.rest * R * ease(0, 0.4, s) * Math.sin(s * 5.6 + seed + 0.15 * Math.sin(t * 0.3)) + curl * ease(0, 1, s) + clampN(wrap(yaws[i] - yaw), -1.3, 1.3);
       const up = S.up * g * (Math.sin(a + 1.25) + 0.33 * Math.sin(a * 0.5 + seed + s)) * (1 - g0) + clampN(els[i] - el, -0.9, 0.9) + nod;
-      Q[i].setFromAxisAngle(Y, side).multiply(q.setFromAxisAngle(Z, up)); if (S.up) Q[i].multiply(q.setFromAxisAngle(X, 0.72 * S.up * g * Math.cos(a)));
+      lastSide += joint(side - lastSide); lastUp += joint(up - lastUp);
+      Q[i].setFromAxisAngle(Y, lastSide).multiply(q.setFromAxisAngle(Z, lastUp)); if (S.up) Q[i].multiply(q.setFromAxisAngle(X, 0.72 * S.up * g * Math.cos(a)));
     }
-    // 머리는 거의 안 흔들린다 — 꼬리와 반대로 조금만
-    Q[0].setFromAxisAngle(Y, -0.12 * S.amp * A * Math.sin(w - 0.7) + clampN(wrap(yaws[0] - yaw), -0.3, 0.3)).multiply(q.setFromAxisAngle(Z, nod + S.up * (0.08 * A * Math.sin(w * 0.5) + 0.05 * Math.sin(t * 0.8))));
+    Q[0].setFromAxisAngle(Y, headSide).multiply(q.setFromAxisAngle(Z, nod + S.up * (0.08 * A * Math.sin(w * 0.5) + 0.05 * Math.sin(t * 0.8))));
     P[0].set(0, 0, 0); mean.set(0, 0, 0); for (let i = 1; i < N; i++) { P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]); mean.addScaledVector(P[i], MASS[i]); }
     b[0].position.copy(home).sub(mean); b[0].quaternion.copy(Q[0]); for (let i = 1; i < N; i++) b[i].quaternion.copy(q.copy(Q[i - 1]).invert()).multiply(Q[i]);
     if (!dragon) return;

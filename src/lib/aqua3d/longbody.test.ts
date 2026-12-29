@@ -6,6 +6,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { fishMotion } from "./glb.ts";
+import { KNEE, LIMIT, joint } from "./longbody.ts";
 
 await MeshoptDecoder.ready;
 const RIGS = Object.keys(JSON.parse(readFileSync("design/aqua3d-review/longbody/rigs.json", "utf8"))), DRAGONS = ["imugi_fish", "azure_dragonfish", "golden_dragonfish"], LONG = RIGS.filter((k) => !DRAGONS.includes(k));
@@ -53,4 +54,10 @@ test("다른 나이도 같은 뼈 · 같은 물결이고 꼭짓점이 튀지 않
     const m = await load(age + fam, fam); let far = 0; for (let k = 0; k < 90; k++) { m.anim(k / 15, 1, { dt: 1 / 15, ...swim, turn: Math.sin(k) } as never); if (k % 30 !== 29) continue; m.read(); m.mesh.skeleton.update(); const N = m.mesh.geometry.attributes.position.count; for (let i = 0; i < N; i += 11) { m.mesh.getVertexPosition(i, v).applyMatrix4(m.mesh.matrixWorld); far = Math.max(far, v.length()); } }
     assert.ok(far > 0.8 && far < 1.7, `${age + fam} ${far.toFixed(2)}`);
   }
+});
+
+test("이웃한 마디끼리 꺾이는 각에는 끝이 있다 — 꼬리가 접히지 않고, 작은 굽이는 그대로다", () => {
+  for (const d of [0, 0.1, -0.2, KNEE, -KNEE]) assert.equal(joint(d), d);
+  let last = 0; for (let d = 0; d < 4; d += 0.01) { const v = joint(d); assert.ok(v >= last && v <= LIMIT, `${d} → ${v}`); assert.ok(Math.abs(joint(-d) + v) < 1e-12); last = v; }
+  assert.ok(joint(KNEE + 1e-4) - KNEE < 1.1e-4, "무릎에서 툭 꺾이지 않는다");
 });

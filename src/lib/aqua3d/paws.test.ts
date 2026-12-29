@@ -73,6 +73,6 @@ test("사냥꾼이 오가는 길 — 순간이동하지 않는다", () => {
 test("장면 — 해변의 사냥꾼은 물가를 거쳐 가고, 턱은 한 번에 하나만 붙는다", () => {
   assert.match(scene, /meal\.via=shoreVia\(pred,/); assert.match(scene, /const V=shoreVia\(pred,/);
   // 한 몸에 턱이 둘 붙으면 셰이더가 깨져 몸이 통째로 안 보인다(그림자만 남았다) — 사냥을 시작하면 노려보던 턱부터 뗀다
-  assert.ok((scene.match(/dropFeedJaw\(pred\)/g) ?? []).length >= 1); assert.ok((scene.match(/!inMeal\(/g) ?? []).length >= 2);
+  assert.match(scene, /for\(const s of pair\)\{dropFeedJaw\(s\);/, "사냥 · 싸움의 두 마리 모두"); assert.ok((scene.match(/!inMeal\(/g) ?? []).length >= 2);
   assert.match(scene, /\|\|inMeal\(id\)\)continue;if\(!m\.feedJaw\)/);
 });

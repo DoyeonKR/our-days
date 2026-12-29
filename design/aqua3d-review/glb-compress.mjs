@@ -179,6 +179,7 @@ export async function compressGLB(glb, options = {}) {
   // 텍스처: 512px WebP. 큰 그림은 줄이고 작은 그림은 그대로(늘리지 않는다)
   j.images = await Promise.all(src.images.map(async (img) => {
     const v = src.bufferViews[img.bufferView], raw = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
+    if (o.keepImages && img.mimeType === 'image/webp') return {...(img.name ? {name: img.name} : {}), bufferView: plain(raw), mimeType: 'image/webp'}; // 형상만 고친 파일 — 그림을 다시 구우면 흐려진다
     let pipe = sharp(raw); const meta = await pipe.metadata();
     if (meta.width > o.textureSize || meta.height > o.textureSize) pipe = pipe.resize(Math.min(meta.width, o.textureSize), Math.min(meta.height, o.textureSize), {kernel: 'lanczos3'});
     if (meta.hasAlpha) { const {isOpaque} = await sharp(raw).stats(); if (isOpaque) pipe = pipe.removeAlpha(); }

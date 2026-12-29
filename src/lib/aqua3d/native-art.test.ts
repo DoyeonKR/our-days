@@ -13,6 +13,8 @@ import {ModelKit,makeAnimal} from "./models.ts";
 import {FAMILIES} from "../aquarium.ts";
 import {FX_SPOTS} from "../fishingfx.ts";
 
+// 2026-12-29 입을 다물려 다시 구운 모습 — 이 PC 에 glTF-Validator 가 없어 '안 돌림'(null)이다. 대신 mouth.test.ts 가 버퍼 · 색인 · 가중치를 직접 본다
+const shut:Record<string,unknown>=JSON.parse(readFileSync('src/lib/aqua3d/mouth-lines.json','utf8')).shut;
 test("native artwork has 60 independently authored forms and 5 portrait backgrounds, and every family is on",async()=>{
   assert.equal(NATIVE_FAMILIES.length,20);assert.equal(NATIVE_SPOT_KEYS.length,5);
   for(const family of NATIVE_FAMILIES){
@@ -46,7 +48,7 @@ test("native GLBs have one embedded PBR texture, one weighted ten-bone skin, no 
     // 2026-11-05 배포용 압축(meshopt · 양자화 · 512px WebP, design/aqua3d-review/glb-compress.mjs) 셋만. sha256 · validation 은 압축본 기준으로 models.json 에 다시 적었다
     assert.deepEqual([...(j.extensionsUsed??[])].sort(),["EXT_meshopt_compression","EXT_texture_webp","KHR_mesh_quantization"],key);
     assert.ok(m.triangles<=m.limits.triangles&&b.length<=m.limits.bytes,key);if(key.startsWith("fry_"))assert.ok(m.triangles<=3000&&b.length<=300000,key);
-    if(f in LONG)assert.ok(m.validation.errors===0||/안 돌림/.test(m.validation.note),key);else assert.equal(m.validation.errors,0,key);
+    if(f in LONG)assert.ok(m.validation.errors===0||/안 돌림/.test(m.validation.note),key);else assert.ok(m.validation.errors===0||m.validation.errors===null&&key in shut,key);
     assert.equal(createHash("sha256").update(b).digest("hex"),m.sha256,key);
     for(const view of["front","side","oblique"])assert.ok(existsSync(`design/aqua3d-review/models/${key}-${view}.webp`),`${key}/${view}`);
   }

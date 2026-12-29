@@ -226,8 +226,10 @@ export const PLANS: Readonly<Record<HuntStyle, Plan>> = {
 };
 /** 그 방식의 장면이 끝나는 초 */
 export const mealEnd = (style: HuntStyle = "charge") => { const p = PLANS[style]; return p.approach + p.maul + Math.max(1.4, p.sink); };
+/** 첫 덮침 뒤 놓치고 · 쫓고 · 버티는 대목(fight.ts 의 chaseDown)이 아무리 길어도 이 안에 끝난다(초) */
+export const TUSSLE_LONGEST = 16;
 /** 가장 긴 장면 — 소식 카드는 이 뒤에 띄운다 */
-export const MEAL_LONGEST = Math.max(...(Object.keys(PLANS) as HuntStyle[]).map(mealEnd)) + 5.1;
+export const MEAL_LONGEST = Math.max(...(Object.keys(PLANS) as HuntStyle[]).map(mealEnd)) + 5.1 + TUSSLE_LONGEST;
 
 /* ── 사냥터까지 가고 제자리로 돌아오는 길(2026-12-28) ──
  * 예전엔 거리와 상관없이 1.4초 만에 붙고 1.4초 만에 돌아갔다. 넓은 수조(8단계부터)에서는 해변에 있던 북극곰이 초당 몸길이 12배로 수조를 가로질러,

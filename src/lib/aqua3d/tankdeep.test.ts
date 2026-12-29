@@ -48,7 +48,7 @@ test("whale sharks open their mouth and suck plankton on a cycle, skipping meals
   assert.match(scene, /function feedWhaleSharks\(\)/);
   assert.match(scene, /m\.family!=="whale_shark"/);
   assert.match(scene, /reduced\.matches/);
-  assert.match(scene, /addJaw\(m\.root,\{teeth:TEETH_CODE\.none/);
+  assert.match(scene, /m\.feedJaw=jawFor\(m,/); // 2026-12-29 이빨 없는 고래상어 입은 mouths.ts 표에서
   assert.match(scene, /"suck",plankTint/);
   assert.match(scene, /feedWhaleSharks\(\);/);
 });

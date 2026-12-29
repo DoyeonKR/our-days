@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import rawProfiles from './face-profiles.json' with {type:'json'};
+import LINES from './mouth-lines.json' with {type:'json'};
 import {waterLit} from './waterlight.ts';
 
 export type FaceProfile={family:string;mode:string;sourceHash:string;mouth?:number[];referenceGap?:number;restOpen?:number;teeth?:string;eye?:{u:number;v:number;radius:number;confidence:number};skin?:number[];barbels?:number;reason?:string};
@@ -43,7 +44,9 @@ function insideOutline(points:T.Vector3[],index:ArrayLike<number>|null,px:number
  * and material preserve the shared GLB. This changes no visual-approval record,
  * game species, inventory or spawn rules. */
 export function createFishFace(inner:T.Object3D,family:string,key:string):FishFace|null{
- const p=FACE_PROFILES[key];if(!p||p.mode==='none')return null;
+ const wild=FACE_PROFILES[key];if(!wild||wild.mode==='none')return null;
+ // 입을 다물려 다시 지은 모델(mouths/shut-mouth.mjs) — 프로필은 벌린 그림에서 잰 것이라 다문 입술 위에 구멍을 하나 더 뚫었다. 잰 입술 선의 앞 끝을 쓴다
+ const seam=(LINES.shut as unknown as Record<string,[number,number][]|undefined>)[key],line=seam??(LINES.drawn as unknown as Record<string,[number,number][]|undefined>)[key],p:FaceProfile=seam?{...wild,referenceGap:0,restOpen:.02,teeth:'none'}:wild;
  let candidate:T.SkinnedMesh|null=null;inner.traverse(o=>{if(!candidate&&o instanceof T.SkinnedMesh)candidate=o;});if(!candidate)return null;
  const body=candidate as T.SkinnedMesh,existing=faces.get(body);if(existing)return existing;
  const head=body.skeleton.bones.find(b=>b.name==='spine_0');if(!head)return null;
@@ -57,6 +60,7 @@ export function createFishFace(inner:T.Object3D,family:string,key:string):FishFa
  const a=facialAnatomy(family,key),forward=a.ventral?new T.Vector3(0,-1,0):a.shark?new T.Vector3(.78,-.625,0).normalize():new T.Vector3(1,0,0),up=new T.Vector3(-forward.y,forward.x,0);
  const u=a.bill?(family==='halfbeak'?.76:.73):a.shark?(family==='hammerhead'?.82:.89):clamp(p.mouth?.[0]??.98,.83,.99);
  const center=new T.Vector3(box.min.x+u*L,box.max.y-clamp(p.mouth?.[1]??.55,.08,.92)*size.y,0);
+ if(line&&!a.shark&&!a.ventral&&!a.bill){const at=line.find(q=>q[0]>=.012)??line[0],raw=originalGeometry.boundingBox??(originalGeometry.computeBoundingBox(),originalGeometry.boundingBox!),rawL=raw.max.x-raw.min.x;center.set(box.max.x-line[0][0]*L,box.min.y+(at[1]*rawL-raw.min.y)*L/rawL,0);}
  const section=points.filter(v=>Math.abs(v.x-(center.x-L*.035))<L*.045),depth=clamp(quantile(section.map(v=>Math.abs(v.z)),.70),L*.008,L*.13);
  if(a.shark)center.y=quantile(section.map(v=>v.y),.16)+L*.003;
  // 그림에서 잰 입 자리가 몸 밖이면(입 앞에 검은 점이 떠 있었다, 2026-12-04) 그 자리 몸의 위아래 안으로

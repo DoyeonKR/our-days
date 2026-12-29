@@ -14,6 +14,9 @@ const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(
 /** body_0(머리) … body_n — 이어진 사슬. 머리가 뿌리라 온 자세를 정한 뒤 자리를 되맞춘다 */
 const chainOf = (inner: T.Object3D) => { const b: T.Object3D[] = []; for (let i = 0; ; i++) { const o = inner.getObjectByName(`body_${i}`); if (!o) break; b.push(o); } return { b, off: b.map((o) => o.position.clone()) }; };
 
+/** 물려고 벌린 정도(0~1.2) — 싸움 · 사냥 장면이 턱뼈에 적어 둔다(mouth.ts addJaw) */
+const bite = (jaw: T.Object3D): number => Number(jaw.userData.gape ?? 0);
+
 export function gardenEelMotion(inner: T.Group): (time: number, effort: number, pose?: SwimPose) => void {
   const { b, off } = chainOf(inner), n = b.length, jaw = inner.getObjectByName("jaw")!, L: number[] = []; for (let i = 1; i < n; i++) L.push(off[i].length()); const head = 1 - off[0].x, total = L.reduce((a, c) => a + c, 0) + head + (1 + (off[0].x - L.reduce((a, c) => a + c, 0))); void total;
   const P = b.map(() => new T.Vector3()), Q = b.map(() => new T.Quaternion()), d = new T.Vector3(), q = new T.Quaternion(), r0 = basis(X, Z, new T.Quaternion()).invert(), pace = new Pace(), seed = (inner.id % 97) * 0.71; let out = 0.2 + 0.5 * mod1(seed), hide = 0, wait = 16 + (inner.id % 23), peck = 0, next = 2 + (inner.id % 5);
@@ -33,7 +36,7 @@ export function gardenEelMotion(inner: T.Group): (time: number, effort: number, 
     // 굽은 곳은 마디가 현(弦)이라 조금씩 밀린다 — 실제로 놓인 사슬이 모래를 지나는 자리를 굴에 맞춘다
     for (let i = 1; i < n; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]); let gx = P[n - 1].x, gz = P[n - 1].z; for (let i = 1; i < n; i++) if (P[i - 1].y >= 0 && P[i].y < 0) { const k = -P[i].y / (P[i - 1].y - P[i].y); gx = lerp(P[i].x, P[i - 1].x, k); gz = lerp(P[i].z, P[i - 1].z, k); break; }
     b[0].position.copy(P[0]); b[0].position.x -= gx; b[0].position.z -= gz; b[0].quaternion.copy(Q[0]); for (let i = 1; i < n; i++) { b[i].position.copy(off[i]); b[i].quaternion.copy(q.copy(Q[i - 1]).invert()).multiply(Q[i]); }
-    jaw.quaternion.setFromAxisAngle(Z, -0.08 - 0.06 * Math.sin(t * 2.2) - 0.5 * hit);
+    jaw.quaternion.setFromAxisAngle(Z, -0.08 - 0.06 * Math.sin(t * 2.2) - 0.5 * Math.max(hit, bite(jaw)));
   };
 }
 
@@ -45,7 +48,7 @@ export function ribbonEelMotion(inner: T.Group): (time: number, effort: number, 
     // 물결 — 파장은 몸의 0.62, 꼬리로 갈수록 커진다. 마디의 방향(기울기)을 바로 정한다
     const tr = clampN(turn, -1.2, 1.2); for (let i = 0; i < n; i++) { const s = i / (n - 1), g = lerp(0.18, 1, ease(0, 0.75, s)), a = w - s * Math.PI * 2 * 1.6; const yaw = A * 0.62 * g * Math.sin(a) + tr * lerp(0.75, -0.75, s) + (p.curl ?? 0) * ease(0, 1, s), /* 몸 말기 — 자는 동안 똬리(sleep.ts) */ pit = A * 0.16 * g * Math.sin(a * 0.5 + 1.2) + 0.05 * Math.sin(t * 0.5 - s * 3); Q[i].setFromAxisAngle(Y, yaw).multiply(q.setFromAxisAngle(Z, pit)).multiply(q.setFromAxisAngle(X, 0.34 * A * g * Math.cos(a) - tr * 0.25)); }
     P[0].set(0, 0, 0); for (let i = 1; i < n; i++) P[i].copy(off[i]).applyQuaternion(Q[i - 1]).add(P[i - 1]); c.copy(rest[mid]).sub(P[mid]); let mz = 0; for (const x of P) mz += x.z / n; c.z = -mz; b[0].position.copy(P[0]).add(c); b[0].quaternion.copy(Q[0]); for (let i = 1; i < n; i++) b[i].quaternion.copy(q.copy(Q[i - 1]).invert()).multiply(Q[i]);
-    const gape = 0.5 + 0.5 * Math.sin(t * 1.5); jaw.quaternion.setFromAxisAngle(Z, -0.1 - 0.34 * gape ** 1.5); leaf.quaternion.setFromAxisAngle(Z, 0.18 * Math.sin(t * 2.3));
+    const gape = 0.5 + 0.5 * Math.sin(t * 1.5); jaw.quaternion.setFromAxisAngle(Z, -0.1 - Math.max(0.34 * gape ** 1.5, 0.72 * bite(jaw))); leaf.quaternion.setFromAxisAngle(Z, 0.18 * Math.sin(t * 2.3));
   };
 }
 
@@ -60,6 +63,6 @@ export function trumpetMotion(inner: T.Group): (time: number, effort: number, po
     for (let i = 1; i < 6; i++) sp[i].quaternion.setFromAxisAngle(Y, -tr * 0.07 * (i > 3 ? 1.5 : 1) + dash * 0.16 * (i / 5) * Math.sin(w - i * 0.8));
     const rip = 0.34 + 0.22 * clamp01(vel * 2); [df, af].forEach((f, k) => f.forEach((x, i) => x.quaternion.setFromAxisAngle(X, rip * Math.sin(w - i * 1.5 + k * 0.5) * (k ? -1 : 1) * (1 - 0.6 * dash)))); tail.quaternion.setFromAxisAngle(Y, 0.1 * Math.sin(w * 0.5) - tr * 0.3);
     for (const f of fins) { const s = Math.sin(w * 1.15 + (f.side > 0 ? 0 : 1.4)); f.a.quaternion.setFromAxisAngle(Y, f.side * (0.2 + 0.26 * s)).multiply(q.setFromAxisAngle(X, f.side * 0.2 * Math.cos(w * 1.15))); f.b.quaternion.setFromAxisAngle(Y, f.side * 0.22 * Math.sin(w * 1.15 - 0.9)); }
-    jaw.quaternion.setFromAxisAngle(Z, -0.1 - 0.08 * Math.sin(t * 1.4) - 0.35 * clamp01(p.feed ?? 0) * Math.max(0, Math.sin(t * 4)));
+    jaw.quaternion.setFromAxisAngle(Z, -0.1 - 0.08 * Math.sin(t * 1.4) - 0.35 * Math.max(clamp01(p.feed ?? 0) * Math.max(0, Math.sin(t * 4)), bite(jaw)));
   };
 }

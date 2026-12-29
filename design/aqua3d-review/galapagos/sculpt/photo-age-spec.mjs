@@ -33,6 +33,10 @@ export default function (SPEC, {noise, fbm, clamp, smooth, mix3, L3, len, cell, 
   SPEC.giant_trevally = {eye: [.8, .045, .04], mag: .5, fat: .06, age: {head: .12, deep: .02}, color: (c, q, g) => mix3(c, sat(mix3(c, [214, 220, 226], .3), .9), .5 * g)};
   SPEC.yellowfin_tuna = {eye: [.797, .033, .04], mag: .5, fat: .05, age: {head: .12, deep: .02}, color: (c, q, g) => sat(c, 1 - .12 * g)};
   SPEC.blacktip_reef_shark = {eye: [.808, -.017, .017], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [200, 204, 208], .25), .45 * g)};
+  // 실러캔스 — 어린 것은 옛 모델의 코 앞 얇은 판 때문에 다물려지지 않아, 입을 다문 어른에서 만든다. 몸빛은 조금 더 밝은 파랑
+  SPEC.coelacanth = {eye: [.575, .083, .042], mag: .5, fat: .06, age: {head: .1, deep: .02}, color: (c, q, g) => mix3(c, sat(mix3(c, [112, 126, 170], .22), 1.05), .6 * g)};
+  // 2026-12-29 다문 어른(mouths/shut-mouth.mjs)에서 — 예전 어린 모습은 입이 벌어진 채 지어졌고 코끝 그물이 거칠어 다물려도 구멍이 남았다
+  SPEC.megamouth = {eye: [.763, .147, .018], mag: .6, fat: .05, tris: 2990, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [176, 160, 158], .22), .45 * g)};
   SPEC.silky_shark = {eye: [.808, .012, .016], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [196, 200, 206], .25), .45 * g)};
   SPEC.galapagos_shark = {eye: [.817, -.02, .016], mag: .6, fat: .05, age: {head: .1, deep: .02, fin: .04}, color: (c, q, g) => mix3(c, mix3(c, [198, 200, 204], .25), .45 * g)};
   SPEC.goosefish = {eye: [.64, .11, .036], mag: .45, fat: .07, age: {head: .1, deep: .04}, color: (c, q, g) => mix3(c, sat(mix3(c, [196, 186, 152], .26), .92), .48 * g)};

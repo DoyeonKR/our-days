@@ -4,6 +4,7 @@ import test from "node:test";
 import { FAMILIES } from "../aquarium.ts";
 import { isArmed, isGentle } from "../brawl.ts";
 import { FIGHT_LONGEST, closest, createFight, fightStyleOf, noseOf, turnOf, type FightHit, type FightPhase, type FightStyle } from "./fight.ts";
+import { TUSSLE_LONGEST, type HuntStyle } from "./hunt.ts";
 
 // 싸움 장면의 몸놀림(2026-12-29) — 누가 이기는지는 brawl.ts 가 이미 정했고, 여기선 그 결과까지 가는 길이 살아 있는 몸처럼 보이는지를 본다.
 const BOX = { minX: -10, maxX: 10, minZ: -4.8, maxZ: 4.8, top: 4.6 };
@@ -101,4 +102,53 @@ test("물속 피는 물빛을 입힌 뒤에 그린다 — 먼 바다를 등진 �
   const scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8"), post = readFileSync(new URL("./post.ts", import.meta.url), "utf8");
   assert.match(scene, /setMurk\(murkBursts\)/); assert.match(scene, /isMurk=\(k:BurstKind\)=>k==="blood"\|\|k==="ink"\|\|k==="chunk"/); assert.match(post, /setMurk\(/);
   assert.match(scene, /gone=bt\.fell<0\?0:/, "이빨 없는 쪽이 이기면 쓰러진 쪽을 비춘다");
+});
+
+// ── 물고 물리는 싸움(2026-12-29) [사용자: "한번에 먹히는게 아니고 반항도하고 도망도 가다가 극적으로 먹히는 그런 액션들"]
+type Story = { t: number; held: boolean; breaks: number; back: number; fled: boolean; far: number; kinds: Set<string>; done: boolean; out: number; jump: number };
+function story(a: [string, number], b: [string, number], winner: 0 | 1, seed: number, hunt?: HuntStyle): Story {
+  // 장면은 첫 덮침이 닿은 순간 이 계산으로 넘어온다 — 게임에서 재니 두 몸의 가운데 거리가 사냥꾼 몸길이의 0.13 ~ 0.69배였다(2026-12-29) — 씨앗마다 0.3 ~ 0.7배를 고루 본다. 쫓는 사냥은 멀리서도 되는지 본다
+  const near0 = hunt && hunt !== "charge", f = createFight({ a: { len: a[1], family: a[0], armed: isArmed(a[0]), pos: near0 ? [-2, 0, 0] : [-6, 0, -1], dir: [1, 0, 0] }, b: { len: b[1], family: b[0], armed: isArmed(b[0]), pos: near0 ? [-2 + a[1] * (0.3 + (seed % 5) * 0.1), 0, 0] : [5, 2, 2], dir: [0, 0, 1] }, winner, by: 0, seed, odds: 0.6, box: BOX, floor: () => FLOOR, ...(hunt ? { hunt } : {}) });
+  const W = f.bodies[winner], L = f.bodies[1 - winner], r: Story = { t: 0, held: false, breaks: 0, back: 0, fled: false, far: 0, kinds: new Set(), done: false, out: 0, jump: 0 };
+  let bit = false, near = true, was = f.bodies.map((x) => [...x.p]);
+  while (!f.done && f.t < 60) {
+    f.step(1 / 60);
+    for (const h of f.take()) { r.kinds.add(h.kind); if (/trail|miss|ink/.test(h.kind)) continue; if (h.by === winner && /bite|tear/.test(h.kind)) bit = true; else if (h.by !== winner && bit) r.back++; }
+    const gap = closest(W, L).d - W.rad - L.rad;
+    if (bit && near && gap > Math.min(W.len, L.len) * 0.5) { r.breaks++; near = false; } if (gap < 0.1) near = true;
+    if (f.phase === "flee") { r.fled = true; r.far = Math.max(r.far, gap); }
+    if (f.held) r.held = true;
+    f.bodies.forEach((x, i) => { r.jump = Math.max(r.jump, Math.hypot(...x.p.map((v, k) => v - was[i][k])) / x.len); r.out = Math.max(r.out, BOX.minX - x.p[0], x.p[0] - BOX.maxX, BOX.minZ - x.p[2], x.p[2] - BOX.maxZ, x.p[1] - BOX.top); }); was = f.bodies.map((x) => [...x.p]);
+  }
+  r.t = f.t; r.done = f.done; return r;
+}
+const SEEDS = [1, 2, 3, 4, 5, 6].map((s) => s * 7919);
+
+test("한 번 물렸다고 끝나지 않는다 — 진 쪽이 뿌리치고 떨어져 달아나고, 달아나다 되받아치고, 끝내 물려서 끝난다", () => {
+  const pairs: [[string, number], [string, number]][] = [[["orca", 8], ["great_white", 6]], [["polar_bear", 4], ["walrus", 5]], [["moray", 2], ["octopus", 2.4]], [["giant_trevally", 2], ["goliath_grouper", 2.8]], [["hammerhead", 4], ["blue_marlin", 4]]];
+  for (const [a, b] of pairs) {
+    const runs = SEEDS.map((s) => story(a, b, 0, s)), name = `${a[0]} > ${b[0]}`, sum = (k: (r: Story) => number) => runs.reduce((n, r) => n + k(r), 0) / runs.length;
+    assert.ok(runs.every((r) => r.done && r.t < FIGHT_LONGEST - 0.55), `${name} 시간에 쫓겨 잘렸다`);
+    assert.ok(runs.every((r) => r.fled), `${name} 달아나는 장면이 없다`);
+    assert.ok(sum((r) => r.breaks) >= 1, `${name} 물린 뒤 떨어져 나오지 않는다 ${sum((r) => r.breaks)}`);
+    assert.ok(sum((r) => r.back) >= 0.5, `${name} 물린 뒤 반격이 없다 ${sum((r) => r.back)}`);
+    assert.ok(runs.every((r) => r.held), `${name} 마지막에 물고 있지 않다`);
+  }
+});
+
+test("사냥도 한입에 끝나지 않는다 — 어느 방식이든 달아나고, 잡혀서 끝나고, 순간 이동 · 수조 밖은 없다", () => {
+  const hunts: [[string, number], [string, number], HuntStyle][] = [[["orca", 8], ["mackerel", 1.2], "charge"], [["polar_bear", 4], ["atlantic_salmon", 1.5], "charge"], [["moray", 2], ["blue_tang", 0.6], "strike"], [["octopus", 2], ["snow_crab", 1.4], "wrap"], [["snakehead", 2], ["goldfish", 0.6], "ambush"], [["grouper", 3], ["mackerel", 1.2], "gulp"]];
+  for (const [a, b, style] of hunts) for (const s of SEEDS) {
+    const r = story(a, b, 0, s, style), name = `${a[0]} 의 ${style} 사냥 ${s}`;
+    assert.ok(r.done && r.t < TUSSLE_LONGEST - 0.55, `${name} ${r.t.toFixed(1)}초`);
+    assert.ok(r.held, `${name} 입에 문 채 끝나지 않는다`); assert.ok(r.t > 1.5, `${name} 너무 빨리 끝난다 ${r.t}`);
+    assert.ok(r.jump < 0.25, `${name} 순간 이동 ${r.jump}`); assert.ok(r.out < 0.6, `${name} 수조 밖 ${r.out}`);
+  }
+});
+
+test("몸놀림만 늘었다 — 새 효과 · 새 부딪침 종류가 없고, 사냥의 몸싸움은 물보라를 더 뿌리지 않는다", () => {
+  const src = readFileSync("src/lib/aqua3d/fight.ts", "utf8"), scene = readFileSync("src/lib/aqua3d/scene.ts", "utf8");
+  assert.match(src, /kind: "ram" \| "bite" \| "tear" \| "slash" \| "tail" \| "slam" \| "paw" \| "miss" \| "trail" \| "ink";/);
+  assert.doesNotMatch(src, /Math\.random\(/, "두 폰에서 같은 싸움이어야 한다");
+  assert.match(scene, /if\(!bt\.hunt\)fightSurfaces\.set/, "싸움 상처는 싸움에만");
 });

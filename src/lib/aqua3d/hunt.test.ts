@@ -103,12 +103,13 @@ test("겁 — 사냥꾼 곁의 먹잇감은 겁에 질리고(꼬리를 빨리), 
 });
 
 test("이빨 셰이더 — 종마다 다른 모양 · 밀도 · 길이 · 벌리는 각", () => {
-  const post = readFileSync(join(process.cwd(), "src/lib/aqua3d/post.ts"), "utf8");
-  assert.match(post, /uniform vec4 jawLook/);
-  assert.match(post, /vJawX = \(transformed\.x - hx\) \/ L \* jawLook\.x/);
-  assert.match(post, /\* jawLook\.z;/, "벌리는 각");
+  // 2026-12-29 셰이더가 그리던 띠 이빨(post.ts jawLook) → 종마다 입술 · 잇몸 · 이빨 · 혀를 형상으로(mouth.ts · mouths.ts). 표의 내용은 mouth.test.ts 가 본다
+  const mouth = readFileSync(join(process.cwd(), "src/lib/aqua3d/mouth.ts"), "utf8");
+  assert.match(mouth, /jawGape: \{ value: new T\.Vector4\(look\.low \* Math\.PI \/ 180, look\.up \* Math\.PI \/ 180/, "벌리는 각");
+  assert.match(mouth, /for \(const row of look\.teeth\)/, "이빨 줄은 종의 표에서");
   const scene = readFileSync(join(process.cwd(), "src/lib/aqua3d/scene.ts"), "utf8");
-  assert.match(scene, /addJaw\(pred\.root,jawFor\(pred\.family\)\)/);
+  assert.match(scene, /const cut=addJaw\(m\.root,mouthOf\(m\.family,wide,m\.glbKey\?\?m\.family\)\)/); // 사냥 · 싸움 · 먹기 모두 이 한 길
+  assert.match(scene, /bt\.jaws\.push\([^;]*jawFor\(s\):null\)/, "두 마리에 저마다 하나");
   assert.match(scene, /mealPose\(mealClock\(\),meal\.style\)/);
 });
 
@@ -118,12 +119,11 @@ test("턱 — 다가가며 크게 벌리고, 뜯는 순간 콱 닫고, 물고 �
   const chew = [0.3, 0.4, 0.45].map((d) => mealPose(MEAL_CHASE + d).jaw);
   assert.ok(Math.max(...chew) - Math.min(...chew) > 0.1, "씹는다(열렸다 닫혔다)");
   assert.ok(mealPose(MEAL_END).jaw < 0.05, "끝나면 닫힌다");
-  const post = readFileSync(join(process.cwd(), "src/lib/aqua3d/post.ts"), "utf8");
-  assert.match(post, /export function addJaw/);
-  assert.match(post, /float saw = /, "톱니 이빨");
+  const mouth = readFileSync(join(process.cwd(), "src/lib/aqua3d/mouth.ts"), "utf8");
+  assert.match(mouth, /export function addJaw/);
   const scene = readFileSync(join(process.cwd(), "src/lib/aqua3d/scene.ts"), "utf8");
   // 먹고 있는 그 한 마리만(재질 복제) · 두족류는 턱 대신 감싸기 · 끝나면 원래 재질로
-  assert.match(post, /const m = src\.clone\(\);/, "재질을 복제해 그 한 마리에만");
+  assert.match(mouth, /const skin = orig\.clone\(\);/, "재질을 복제해 그 한 마리에만");
   assert.match(scene, /m\.jaw\?\.restore\(\)/);
   assert.match(scene, /meal\.jaw\?\.set\(/);
   // 물빛이 붉게 · 뜯을 때 화면 흔들림 · 남은 뼈
@@ -226,8 +226,8 @@ test("다시 보기 — 잡아먹힌 물고기를 사냥꾼 시점으로(2026-11
   const game = readFileSync(join(process.cwd(), "src/components/AquariumGame.tsx"), "utf8");
   assert.match(game, /className="tap aqua-replay" onClick=\{\(\) => startReplay\(g\.n\)\}/);
   assert.match(game, /사냥꾼 시점으로 다시 보기/);
-  const post = readFileSync(join(process.cwd(), "src/lib/aqua3d/post.ts"), "utf8");
-  assert.match(post, /!gl_FrontFacing && vJaw > 0\.05 && vThick > 0\.012/, "얇은 지느러미 판의 뒷면은 목구멍 빛으로 칠하지 않는다(등에 붉은 줄)");
+  const mouth = readFileSync(join(process.cwd(), "src/lib/aqua3d/mouth.ts"), "utf8");
+  assert.match(mouth, /jawOpen>\.001&&!gl_FrontFacing&&vMaw\.x>\.02/, "입에서 먼 뒷면(얇은 지느러미 판)은 목구멍 빛으로 칠하지 않는다(등에 붉은 줄)");
 });
 
 test("사냥꾼 시점 카메라(2026-11-12 다섯 방식 확인) — 몸 굵기만큼 옆에서 · 수면 아래 · 너무 올려다보지 않게 · 돌아가기 시작하면 부드럽게 빠진다", () => {
