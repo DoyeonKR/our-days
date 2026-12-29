@@ -337,7 +337,7 @@
 @media (max-height: 600px) and (orientation: portrait) { .voy-shell:not(.is-duel) .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 110px + min(44vw, 176px)); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-hint.is-reel { bottom: auto; } }
 .voy-shell.is-duel .voy-hint.is-reel { bottom: calc(var(--game-safe-bottom, 0px) + 152px + min(42vw, 190px)); }
-/* 가로모드 대결 전용 배치 — 점수판은 상단 가운데(그만두기 · 닫기 사이), 힌트는 그 아래, 알림은 힌트 아래, 릴 다이얼과 장력 막대는 왼쪽 반에서 나란히 */
+/* 가로모드 대결 전용 배치 — 점수판은 상단 가운데(그만두기 · 닫기 사이), 안내는 그 아래 왼쪽 끝에 좁게, 알림은 그 옆 가운데, 릴 다이얼과 장력 막대는 왼쪽 반에서 나란히 */
 @media (max-height: 480px) and (orientation: landscape) {
   .voy-duel-board { top: calc(var(--game-safe-top, 0px) + 6px); width: min(390px, calc(100% - 196px)); padding: 5px 10px; gap: 2px 8px; }
   .voy-shell.aqua-shell > .voy-duel-board { padding-bottom: 5px; }
@@ -348,8 +348,11 @@
   .voy-duel-invite.is-compact { top: calc(var(--game-safe-top, 0px) + 56px); transform: none; }
   .voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 56px); }
   .voy-duel-result { max-height: calc(100% - 16px); overflow-y: auto; padding: 10px 14px; gap: 6px; } .voy-duel-result > strong { font-size: 21px; }
-  .voy-shell.is-duel .voy-hint, .voy-shell.is-duel .voy-hint.is-reel { top: calc(var(--game-safe-top, 0px) + 94px); bottom: auto; left: 25%; max-width: calc(50% - 16px); }
-  .voy-shell.is-duel .voy-hint.is-bite { top: 44%; bottom: auto; }
+  /* 안내 — 왼쪽 끝, 점수판(아래 끝 114px) 밑에 좁게 세운다. 94px 가운데일 땐 점수판에 가려 '던지기를 누른 채…'가 안 읽혔고, 점수판 바로 밑 가운데는 내 얼굴 자리다(2026-12-29) */
+  .voy-shell.is-duel .voy-hint, .voy-shell.is-duel .voy-hint.is-reel { top: calc(var(--game-safe-top, 0px) + 118px); bottom: auto; left: 12px; transform: none; max-width: clamp(96px, calc(25% - 56px), 180px); padding: 7px 11px; border-radius: 14px; text-align: left; }
+  /* 신청 · 연결 중 칸, '역전!' · '막판' 띠가 떠 있는 동안엔 같은 자리의 안내를 잠깐 걷는다(입질은 그대로 뜬다) */
+  .voy-shell:has(> :is(.voy-duel-ask, .voy-duel-invite, .voy-duel-turn)) .voy-hint:not(.is-bite) { visibility: hidden; }
+  .voy-shell.is-duel .voy-hint.is-bite { top: 44%; bottom: auto; left: 25%; transform: translateX(-50%); max-width: calc(50% - 16px); padding: 10px 16px; border-radius: 99px; text-align: center; }
   .voy-shell.is-duel .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px); left: 8px; right: 8px; }
   .voy-shell.is-duel .voy-cheer { top: calc(var(--game-safe-top, 0px) + 176px); }
   .voy-shell.is-duel .voy-reel { left: auto; right: calc(50% + 10px); transform: none; bottom: calc(var(--game-safe-bottom, 0px) + 10px); width: min(44vh, 152px); }

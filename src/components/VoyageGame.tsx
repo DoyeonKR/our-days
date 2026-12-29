@@ -188,17 +188,20 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const [mapSchools, setMapSchools] = useState<SchoolNews[]>([]);
   const [chatLog, setChatLog] = useState<{ id: number; n: string; text: string; me?: boolean }[]>([]), [chatNew, setChatNew] = useState(false), [draft, setDraft] = useState(""), [chatNote, setChatNote] = useState(""), chatId = useRef(0), chatEnd = useRef<HTMLLIElement>(null), chatOpen = useRef(0);
   const logChat = useCallback((n: string, text: string, me = false) => { setChatLog((l) => [...l.slice(-29), { id: ++chatId.current, n, text, me }]); if (!me) setChatNew(true); }, []);
+  /** 남의 소식(자랑 · 말 · 격침)과 떠 있는 병 — 겨루는 동안엔 화면 한가운데를 가리지 않게 들고 있다가, 결과를 닫으면 하나만 알린다(떠 있는 병 먼저, 없으면 마지막 것) */
+  const heldNews = useRef<{ text: string; big: boolean } | null>(null);
+  const tell = useCallback((text: string, big = false) => { if (!duelingRef.current) { say(text, big); return; } if (big || !heldNews.current?.big) heldNews.current = { text, big }; }, [say]);
   const hear = useCallback((h: SeaHeard) => {
-    const g = game.current;
+    const g = game.current, busy = duelingRef.current;
     // 직접 쓴 글 — 말풍선엔 짧게, 전체 글은 알림과 채팅 창에. 그 사람 배가 안 보여도(멀어도) 알림은 뜬다
     // 채팅 창이 열려 있으면 알림은 띄우지 않는다 — 창의 기록에 바로 보이고, 알림이 기록을 가린다
-    if (h.kind === "chat") { g?.bubble(h.t, h.short, BUBBLE_MS); if (!chatOpen.current) say(`${h.n}: ${h.line}`); logChat(h.n, h.line); return; }
+    if (h.kind === "chat") { g?.bubble(h.t, h.short, BUBBLE_MS); if (!chatOpen.current) tell(`${h.n}: ${h.line}`); logChat(h.n, h.line); return; }
     // 몸짓 — 사람을 그리는 거리 · 기기면 몸으로, 아니면 말풍선으로
     if (h.kind === "emote") { const drawn = h.e ? g?.emoteOf(h.t, h.e, h.a) ?? false : false; if (!drawn) g?.bubble(h.t, h.short, BUBBLE_MS); return; }
     const shown = g?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false;
     if (h.kind === "say") logChat(h.n, h.line);
-    if (h.kind === "brag") { say(`${h.n}님 · ${h.line}`); g?.cheer(h.t); if (!h.far) setCheer({ t: h.t, n: h.n, id: Date.now() }); /* 먼 사람의 자랑은 알림만 — 축하 말이 거기까지 안 닿는다(한 방, 2026-12-22) */ } else if (!shown) say(`${h.n}: ${h.line}`);
-  }, [say, logChat]);
+    if (h.kind === "brag") { tell(`${h.n}님 · ${h.line}`); g?.cheer(h.t); if (busy) logChat(h.n, h.line); /* 겨루는 동안 온 자랑은 채팅 기록에 남긴다 */ else if (!h.far) setCheer({ t: h.t, n: h.n, id: Date.now() }); /* 먼 사람의 자랑은 알림만 — 축하 말이 거기까지 안 닿는다(한 방, 2026-12-22) */ } else if (!shown) tell(`${h.n}: ${h.line}`);
+  }, [tell, logChat]);
   /** 쓴 글 보내기 — 보냈을 때만 칸을 비운다(조금 뒤에 · 끊김이면 글이 남아 다시 보낼 수 있다). 창은 닫지 않는다 — 이어서 쓴다 */
   useEffect(() => { chatOpen.current = sheet === "say" ? 1 : 0; if (sheet !== "say") return; queueMicrotask(() => setChatNew(false)); chatEnd.current?.scrollIntoView({ block: "nearest" }); }, [sheet, chatLog]);
   const sendChat = () => {
@@ -225,7 +228,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   };
   const duelIn = useRef<(m: unknown) => void>(() => {});
   /* 대포에 가라앉은 배 소식 — by 가 null 이면 내가 가라앉힌 것 */
-  const sunkSay = useCallback((by: string | null, n: string) => { if (by === null) haptic([40, 30, 120]); say(gunKillLine(by, n), by === null); }, [say]);
+  const sunkSay = useCallback((by: string | null, n: string) => { if (by === null) haptic([40, 30, 120]); tell(gunKillLine(by, n), by === null); }, [tell]);
   const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m), onSurge: (w) => void game.current?.joinSurge(w.x, w.z, w.from, w.age), onShot: (e) => void game.current?.shot(e), onSunk: (e) => sunkSay(e.by, e.n) });
   /* 대포(2026-12-23) — 바다 스위치(public/sea.json 의 cannon)가 켜졌을 때만 장면에 알린다. 소리는 없다 */
   const gunRef = useRef(false), guardRef = useRef(false), sunkRef = useRef<() => void>(() => {}); useEffect(() => { gunRef.current = sea.cannonOn; game.current?.setCannon(sea.cannonOn); }, [sea.cannonOn]);
@@ -257,7 +260,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     return () => { window.clearTimeout(first); window.clearInterval(id); };
   }, [duelWatch, seaApi]);
   const fishingNow = seen.mode === "fish", duelK = D.duel.state.k, duelPeer = "peer" in D.duel.state ? D.duel.state.peer : "", dueling = duelK === "count" || duelK === "play" || duelK === "end", duelDone = duelK === "done";
-  const duelRef = useRef(D); useEffect(() => { duelRef.current = D; duelingRef.current = dueling || duelDone; }); const lateSaid = useRef(""), earlySaid = useRef(""), hookAt = useRef<number | null>(null);
+  const duelRef = useRef(D); useEffect(() => { duelRef.current = D; duelingRef.current = dueling || duelDone; });
+  useEffect(() => { if (duelK !== "idle" || !heldNews.current) return; const h = heldNews.current; heldNews.current = null; say(h.text, h.big); }, [duelK, say]);
+  const lateSaid = useRef(""), earlySaid = useRef(""), hookAt = useRef<number | null>(null);
   const [duelScored, setDuelScored] = useState(false);
   const nameOf = useCallback((t: string) => sea.list.find((p) => p.t === t)?.n ?? "상대", [sea.list]);
   useEffect(() => {
@@ -460,9 +465,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   }, [outKey, ready, gen]);
   useEffect(() => {
     const look = () => { const g = game.current, s = fresh()?.state; if (!g || !s) return; const b = floatingBottle(s, whoRef.current, !!coupleId, gameNow()); if (!b) { afloat.current = null; g.setBottle(null); return; }
-      if (afloat.current?.id !== b.id) { const p = bottleSpot(b.id, g.sail()); if (!p) return; afloat.current = { id: b.id, ...p }; say("바다에 유리병이 떠 있어요 · 작은 지도의 분홍 점", true); } g.setBottle(afloat.current); };
+      if (afloat.current?.id !== b.id) { const p = bottleSpot(b.id, g.sail()); if (!p) return; afloat.current = { id: b.id, ...p }; tell("바다에 유리병이 떠 있어요 · 작은 지도의 분홍 점", true); } g.setBottle(afloat.current); };
     const first = window.setTimeout(look, 2500), id = window.setInterval(look, 60_000); return () => { window.clearTimeout(first); window.clearInterval(id); };
-  }, [ready, gen, fresh, coupleId, say]);
+  }, [ready, gen, fresh, coupleId, tell]);
   const startRaid = () => { const b = met?.boss; setBossSheet(false); if (!b || !st || !fs || met?.why || seen.phase !== "idle") return; const eff = withMasteryLuck(gearStats(st, fs, gameNow()), st, b.spot); bossGear.current = { eff, reel: reelOf(st) }; R.open(b, eff); };
   const gate = imugiVisible() && seen.place === IMUGI_GATE, hooked = !!st && !!imugiPending(st, who);
 
@@ -495,7 +500,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   useEffect(() => { if (sheet !== "boats" || !tryBoat) return; game.current?.showcase(true); game.current?.setBoat(tryBoat); }, [gen]); // eslint-disable-line react-hooks/exhaustive-deps -- 새로 지었을 때만
   const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready, gen]);
   const openShop = () => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
-  const fishCoachOn = fishCoach && !coach && seen.mode === "fish" && seen.phase === "idle" && !covered && !dueling; /* 대결 · 받쳐 주는 중엔 안 띄운다(시간이 가는 판을 가린다) */
+  const fishCoachOn = fishCoach && !coach && seen.mode === "fish" && seen.phase === "idle" && !covered && !dueling && !duelDone; /* 대결 · 받쳐 주는 중엔 안 띄운다(시간이 가는 판을 가린다). 결과 창도 가리지 않는다 — 닫은 뒤에 띄운다 */
   const live = useRef({ press, lift, seen, sheet, coach: coach || fishCoachOn, covered }); useEffect(() => { live.current = { press, lift, seen, sheet, coach: coach || fishCoachOn, covered }; });
   useEffect(() => {
     let space = false; // 스페이스를 누른 채 창을 떠나면(blur) keyup 이 안 온다 — 그때 뗀 것으로(2026-12-21, 예전엔 릴이 계속 감기고 장면은 잡은 채로 남았다)
@@ -634,7 +639,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       {ready && <SeaDuel api={duelApi} nameOf={nameOf} say={say} busy={phase === "fly" || phase === "wait" || phase === "bite" || phase === "fight"} onAskQuit={quitDuelAsk} onRematch={rematchDuel} canRematch={duelNear} />}
       {swapOpen && phase === "landed" && fish && !result && <div className="voy-swap" role="dialog" aria-modal aria-label="보낼 물고기 고르기"><div className="voy-swap-head"><strong>어느 물고기를 보낼까요?</strong><CloseButton onClose={() => setSwapOpen(false)} label="취소" /></div><p className="voy-note">담기에 실패하면 아무도 떠나지 않아요 · 성공 확률 {pct(chance)}</p><ul>{tankFish.map((f) => <li key={f.id}><button type="button" className="tap" disabled={busy} onClick={() => void ask({ message: `${josa(fishName(f), "을/를")} 바다로 보내고 담을까요?`, detail: "담기면 이 물고기는 수조로 돌아오지 않아요. 담기에 실패하면 아무도 떠나지 않아요.", confirmText: "보내고 담기", cancelText: "다시 고르기" }).then((ok) => { if (!ok) return; setSwapOpen(false); void finish("swap", f.id); })}><span className="voy-swap-pic"><FishArt artKey={catchArt(f)} size={48} /></span><span className="voy-swap-txt"><strong>{fishName(f)}</strong>{releaseReward(f) > 0 && <small><Coin /> {releaseReward(f).toLocaleString()} 돌려받아요</small>}</span></button></li>)}</ul></div>}
       {sink && <div className={`voy-sink is-${sink}`} aria-hidden="true" />}
-      {cheer && <button type="button" className="voy-cheer" onClick={sendCheer}><span>{cheer.n}</span>님 축하하기</button>}
+      {cheer && !dueling && !duelDone && <button type="button" className="voy-cheer" onClick={sendCheer}><span>{cheer.n}</span>님 축하하기</button>}
       {toast && <p key={toast.id} className={`voy-toast ${toast.big ? "is-big" : ""}`} role="status">{toast.text}</p>}
 
       {ready && st && <SeaPlayHud game={game} hud={hud} st={st} who={who} act={act} say={say} flush={flushTrip} show={sailing && !sheet && !glDown && !noGl} boat={voyage?.boat ?? "raft"} trial={trial} onTrialEnd={endTrial} sideOn={sideSwitch && meet && sea.state === "on"} peers={seaPeers} />}

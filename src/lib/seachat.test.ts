@@ -40,7 +40,7 @@ test("화면 — 글은 글자로만 쓴다 · 채팅 창을 닫지 않고 이�
   assert.ok(v.includes("<li key={c.id} className={c.me ? \"is-me\" : undefined}><b>{c.n}</b>{c.text}</li>"));
   assert.ok(v.includes('if (r === "sent") { logChat("나", text, true); setDraft(""); setChatNote(""); }'));
   assert.ok(v.includes("maxLength={CHAT_MAX}"));
-  assert.ok(v.includes("if (!chatOpen.current) say(`${h.n}: ${h.line}`);"), "창이 열려 있으면 알림이 기록을 가리지 않는다");
+  assert.ok(v.includes("if (!chatOpen.current) tell(`${h.n}: ${h.line}`);"), "창이 열려 있으면 알림이 기록을 가리지 않는다");
   assert.ok(v.includes("setChatLog((l) => [...l.slice(-29),"), "기록은 서른 줄까지 — 저장하지 않는다");
 });
 

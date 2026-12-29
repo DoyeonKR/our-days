@@ -70,6 +70,6 @@ test("알아보기 쉽게 — 담기 확률의 뜻 · 레벨 · 바꿔 담기 �
   assert.match(code("../components/voyage/ReelDial.tsx"), /aria-valuetext=\{`/);
   assert.match(game, /no = n > 0 && spot \? castBlock\(fs, spot, "float", b\.key, today, night\) : null/); assert.match(game, /disabled=\{busy \|\| b\.price === 0 \|\| poor\}/);
   assert.match(css, /\.voy-toast \{ position: absolute; z-index: 7;/); assert.match(css, /\.voy-shell:has\(\.voy-sheet\) \.voy-toast \{ z-index: 21; \}/);
-  assert.match(game, /seen\.phase === "idle" && !covered && !dueling;/, "대결 · 받쳐 주는 중엔 낚시 안내를 띄우지 않는다");
+  assert.match(game, /seen\.phase === "idle" && !covered && !dueling && !duelDone;/, "대결 · 받쳐 주는 중 · 대결 결과 위엔 낚시 안내를 띄우지 않는다");
   assert.match(game, /저장하는 중이에요…/);
 });

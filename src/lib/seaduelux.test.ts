@@ -73,3 +73,36 @@ test("그만두기 · 닫기 · 뒤로가기 보호 + 대결 중 빠른 낚시 �
   assert.match(css, /\.voy-shell\.is-duel \.voy-dock \.voy-round:not\(\.is-bait\)/);
   assert.match(css, /\.voy-shell\.is-duel \.voy-fight \{ left: 10px; right: calc\(50% \+ 22px \+ min\(44vh, 152px\)\);/);
 });
+
+/* ── 대결 화면 다듬기(2026-12-29, §10.116) ── */
+const duel29 = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+
+test("겨루는 동안과 결과 창 위에는 남의 소식 · 축하 단추 · 낚시 안내가 뜨지 않는다", () => {
+  const game = duel29("../components/VoyageGame.tsx");
+  assert.match(game, /const tell = useCallback\(\(text: string, big = false\) => \{ if \(!duelingRef\.current\) \{ say\(text, big\); return; \}/, "소식은 tell 한 곳에서 거른다");
+  const hear = game.slice(game.indexOf("const hear = useCallback"), game.indexOf("}, [tell, logChat]);"));
+  assert.ok(hear.length > 200 && !/\bsay\(/.test(hear), "남의 말 · 자랑은 say 를 바로 부르지 않는다");
+  assert.match(hear, /if \(busy\) logChat\(h\.n, h\.line\);[^\n]*else if \(!h\.far\) setCheer/, "겨루는 동안 온 자랑은 채팅 기록에 남는다");
+  assert.match(game, /\{cheer && !dueling && !duelDone && <button type="button" className="voy-cheer"/, "대결 전에 떠 있던 축하 단추도 걷는다");
+  assert.match(game, /const fishCoachOn = fishCoach && [^;]*&& !dueling && !duelDone;/, "낚시 안내는 결과를 닫은 뒤에");
+  assert.match(game, /if \(duelK !== "idle" \|\| !heldNews\.current\) return;[^\n]*heldNews\.current = null; say\(h\.text, h\.big\);/, "들고 있던 소식은 결과를 닫으면 한 번만");
+});
+
+test("가로 화면 대결 안내는 점수판(아래 끝 114px) 밑, 왼쪽 끝에 선다", () => {
+  const css = duel29("../styles/voyage.css"), at = css.indexOf("/* 가로모드 대결 전용 배치"), land = css.slice(at, css.indexOf("\n}", at));
+  assert.ok(at > 0);
+  const hint = land.match(/\.voy-shell\.is-duel \.voy-hint, \.voy-shell\.is-duel \.voy-hint\.is-reel \{([^}]*)\}/)?.[1] ?? "";
+  assert.ok(Number(hint.match(/top: calc\(var\(--game-safe-top, 0px\) \+ (\d+)px\)/)?.[1]) >= 114, hint);
+  assert.match(hint, /left: 12px; transform: none;/);
+  assert.match(land, /\.voy-hint\.is-bite \{[^}]*left: 25%; transform: translateX\(-50%\);/, "입질 말풍선은 예전처럼 내 반쪽 가운데");
+  assert.match(land, /:has\(> :is\(\.voy-duel-ask, \.voy-duel-invite, \.voy-duel-turn\)\) \.voy-hint:not\(\.is-bite\) \{ visibility: hidden; \}/, "신청 · 연결 중 칸 · 역전 띠와 겹치지 않는다");
+});
+
+test("둘로 나눈 화면에서만 뱃전 거품을 잘게 찢고, 상대 카메라는 상대 배와 같이 옮긴다", () => {
+  const scene = duel29("./voyage3d/scene.ts"), ocean = duel29("./voyage3d/ocean.ts");
+  assert.match(scene, /ocean\.uniforms\.uClose\.value = split \? 1 : 0;/);
+  assert.match(ocean, /uClose: \{ value: 0 \}/, "평소 항해 · 낚시는 0 — 그림이 그대로다");
+  assert.match(ocean, /vec2 br=vec2\(1\.,0\.\); ?if\(uClose>\.5\)/);
+  assert.match(scene, /const sx = f\.x - cam2Boat\.x, sz = f\.z - cam2Boat\.y; cam2Pos\.x \+= sx; cam2Pos\.z \+= sz; cam2Look\.x \+= sx; cam2Look\.z \+= sz;/);
+  assert.ok(scene.indexOf("cam2Boat.set(f.x, f.z)") > scene.indexOf("const sx = f.x - cam2Boat.x"), "옮긴 뒤에 자리를 적는다");
+});
