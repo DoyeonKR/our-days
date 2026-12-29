@@ -2,6 +2,7 @@
  * 자리는 '반쪽 화면의 몫(x · v) + 화면에서의 거리(d)'라 카메라에서 되짚어 세운다 — 두 폰의 화면 크기 · 배 · 카메라가 달라도 같은 때에 같은 자리다.
  * 두 반쪽은 같은 장면을 카메라 둘로 차례로 그린다(scene.halves) — 그래서 반쪽을 그리기 직전에 place 를 불러 그 반쪽 자리로 옮긴다(모델은 한 벌). */
 import * as T from "three";
+import type { Dir, Guard } from "../duelguard.ts";
 import { ANTIC_S, clingAt, HOLD_S, INK_S, inkLeft, LEAP_S, leapAt, offDeck, stuckOf, TOSS_S, tossAt, type Cling, type Hull, type Kind, type Leaper, type Toss } from "../duelplay.ts";
 import { catchArt } from "../fishing.ts";
 import { paintInk } from "../inkblot.ts";
@@ -107,6 +108,15 @@ export class DuelStage3D {
       if (swing > 0) this.p.copy(this.from); else this.p.copy(n.position).addScaledVector(this.c, 0.1);
       this.q.copy(this.p).addScaledVector(this.x, 0.1).addScaledVector(this.y, 0.024); this.face(b.root, cam, Math.sin(this.time * 34) * 0.5 * (1 - k), Math.sin(this.time * 27) * 0.35 * (1 - k)); b.root.scale.setScalar((fit + (big - fit) * swing) * last); b.root.visible = true;
     };
+    /** 뜰채로 쳐내기 — 맞은 자리(this.from)를 지나 쪽(sx · sy, 이 반쪽에서 보이는 쪽)으로 휙 지나가고 손으로 내려온다. 담지 않는다 */
+    const bat = (sx: number, sy: number, k: number) => {
+      const d = Math.max(0.5, this.z.copy(this.from).sub(cam.position).dot(cam.getWorldDirection(this.c))), n = this.nets[nets++ % this.nets.length], pole = n.userData.pole as T.Mesh, far = Math.max(d, deep - 0.3), fit = Math.min(far / d, 1.3);
+      const wide = d * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect, hitK = Math.min(1, k / 0.3), go = Math.min(0.6, wide) * (-0.5 + 1.15 * hitK * (2 - hitK)), /* 반쪽 화면의 폭에 맞춰 — 넓게 휘두르면 세로 화면에서 뜰채가 밖으로 나가 안 보였다 */ dip = k < 0.3 ? 0 : ((k - 0.3) / 0.7) ** 1.6, last = k > 0.84 ? Math.max(0.01, 1 - (k - 0.84) / 0.16) : 1;
+      this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.y.setFromMatrixColumn(cam.matrixWorld, 1); n.position.copy(this.from).sub(cam.position).multiplyScalar(far / d).add(cam.position).addScaledVector(this.x, sx * go * far / d).addScaledVector(this.y, sy * go * far / d);
+      this.u.copy(hand).addScaledVector(this.y, -0.5).addScaledVector(this.x, sx * 0.3); n.position.lerp(this.u, dip);
+      const up = this.u.copy(n.position).sub(hand), long = Math.max(0.3, up.length()); if (up.lengthSq() < 1e-6) up.copy(this.y); up.normalize(); const face = this.w.copy(this.c).negate().addScaledVector(up, this.c.dot(up)).normalize(); this.r.crossVectors(up, face); this.m.makeBasis(this.r, up, face); n.quaternion.setFromRotationMatrix(this.m); n.rotateY((sx || 0.4) * 0.9 * (hitK - 0.5) * (1 - dip));
+      const size = fit * last, len = Math.max(0.12, long / size - 0.36 + 0.14); pole.scale.y = len / 1.5; pole.position.y = -0.36 - len / 2; n.scale.setScalar(size); n.visible = true;
+    };
     /** 물방울 흩뿌리기 — 한 점에서 잔 방울이 튀어 금방 떨어진다(spray.burst 는 한 방울이 커서 가까이서 솜뭉치로 보였다) */
     const fling = (p: T.Vector3, n: number, power: number, up: number, size: number, color = 0xffffff) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, w = Math.sqrt(Math.random()), k = 0.5 + Math.random() * 0.5; spray.emit(p.x + Math.cos(a) * 0.07 * w, p.y, p.z + Math.sin(a) * 0.07 * w, Math.cos(a) * w * power, up * k * (1 - w * 0.35), Math.sin(a) * w * power, size * (0.35 + Math.random()), 0.5 + Math.random() * 0.35, 0, color); } };
     /** 물을 뚫고 나오거나 떨어질 때 — 물고기 아래에서 카메라 쪽으로, 갑판을 벗어난 첫 물에서 솟는 물보라와 물결. 카메라 앞까지 다 갑판이면(큰 배) 물이 안 보이므로 하지 않는다 */
@@ -125,14 +135,22 @@ export class DuelStage3D {
     }
     const reelX = cam.aspect > 0.75 ? 0.72 : 0.5;
     /** 문어의 자리 — 내 쪽에서는 내 화면으로 날아들고, 상대 쪽에서는 그 사람 얼굴로 날아든다(같은 때에 닿는다) */
-    const octoAt = (age: number, half: "from" | "to", out: T.Vector3, goal = this.f) => { const c = tossAt(age, half); if (!c) return null; const aim = right && half === "to", own = !right && half === "to" ? Math.max(0, (c.f - 0.6) / 0.4) ** 2 : 0; /* 내 화면에서는 릴 자리로 떨어진다(DuelPlay 의 먹물과 같은 곳) */ this.spot(cam, X(c.x) + (reelX - 0.5) * own, c.v + (0.24 - c.v) * own, aim ? 2.9 : c.d, out); if (aim) { const k = Math.max(0, (c.f - 0.5) / 0.5); out.lerp(goal, k * k * (3 - 2 * k)); } return c; };
+    const octoAt = (age: number, half: "from" | "to", out: T.Vector3, goal = this.f, guard?: Guard) => { const c = tossAt(age, half, guard); if (!c) return null; const aim = right && half === "to", own = !right && half === "to" ? Math.max(0, (c.f - 0.6) / 0.4) ** 2 : 0; /* 내 화면에서는 릴 자리로 떨어진다(DuelPlay 의 먹물과 같은 곳) */ this.spot(cam, X(c.x) + (reelX - 0.5) * own, c.v + (0.24 - c.v) * own, aim ? 2.9 : c.d, out); if (aim) { const k = Math.max(0, (c.f - 0.5) / 0.5); out.lerp(goal, k * k * (3 - 2 * k)); } return c; };
     // 내가 던진 것(out)은 왼쪽에서 떠나 오른쪽에 닿고, 나에게 온 것(inn)은 거꾸로
     [s.out, s.inn].forEach((o, i) => {
       const half = (i === 0) === right ? "to" : "from"; if (half === "to") { const on = stuckOf(o, i === 0 ? s.out0 : s.inn0, s.T), c = clingAt(on, s.T); if (on && c && c.kind !== "ink") this.cling(c.kind, c, hand, elbow, right, cam, (k, f) => once(`${k}${i}:${on.n}`, f), splash); else if (on && c && on !== o) this.splat(on, this.octo[i], right, s.T - on.at - TOSS_S, inkLeft(on, s.T), cam, () => {}); }
       if (!o || o.dud) return; const kind = o.kind ?? "ink", hold = o.block, age = s.T - o.at, b = kind === "ink" ? this.octo[i] : age <= TOSS_S + 0.02 || hold !== null ? this.pick(kind) : null; if (b && kind !== "ink") { b.root.visible = false; (b as Thing).pose(kind === "eel" ? 1.02 : 0.1, this.time * 5); }
-      if (hold !== null && s.T >= hold) { if (half !== "to" || !b) return; const k = (s.T - hold) / SCOOP_S; if (k > 1 || !octoAt(Math.min(TOSS_S, Math.max(0, hold - o.at)), "to", this.from, kind === "ink" ? this.f : hand)) return; scoop(b, k); once(`b${i}:${o.n}`, () => fling(this.p, 34, 1.2, 1.5, 0.016)); return; }
+      const at = (t: number, out: T.Vector3) => octoAt(Math.min(TOSS_S, Math.max(0, t)), half, out, kind === "ink" ? this.f : hand, o.guard), side = (d: Dir): [number, number] => [(d === "left" ? -1 : d === "right" ? 1 : 0) * (right ? -1 : 1), d === "up" ? 1 : d === "down" ? -1 : 0];
+      if (half === "to" && o.miss && s.T >= o.miss.at && s.T - o.miss.at <= ANTIC_S.bat && at(o.miss.at - o.at, this.from)) { /* 헛쳤다 — 뜰채가 엉뚱한 쪽을 지나가고, 날아온 것은 제 길을 간다 */ const [sx, sy] = side(o.miss.dir); this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.y.setFromMatrixColumn(cam.matrixWorld, 1); this.from.addScaledVector(this.x, sx * 0.34).addScaledVector(this.y, sy * 0.34); bat(sx, sy, (s.T - o.miss.at) / ANTIC_S.bat); }
+      if (hold !== null && s.T >= hold && o.away) { /* 받지는 못하고 물로 쳐냈다 — 친 쪽으로 빙글빙글 날아가 빠진다 */
+        const u = s.T - hold; if (half !== "to" || u > 1.1 || !at(hold - o.at, this.from)) return; const [sx, sy] = side(o.guard?.way.at(-1) ?? "up"); if (u <= ANTIC_S.bat) bat(sx, sy, u / ANTIC_S.bat); if (!b) return;
+        this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.c.copy(this.from).sub(cam.position).normalize(); this.p.copy(this.from).addScaledVector(this.x, sx * (0.5 + 1.6 * u) * u).addScaledVector(this.c, 3.6 * u); this.p.y += (sy > 0 ? 3.6 : 2) * u - 4.9 * u * u;
+        once(`a${i}:${o.n}`, () => fling(this.from, 40, 1.5, 1.6, 0.015)); if (this.p.y < 0.05) { once(`w${i}:${o.n}`, () => { this.p.y = 0.06; fling(this.p, 46, 0.8, 3.2, 0.018); this.kit.ripple(this.p.x, this.p.z, 0.8); }); return; }
+        this.q.copy(this.p).addScaledVector(this.x, 0.1); this.face(b.root, cam, this.still ? 0 : u * 15 * (sx || 1), this.still ? 0 : u * 11); b.root.scale.setScalar(1); b.root.visible = true; return;
+      }
+      if (hold !== null && s.T >= hold) { if (half !== "to" || !b) return; const k = (s.T - hold) / SCOOP_S; if (k > 1 || !at(hold - o.at, this.from)) return; scoop(b, k); once(`b${i}:${o.n}`, () => fling(this.p, 34, 1.2, 1.5, 0.016)); return; }
       if (half === "to" && age > TOSS_S) { if (kind !== "ink") return; this.splat(o, b, right, age - TOSS_S, inkLeft(o, s.T), cam, () => once(`h${i}:${o.n}`, () => { if (!right) this.spot(cam, reelX, 0.24, 1.1, this.p); fling(this.p, right ? 60 : 36, right ? 1.5 : 0.9, right ? 1.7 : 1, right ? 0.022 : 0.014, 0x0b0a16); })); return; }
-      const goal = kind === "ink" ? this.f : hand; if (!b || !octoAt(age, half, this.p, goal)) return; if (!octoAt(Math.min(TOSS_S, age + 0.02), half, this.q, goal) || this.q.distanceToSquared(this.p) < 1e-8) this.q.copy(this.p).addScaledVector(this.x.setFromMatrixColumn(cam.matrixWorld, 0), 0.05);
+      const goal = kind === "ink" ? this.f : hand; if (!b || !octoAt(age, half, this.p, goal, o.guard)) return; if (!octoAt(Math.min(TOSS_S, age + 0.02), half, this.q, goal, o.guard) || this.q.distanceToSquared(this.p) < 1e-8) this.q.copy(this.p).addScaledVector(this.x.setFromMatrixColumn(cam.matrixWorld, 0), 0.05);
       if (half === "from") { /* 손에 쥐고 있다가 팔이 다 돌았을 때 떠난다 */ const k = Math.max(0, Math.min(1, (age - 0.17) / 0.33)), off = this.z.copy(hand).sub(this.p).multiplyScalar(1 - k * k * (3 - 2 * k)); this.p.add(off); this.q.add(off); }
       const f = age / TOSS_S; if (kind === "eel") { /* 고리가 되어 빙글빙글 날아간다 */ b.root.position.copy(this.p); b.root.quaternion.copy(cam.quaternion); b.root.rotateX(this.still ? 0 : 0.5 * Math.sin(f * 6)); b.root.rotateZ(this.still ? 0 : -f * 15); } else this.face(b.root, cam, this.still ? 0 : f * 5, this.still ? 0 : f * 9); b.root.scale.setScalar(1); b.root.visible = true;
       if (!this.still && this.dt > 0 && Math.random() < this.dt * 30) spray.emit(this.p.x, this.p.y, this.p.z, (Math.random() - 0.5) * 0.4, 0.1, (Math.random() - 0.5) * 0.4, kind === "ink" ? 0.012 + Math.random() * 0.02 : 0.004 + Math.random() * 0.006, 0.5, 0, kind === "ink" ? 0x14102a : 0xe4f7ff);

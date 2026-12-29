@@ -52,7 +52,7 @@ export class Hero {
   root = new T.Group(); rod = new T.Group(); tip = new T.Vector3(); hands = new T.Vector3();
   private body = new T.Group(); private head = new T.Group(); private arms: Limb[]; private legs: Limb[]; private rodGeo: T.BufferGeometry; private crank: T.Mesh;
   private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0, calm: 1, look: 0, wrist: 0, emote: 0, antic: 0, grip: 0 };
-  private anK: Antic["k"] = "toss"; private anT = 0;
+  private anK: Antic["k"] = "toss"; private anT = 0; /** 쳐내는 쪽 — 화면에서 본 쪽 */ private anD: NonNullable<Antic["dir"]> = "up";
   /** 지금(또는 막 끝난) 몸짓과 그 시각 — 끝난 뒤에도 잠깐 이어 그려 팔이 제자리로 천천히 돌아온다 */
   private emK: EmoteKey = "wave"; private emT = 0; private emStill = false; private emCard = "";
   /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
@@ -107,12 +107,13 @@ export class Hero {
     const row = !fish && o.pose === "row", pole = !fish && o.pose === "pole", w = t * (1.5 + Math.min(2.2, o.speed * 0.2)) * 1.6, stroke = Math.sin(w) * Math.min(1, 0.25 + o.speed * 0.12), sit = row ? 0.54 : 0, hipY = HIP - s.crouch - sit - dance * 0.06 * Math.abs(Math.sin(beat)), lean = s.torso + (row ? -0.12 + stroke * 0.34 : pole ? 0.12 + stroke * 0.16 : 0);
     const sway = Math.sin(t * 0.55) * 0.022 * s.calm, lift = Math.sin(t * 1.7) * 0.004 * s.calm;
     // 대결 놀이의 몸짓 — 던지기: 왼팔을 뒤로 젖혔다 몸을 돌리며 휘두른다 · 건지기: 뜰채 쪽으로 몸을 뻗는다 · 먹물 맞기: 뒤로 휘청하고 한 발 물러나 얼굴을 닦는다
-    const an = fish ? o.antic ?? null : null; if (an) { this.anK = an.k; this.anT = an.t; } else this.anT += dt; go("antic", an ? 1 - ss(an.t, ANTIC_S[an.k] - 0.3, ANTIC_S[an.k]) : 0, 26);
+    const an = fish ? o.antic ?? null : null; if (an) { this.anK = an.k; this.anT = an.t; this.anD = an.dir ?? "up"; } else this.anT += dt; go("antic", an ? 1 - ss(an.t, ANTIC_S[an.k] - 0.3, ANTIC_S[an.k]) : 0, 26);
     go("grip", fish && o.phase === "fight" && o.hold ? 1 : 0, 14); /* 감는 중에 먹물을 맞으면 손은 릴에 둔다 — 떼면 릴이 혼자 돌았다 */
     const G = s.antic * (1 - s.fish) * (1 - E), ak = this.anK, aT = this.anT, hit = ak === "hit" ? G : 0; let turn = 0, tilt = 0, jolt = 0, rock = 0, shake = 0; const w0 = ss(aT, 0, 0.14), w1 = ss(aT, 0.15, 0.29), w2 = ss(aT, 0.32, 0.52);
     if (G > 0.01) {
       if (ak === "toss") { turn = G * (0.6 * w0 - 1.15 * w1 + 0.35 * w2); tilt = G * (-0.16 * w0 + 0.44 * w1 - 0.16 * w2); }
       else if (ak === "scoop") { turn = -0.42 * G; tilt = 0.2 * G; }
+      else if (ak === "bat") { /* 뜰채로 후려친다 — 반대로 살짝 감았다가 치는 쪽으로 몸째 돌린다(카메라를 보고 서서 화면의 왼쪽이 이 사람의 오른쪽) */ const b0 = ss(aT, 0, 0.05), b1 = ss(aT, 0.04, 0.2), b2 = ss(aT, 0.3, 0.6), side = this.anD === "left" ? 1 : this.anD === "right" ? -1 : 0; turn = G * side * (-0.22 * b0 + 0.86 * b1 - 0.4 * b2); tilt = G * (side ? 0.1 * b1 : 0.24 * b0 - 0.5 * b1 + 0.2 * b2); rock = G * side * -0.1 * b1 * (1 - b2); }
       else if (ak === "crab") { /* 게가 손을 물었다 — 깜짝 튀고, 어깨째 턴다(1.1초마다 한 번 크게) */ const u = aT % 1.1, k = ss(u, 0, 0.12) * (1 - ss(u, 0.45, 0.8)); jolt = 0.7 * G * ss(aT, 0, 0.06) * Math.exp(-4 * Math.max(0, aT - 0.06)); rock = G * k * 0.13 * Math.sin(aT * 31); turn = G * k * 0.24 * Math.sin(aT * 23); tilt = 0.13 * G - 0.3 * jolt; shake = G * k * 0.12 * Math.sin(aT * 27); }
       else if (ak === "eel") { /* 장어에 팔이 끌린다 — 몸이 이쪽저쪽으로 휘둘리고 뒤로 버틴다 */ const pull = Math.sin(aT * 3.1) + 0.45 * Math.sin(aT * 7.3 + 1); turn = G * 0.27 * pull; rock = G * 0.13 * Math.sin(aT * 3.1 + 0.9); tilt = G * (0.16 * Math.sin(aT * 4.7) - 0.1); }
       else if (ak === "puff") { /* 부풀수록 몸을 뒤로 뺀다 — 터지기 직전엔 떤다 */ const k = Math.min(1, aT / ANTIC_S.puff); tilt = -G * (0.06 + 0.3 * k * k); turn = G * 0.16 * k; rock = G * 0.035 * k * Math.sin(aT * (14 + 20 * k)); shake = G * 0.05 * k * Math.sin(aT * 24); }
@@ -155,11 +156,12 @@ export class Hero {
     if (G > 0.01) { // 왼손 하나로 — 낚싯대 · 릴에서 잠깐 떼었다 돌아온다
       const to = TL; if (ak === "toss") to.set(-0.24, 1.7, -0.42).lerp(TMP.set(0.52, 1.66, -0.16), w1).lerp(TMP.set(0.42, 0.98, 0.02), w2);
       else if (ak === "scoop") to.set(0.5, 1.46, -0.04).lerp(TMP.set(0.42, 1.02, -0.1), ss(aT, 0.24, 0.75));
+      else if (ak === "bat") { const b = ss(aT, 0.03, 0.2), e = ss(aT, 0.32, 0.62), z = this.anD === "left" ? 1 : this.anD === "right" ? -1 : 0; to.set(0.5, 1.42 - (z ? 0 : 0.2), -0.12 - 0.3 * z).lerp(TMP.set(0.46, z ? 1.5 : 1.86, -0.14 + 0.36 * z), b).lerp(TMP.set(0.4, 1.02, -0.1), e); }
       else if (ak === "crab") to.set(0.5, 1.2 + 0.1 * Math.sin(aT * 29), -0.3 + 0.13 * Math.sin(aT * 23)); // 릴을 안 감고 있으면 앞으로 뻗어 턴다
       else if (ak === "eel") to.set(0.52 + 0.08 * Math.sin(aT * 4.7), 1.18 + 0.12 * Math.sin(aT * 3.1), -0.24 + 0.16 * Math.sin(aT * 3.1 + 1));
       else if (ak === "puff") to.set(0.6, 1.24, -0.26);
       else to.set(0.17 - 0.3 * jolt, 1.56, -0.03 + 0.09 * Math.sin(aT * 17));
-      const H = ak !== "toss" && ak !== "scoop" ? G * (1 - s.grip) : G; to.y -= s.crouch; hl.lerp(to, H); poleL.lerp(ak === "toss" ? TMP.set(-0.5, -0.3, -1) : TMP.set(-0.2, -0.7, -0.9), H);
+      const H = ak !== "toss" && ak !== "scoop" && ak !== "bat" ? G * (1 - s.grip) : G; to.y -= s.crouch; hl.lerp(to, H); poleL.lerp(ak === "toss" ? TMP.set(-0.5, -0.3, -1) : TMP.set(-0.2, -0.7, -0.9), H);
     }
     // 물고기 그림 — 두 손 사이 조금 위. 몸짓이 반쯤 올라왔을 때부터 보인다
     const showCard = ek === "fish" && !!this.card.material.map && E > 0.3; this.card.visible = showCard;

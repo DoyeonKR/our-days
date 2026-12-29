@@ -86,9 +86,9 @@ type Side = { d: Duel; now: () => number };
 const A = "aaaaaaa1", B = "bbbbbbb2";
 function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 /** old: 옛 앱(놀이를 모르는 쪽) — 모르는 말은 버리고 v · j 도 읽지도 싣지도 않는다 */
-function match(o: { lag: number; drop: number; seed: number; spots?: [string | null, string | null]; old?: 0 | 1; /** 던지는 것 넷을 아는 앱인가(말의 a) */ more?: [boolean, boolean]; act?: (i: 0 | 1, d: Duel, now: number, T: number) => void }) {
+function match(o: { lag: number; drop: number; seed: number; spots?: [string | null, string | null]; old?: 0 | 1; /** 던지는 것 넷을 아는 앱인가(말의 a) */ more?: [boolean, boolean]; /** 튕겨 쳐내기를 아는 앱인가(말의 f) */ flick?: [boolean, boolean]; act?: (i: 0 | 1, d: Duel, now: number, T: number) => void }) {
   const rnd = rng(o.seed), skew = [0, 5000 * rnd()], mk = (tag: string, i: 0 | 1): Side => ({ d: new Duel(tag, rnd), now: () => t + skew[i] }); let t = 1000; const dev = [mk(A, 0), mk(B, 1)];
-  dev.forEach((v, i) => { v.d.stand(o.old === i ? null : (o.spots ?? ["harbor", "harbor"])[i], o.more?.[i] ?? false); }); const mail: { at: number; to: 0 | 1; room: boolean; m: unknown }[] = [], raw: { from: 0 | 1; m: { k?: string } }[] = [];
+  dev.forEach((v, i) => { v.d.stand(o.old === i ? null : (o.spots ?? ["harbor", "harbor"])[i], o.more?.[i] ?? false, o.flick?.[i] ?? false); }); const mail: { at: number; to: 0 | 1; room: boolean; m: unknown }[] = [], raw: { from: 0 | 1; m: { k?: string } }[] = [];
   const flush = (i: 0 | 1) => { for (const x of dev[i].d.out.splice(0)) { if (!("to" in x)) { if ("open" in x) { const j = (1 - i) as 0 | 1; if (dev[j].d.topic()) { dev[0].d.presence(true, dev[0].now()); dev[1].d.presence(true, dev[1].now()); } } continue; } if (x.to === "duel") raw.push({ from: i, m: x.msg as { k?: string } }); if (x.to === "duel" && rnd() < o.drop) continue; mail.push({ at: t + o.lag * (0.6 + 0.8 * rnd()), to: (1 - i) as 0 | 1, room: x.to === "room", m: JSON.parse(JSON.stringify(x.msg)) }); } };
   dev[0].d.ask(B, dev[0].now()); flush(0);
   for (; t < 130000; t += 20) {
@@ -122,6 +122,32 @@ test("두 폰 — 문어를 막았나 맞았나를 두 화면이 같게 안다(�
     assert.equal(hit.length, 2); if (guard) assert.deepEqual(hit, [0, 0], `seed ${seed} 막았다`); else assert.ok(hit[0] === 1 && hit[1] === 1, `seed ${seed} 맞았다 ${hit}`);
     assert.equal(done(r.a).mine.sum, 0); assert.equal(done(r.b).result, "draw"); hit = [];
   }
+});
+
+test("두 폰 — 튕겨 쳐내기: 같은 쪽으로 휘고, 받았나 · 쳐냈나 · 헛쳤나와 그 때가 두 화면에서 같다. 한쪽만 알면 둘 다 예전처럼 누른다", () => {
+  const ends = new Set<string>();
+  for (const flick of [[true, true], [true, true], [true, false], [false, true]] as [boolean, boolean][]) for (let seed = 1; seed <= 24; seed++) {
+    const both = flick[0] && flick[1], plan = seed % 4, look: unknown[] = [], tick: number[] = [];
+    match({ lag: 85, drop: 0.12, seed, more: [true, true], flick, act: (i, d, now, T) => {
+      if (T > AGREE_BY_S + 1) assert.equal(d.play.flicks, both, `seed ${seed}`); if (i === 0 && T >= 12 && T < 12.1) d.toss(now); const inn = d.play.inn;
+      if (i === 1 && inn && T < 14) { const g = inn.guard, age = T - inn.at; assert.equal(!!g, both); if (!g) { if (d.play.threat(T) === "now") d.block(now); } else if (inn.block === null && !inn.miss && plan !== 3) { const k = d.play.stepOf(inn), last = k === g.way.length - 1, at = !last ? g.show + 0.05 : plan === 1 ? Math.max(g.from + 0.02, g.show + 0.1) : g.best[0] + 0.06; if (age >= at) d.flick(plan === 2 ? "down" : g.way[k], now); } else if (plan !== 3) d.flick("down", now); }
+      const o = i === 0 ? d.play.out : inn; if (T >= 12 + TOSS_S + 0.5 && !tick[i]) { tick[i] = 1; look[i] = o && { n: o.n, kind: o.kind ?? "ink", way: o.guard?.way, arrows: o.guard?.arrows, away: !!o.away, miss: o.miss && [o.miss.dir, Math.round(o.miss.at * 100)], block: o.block === null ? null : both ? Math.round(o.block * 100) : 1 }; }
+    } });
+    assert.ok(look[0] && look[1], `seed ${seed}`); assert.deepEqual(look[0], look[1], `seed ${seed} ${flick}`); const o = look[1] as { block: number | null; miss?: unknown; away: boolean }; ends.add(`${both}:${o.block !== null ? (o.away ? "away" : "got") : o.miss ? "miss" : "hit"}`); if (!both) assert.notEqual(o.block, null, "예전처럼 눌러 막힌다");
+  }
+  assert.deepEqual([...ends].sort(), ["false:got", "true:away", "true:got", "true:hit", "true:miss"]);
+});
+
+test("튕기기 약속은 두 폰이 같다 — 말이 한쪽으로만 많이 버려져도, 스위치가 판 도중에 바뀌어도 한쪽에만 휘는 길이 생기지 않는다", () => {
+  let both = 0, bent = 0; for (let seed = 1; seed <= 60; seed++) {
+    const lose = (seed % 2) as 0 | 1, d2: Duel[] = [], seen: (boolean | null)[] = [null, null], say = seed % 3; // 0 둘 다 안다 · 1 한쪽만 · 2 한쪽이 판 도중에 켠다
+    const r = match({ lag: 60 + (seed % 5) * 60, drop: 0.55, seed, more: [true, true], flick: [true, say === 0], act: (i, d, now, T) => {
+      d2[i] = d; if (say === 2 && i === 1 && T > 0.4) d.stand("harbor", true, true); if (d.play.on) { assert.ok(seen[i] === null || seen[i] === d.play.flicks, "한 판 안에서 안 바뀐다"); seen[i] = d.play.flicks; }
+      if (d2[0]?.play.on && d2[1]?.play.on) { both++; assert.equal(d2[0].play.flicks, d2[1].play.flicks, `seed ${seed}`); assert.equal(d2[0].play.flicks, say === 0); }
+      if (i === lose && T > 12 && T < 60) d.toss(now); const a = d2[lose]?.play.out, b = d2[1 - lose]?.play.inn; if (a && b && a.n === b.n) { bent++; assert.equal(!!a.guard, !!b.guard); assert.deepEqual(a.guard?.way, b.guard?.way); }
+    } }); assert.ok(r.a);
+  }
+  assert.ok(both > 1000 && bent > 1000, `${both} ${bent}`);
 });
 
 test("옛 앱과 붙으면 예전 대결 그대로 — 한쪽만 알면 안 켜지고, 새 말(i · b · j)을 하나도 안 보낸다", () => {

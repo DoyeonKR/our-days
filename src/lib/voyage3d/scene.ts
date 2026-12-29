@@ -486,7 +486,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
     setFoe(duelSpec?.fish?.() ?? null);
     const foePlay = duelSpec?.play?.() ?? null;
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, antic: foePlay ? anticOf(foePlay.T, foePlay.inn, foePlay.out, foePlay.theirs, foePlay.out0) : null, holds: !!foeWant, got: !!foeObj, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, antic: foePlay ? anticOf(foePlay.T, foePlay.inn, foePlay.out, foePlay.theirs, foePlay.out0, true) : null, holds: !!foeWant, got: !!foeObj, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
     foeBig += (foeCatch(dt) - foeBig) * ease(dt, 5);
     gunDraw(dt);
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
