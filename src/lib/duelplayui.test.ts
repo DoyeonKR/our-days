@@ -69,3 +69,9 @@ test("릴에 붙는 것의 그림 — 둘 다 넷을 안다는 약속이 판 도
   const src = code("../components/voyage/DuelPlay.tsx"); assert.match(src, /const fetchSheets = \(\) => \{ if \(asked \|\| !duel\.play\.kinds\) return; asked = true;/); assert.match(src, /raf = requestAnimationFrame\(step\); fetchSheets\(\);/, "매 프레임 본다 — 받은 뒤에는 그냥 지나간다");
   assert.match(code("../components/VoyageGame.tsx"), /busy: r\.deep\.diveLeft > 0 \|\| r\.deep\.warnLeft > 0, dive: r\.deep\.diveLeft > 0, stall:/, "릴이 진짜 파고드는 중인지 알려 준다 — 빠지면 붙어 있는 동안 줄이 더 끊긴다");
 });
+
+test("★ 던지기 단추의 그림은 막기 고리와 조각을 나눠 쓴다 — 고리가 남긴 투명도를 물려받지 않는다", () => {
+  const src = readFileSync(new URL("../components/voyage/DuelPlay.tsx", import.meta.url), "utf8");
+  assert.match(src, /<i key="ring" ref=\{ring\}/);
+  assert.match(src, /<i key="pic" className="voy-duel-pic"/);
+});

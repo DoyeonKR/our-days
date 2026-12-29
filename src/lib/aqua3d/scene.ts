@@ -1,6 +1,7 @@
 import { BEAR_FLOAT, BEAR_SOLE } from "./bearcourse.ts";
 import { makeClam, type Clam } from "./clam3d.ts";
 import { CLAM, clamPaws, clamProps, clearPaws, huntPaws, MENACE_HITS, newPaws, STAND_HITS, STAND_S, STAND_SLAM, standUp, STRIKE_HIT, STRIKE_S, strikes } from "./paws.ts";
+import { HERO_ASK_S, heroDrop, heroMove, heroPut, heroThink, newHeroLook, type HeroBody, type HeroView } from "./herolook.ts";
 import { ATTACK_PITCH, PLANS, approachOf, chases, chaseSeconds, cruise, homeSeconds, legAt, legLength, blockedBy, clearShot, type Blocker, type ShotPick, huntOf, huntPass, huntPlan, huntShot, mealEndEvent, mouthReach, mealPose, mealReady, replayHunter, replayShot, tailBeat, TEMP_HUNTER_ID, tempHunterGone, type HuntStyle } from "./hunt.ts";
 import { isPredator } from "../predation.ts";
 import { fightNoteOf, isArmed, type FightNote } from "../brawl.ts";
@@ -76,6 +77,8 @@ export type TankView = { aquarium: AquaState; editing: boolean; placing: boolean
     /** 손님 물고기 시간표의 씨앗 — 두 사람이 같은 값(커플 id). 없으면 날짜 · 시각만 */ seed?: string };
   /** 자유 시점(2026-11-27) — 넓은 좌우 회전(±158°) · 상하 기울기 · 확대/축소 + 모바일 세로 드래그 허용 */
   freeCam?: boolean;
+  /** 홈 화면 수조(2026-12-30) — 가만히 두면 볼만한 몸이 없을 때만 동물 쪽으로 천천히 다가간다(herolook.ts) */
+  hero?: boolean;
   /** 수조 조명(2026-11-18, lib/aqualight) — 켠 조명 key. 없으면 기본 빛. 빛 색 · 세기만 바뀐다 */
   light?: string | null };
 /** lost · restored · ready 가 없으면 예전처럼 error 로 알린다 */
@@ -232,6 +235,8 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   let start:{x:number;y:number;angle:number;pitch:number;pan:number;yaw:number}|null=null;
   // 두 손가락 · 휠 당기기 배율 — 0.28 배까지 가까이 다가가고 1.85 배까지 넓게 물러난다
   const ZOOM_MIN=.28,ZOOM_MAX=1.85;let userZoom=1;
+  /** 홈 화면 수조의 눈길 — 몸 목록과 보는 값은 한 번 만들어 다시 쓴다 */
+  const hero=newHeroLook(),heroBodies:HeroBody[]=[],heroView:HeroView={x:0,y:0,camD:1,half:.5,aspect:1,reach:0,right:0,floor:0,top:0};
   const XRAY_LAYER=3,XRAY_SKIP=/^(moray|octopus|squid|giant_squid|kraken|jellyfish)$/;
   let shapeSent=0, overK=1, habitat:Habitat|null=null, habitatTier=0, habitatSink=0, wide=1, wideBase=1, tierX=1, tall=1, pan=0, panReach=0, panRight=0, panPerPx=.02, lastTouch=-99, schools=new Map<number,{leader:number;slot:number}>();
   /** 먹이를 한 장면으로 그린 뒤 거두는 타이머(움직임 줄이기) · 물 속 부유물(murk.ts — 수조 크기가 바뀌면 새로) */
@@ -1308,10 +1313,23 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(!inTunnel&&!inDome){const r=win?WIN_SHAPE:(10*wide*1.04)/((11.8*tall*Math.cos(.3)+6*deep*Math.sin(.3))*1.08);if(Math.abs(r-shapeSent)>.02){shapeSent=r;events.shape?.(r);}}
     {const far=Math.max(habitat?.sea.shore?SEA_FAR:110,camD+(4+SEA_EXT.z)*deep+40);if(Math.abs(camera.far-far)>1){camera.far=far;camera.updateProjectionMatrix();}}
     {const beachRightW=(habitat?.beachRest?.right??5)*wide;panReach=Math.max(0,5*wide+.3-camD*half*camera.aspect*.96);panRight=Math.max(panReach,beachRightW+.6-camD*half*camera.aspect*.96);panPerPx=2*camD*half*camera.aspect/Math.max(1,canvas.clientWidth);}
-    if(dt>0&&!start&&!sel&&!reduced.matches&&(panReach>0||panRight>0)&&elapsed-lastTouch>8){
+    // 홈 화면 수조 — 물속에 볼만한 몸이 안 보일 때만 다가간다(herolook.ts). 손을 대면 그 자리에 멈추고 8초 뒤 이어 간다
+    const heroCan=!!state.hero&&win&&!state.beach&&!photoOn&&!reduced.matches,heroLive=heroCan&&dt>0&&!start&&!sel&&!meal&&elapsed-lastTouch>8,panWas=pan;
+    if(!heroCan){if(hero.on||hero.k>0){heroDrop(hero);if(dt>0)heroMove(hero,heroView,dt);else hero.k=0;}}
+    else if(userZoom!==1)heroDrop(hero); // 사용자가 정한 배율이 이긴다 — 보던 거리 · 높이는 그대로 두고 더는 다가가거나 물러나지 않는다(처음 화면으로 돌리면 다시 켜진다)
+    else if(heroLive){
+      heroView.x=pan;heroView.y=tallY(habitat?.beachRest?WIN_LOOK_BEACH:WIN_LOOK,tall);heroView.camD=camD;heroView.half=half;heroView.aspect=camera.aspect;heroView.reach=5*wide+.3;heroView.right=idleRight;heroView.floor=WORLD.floor;heroView.top=tallY(4.4,tall);
+      hero.x=pan;hero.ask+=dt;
+      if(hero.ask>=HERO_ASK_S&&(elapsed>12||(announced&&dressed()))){let n=0;for(const[id,m]of swimmers){if(id<0||m.visit||m.bare||!m.root.visible||breaches.has(id)||(m.course.land??0)>.2)continue;const q=m.root.position;heroPut(heroBodies,n++,id,q.x,q.y,q.z,shownLength(m),hero.ask);}
+        heroThink(hero,heroBodies,n,heroView,hero.ask);hero.ask=0;}
+      heroMove(hero,heroView,dt);if(hero.on)pan=hero.x;
+    }
+    {const more=(1-hero.r)*hero.k*camD*half*camera.aspect*.96;panReach+=more;panRight+=more;panPerPx*=1-(1-hero.r)*hero.k;}
+    if(dt>0&&!start&&!sel&&!reduced.matches&&!hero.on&&(panReach>0||panRight>0)&&elapsed-lastTouch>8){
       // 저절로 흘러가는 건 물속에서만(2026-12-24 수조 v2) — 넓어진 바다에선 흐름의 가운데가 물가 쪽이라, 수조를 열고 20초 뒤부터 2분 가까이 물 위 해변만 보였다.
       //   해변은 끌어서 · 메뉴로 간다. 끌어서 물가에 가 있으면(pan 이 그 끝을 넘었으면) 끌어당기지 않고 그대로 둔다
-      const R=Math.min(panRight,Math.max(-panReach,idleRight)),mid=(R-panReach)*.5,span=(R+panReach)*.5;if(pan<=R+.05)pan+=(mid+span*.85*Math.sin(elapsed*.03)-pan)*Math.min(1,dt*.35);}
+      const R=Math.min(panRight,Math.max(-panReach,idleRight)),mid=(R-panReach)*.5,span=(R+panReach)*.5;if(pan<=R+.05)pan+=(mid+span*.85*Math.sin(elapsed*.03)-pan)*Math.min(1,dt*.35);
+      if(hero.used)pan=clamp(pan,panWas-.5*dt,panWas+.5*dt);} // 다가갔다 물러난 뒤엔 흐름으로 돌아가는 것도 천천히
     pan=clamp(pan,-panReach,panRight);const camX=pan;
     // 깊이 안개 — 수조는 camD±3 에 있다. 예전 camD+1 ~ +19 는 뒤쪽에도 11% 밖에 안 걸려 깊이가 안 보였다
     // 고른 물고기 따라가기(2026-11-10) — 물고기를 누르면 카메라가 천천히 다가가 따라간다. 수조 전체에선 구피가 몇 픽셀이라 무엇을 골랐는지 안 보였다.
@@ -1355,10 +1373,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 자유롭게 보기 — 넓은 좌우 회전(자유 시점일 땐 ±2.75 rad ≈ ±158°까지 자유롭게, 기본 모드도 ±1.45 rad까지 넉넉히)
     if(!inTunnel&&!inDome){const lim=state.freeCam?2.75:Math.min(1.45,Math.atan((5*wide)/(3*deep))*1.18,Math.acos(clamp((3*deep+1.2)/Math.max(1,camD),-1,1)));angle=clamp(angle,-lim,lim);}
     const camA=angle+(mealAng-angle)*mealK-beachK*BEACH_VIEW_YAW;
-    const near=Math.min(camD*(shotAng!==null&&meal&&!mealLeft?(meal.bout?1.5:.9):.65),Math.max(3.6,focusLen*3.4));let dist=camD+(near-camD)*focusK;
+    const near=Math.min(camD*(shotAng!==null&&meal&&!mealLeft?(meal.bout?1.5:.9):.65),Math.max(3.6,focusLen*3.4));let dist=camD+(near-camD)*focusK;const heroK=hero.k*(1-focusK);if(heroK>0){const q=1-(1-hero.r)*heroK,lim=Math.min(dist,Math.max(3*deep+3,winD)*q*.6);dist=Math.max(lim,dist-camD*(1-q));} // 다가간 채 손으로 확대하면 그 거리의 0.6배까지만 — 동물이 화면을 덮지 않게
     // 사진 모드 확대(밖) — 앞유리 안으로는 못 들어간다(photo.ts photoDistance). 안개도 이 거리를 따라간다
     if(photoOn&&!inTunnel)dist=photoDistance({dist,zoom:photoZoom,angle:camA,deep,following:focusK>.5});
     lookAt.set(camX,tallY(win?(habitat?.beachRest?WIN_LOOK_BEACH+(WIN_LOOK_SHORE-WIN_LOOK_BEACH)*shoreK:WIN_LOOK):-.1,tall),0).lerp(focusLook,focusK);
+    if(heroK>0){lookAt.y+=(hero.y-lookAt.y)*heroK;lookAt.z+=(hero.z-lookAt.z)*heroK;}
     // 안개 끝은 늘린 깊이만큼 뒤로(2026-11-23) — 앞뒤로 늘린 수조는 뒤쪽 최대 37% 가 안개 색에 묻혀 그쪽 물고기가 사라졌다. 깊이 1 이면 예전 그대로
     if(scene.fog instanceof T.Fog){scene.fog.near=dist-2;scene.fog.far=dist+9+3*Math.max(0,deep-1);}
     const scale=dist/camD;
@@ -1867,7 +1886,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 개발 빌드 — 그 계열 첫 물고기를 누른 것처럼 놀라게 한다(땅에서 쉬는 중이면 통통 걷기). 돌려주는 값은 놀란 몸짓 종류
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaStartle?:(family:string)=>string}).__aquaStartle=(family:string)=>{for(const[id,m]of swimmers)if(m.family===family){startleFish(id);return startles.get(id)?.kind??(breaches.has(id)?"trick":"none");}return "missing";};
   if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaLodge?:()=>unknown}).__aquaLodge=()=>({root:()=>lodge.v?.root,site:lodge.site,sticks:lodge.sticks,trips:[...trips.values()].map(t=>({id:t.id,seed:t.seed,s:+t.s.toFixed(2),k:t.k}))});
-  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaCam?:()=>unknown}).__aquaCam=()=>({look:lookAt.toArray(),cam:camera.position.toArray(),focusK,beachK,goal:focusGoal.toArray(),tall,wide,deep,fish:[...swimmers.values()].map(m=>[m.family,m.root.position.toArray().map(v=>+v.toFixed(2)),m.root.visible])});
+  if(process.env.NODE_ENV!=="production")(host as HTMLElement&{__aquaCam?:()=>unknown}).__aquaCam=()=>({look:lookAt.toArray(),cam:camera.position.toArray(),hero:{...hero},focusK,beachK,goal:focusGoal.toArray(),tall,wide,deep,fish:[...swimmers.values()].map(m=>[m.family,m.root.position.toArray().map(v=>+v.toFixed(2)),m.root.visible])});
   // 개발 전용: 행사 손님을 바로 부른다(host.__aquaGuest(key?, 초?)) — key 를 안 주면 지금 행사의 손님. 지금 손님 key(없으면 "none") · 빠르기 확인(host.__aquaPace(배율?) — 0 이면 날짜대로)
   if(process.env.NODE_ENV!=="production"){(host as HTMLElement&{__aquaGuest?:(key?:string,sec?:number)=>string}).__aquaGuest=(key?:string,sec=30)=>{const k=key??visitorFor(state.season?.keys??[]);if(!k||reduced.matches)return "none";if(!startGuest(k,Math.max(4,sec)))return "none";if(!active)draw(0);return k;};
     (host as HTMLElement&{__aquaPace?:(k?:number)=>unknown}).__aquaPace=(k?:number)=>{if(k!==undefined){paceDev=Math.max(0,k);paceAt=-1;}return{pace,fishT,elapsed,dated:swimPaceAt(gameClock()),guest:guest?{key:guest.key,t:guest.t0<0?-1:+(elapsed-guest.t0).toFixed(2),dur:+guest.dur.toFixed(1),w:+(swimmers.get(GUEST_ID)?.visit?.w??0).toFixed(3),pos:swimmers.get(GUEST_ID)?.root.position.toArray().map(v=>+v.toFixed(2)),visible:!!swimmers.get(GUEST_ID)?.root.visible}:null};};}
@@ -2041,7 +2060,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
         return shot;
       // 배율은 늘 되돌린다 — 찍는 도중 연결이 끊겨도 브라우저가 되돌려 준 뒤 2배로 계속 돌지 않게. 다시 그리기만 살아 있을 때
       }finally{if(!disposed){renderer.setPixelRatio(cur);syncPointScale();if(!gl.isContextLost())draw(0);}}},
-    resetCamera(){if(disposed)return;angle=0;pitch=0;pan=0;userZoom=1;domeYaw=0;lastTouch=elapsed;if(!active)draw(0);},
+    resetCamera(){if(disposed)return;angle=0;pitch=0;pan=0;userZoom=1;domeYaw=0;lastTouch=elapsed;heroDrop(hero);hero.k=0;if(!active)draw(0);},
     dispose,
   };
   } catch (e) { dispose(); throw e; }

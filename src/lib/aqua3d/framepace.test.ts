@@ -319,3 +319,40 @@ test("장면 — 바다만 calm · 기억을 켜고, 조절기가 물으면 그�
   assert.match(sea, /const m = pacer\.settled\(\); if \(m && [^\n]*localStorage\.setItem\(paceKey, JSON\.stringify\(m\)\)/);
   assert.match(strip("src/lib/aqua3d/scene.ts"), /createPacer\(Math\.min\(dpr, RENDER_RATIO_MAX\), ratioFloor\(dpr\)\)/);
 });
+
+/* 진짜 아이폰의 박자(2026-12-29 voy_pace 기록) — 고르게 도는데 어쩌다 한 장이 늦고, 다음 장은 그만큼 일찍 온다(합은 같다) */
+function late(p: ReturnType<typeof createPacer>, screen: number, rate: number, secs: number, seed: number, cost: (r: number) => number = () => 0) {
+  let s = seed, t = 0, last = 0, debt = 0, low = p.ratio(), blur = 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32), beat: number[] = [];
+  while (t < secs * 1000) {
+    const asked = p.asking(), base = asked ? screen : Math.max(1, Math.ceil(cost(p.ratio()) / screen - 1e-6)) * screen; let gap = base - debt; debt = 0; if (rnd() < rate) { debt = rnd() * 0.6 * screen; gap += debt; } t += gap; const raw = t - last;
+    if (asked) { beat.push(raw); last = t; if (beat.length > 6) { const hz = screenCadence(beat.slice(1)); if (hz === null && beat.length < 14) continue; beat.length = 0; p.answer(hz); } continue; }
+    p.observe(raw); if (raw < MIN_FRAME_MS) continue; last = t; p.feed(raw, 0); low = Math.min(low, p.ratio()); if (p.ratio() < 1.5) blur += raw;
+  }
+  return { low, blur: blur / 1000, vsync: p.vsync() };
+}
+test("★ 어쩌다 한 장 늦어도 화면 박자를 잘못 알지 않는다 — 고르게 도는 폰은 2분 동안 흐려지지 않는다", () => {
+  for (const screen of [1000 / 30, 1000 / 60, 1000 / 90, 1000 / 120]) for (const rate of [0.02, 0.05, 0.1]) for (let seed = 1; seed <= 12; seed++) {
+    if (screen < 12 && screen > 10 && rate > 0.05) continue; // 90Hz 에서 열 장에 하나씩 늦으면 일찍 온 장을 거르느라(MIN_FRAME_MS) 정말 덜 그린다 — 화면 박자를 잘못 안 것이 아니다
+    const o = late(createPacer(2, 1, true, true, null), screen, rate, 120, seed);
+    assert.ok(o.low >= 1.8, `${Math.round(1000 / screen)}Hz 늦는 장 ${rate * 100}% seed ${seed}: 가장 낮은 해상도 ${o.low}`); assert.equal(o.blur, 0);
+    assert.ok(Math.abs(o.vsync - screen) < screen * 0.12, `${Math.round(1000 / screen)}Hz 를 ${o.vsync.toFixed(1)}ms 로 안다`);
+  }
+});
+test("★ 그래도 정말 느린 폰은 늦는 장이 섞여 있어도 해상도를 내려 초당 60장을 찾는다", () => {
+  for (let seed = 1; seed <= 8; seed++) { const p = createPacer(2, 1, true, true, null), o = late(p, 1000 / 60, 0.03, 120, seed, (r) => 6 * r * r); assert.ok(o.low < 1.7 && p.ratio() <= 1.7, `seed ${seed} ${o.low} ${p.ratio()}`); }
+});
+
+test("★ 들어가는 몇 초 동안 늦는 장이 몰려도(셰이더 · 모델 올리기) 그 뒤 고르게 돌면 흐려지지 않는다", () => {
+  for (const hz of [30, 60, 120]) for (const [secs, rate, drop] of [[3, 0.45, 0], [3, 0.45, 0.5], [4, 0.5, 0.2]] as const) for (let seed = 1; seed <= 8; seed++) {
+    const gapMs = 1000 / hz, p = createPacer(2, 1, true, true, null); let s = seed, t = 0, last = 0, debt = 0, beat: number[] = [];
+    const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    while (t < 40_000) {
+      const busy = t < secs * 1000; let gap = gapMs - debt; debt = 0;
+      if (r() < (busy ? rate : 0.03)) { if (busy && r() < drop) gap += gapMs * (1 + Math.floor(r() * 3)); else { debt = r() * 0.5 * gapMs; gap += debt; } }
+      t += gap; const raw = t - last;
+      if (p.asking()) { beat.push(raw); last = t; if (beat.length > 6) { const a = screenCadence(beat.slice(1)); if (a === null && beat.length < 14) continue; beat = []; p.answer(a); } continue; }
+      beat = []; p.observe(raw); if (raw < MIN_FRAME_MS) continue; last = t; p.feed(raw, 0);
+      assert.ok(p.ratio() >= 1.5, `${hz}Hz 처음 ${secs}초 ${rate * 100}% seed ${seed}: ${(t / 1000).toFixed(1)}초에 해상도 ${p.ratio()}`);
+    }
+  }
+});

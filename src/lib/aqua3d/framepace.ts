@@ -19,11 +19,17 @@
  *   (5) 저전력 모드(rAF 30Hz)는 들어갈 때마다 '한 칸 → 바닥 → 되돌림'을 3초쯤 보여 줬다. 해상도를 내려 보기 직전에 먼저 묻는다(asking) —
  *       장면이 그리지 않는 빈 rAF 여섯 간격으로 화면 박자를 재서(screenCadence) 알려 주면(answer), 화면이 30Hz 일 땐 시험 자체를 하지 않는다.
  *       답이 1초 안에 안 오면 모르는 것으로 치고 예전처럼 내려 본다. 바다 여행만 켠다 — 수조는 예전 그대로다.
+ * ⚠ 2026-12-29 — 위를 고친 뒤에도 진짜 아이폰 두 대는 들어갈 때마다 5 ~ 14초에 바닥까지 내려갔다(debug_logs 의 voy_pace). 화면 박자를 '가장 짧은 간격 한 장'으로 믿은 탓이다:
+ *   한 장이 늦으면 다음 장은 그만큼 일찍 온다(합은 같다). 그 짧은 한 장이 60Hz 를 100Hz 로, 30Hz 를 50Hz 로 보이게 해서 고르게 도는 폰이 늘 느린 폰이 됐다.
+ *   이제 최근 마흔 간격 중 열네 번째로 짧은 것(VSYNC_NTH)을 따른다 — 정말 빠른 화면은 짧은 간격이 절반이라(120Hz 는 격 프레임) 그대로 잡히고, 어쩌다 온 한 장은 안 잡힌다.
  * 순수 함수 — 기기 없이 시험한다(framepace.test). */
 
 /** 그리는 최소 간격 — 60Hz · 90Hz 는 모든 프레임, 120Hz 는 격 프레임(60), 144Hz 는 격 프레임(72).
  *  15 로 두었을 때 90Hz 가 45fps, 144Hz 가 48fps 로 떨어졌다. 10.5 는 90Hz(11.1ms)를 통과시키고 120Hz(8.3ms)는 거른다. */
 export const MIN_FRAME_MS = 10.5;
+/** 화면 박자 — 최근 이만큼의 간격 중 몇 번째로 짧은 것을 믿나 */
+const VSYNC_WINDOW = 40;
+const VSYNC_NTH = 14;
 const SLOW_RATIO = 1.25;
 const FAST_RATIO = 1.08;
 const SETTLE_MS = 1500;
@@ -81,12 +87,16 @@ export type Pacer = {
 /** 지난번에 자리 잡은 곳 — wait 는 그때 한 칸 올려 보려고 기다리던 시간(ms) */
 export type PaceMemo = { ratio: number; level: number; wait?: number };
 
-/** 그리지 않은 빈 rAF 간격들로 화면 박자를 본다 — 여섯 넘게 쟀고 하나만 빼고 가운데값의 ±10% 안이면 그 가운데값, 아니면 null.
+/** 그리지 않은 빈 rAF 간격들로 화면 박자를 본다 — 여섯 넘게 쟀고 넷 중 하나(적어도 하나)까지만 빼고 가운데값의 ±10% 안이면 그 가운데값, 아니면 null.
+ *  한 장이 늦으면 그 장과 다음 장 둘이 어긋난다 — 여섯으로 안 되면 장면이 열셋까지 더 잰다.
  *  불러오기로 밀린 간격은 들쭉날쭉해서(50 · 350 · 250 …) 여기 걸리지 않는다 */
 export function screenCadence(raws: readonly number[]): number | null {
   if (raws.length < 6) return null;
   const mid = [...raws].sort((a, b) => a - b)[raws.length >> 1];
-  return mid > 2 && mid < 250 && raws.filter((r) => Math.abs(r - mid) <= mid * 0.1).length >= raws.length - 1 ? mid : null;
+  if (!(mid > 2 && mid < 250)) return null;
+  const near = raws.filter((r) => Math.abs(r - mid) <= mid * 0.1).length, mean = raws.reduce((a, r) => a + r, 0) / raws.length;
+  // 늦은 장이 여럿 섞여도 합은 같다 — 반 넘게 가운데값이고 평균까지 그 값이면 그 박자다(불러오기로 밀리면 평균이 커진다)
+  return near >= raws.length - Math.max(1, Math.floor(raws.length / 4)) || (near > raws.length / 2 && Math.abs(mean - mid) <= mid * 0.08) ? mid : null;
 }
 
 export function createPacer(max: number, min = 0.75, probe = false, calm = false, memo: PaceMemo | null = null): Pacer {
@@ -94,9 +104,10 @@ export function createPacer(max: number, min = 0.75, probe = false, calm = false
   /** calm — 남은 쉬는 시간 · 마지막 끊김 뒤 고르게 흐른 시간 · 판정을 미룬 시간 */
   let quiet = calm ? CALM_WARM_MS : 0, clean = 0, deferred = 0, beat = 1000 / 60;
   let ratio = top, avg = 16.7, since = 0, upWait = 6000, hold = 0, backoff = FIRST_HOLD_MS;
-  // 주사율 — 가장 짧은 간격을 따르되, 더 긴 간격만 이어지면(30Hz 로 묶인 화면) 아주 천천히 따라 올라간다.
+  // 주사율 — 되풀이되는 짧은 간격을 따르되(어쩌다 온 한 장은 아니다 — VSYNC_NTH), 더 긴 간격만 이어지면(30Hz 로 묶인 화면) 아주 천천히 따라 올라간다.
   // GPU 가 느려서 길어진 간격은 금방 따라가지 않아야 해상도 시험을 먼저 해 볼 수 있다.
   let vsync = 1000 / 60;
+  const raws: number[] = [];
   let level = 0;
   /** calm — 흐른 시간 · 마지막으로 물은 때 · 묻는 중 · 답을 기다린 시간 · 해상도와 계단이 그대로인 시간 */
   let clock = 0, askedAt = -Infinity, ask = false, askT = 0, stable = 0;
@@ -113,7 +124,11 @@ export function createPacer(max: number, min = 0.75, probe = false, calm = false
   const failedMultiples = new Set<number>();
   const observe = (raw: number) => {
     if (!(raw > 2 && raw < 250)) return;
-    vsync = raw < vsync ? raw : vsync + (raw - vsync) * 0.002;
+    raws.push(raw);
+    if (raws.length > VSYNC_WINDOW) raws.shift();
+    if (raws.length < VSYNC_NTH) return;
+    const seen = [...raws].sort((a, b) => a - b)[VSYNC_NTH - 1];
+    vsync = seen < vsync ? seen : vsync + (seen - vsync) * 0.002;
   };
   const multiple = () => avg / vsync;
   const onMultiple = () => { const m = multiple(), r = Math.round(m); return r >= 2 && Math.abs(m - r) < 0.08 ? r : 0; };
@@ -122,7 +137,7 @@ export function createPacer(max: number, min = 0.75, probe = false, calm = false
     vsync: () => vsync,
     level: () => level,
     asking: () => ask,
-    answer: (ms) => { ask = false; if (ms !== null && ms > 2 && ms < 250) { vsync = ms; beat = ms; } },
+    answer: (ms) => { ask = false; if (ms !== null && ms > 2 && ms < 250) { vsync = ms; beat = ms; raws.length = 0; } },
     settled: () => (calm && !trial && !ask && stable >= CALM_SETTLED_MS ? { ratio, level, wait: upWait } : null),
     observe,
     feed(ms, raw = ms) {

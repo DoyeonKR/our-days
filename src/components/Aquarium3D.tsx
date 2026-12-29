@@ -52,7 +52,7 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   // 자유 시점(2026-11-27) — 수조 뷰를 360° 가깝게 자유롭게 회전·상하·줌. 전체 화면 · 홈 히어로에선 기본 켜짐
   const [freeCam, setFreeCam] = useState(hero);
   const canBeach = given.aquarium.tank >= BEACH_VIEW_TIER && !given.editing && !(canTunnel && !outside);
-  const view = useMemo(() => ({ ...given, tunnel: canTunnel && !outside, beach: canBeach && beachView, overview: !close, freeCam: freeCam || full }), [given, canTunnel, outside, canBeach, beachView, close, freeCam, full]);
+  const view = useMemo(() => ({ ...given, tunnel: canTunnel && !outside, beach: canBeach && beachView, overview: !close, freeCam: freeCam || full, hero }), [given, canTunnel, outside, canBeach, beachView, close, freeCam, full, hero]);
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef({ view, onFish, onDecor, onPlace });
   const controller = useRef<TankHandle | null>(null);
