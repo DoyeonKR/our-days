@@ -12,6 +12,7 @@ import { disposeTree } from "./kit.ts";
 import { mountGun, type Gun } from "./cannon.ts";
 import type { SeaLife } from "./life.ts";
 import type { RoundPhase } from "../voyageround.ts";
+import type { Antic } from "../duelplay.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { loopRate } from "./sealoop.ts";
 import { HOIST_S, handSpot, hoistPath } from "./landing.ts";
@@ -44,7 +45,7 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 대결 상대가 물고기를 낚아 들고 있나 — 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않고 편하게 선다 */ holds?: boolean; /** 그 물고기 모델이 다 왔나 — 올 때까지는 낚싯대를 치켜든 채 기다린다(빈손을 들지 않는다) */ got?: boolean; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
+export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 대결 상대가 지금 하는 놀이 몸짓 */ antic?: Antic | null; /** 대결 상대가 물고기를 낚아 들고 있나 — 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않고 편하게 선다 */ holds?: boolean; /** 그 물고기 모델이 다 왔나 — 올 때까지는 낚싯대를 치켜든 채 기다린다(빈손을 들지 않는다) */ got?: boolean; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -102,6 +103,10 @@ export class Others {
   seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean; hp?: number }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
+  /** 대결 상대의 왼손 자리 — 아직 안 그렸으면 null */
+  palm(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.palm(out) : null; }
+  /** 대결 상대의 얼굴 자리 */
+  faceAt(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.faceAt(out) : null; }
   /** 대결 상대가 건져 올린 물고기의 자리 — 뱃전 앞 물에서 두 손까지. 찌는 카메라 뒤(물 위에서 앞모습을 본다)라 거기서 오면 끝 순간에만 툭 나타났다.
    *  건지는 동안은 줄도 물고기까지 잇는다. 그릴 사람이 없으면 false */
   catchAt(tt: number, len: number, lively: boolean, yAt: Y, out: T.Vector3): boolean {
@@ -188,7 +193,7 @@ export class Others {
         s.glad = Math.max(0, s.glad - dt); const act = fish ? (isFocus ? cap.act?.(o.t) ?? null : null) ?? o.act?.() ?? null : null;
         // 대결 상대의 두 손(2026-12-28) — 낚은 물고기를 알면 내 쪽과 같은 박자로 뽑아 올려 들고, 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않는다
         const up = act?.phase === "landed", bare = up && isFocus && !cap.holds, hold = up && isFocus && !!cap.holds, late = hold && !cap.got;
-        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? (bare || (late && cap.still) ? "idle" : act.phase) : fish ? "wait" : "idle", t: act ? (late ? Math.min(0.45, act.t) : act.t) : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: !act || !up || bare || late ? 0 : hold ? Math.min(1, Math.max(0, (act.t - 0.55) / 0.5)) : Math.min(1, act.t * 1.5), haul: hold && !cap.still, time: t + p.x * 0.01, glad: s.glad > 0 || (up && !bare && !late), emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null };
+        const hs: HeroState = { mode: fish ? "fish" : "helm", pose: m.pose, phase: act ? (bare || (late && cap.still) ? "idle" : act.phase) : fish ? "wait" : "idle", t: act ? (late ? Math.min(0.45, act.t) : act.t) : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: p.v, boost: false, show: !act || !up || bare || late ? 0 : hold ? Math.min(1, Math.max(0, (act.t - 0.55) / 0.5)) : Math.min(1, act.t * 1.5), haul: hold && !cap.still, time: t + p.x * 0.01, glad: s.glad > 0 || (up && !bare && !late), emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null, antic: isFocus && !cap.still ? cap.antic ?? null : null };
         s.hero.update(hs, dt, DOWN);
         if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); if (isFocus) this.fh = m.root.visible ? s.hero : null; // 몸 · 찌의 흔들림은 바다 시계(t) — 두 화면이 같게. 2시간 넘김에 한 번 살짝 튀는 것은 받아들인다(2026-12-21)
       }

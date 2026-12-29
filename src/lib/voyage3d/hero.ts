@@ -6,6 +6,7 @@ import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
 import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit } from "./figure.ts";
+import { ANTIC_S, type Antic } from "../duelplay.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
 import { asset } from "../base.ts";
 import { Kit, clad, solid } from "./kit.ts";
@@ -31,7 +32,10 @@ function bend(l: Limb, a: T.Vector3, b: T.Vector3, pole: T.Vector3) {
   l.up.position.copy(a); l.up.quaternion.setFromUnitVectors(DOWN, B.copy(e).sub(a).normalize()); const end = K.copy(a).addScaledVector(D, d); l.low.position.copy(e); l.low.quaternion.setFromUnitVectors(DOWN, B.copy(end).sub(e).normalize()); l.end.position.copy(end);
 }
 export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; /** 낚아 올리는 중(줄다리기를 이겨 건질 때) — 처음 0.6초는 낚싯대를 치켜들어 물고기를 뽑아 올린다 */ haul?: boolean; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean;
-  /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean; /** 물고기 들기 — 든 물고기 그림 열쇠(/aqua/fish/<열쇠>.webp) */ card?: string } | null };
+  /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean; /** 물고기 들기 — 든 물고기 그림 열쇠(/aqua/fish/<열쇠>.webp) */ card?: string } | null;
+  /** 대결 놀이의 몸짓(2026-12-29) — 왼손과 몸만 쓴다. 오른손은 낚싯대를 놓지 않아 낚는 중에도 한다 */ antic?: Antic | null };
+/** a 에서 b 까지 매끄럽게 0 → 1 */
+const ss = (x: number, a: number, b: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 사람에게 쓰는 재질 하나 — 옷을 갈아입어도 다시 만들지 않는다(셰이더를 새로 굽느라 멈칫하지 않게) */
 export const heroSkin = () => dress(solid(), "hero", (s) => {
   const f = s.fragmentShader, put = (t: string, a: string, b: string) => { if (!t.includes(a)) throw new Error(`voyage hero: ${a}`); return t.replace(a, () => b); };
@@ -47,7 +51,8 @@ export const heroSkin = () => dress(solid(), "hero", (s) => {
 export class Hero {
   root = new T.Group(); rod = new T.Group(); tip = new T.Vector3(); hands = new T.Vector3();
   private body = new T.Group(); private head = new T.Group(); private arms: Limb[]; private legs: Limb[]; private rodGeo: T.BufferGeometry; private crank: T.Mesh;
-  private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0, calm: 1, look: 0, wrist: 0, emote: 0 };
+  private s = { pitch: 0.5, yaw: 0, torso: 0, twist: 0, roll: 0, crouch: 0, hipX: 0, headP: 0, headY: 0, bend: 0, reel: 0, fish: 0, pose: 0, calm: 1, look: 0, wrist: 0, emote: 0, antic: 0, grip: 0 };
+  private anK: Antic["k"] = "toss"; private anT = 0;
   /** 지금(또는 막 끝난) 몸짓과 그 시각 — 끝난 뒤에도 잠깐 이어 그려 팔이 제자리로 천천히 돌아온다 */
   private emK: EmoteKey = "wave"; private emT = 0; private emStill = false; private emCard = "";
   /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
@@ -101,11 +106,20 @@ export class Hero {
     const fade = em ? Math.min(1, (EMOTE_S - em.t) / 0.35) : 0; go("emote", em ? fade : 0, em && em.t < 0.3 ? 10 : 7); const E = s.emote, ek = this.emK, et = this.emStill ? 0.55 : this.emT, beat = et * Math.PI * 2 * 1.6, dance = ek === "dance" ? E : 0;
     const row = !fish && o.pose === "row", pole = !fish && o.pose === "pole", w = t * (1.5 + Math.min(2.2, o.speed * 0.2)) * 1.6, stroke = Math.sin(w) * Math.min(1, 0.25 + o.speed * 0.12), sit = row ? 0.54 : 0, hipY = HIP - s.crouch - sit - dance * 0.06 * Math.abs(Math.sin(beat)), lean = s.torso + (row ? -0.12 + stroke * 0.34 : pole ? 0.12 + stroke * 0.16 : 0);
     const sway = Math.sin(t * 0.55) * 0.022 * s.calm, lift = Math.sin(t * 1.7) * 0.004 * s.calm;
-    this.body.position.set(s.hipX, hipY - Math.abs(sway) * 0.25, sway); this.body.rotation.set(s.roll - sway * 1.6 + dance * 0.13 * Math.sin(beat), -s.twist + dance * 0.22 * Math.sin(beat * 0.5), -lean + (ek === "heart" ? E * 0.06 : 0), "YZX"); this.head.rotation.set(sway * 1.3, -s.headY + s.twist * 0.8 + s.look, -s.headP + lean * 0.75 + Math.sin(t * 0.9) * 0.012 * s.calm, "YZX");
+    // 대결 놀이의 몸짓 — 던지기: 왼팔을 뒤로 젖혔다 몸을 돌리며 휘두른다 · 건지기: 뜰채 쪽으로 몸을 뻗는다 · 먹물 맞기: 뒤로 휘청하고 한 발 물러나 얼굴을 닦는다
+    const an = fish ? o.antic ?? null : null; if (an) { this.anK = an.k; this.anT = an.t; } else this.anT += dt; go("antic", an ? 1 - ss(an.t, ANTIC_S[an.k] - 0.3, ANTIC_S[an.k]) : 0, 26);
+    go("grip", fish && o.phase === "fight" && o.hold ? 1 : 0, 14); /* 감는 중에 먹물을 맞으면 손은 릴에 둔다 — 떼면 릴이 혼자 돌았다 */
+    const G = s.antic * (1 - s.fish) * (1 - E), ak = this.anK, aT = this.anT, hit = ak === "hit" ? G : 0; let turn = 0, tilt = 0, jolt = 0, rock = 0, shake = 0; const w0 = ss(aT, 0, 0.14), w1 = ss(aT, 0.15, 0.29), w2 = ss(aT, 0.32, 0.52);
+    if (G > 0.01) {
+      if (ak === "toss") { turn = G * (0.6 * w0 - 1.15 * w1 + 0.35 * w2); tilt = G * (-0.16 * w0 + 0.44 * w1 - 0.16 * w2); }
+      else if (ak === "scoop") { turn = -0.42 * G; tilt = 0.2 * G; }
+      else { jolt = G * ss(aT, 0, 0.07) * Math.exp(-2.2 * Math.max(0, aT - 0.07)); tilt = -0.46 * jolt; turn = 0.34 * jolt * Math.cos(aT * 8); rock = 0.2 * jolt * Math.sin(aT * 10); shake = 0.3 * G * Math.sin(aT * 17) * ss(aT, 0.3, 0.5) * (1 - ss(aT, 1.1, 1.4)); }
+    }
+    this.body.position.set(s.hipX - 0.1 * jolt, hipY - Math.abs(sway) * 0.25 - 0.06 * jolt, sway); this.body.rotation.set(s.roll - sway * 1.6 + dance * 0.13 * Math.sin(beat) + rock, -s.twist + dance * 0.22 * Math.sin(beat * 0.5) + turn, -lean - tilt + (ek === "heart" ? E * 0.06 : 0), "YZX"); this.head.rotation.set(sway * 1.3, -s.headY + s.twist * 0.8 + s.look - turn * 0.75 + shake, -s.headP + lean * 0.75 + tilt * 0.5 + 0.42 * jolt + Math.sin(t * 0.9) * 0.012 * s.calm, "YZX");
     // 자리 계산은 미리 만든 벡터에 쓴다(2026-12-21 — 사람마다 매 프레임 Vector3 를 40개 가까이 만들어 버려 GC 로 멈칫했다). bend() 의 A · B · D · K 와 겹치지 않는다
     this.body.updateMatrix(); const bm = this.body.matrix, at = (out: T.Vector3, x: number, y: number, z: number) => out.set(x, y, z).applyMatrix4(bm);
     // 다리
-    for (const [i, z] of LEG_Z) { const hip = at(HP, 0, -0.04, z), foot = row ? FT.set(0.62, 0.12, z * 1.7) : model ? FT.set(i ? -0.02 : 0.045, 0.085, z * 1.35) : FT.set(i ? -0.14 - (fish ? 0.05 : 0) : 0.13, 0.085, z * 1.55); bend(this.legs[i], hip, foot, PL.set(1, 0.15, z * 2)); this.legs[i].end.rotation.set(0, i ? 0.2 : -0.12, row ? 0.5 : 0); }
+    for (const [i, z] of LEG_Z) { const hip = at(HP, 0, -0.04, z), foot = row ? FT.set(0.62, 0.12, z * 1.7) : model ? FT.set(i ? -0.02 : 0.045, 0.085, z * 1.35) : FT.set(i ? -0.14 - (fish ? 0.05 : 0) - 0.2 * jolt : 0.13, 0.085, z * 1.55); bend(this.legs[i], hip, foot, PL.set(1, 0.15, z * 2)); this.legs[i].end.rotation.set(0, i ? 0.2 : -0.12, row ? 0.5 : 0); }
     // 낚싯대 · 팔
     const R = at(RS, -0.005, SHOULDER.y + lift, this.wide), L = at(LS, -0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish && E < 0.4;
     const dir = DIR.set(Math.cos(s.pitch) * Math.cos(s.yaw), Math.sin(s.pitch), Math.cos(s.pitch) * Math.sin(s.yaw)), base = at(BASE, 0.27 - 0.12 * Math.max(0, s.pitch - 1), 0.08 + 0.16 * Math.max(0, s.pitch - 1), 0.07);
@@ -135,17 +149,27 @@ export class Hero {
       if (ek === "dance") poleL.lerp(TMP.set(0, -0.4, -1), E);
       tr.y -= drop; tl.y -= drop; hr.lerp(tr, E); hl.lerp(tl, E);
     }
+    if (G > 0.01) { // 왼손 하나로 — 낚싯대 · 릴에서 잠깐 떼었다 돌아온다
+      const to = TL; if (ak === "toss") to.set(-0.24, 1.7, -0.42).lerp(TMP.set(0.52, 1.66, -0.16), w1).lerp(TMP.set(0.42, 0.98, 0.02), w2);
+      else if (ak === "scoop") to.set(0.5, 1.46, -0.04).lerp(TMP.set(0.42, 1.02, -0.1), ss(aT, 0.24, 0.75));
+      else to.set(0.17 - 0.3 * jolt, 1.56, -0.03 + 0.09 * Math.sin(aT * 17));
+      const H = ak === "hit" ? G * (1 - s.grip) : G; to.y -= s.crouch; hl.lerp(to, H); poleL.lerp(ak === "toss" ? TMP.set(-0.5, -0.3, -1) : TMP.set(-0.2, -0.7, -0.9), H);
+    }
     // 물고기 그림 — 두 손 사이 조금 위. 몸짓이 반쯤 올라왔을 때부터 보인다
     const showCard = ek === "fish" && !!this.card.material.map && E > 0.3; this.card.visible = showCard;
     if (showCard) { const k = Math.min(1, (E - 0.3) / 0.4); this.card.position.copy(hr).add(hl).multiplyScalar(0.5).add(B.set(0.04, 0.26, 0)); this.card.scale.setScalar(0.62 * k); }
     this.hands.set(0.42, 1.08, 0);
     bend(this.arms[0], R, hr, poleR); bend(this.arms[1], L, hl, poleL); for (let i = 0; i < this.arms.length; i++) { const a = this.arms[i]; a.end.quaternion.copy(a.low.quaternion).multiply(Q.setFromAxisAngle(B.set(0, 0, 1), s.wrist * (i ? 0.7 : 1))); }
-    const happy = holdFish > 0.5 || !!o.glad || E > 0.3; this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
+    const happy = hit < 0.3 && (holdFish > 0.5 || !!o.glad || E > 0.3 || G > 0.3); this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || hit > 0.3 || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
     // 대 휘기 — 끝으로 갈수록 줄 쪽으로
     const P = this.rodGeo.attributes.position as T.BufferAttribute, N = 18, rr = 6, len = 2.35, local = B.copy(pull).applyQuaternion(Q.copy(this.rod.quaternion).invert()).normalize(), f = Math.max(-1, Math.min(1.35, s.bend)), jitter = fish && o.phase === "fight" ? Math.sin(t * 31) * 0.02 * o.tension : 0;
     let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0145 * (1 - u) + 0.0042; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }
     P.needsUpdate = true; this.rodGeo.computeVertexNormals(); this.rod.updateMatrix(); this.tip.applyMatrix4(this.rod.matrix);
   }
+  /** 왼손이 지금 있는 자리(바다 좌표) — 던지는 문어 · 뜰채 자루가 손에서 이어지게 */
+  palm(out: T.Vector3) { this.root.updateWorldMatrix(true, false); return out.copy(this.arms[1].end.position).applyMatrix4(this.root.matrixWorld); }
+  /** 얼굴 한가운데(바다 좌표) — 문어가 붙고 먹물이 묻는 자리 */
+  faceAt(out: T.Vector3) { this.head.updateWorldMatrix(true, false); return out.set(0.03, 0.15, 0).applyMatrix4(this.head.matrixWorld); }
   /* 스프라이트(물고기 그림)는 three 의 모든 Sprite 가 같은 판 하나를 쓴다 — 그걸 지우면 다른 사람 · 이름표 · 말풍선 판이 다음 그림에 다시 올라갔다(2026-12-21) */
   dispose() { this.card.material.dispose(); this.root.traverse((o) => { if ((o as T.Sprite).isSprite) return; (o as T.Mesh).geometry?.dispose?.(); }); }
 }

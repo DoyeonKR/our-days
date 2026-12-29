@@ -6,7 +6,9 @@
  *  · 상대가 끊기거나(숨김 · 칸 이동 · 연결) 그만두면 무효 — 진 것으로 세지 않는다.
  *  · 시간은 각자 'go' 를 받은 때부터 센다(기기 시계를 맞추지 않는다). 넘기는 now 는 뒤로 가지 않는 시계(searoom.seaNow)로 — 폰 시계가 뒤로 가면
  *    기다림 · 셈이 멈췄다(2026-12-21 리뷰). 상대 몸짓의 시작 때(theirMotionAt)만 화면 시계(wall)로 적는다(화면이 Date.now 와 견준다).
- *  · 두 사람 채널의 말엔 보낸 이름표 t 를 싣는다(2026-12-21 리뷰 — 아래 Duel.duel 의 '서명'). 옛 앱은 안 싣는다 — 받되 승패 기록에 세지 않는다. */
+ *  · 두 사람 채널의 말엔 보낸 이름표 t 를 싣는다(2026-12-21 리뷰 — 아래 Duel.duel 의 '서명'). 옛 앱은 안 싣는다 — 받되 승패 기록에 세지 않는다.
+ *  · 릴 말고 할 일 둘(뛰는 물고기 뜰채 · 문어 던지기, 2026-12-29)의 규칙은 lib/duelplay — 여기는 켜고(agree) 말을 나르기만 한다. */
+import { AGREE_BY_S, Play, readPlay, type Leaper, type PlayMsg } from "./duelplay.ts";
 
 /** 같은 낚시터 안에서 이만큼(m) 가까우면 신청할 수 있다 */
 export const DUEL_RANGE = 80;
@@ -54,7 +56,7 @@ export type DuelPhase = (typeof PHASES)[number];
 
 /** t — 그 단계에 들어선 뒤 흐른 초(보내는 쪽 판). 실으면 받는 쪽이 지연만큼 앞당겨 그린다 */
 export type Motion = { phase: DuelPhase; power: number; tension: number; hold: boolean; lean: number; t?: number };
-export type Catch = { i: number; family: string; species?: string; cm: number };
+export type Catch = { i: number; family: string; species?: string; cm: number; /** 뜰채로 건진 뛰는 물고기면 그 번호(duelplay) */ j?: number };
 export type Tally = { sum: number; n: number; best: Catch | null };
 export type DuelWhy = "time" | "left" | "quit" | "link";
 export type DuelState =
@@ -72,18 +74,21 @@ export type DuelState =
 export type DuelOut = { to: "room"; msg: RoomMsg } | { to: "duel"; msg: DuelMsg & { t?: string } } | { open: string } | { close: true };
 export type RoomMsg = { k: "d"; a: "ask" | "yes" | "no"; t: string; to: string; id: string };
 export type DuelMsg =
-  /** e — 시작 신호를 내는 쪽의 셈이 시작된 뒤 흐른 ms(옛 앱은 안 싣는다) */
-  | { k: "g"; e?: number }
+  /** e — 시작 신호를 내는 쪽의 셈이 시작된 뒤 흐른 ms(옛 앱은 안 싣는다).
+   *  v(g · p · q) — '대결 놀이(duelplay)를 알고 켜 두었다' + 내 낚시터 key. 둘 다 실어 보내야 켜진다 — 옛 앱은 안 싣고, 받아도 모른다 */
+  | { k: "g"; e?: number; v?: string }
   /** 핑(q = 보낸 쪽 시계 ms) · 핑 답(q 를 그대로 · e = 답하는 쪽의 셈 시작부터 흐른 ms, 아직 셈 전이면 -1) */
-  | { k: "p"; q: number }
-  | { k: "q"; q: number; e: number }
+  | { k: "p"; q: number; v?: string }
+  | { k: "q"; q: number; e: number; v?: string }
   /** e — 이 단계에 들어선 뒤 흐른 ms(옛 앱은 안 싣는다) */
   | { k: "m"; p: number; w: number; n: number; h: 0 | 1; l: number; e?: number }
-  | { k: "c"; i: number; f: string; s?: string; cm: number }
+  /** j — 뜰채로 건진 뛰는 물고기의 번호(duelplay). 점수는 똑같이 더하고, 손에 들지는 않는다 */
+  | { k: "c"; i: number; f: string; s?: string; cm: number; j?: number }
   /** a: 1 — 네 끝 점수를 받았다(받았다는 답이 올 때까지 다시 보낸다 · 옛 앱은 안 보내서 기다림 시간으로 끝난다) */
   | { k: "e"; sum: number; n: number; a?: 1 }
   /** f: 1 — 90초를 다 채운 뒤(끝 점수를 기다리다) 나갔다. 없으면 겨루다 그만둔 것(무효) */
-  | { k: "x"; f?: 1 };
+  | { k: "x"; f?: 1 }
+  | PlayMsg;
 
 const ID = /^[a-z0-9]{10}$/, TAG = /^[a-z0-9]{8}$/, KEY = /^[a-z0-9_]{1,40}$/;
 export const isDuelId = (v: unknown): v is string => typeof v === "string" && ID.test(v);
@@ -102,9 +107,11 @@ export function readRoom(m: unknown, me: string): RoomMsg | null {
 export function readDuel(m: unknown, known: (family: string, species?: string) => boolean): DuelMsg | null {
   if (!m || typeof m !== "object") return null; const o = m as Record<string, unknown>;
   if (o.k === "x") return o.f === 1 ? { k: "x", f: 1 } : { k: "x" };
-  if (o.k === "g") { const e = num(o.e, 0, 600000); return e === null ? { k: "g" } : { k: "g", e }; }
-  if (o.k === "p") { const q = num(o.q, 0, 1e15); return q === null ? null : { k: "p", q }; }
-  if (o.k === "q") { const q = num(o.q, 0, 1e15), e = num(o.e, -1, 600000); return q === null || e === null ? null : { k: "q", q, e }; }
+  const v = typeof o.v === "string" && KEY.test(o.v) ? { v: o.v } : {};
+  if (o.k === "g") { const e = num(o.e, 0, 600000); return e === null ? { k: "g", ...v } : { k: "g", e, ...v }; }
+  if (o.k === "p") { const q = num(o.q, 0, 1e15); return q === null ? null : { k: "p", q, ...v }; }
+  if (o.k === "q") { const q = num(o.q, 0, 1e15), e = num(o.e, -1, 600000); return q === null || e === null ? null : { k: "q", q, e, ...v }; }
+  if (o.k === "i" || o.k === "b") return readPlay(o);
   if (o.k === "m") {
     const p = num(o.p, 0, PHASES.length - 1), w = num(o.w, 0, 100), n = num(o.n, 0, 100), l = num(o.l, -100, 100), e = num(o.e, 0, 600000);
     if (p === null || w === null || n === null || l === null || !Number.isInteger(p)) return null;
@@ -113,7 +120,7 @@ export function readDuel(m: unknown, known: (family: string, species?: string) =
   if (o.k === "c") {
     const i = num(o.i, 0, 999), cm = num(o.cm, 0.1, 3000); if (i === null || !Number.isInteger(i) || cm === null || typeof o.f !== "string" || !KEY.test(o.f)) return null;
     const s = typeof o.s === "string" && KEY.test(o.s) ? o.s : undefined; if (!known(o.f, s)) return null;
-    return s ? { k: "c", i, f: o.f, s, cm } : { k: "c", i, f: o.f, cm };
+    const c: Extract<DuelMsg, { k: "c" }> = s ? { k: "c", i, f: o.f, s, cm } : { k: "c", i, f: o.f, cm }, j = num(o.j, 0, 99); if (j !== null && Number.isInteger(j)) c.j = j; return c;
   }
   if (o.k === "e") { const sum = num(o.sum, 0, 999999), n = num(o.n, 0, 999); if (sum === null || n === null) return null; return o.a === 1 ? { k: "e", sum, n, a: 1 } : { k: "e", sum, n }; }
   return null;
@@ -172,6 +179,9 @@ export class Duel {
   private gaveUp: { id: string; peer: string } | null = null;
   /** 다시 보낸 신청 · 마지막으로 거절한 신청 — 같은 칸 채널의 말은 버려질 수 있다(2026-12-21 싱크: 신청 하나가 버려지면 15초를 기다리다 그냥 거둬졌다 — 버림 20% 모의에서 5판 중 1판) */
   private askAt = -Infinity; private saidNo: { id: string; peer: string } | null = null;
+  /** 대결 놀이(뜰채 · 문어) — 켜 두었으면 지금 내 낚시터 key(stand 로 채운다), 껐으면 null. 대결이 이어질 때 한 번 읽어 그 판 내내 그대로다 */
+  spot: string | null = null; private plus: string | null = null;
+  readonly play = new Play((m) => this.say(m));
   readonly me: string; private rnd: () => number; private wall: (() => number) | null;
   constructor(me: string, rnd: () => number = Math.random, wall?: () => number) { this.me = me; this.rnd = rnd; this.wall = wall ?? null; }
 
@@ -256,6 +266,8 @@ export class Duel {
     const t = (raw as { t?: unknown }).t;
     if (t !== undefined) { if (t !== s.peer) return; this.signed = true; } else if (this.signed) return; else this.tainted = true;
     this.seen = now;
+    if ((m.k === "g" || m.k === "p" || m.k === "q") && m.v !== undefined) this.agree(m.v, now);
+    if (m.k === "i" || m.k === "b") { if (s.k === "play") this.play.hear(m, this.clock(now)); return; }
     if (m.k === "g") {
       if (s.k === "linking" && !s.host) { this.state = { k: "count", id: s.id, peer: s.peer, host: false, from: now }; this.base = now; this.baseBy = "none"; }
       // 시작 신호에 실린 흐른 시간으로 기준을 앞당긴다 — 핑으로 맞추기 전까지(늦게 온 신호일수록 기준이 늦어지므로 가장 이른 값)
@@ -264,7 +276,7 @@ export class Duel {
       }
       return;
     }
-    if (m.k === "p") { this.say({ k: "q", q: m.q, e: s.k === "count" || s.k === "play" ? Math.max(0, Math.round(now - this.base)) : -1 }); return; }
+    if (m.k === "p") { this.say({ k: "q", q: m.q, e: s.k === "count" || s.k === "play" ? Math.max(0, Math.round(now - this.base)) : -1, ...this.know() }); return; }
     if (m.k === "q") {
       const r = now - m.q; if (!(r >= 0 && r <= RTT_MAX_MS)) return;
       const better = r <= this.rtt; if (better) this.rtt = r;
@@ -292,7 +304,7 @@ export class Duel {
       if (mo.phase === "landed") this.heldUp = !!this.held; else if (mo.phase !== "fight" || this.heldUp) this.held = null;
       this.theirMotion = mo; return;
     }
-    if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) { const one: Catch = { i: m.i, family: m.f, species: m.s, cm: m.cm }; this.theirs.set(m.i, one); /* 다시 던진 뒤에 늦게 온 소식은 점수만 — 손에 남기면 다음에 건진 쓰레기를 이 물고기로 그린다 */ const ph = this.theirMotion.phase; this.held = ph === "fight" || ph === "landed" ? one : null; this.heldUp = ph === "landed"; } return; }
+    if (m.k === "c") { if (!this.theirs.has(m.i) && this.theirs.size < 200) { const one: Catch = { i: m.i, family: m.f, species: m.s, cm: m.cm }; this.theirs.set(m.i, one); /* 뜰채로 건진 것은 손에 들지 않는다 */ if (m.j !== undefined) { one.j = m.j; if (!this.play.theirs.has(m.j)) this.play.theirs.set(m.j, this.clock(now)); return; } /* 다시 던진 뒤에 늦게 온 소식은 점수만 — 손에 남기면 다음에 건진 쓰레기를 이 물고기로 그린다 */ const ph = this.theirMotion.phase; this.held = ph === "fight" || ph === "landed" ? one : null; this.heldUp = ph === "landed"; } return; }
     if (m.k === "e") {
       // 끝 점수 주고받기 — 받았으면 '받았다'를 실어 답하고, 상대도 내 것을 받았다고 하면(또는 떠나면 · 기다림이 끝나면) 닫는다.
       // 한 번 보내고 바로 닫으면 말 둘이 버려질 때 둘 다 '이겼어요'가 될 수 있었다(2026-12-18 리뷰)
@@ -320,7 +332,28 @@ export class Duel {
     if (typeof hookedAt === "number" && hookedAt < s.from) return false;
     const one: Catch = { i: this.mine.length, family: c.family, species: c.species, cm: Math.round(c.cm * 10) / 10 }; this.mine.push(one);
     this.say(one.species ? { k: "c", i: one.i, f: one.family, s: one.species, cm: one.cm } : { k: "c", i: one.i, f: one.family, cm: one.cm });
+    if (this.play.on) this.play.gain(); // 한 마리 낚으면 던질 문어 하나
     return true;
+  }
+  /** 뛰는 물고기 j 를 뜰채로 건졌다 — 낚은 것과 같은 소식(c)으로 보내 점수가 한 갈래로 쌓인다. 건졌으면 그 물고기 */
+  net(j: number, now: number): Leaper | null {
+    const s = this.state; if (s.k !== "play" || now - s.from > DUEL_S * 1000) return null; const l = this.play.net(j, this.clock(now)); if (!l) return null;
+    const one: Catch = { i: this.mine.length, family: l.family, species: l.species, cm: l.cm, j }; this.mine.push(one);
+    this.say(l.species ? { k: "c", i: one.i, f: l.family, s: l.species, cm: l.cm, j } : { k: "c", i: one.i, f: l.family, cm: l.cm, j }); return l;
+  }
+  /** 문어 던지기 · 막기 · 먹물 다 닦음 */
+  toss(now: number): boolean { return this.state.k === "play" && this.play.toss(this.clock(now)); }
+  block(now: number): "ok" | "miss" | "wait" { return this.state.k === "play" ? this.play.block(this.clock(now)) : "wait"; }
+  wiped(now: number) { if (this.state.k === "play") this.play.wiped(this.clock(now)); }
+  /** 대결 시계 T — 겨루기가 시작된 뒤 흐른 초(두 폰이 같다). 겨루는 중이 아니면 -1 */
+  clock(now: number): number { const s = this.state; return s.k === "play" ? (now - s.from) / 1000 : -1; }
+  /** 지금 내 낚시터(놀이를 꺼 두었으면 null) — 부르는 쪽이 시계마다 알려 준다 */
+  stand(spot: string | null) { this.spot = spot; }
+  private know(): { v?: string } { return this.plus === null ? {} : { v: this.plus }; }
+  /** 상대도 놀이를 안다 — 둘 다 켜 두었으면 켠다. 물고기는 시작 신호를 내는 쪽의 낚시터 것(두 사람이 낚시터 경계에 나뉘어 있어도 같게) */
+  private agree(theirs: string, now: number) {
+    const s = this.state; if (this.plus === null || this.play.on || (s.k !== "linking" && s.k !== "count" && s.k !== "play")) return;
+    if (s.k === "play" && this.clock(now) > AGREE_BY_S) return; this.play.start(s.id, s.host ? this.plus : theirs);
   }
 
   /** 시계 — 기다림 · 셈 · 끝 · 끊김을 본다 */
@@ -331,21 +364,22 @@ export class Duel {
     if (s.k === "asking" && now - this.askAt >= ASK_AGAIN_MS) { this.askAt = now; this.out.push({ to: "room", msg: { k: "d", a: "ask", t: this.me, to: s.peer, id: s.id } }); }
     if (s.k === "asked" && now - s.at > ASK_MS) { this.answer(false, now); return; }
     if (s.k === "linking") {
-      if (s.host && this.peerOn) { this.base = now; this.baseBy = "ping"; this.say({ k: "g", e: 0 }); this.goAt = now; this.state = { k: "count", id: s.id, peer: s.peer, host: true, from: now }; return; }
+      if (s.host && this.peerOn) { this.base = now; this.baseBy = "ping"; this.say({ k: "g", e: 0, ...this.know() }); this.goAt = now; this.state = { k: "count", id: s.id, peer: s.peer, host: true, from: now }; return; }
       // 받은 쪽은 상대가 두 사람 채널에 올 때까지 '좋아요'를 다시 보낸다(같은 칸 채널의 말은 버려질 수 있다)
       // 시작 신호를 내는 쪽도 — 동시에 신청해 내 신청만 버려졌으면 상대는 아직 '신청 중'이라 이 '좋아요'로 들어온다
       if (!this.peerOn && now - this.yesAt >= YES_AGAIN_MS) { this.yesAt = now; this.out.push({ to: "room", msg: { k: "d", a: "yes", t: this.me, to: s.peer, id: s.id } }); }
       // 받은 쪽은 상대가 채널에 있으면 핑도 — 답에 셈이 시작된 지 얼마인지가 실려 온다(시작 신호를 다 잃어도 들어간다)
-      if (!s.host && this.peerOn && now - this.pingAt >= PING_FAST_MS) { this.pingAt = now; this.say({ k: "p", q: Math.round(now) }); }
+      if (!s.host && this.peerOn && now - this.pingAt >= PING_FAST_MS) { this.pingAt = now; this.say({ k: "p", q: Math.round(now), ...this.know() }); }
       // 12초 안에 못 붙으면 두 사람 채널을 한 번 새로 열고 12초 더 기다린다(2026-12-22 — 채널 가입이 한 번 실패하면 그대로 '연결 실패'였다)
       if (now - s.at > LINK_MS) { if (this.relinked) { this.finish("void", "link"); return; } this.relinked = true; this.state = { ...s, at: now }; this.out.push({ open: s.id }); }
       return;
     }
     if ((s.k === "count" || s.k === "play") && !this.peerOn && now - this.seen > DROP_MS) { this.finish("void", "left"); return; }
     // 시작 신호가 버려졌을 수 있다 — 셈 동안 1초마다 다시(받은 쪽은 이미 셈이면 무시한다)
-    if (s.k === "count" && s.host && now - this.goAt >= 1000) { this.goAt = now; this.say({ k: "g", e: Math.round(now - this.base) }); }
+    if (s.k === "count" && s.host && now - this.goAt >= 1000) { this.goAt = now; this.say({ k: "g", e: Math.round(now - this.base), ...this.know() }); }
     // 핑 — 둘 다 보낸다(왕복은 상대 몸짓 그리기에도 쓴다). 받은 쪽은 답으로 시계를 맞춘다
-    if ((s.k === "count" || s.k === "play") && now - this.pingAt >= (now - this.base < PING_FAST_FOR_MS ? PING_FAST_MS : PING_SLOW_MS)) { this.pingAt = now; this.say({ k: "p", q: Math.round(now) }); }
+    if ((s.k === "count" || s.k === "play") && now - this.pingAt >= (now - this.base < PING_FAST_FOR_MS ? PING_FAST_MS : PING_SLOW_MS)) { this.pingAt = now; this.say({ k: "p", q: Math.round(now), ...this.know() }); }
+    if (s.k === "play") this.play.tick(this.clock(now));
     // 겨루기 시작은 기준 + 3초 정확히(예전엔 200ms 시계가 알아챈 때라 두 폰이 각자 0 ~ 0.2초 늦었다)
     if (s.k === "count" && now - s.from >= COUNT_S * 1000) { this.state = { k: "play", id: s.id, peer: s.peer, host: s.host, from: s.from + COUNT_S * 1000 }; return; }
     if (s.k === "play" && now - s.from >= DUEL_S * 1000) {
@@ -398,7 +432,7 @@ export class Duel {
   }
   private link(id: string, peer: string, host: boolean, now: number) {
     this.mine = []; this.theirs.clear(); this.held = null; this.heldUp = false; this.theirEnd = null; this.acked = false; this.peerOn = false; this.relinked = false; this.lostAt = null; this.seen = now; this.sentMotion = null; this.yesAt = now;
-    this.signed = false; this.tainted = false; this.base = now; this.rtt = Infinity; this.baseBy = "none"; this.pingAt = -Infinity; this.motionGuess = true;
+    this.signed = false; this.tainted = false; this.base = now; this.rtt = Infinity; this.baseBy = "none"; this.pingAt = -Infinity; this.motionGuess = true; this.play.reset(); this.plus = this.spot;
     this.theirMotion = { phase: "idle", power: 0, tension: 0, hold: false, lean: 0 }; this.theirMotionAt = this.wall ? this.wall() : now;
     this.state = { k: "linking", id, peer, host, at: now }; this.out.push({ open: id });
   }

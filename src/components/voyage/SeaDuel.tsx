@@ -4,6 +4,7 @@
  * 규칙은 lib/seaduel, 소켓은 lib/useSeaDuel. 화면 왼쪽이 나, 오른쪽이 상대다(장면은 voyage3d/scene 의 setDuel 이 나눈다). */
 import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/AppButtons";
+import DuelPlay from "@/components/voyage/DuelPlay";
 import { ASK_MS, DUEL_S, FINAL_S, finalOf, leadOf, leadTurn, type DuelPhase, type Lead } from "@/lib/seaduel";
 import { duelFishName } from "@/lib/seaphrases";
 import { fmtCm } from "@/lib/fishingworld";
@@ -108,7 +109,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
   </div>;
   if (s.k === "asked") return <div className={`voy-duel-invite ${busy ? "is-compact" : ""}`} role="alertdialog" aria-label="낚시 대결 신청">
     <div className="voy-duel-inv-head"><strong>{peer}님이 낚시 대결을 신청했어요</strong><em>{askSec}초</em></div>
-    <p>{DUEL_S}초 동안 낚은 물고기 크기를 더해 겨뤄요. 화면이 반으로 나뉘어 서로의 낚시가 보여요. 하트는 걸지 않아요</p>
+    <p>{DUEL_S}초 동안 낚은 물고기 크기를 더해 겨뤄요. 뛰는 물고기는 눌러서 건지고, 문어를 던져 방해할 수 있어요. 하트는 걸지 않아요</p>
     <div className="voy-row"><ActionButton onClick={() => api.answer(false)}>다음에</ActionButton><ActionButton main onClick={() => api.answer(true)}>좋아요</ActionButton></div>
     <i className="voy-duel-timer" aria-hidden><b style={{ width: `${askPct}%` }} /></i>
   </div>;
@@ -137,6 +138,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
     {s.k === "play" && turn && <div className={`voy-duel-turn is-${turn.dir}`} key={`turn${turn.k}`} role="status"><b>{turn.dir === "up" ? "역전!" : "역전당했어요"}</b><small>{turn.dir === "up" ? `${peer}님을 앞질렀어요` : "다시 뒤집어 봐요"}</small></div>}
     {fin.fresh && !turn && <div className="voy-duel-turn is-final" key="final" role="status"><b>막판 {FINAL_S}초!</b><small>{lead > 0 ? "끝까지 지켜요" : lead < 0 ? "한 마리면 뒤집을 수 있어요" : "먼저 낚는 쪽이 앞서요"}</small></div>}
     {fin.count > 0 && <div className="voy-duel-count is-last" key={`l${fin.count}`} aria-hidden>{fin.count}</div>}
+    {(s.k === "count" || s.k === "play") && <DuelPlay key={id} api={api} counting={s.k === "count"} />}
     {(s.k === "count" || s.k === "play") && <button type="button" className="voy-duel-quit" onClick={() => void quitSafe()}>그만두기</button>}
     {s.k === "count" && left !== null && <div className="voy-duel-count" key={`c${Math.ceil(-left)}`} aria-live="assertive">{Math.ceil(-left)}<small>잠시 후 시작해요</small></div>}
     {s.k === "play" && goFlash && <div className="voy-duel-count is-go" key="go" aria-live="assertive">시작!</div>}
@@ -151,6 +153,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
   const r = s.result, title = r === "win" ? "이겼어요!" : r === "lose" ? "아쉽게 졌어요" : r === "draw" ? "비겼어요" : "대결이 멈췄어요";
   const gap = Math.round(Math.abs(s.mine.sum - s.theirs.sum) * 10) / 10;
   const sub = r === "win" ? `${fmtCm(gap)} 차이로 앞섰어요` : r === "lose" ? `${fmtCm(gap)} 차이였어요` : r === "draw" ? "크기 합이 똑같았어요" : "";
+  const net = api.duel.play.mine.size, foeNet = api.duel.play.theirs.size;
   const best = (b: typeof sc.mine.best) => (b ? `${duelFishName(b.family, b.species)} ${fmtCm(b.cm)}` : "없음");
   const rec = duelRecord(), recTotal = rec.w + rec.l + rec.d;
   const rematchOk = !!onRematch && (!canRematch || canRematch(s.peer));
@@ -161,6 +164,7 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
     {r === "void" ? <p>{WHY[s.why] ?? "이번 판은 기록하지 않아요"}</p> : <table><thead><tr><th /><th>나</th><th>{peer}</th></tr></thead><tbody>
       <tr><th>크기 합</th><td className={s.mine.sum > s.theirs.sum ? "is-hi" : ""}>{fmtCm(s.mine.sum)}</td><td className={s.theirs.sum > s.mine.sum ? "is-hi" : ""}>{fmtCm(s.theirs.sum)}</td></tr>
       <tr><th>마리</th><td className={s.mine.n > s.theirs.n ? "is-hi" : ""}>{s.mine.n}</td><td className={s.theirs.n > s.mine.n ? "is-hi" : ""}>{s.theirs.n}</td></tr>
+      {api.duel.play.on && <tr><th>뜰채로</th><td className={net > foeNet ? "is-hi" : ""}>{net}마리</td><td className={foeNet > net ? "is-hi" : ""}>{foeNet}마리</td></tr>}
       <tr><th>가장 큰</th><td>{best(s.mine.best)}</td><td>{best(s.theirs.best)}</td></tr>
     </tbody></table>}
     {r !== "void" && s.trust === false && <small className="voy-duel-rec">이번 판은 전적에 기록되지 않아요</small>}
