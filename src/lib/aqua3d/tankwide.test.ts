@@ -179,6 +179,20 @@ test("단계별 볼거리 — 기준값은 tiers.ts 한곳(three 없음) · 정�
   assert.doesNotMatch(ui, /tank >= 7/);
 });
 
+test("11단계 돔 바다는 10단계보다 뚜렷이 넓고, 물 높이와 몸 크기는 그대로다(2026-12-30)", async () => {
+  const { tankSize, tankAxes, bodyShare } = await import("./tiers.ts");
+  const { tankTall, sizeUnitFor, WORLD } = await import("./world.ts");
+  const { tankDeep } = await import("./tunnel.ts");
+  const at = (t: number) => tankAxes(t, tankTall(t), tankDeep(t)), a = at(10), b = at(11);
+  assert.ok(b.x / a.x >= 1.25, `가로 ${(b.x / a.x).toFixed(2)}배`);
+  assert.ok((b.x * b.deep) / (a.x * a.deep) >= 1.5, `바닥 넓이 ${((b.x * b.deep) / (a.x * a.deep)).toFixed(2)}배`);
+  assert.equal(b.tall, a.tall, "물 높이가 커지면 카메라가 물러나 물고기가 작아 보인다");
+  // 몸 크기를 재는 자는 10단계 폭에 묶는다 - 고래가 있는 수조에서 몸이 같이 커지면 넓어진 티가 없다
+  const unit = (t: number) => sizeUnitFor(1200, WORLD.width * at(t).x * bodyShare(t));
+  assert.ok(Math.abs(unit(11) - unit(10)) < 1e-6 * unit(10));
+  for (let t = 1; t <= 10; t++) assert.equal(bodyShare(t), 1, `${t}단계는 예전 그대로 (${tankSize(t)})`);
+});
+
 test("단계마다 수조 자체가 커진다(2026-11-14) — 가로 6단계 2.5배 · 위아래 · 앞뒤도 따라 큰다 · 대수족관의 깊이는 줄지 않는다", async () => {
   const { tankSize, tankAxes } = await import("./tiers.ts");
   const { tankTall } = await import("./world.ts");
@@ -190,7 +204,8 @@ test("단계마다 수조 자체가 커진다(2026-11-14) — 가로 6단계 2.5
     const a = tankAxes(t, tankTall(t), tankDeep(t));
     assert.ok(a.x >= prev, `단계 ${t} 가로가 앞 단계보다 좁지 않다`); prev = a.x;
     assert.ok(a.tall >= tankTall(t) && a.deep >= tankDeep(t), `단계 ${t} 높이 · 깊이가 예전보다 작아지지 않는다`);
-    assert.ok(a.x / a.tall < 1.4 && a.x / a.deep < 1.8, `단계 ${t} 바위가 너무 길쭉하지 않다`);
+    // 11단계(2026-12-30)는 옆 · 안쪽만 넓혀 가로 : 높이가 1.4 → 1.8 까지 간다(화면에서 바위 모양을 보고 정했다)
+    assert.ok(a.x / a.tall < (t === 11 ? 1.8 : 1.4) && a.x / a.deep < 1.8, `단계 ${t} 바위가 너무 길쭉하지 않다`);
   }
   const scene = readFileSync(join(process.cwd(), "src/lib/aqua3d/scene.ts"), "utf8");
   // 수조 v2(2026-12-24) — 장면 · 수조 지형은 seaAxes(= tankAxes 의 가로 · 앞뒤를 SEA 배)를 쓴다. 높이는 그대로

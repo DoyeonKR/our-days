@@ -435,61 +435,14 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
             hunt={isHuntCaller(sel.family) || isArmed(sel.family) ? <HuntCall f={sel} a={a} mode={isHuntCaller(sel.family) ? "hunt" : "fight"} choices={isHuntCaller(sel.family) ? huntChoices(a, sel.id) : rivalChoices(a, sel.id)} left={huntCallsLeft(view.state, sel.id, kstDate(now || gameNow()))} busy={busy} hunting={replaying || news.some((x) => x.ate)} onGo={(prey, odds) => void hunt(sel, prey, odds)} /> : undefined}
             onRelease={() => void release(sel)} onName={(name) => act((st, t) => nameFish(st, sel.id, name, t, coupleId ? who : undefined))} />}
 
-
-          {a.fish.length === 0 ? (
+          {a.fish.length === 0 && (
             <section className="aqua-card aqua-empty-card">
               <header><strong>아직 물고기가 없어요</strong></header>
               <p className="aqua-note">낚시로 담아 오세요 — 끌어올린 물고기를 &lsquo;수조에 담기&rsquo; 하면 여기서 자라요.</p>
               <ActionButton main wide onClick={onFish}>낚시하러 가기</ActionButton>
             </section>
-          ) : <ActionButton main wide onClick={onFish}>낚시하러 가기</ActionButton>}
-          {hiddenFish > 0 && <p className="aqua-note mt-2">새 버전에서만 보이는 물고기 {hiddenFish}마리가 함께 살아요 — 앱을 새로 고치면 보여요.</p>}
-
-          <div className="aqua-meters">
-            <Meter label="포만" value={a.hunger} marks={[{ at: GOOD_HUNGER, label: "정성" }]} />
-            <Meter label="물 상태" value={a.water} marks={[{ at: GOOD_WATER, label: "정성" }, { at: MIN_WATER, label: "성장 멈춤" }]} />
-            {dangers.length > 0 && (
-              <p className={`aqua-danger ${a.hunger < 60 ? "is-hungry" : ""}`} role="note">
-                <b>상성 주의</b> {dangerLine(dangers)}
-                <small>{huntAt ? `먹이를 안 주면 ${kstWhen(huntAt, now)}에 잡아먹을 수 있어요${a.hunger < HUNGRY_BELOW ? " — 배가 고파요, 지금 먹이를 주세요" : ""}` : a.hunger < HUNGRY_BELOW ? "배가 고파요 — 지금 먹이를 주지 않으면 잡아먹힐 수 있어요" : `포만이 ${HUNGRY_BELOW} 밑으로 내려가면 잡아먹어요`}</small>
-              </p>
-            )}
-            {brawl && (
-              <p className="aqua-danger" role="note">
-                <b>싸움 예감</b> {josa(fishNick(a, brawl.a.id) ?? fishName(brawl.a), "과/와")} {josa(fishNick(a, brawl.b.id) ?? fishName(brawl.b), "이/가")} 서로 노려봐요
-                <small>{kstWhen(brawl.at, now)}쯤 싸움이 나요 — 앱을 안 봐도 일어나고, 진 쪽은 수조에서 사라져요</small>
-              </p>
-            )}
-            {eaten.length > 0 && (
-              <details className="aqua-eaten-log" aria-label="잡아먹힌 물고기">
-                <summary className="aqua-eaten-log-head"><b>잡아먹힌 물고기 {eaten.length}</b><small>눌러서 사냥꾼 시점으로 다시 보기</small></summary>
-                <ul>
-                  {eaten.map((g) => (
-                    <li key={g.n}>
-                      <span className="aqua-eaten-log-pics" aria-hidden><span><FishArt artKey={fishArtKey({ family: g.family, stage: g.stage, species: g.species })} /></span><i>▶</i><span className="is-gone"><FishArt artKey={fishArtKey(g.ate!)} /></span></span>
-                      <span className="min-w-0 flex-1"><strong>{josa(fishName({ family: g.family, stage: g.stage, species: g.species }), "이/가")} {fishName(g.ate!)}</strong></span>
-                      <button type="button" className="tap aqua-replay" onClick={() => startReplay(g.n)} aria-label={`${fishName(g.ate!)} 잡아먹힌 장면 다시 보기`}>▶ 다시 보기</button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-          {a.fish.length > 0 && (
-            <p className="aqua-note mt-1">
-              {left.feed > 0 ? `다음 먹이까지 ${duration(left.feed)}` : "지금 먹이를 주세요 — 정성이 멈췄어요"} · {left.clean > 0 ? `물 갈기까지 ${duration(left.clean)}` : "물을 갈아 주세요"} · 표시선 위에서만 정성이 쌓여요
-            </p>
           )}
-          {block && <p className="aqua-warn">{block}</p>}
-          {foods.length > 1 && (
-            <div className="aqua-food" role="radiogroup" aria-label="먹이 고르기">
-              {foods.map((x) => (
-                <button key={x.key} type="button" role="radio" aria-checked={pick === x.key} className={`tap ${pick === x.key ? "is-on" : ""}`} onClick={() => setFood(x.key)}>
-                  {x.name}{x.cost > 0 ? ` ×${a.food?.[x.key] ?? 0}` : ""}
-                </button>
-              ))}
-            </div>
-          )}
+          {/* 먹이 주기 · 물 갈기 · 꾸미기는 수조 바로 아래(2026-12-30) — '먹이를 안 주면 잡아먹혀요' 는 첫 화면에 보이는데 정작 버튼은 게이지 · 상성 주의 아래라 내려가야 나왔다 */}
           <div className="aqua-actions">
             <ActionButton main disabled={busy} onClick={() => void feed()}>먹이 주기</ActionButton>
             <ActionButton disabled={busy || coins < waterPrice(a.tank)} onClick={() => { void act((st, t) => cleanWater(st, t, { who })); }}>물 갈기 <span className="aqua-price"><Coin /> {waterPrice(a.tank)}</span></ActionButton>
@@ -509,10 +462,16 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
               {editing ? "꾸미기 끝" : "꾸미기"}
             </ActionButton>
           </div>
-
-          <EventCard events={events} next={nextEv} busy={busy} claimed={(id) => hasClaimed(view.state, id)}
-            why={(k) => claimBlock(view.state, k, now)} onClaim={(k) => void act((st, t) => claimEventDecor(st, k, t))} />
-
+          {block && <p className="aqua-warn">{block}</p>}
+          {foods.length > 1 && (
+            <div className="aqua-food" role="radiogroup" aria-label="먹이 고르기">
+              {foods.map((x) => (
+                <button key={x.key} type="button" role="radio" aria-checked={pick === x.key} className={`tap ${pick === x.key ? "is-on" : ""}`} onClick={() => setFood(x.key)}>
+                  {x.name}{x.cost > 0 ? ` ×${a.food?.[x.key] ?? 0}` : ""}
+                </button>
+              ))}
+            </div>
+          )}
           {editing && (
             <section className="aqua-card">
               <header><strong>꾸미기</strong><small>놓은 것 {a.placed.length}/{tk.decor}</small></header>
@@ -587,6 +546,46 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
               )}
             </section>
           )}
+          {a.fish.length > 0 && <div className="mt-2"><ActionButton wide onClick={onFish}>낚시하러 가기</ActionButton></div>}
+          {hiddenFish > 0 && <p className="aqua-note mt-2">새 버전에서만 보이는 물고기 {hiddenFish}마리가 함께 살아요 — 앱을 새로 고치면 보여요.</p>}
+
+          <div className="aqua-meters">
+            <Meter label="포만" value={a.hunger} marks={[{ at: GOOD_HUNGER, label: "정성" }]} />
+            <Meter label="물 상태" value={a.water} marks={[{ at: GOOD_WATER, label: "정성" }, { at: MIN_WATER, label: "성장 멈춤" }]} />
+            {dangers.length > 0 && (
+              <p className={`aqua-danger ${a.hunger < 60 ? "is-hungry" : ""}`} role="note">
+                <b>상성 주의</b> {dangerLine(dangers)}
+                <small>{huntAt ? `먹이를 안 주면 ${kstWhen(huntAt, now)}에 잡아먹을 수 있어요${a.hunger < HUNGRY_BELOW ? " — 배가 고파요, 지금 먹이를 주세요" : ""}` : a.hunger < HUNGRY_BELOW ? "배가 고파요 — 지금 먹이를 주지 않으면 잡아먹힐 수 있어요" : `포만이 ${HUNGRY_BELOW} 밑으로 내려가면 잡아먹어요`}</small>
+              </p>
+            )}
+            {brawl && (
+              <p className="aqua-danger" role="note">
+                <b>싸움 예감</b> {josa(fishNick(a, brawl.a.id) ?? fishName(brawl.a), "과/와")} {josa(fishNick(a, brawl.b.id) ?? fishName(brawl.b), "이/가")} 서로 노려봐요
+                <small>{kstWhen(brawl.at, now)}쯤 싸움이 나요 — 앱을 안 봐도 일어나고, 진 쪽은 수조에서 사라져요</small>
+              </p>
+            )}
+            {eaten.length > 0 && (
+              <details className="aqua-eaten-log" aria-label="잡아먹힌 물고기">
+                <summary className="aqua-eaten-log-head"><b>잡아먹힌 물고기 {eaten.length}</b><small>눌러서 사냥꾼 시점으로 다시 보기</small></summary>
+                <ul>
+                  {eaten.map((g) => (
+                    <li key={g.n}>
+                      <span className="aqua-eaten-log-pics" aria-hidden><span><FishArt artKey={fishArtKey({ family: g.family, stage: g.stage, species: g.species })} /></span><i>▶</i><span className="is-gone"><FishArt artKey={fishArtKey(g.ate!)} /></span></span>
+                      <span className="min-w-0 flex-1"><strong>{josa(fishName({ family: g.family, stage: g.stage, species: g.species }), "이/가")} {fishName(g.ate!)}</strong></span>
+                      <button type="button" className="tap aqua-replay" onClick={() => startReplay(g.n)} aria-label={`${fishName(g.ate!)} 잡아먹힌 장면 다시 보기`}>▶ 다시 보기</button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+          {a.fish.length > 0 && (
+            <p className="aqua-note mt-1">
+              {left.feed > 0 ? `다음 먹이까지 ${duration(left.feed)}` : "지금 먹이를 주세요 — 정성이 멈췄어요"} · {left.clean > 0 ? `물 갈기까지 ${duration(left.clean)}` : "물을 갈아 주세요"} · 표시선 위에서만 정성이 쌓여요
+            </p>
+          )}
+          <EventCard events={events} next={nextEv} busy={busy} claimed={(id) => hasClaimed(view.state, id)}
+            why={(k) => claimBlock(view.state, k, now)} onClaim={(k) => void act((st, t) => claimEventDecor(st, k, t))} />
 
           {a.fish.length > 0 && (() => {
             const shownFish = a.fish.filter((f) => matchAquaTrait(f.family, tankTrait) && matchFishQuery(f.family, tankQuery, `${fishNick(a, f.id) ?? ""} ${fishName(f)}`));

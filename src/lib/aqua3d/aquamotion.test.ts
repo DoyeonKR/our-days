@@ -15,7 +15,7 @@ import { hardscapeStones, rockObstacles, substrateHeight } from "./habitat.ts";
 import { TUNNEL_H, TUNNEL_R, tankDeep, tunnelObstacles, tunnelSpan } from "./tunnel.ts";
 import { DOME_H, DOME_R, domeObstacles } from "./dome.ts";
 import { starCourse } from "./invertebrates.ts";
-import { SEA, seaAxes } from "./tiers.ts";
+import { SEA, seaAxes, tankSize } from "./tiers.ts";
 import { makeGiants } from "./giants.ts";
 import { makeSandPuffs } from "./sandpuff.ts";
 
@@ -146,7 +146,7 @@ test("돔 궁전 — 낮게 사는 물고기는 돔 속으로 안 들어간다(�
 
 test("제자리 물고기의 집 — 장식이 구석에 있어도 터널 축 · 돔 한가운데로 옮기지 않는다", () => {
   for (const tier of [10, 11]) {
-    const tank = tankOf(tier, 0, [{ x: 3.9 * 5.76, z: -4.5 * SEA.z, r: 1, h: 1.5 }, { x: -3.9 * 5.76, z: 4.4 * SEA.z, r: 1, h: 1.5 }], true);
+    const tank = tankOf(tier, 0, [{ x: 3.9 * tankSize(tier) * SEA.x, z: -4.5 * SEA.z, r: 1, h: 1.5 }, { x: -3.9 * tankSize(tier) * SEA.x, z: 4.4 * SEA.z, r: 1, h: 1.5 }], true);
     // 흰동가리는 터널 꼭대기보다 높이 살아 터널 위를 지나도 된다 — 돔은 그보다 높아 흰동가리도 돔 밖
     for (const family of tier === 10 ? ["rockfish", "mandarin_fish"] : ["rockfish", "mandarin_fish", "clown"]) for (let id = 1; id <= 12; id++) {
       const L = adult(family);

@@ -448,6 +448,8 @@ const S = { cx: 0, cz: 0, rx: 0, zr: 0, bcx: 0, bcz: 0, brx: 0, bzr: 0, zs: 1, z
 const Q = new Float64Array(9); // u-δ · u · u+δ 세 점의 x,y,z
 
 /** 경기장 고리의 유리 여유(월드) */
+/** 돔 둘레에 머무는 물고기가 쓰는 방의 몫(10단계 바다만큼) · 그런 물고기의 비율 */
+const DOME_RING = 0.77, DOME_NEAR = 0.8;
 const LAP_MARGIN = 0.15;
 /** 반원(반지름 R) 위에서 몸(반길이 half)의 코끝 · 꼬리 끝이 반원 중심에서 가장 멀리 나가는 거리 — 몸은 반원의 접선으로 누워 있다(√(R² + half²)).
  *  경기장 고리를 도는 종은 옆모습 돌리기를 안 한다(sideon.SIDE_ON 0 — habits.test): 돌리면 반원 끝마다 옆이 넘어가며 몸이 0.3초에 홱 돌고,
@@ -922,7 +924,12 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
   const phase = (hash % 6283) / 1000;
   const half = length / 2;
   const grown = Math.max(0.1, opts?.adult ?? adult ?? length);
-  const D = Math.max(1, opts?.deep ?? 1), tall = Math.max(1, opts?.tall ?? 1), hall = opts?.hall ?? null;
+  const hall = opts?.hall ?? null, tall = Math.max(1, opts?.tall ?? 1);
+  // 돔(2026-12-30) — 11단계 바다를 넓히니 같은 마릿수가 흩어져 돔 안 · 창에서 보이는 물고기가 넷 중 하나쯤 줄었다. 열에 여덟은 10단계만 한 방으로 돔 둘레에 머물고 나머지가 넓은 바다를 다 쓴다
+  //   (고리만 줄이면 남는 자리를 더 떠돌아 오히려 흩어진다). 바닥 · 제자리 · 뭍에 오르는 몸은 그대로
+  const ring = hall?.kind === "dome" && habit.hug === undefined && !habit.home && !habit.haul && unit(hash, 211) < DOME_NEAR ? DOME_RING : 1;
+  scale *= ring;
+  const D = Math.max(1, (opts?.deep ?? 1) * ring);
   // 빠르기 — 물고기는 몸이 작을수록 몸길이에 비해 빨리 헤엄치지만 절대 속도는 몸길이의 제곱근쯤으로 준다(헤엄 속도의 상대 성장).
   // 옛 길은 치어와 어른이 같은 속도라 치어가 몸길이로 1.4~3배 빨랐다. 어른(습성표가 맞춘 크기)은 1 그대로.
   const sizeSpeed = Math.max(0.6, Math.min(1.15, Math.sqrt(length / grown)));

@@ -4,7 +4,7 @@
 // 페이지 바탕이 이음새 없는 한 톤인가 · 설정 탭이 한 줄에 다 들어가는가 · 히어로에 미리보기가 깔리는가.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { EMBLEM_ICONS, MICRO_ICONS, STATUS_ICONS, TODO_ICON_KEYS, todoIcon } from "./pixelui.ts";
 import { HERO_PREVIEW } from "./heroPreview.ts";
@@ -111,6 +111,9 @@ test("홈 히어로 — 원화가 오기 전 같은 그림의 도트 미리보�
 test("섬 펫 무대 그림 — 2.6MB PNG 대신 WebP", () => {
   const island = code("components/IslandGame.tsx");
   assert.match(island, /\/island\/village-autumn-v1\.webp/);
+  // 겨울(2026-12-30) - 머리글의 계절 글자와 같은 값으로 고른다. 글자는 겨울인데 그림은 꽃밭이던 것
+  assert.match(island, /sum\.season === "winter" \? asset\("\/island\/village-winter-v1\.webp"\)/);
+  assert.ok(existsSync("public/island/village-winter-v1.webp"));
   assert.ok(!/village-autumn-v1\.png/.test(island));
 });
 

@@ -9,12 +9,13 @@ const w = makeIslands(true);
 const tri = (o: T.Object3D) => { const m = o as T.InstancedMesh, g = m.geometry; if (!g) return 0; const n = (g.index ?? g.attributes.position).count / 3; return m.isInstancedMesh ? n * m.count : n; };
 
 test("섬 하나 · 섬 전체의 삼각형 수에 상한이 있다", () => {
-  let solid = 0, trees = 0;
+  let solid = 0, trees = 0, crag = 0; // 벼랑 벽(crags, 2026-12-30)은 물가 620m 안에서만 그려 따로 센다
   for (const isle of w.root.children) {
-    let s = 0, t = 0; isle.traverse((o) => { if ((o as T.InstancedMesh).isInstancedMesh) t += tri(o); else s += tri(o); });
+    let s = 0, t = 0; isle.traverse((o) => { if ((o as T.InstancedMesh).isInstancedMesh) t += tri(o); else if (o.name === "crag") crag += tri(o); else s += tri(o); });
     assert.ok(s <= 70_000, `${isle.name}: 섬 몸 ${s}`); assert.ok(t <= 240_000, `${isle.name}: 나무 ${t}`);
     solid += s; trees += t;
   }
+  assert.ok(crag > 20_000 && crag <= 70_000, `벼랑 벽 합 ${crag}`);
   assert.ok(solid <= 460_000, `섬 몸 합 ${solid}`); assert.ok(trees <= 1_800_000, `나무 합 ${trees}`);
 });
 

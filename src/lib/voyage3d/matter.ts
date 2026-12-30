@@ -82,8 +82,8 @@ export function glassMat(opts: T.MeshStandardMaterialParameters, id: string): T.
 /** 불빛 — 칠한 색으로 빛난다. warm 이면 밤에 노란 불빛 쪽으로 */
 export const lit = (warm: number) => (s: Shader) => { s.fragmentShader = swap(s.fragmentShader, "#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(vColor.rgb,vec3(1.,.62,.2),${warm.toFixed(2)})*(vM.w>8.5&&vM.w<9.5?uNight:1.);`); };
 /** 땅 — 풀 · 바위 · 모래를 기울기로 가르고 두 크기의 결을 겹친다. 절벽은 벽면을 따라 칠한다(바닥 좌표로 칠하면 세로로 늘어진다) */
-export function groundMat(): T.MeshStandardMaterial {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, fog: false }); m.customProgramCacheKey = () => "voy-ground";
+export function groundMat(crag = false): T.MeshStandardMaterial {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, fog: false }); m.customProgramCacheKey = () => (crag ? "voy-crag" : "voy-ground");
   m.onBeforeCompile = (s) => { frame(s, `varying vec3 vWn; float mH=0.,mR=.95; vec2 mD=vec2(0.); ${BUMP}`); s.vertexShader = swap(swap(s.vertexShader, "varying vec3 vWp;", "varying vec3 vWp; varying vec3 vWn;"), "#include <begin_vertex>", "#include <begin_vertex>\nvWn=normalize(mat3(modelMatrix)*normal);");
     let f = swap(s.fragmentShader, "#include <color_fragment>", /* glsl */`
 #include <color_fragment>
@@ -105,7 +105,7 @@ export function groundMat(): T.MeshStandardMaterial {
   float lip=st*smoothstep(.2,.9,grass+.4)*(1.-smoothstep(.0,.9,vWn.y)); c*=1.-.25*lip*(1.-icy);
   float shore=1.-smoothstep(.35,2.4,vWp.y+(mac-.5)*1.1+(a.a-.5)*.6); float wrack=smoothstep(.42,.74,b.a)*shore*(1.-st)*(1.-icy); c*=mix(1.,.78+.3*mac2,wrack*.65); }
  float wet=1.-smoothstep(.12,1.45,vWp.y+(b.g-.5)*.65+(a.a-.5)*.45); c*=1.-.52*wet; mR=.95-.56*wet; diffuseColor.rgb=c; }`);
-    f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.6*smoothstep(150.,700.,length(vViewPosition)));"); };
+    f = swap(f, "#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mR;"); s.fragmentShader = swap(f, "#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${crag ? "{ vec3 cut=cross(dFdx(vViewPosition),dFdy(vViewPosition)); float cl=length(cut); if(cl>1e-9)normal=normalize(mix(normal,cut/cl,.72)); }" : ""}\nnormal=bumped(normal,mH,1.-smoothstep(45.,260.,length(vViewPosition)));\nif(uPho>0.)normal=bump2(normal,mD,1.-.6*smoothstep(150.,700.,length(vViewPosition)));`); };
   return m;
 }
 /** 잎 — 잎 다발 그림을 붙인 카드. 잎 사이로 비치는 햇빛을 더한다 */

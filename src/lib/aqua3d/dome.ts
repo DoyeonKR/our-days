@@ -8,9 +8,9 @@ import type { Obstacle } from "./habits.ts";
  *  돔 둘레로 금속 띠 · 아래엔 둥근 관람 바닥 · 빛 고리. 둘러볼 때 앞쪽(앞유리 너머)이 비지 않게 앞에도 바다 벽을 세운다.
  *  물고기는 돔 둘레를 장애물로 비켜 간다(domeObstacles). 같은 시각 = 같은 모습. */
 /* 2026-12-30 2.7 → 6 — 터널과 같은 까닭(tunnel.ts). 바닥에서 차지하는 몫은 수조 v2 전과 같다(8%) */
-export const DOME_R = 6;
+export const DOME_R = 7.4;
 /** 지붕 높이 — 납작한 돔. 반구 그대로면 아래쪽 물이 비었다(tunnel.ts 의 TUNNEL_H 와 같은 까닭 · 18.6 → 13.5%) */
-export const DOME_H = 4.2;
+export const DOME_H = 4.8;
 
 export function domeObstacles(tall: number): Obstacle[] {
   return [{ x: 0, z: 0, r: DOME_R * 1.02, h: (DOME_H + 0.3) / tall }];

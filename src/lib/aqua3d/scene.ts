@@ -32,7 +32,7 @@ import { anticAt, anticFree, anticPose, newAnticPose, type Antic, type AnticPose
 import { calmSpecular, fishShading, makePost, repairNormals, underwaterEnvironment, type Post } from "./post.ts";
 import { makeGiants, type Giants } from "./giants.ts";
 import { DOME_TIER, TUNNEL_R, TUNNEL_TIER, WHALE_TIER, makeTunnel, tankDeep, tunnelObstacles, tunnelSpan, type Tunnel } from "./tunnel.ts";
-import { SEA, SEA_EXT, seaAxes } from "./tiers.ts";
+import { bodyShare, SEA, SEA_EXT, seaAxes } from "./tiers.ts";
 import { DOME_R, domeObstacles, makeDome, type Dome } from "./dome.ts";
 import { makeDecor, type DecorModel } from "./decor.ts";
 import { seatDecor } from "./decor-layout.ts";
@@ -170,7 +170,7 @@ type Decoration = DecorModel & { key: string; glb: boolean; glbKey: string | nul
  *  물고기는 위쪽 끝에 작게 걸렸다. 10 · 11단계는 높이 1.5배라 물고기 대부분이 눈높이보다 5~8 위(올려다보는 각 40~60°)에 있다.
  *  돔: 눈 바닥 +1.7 → +1.9(더 올리면 꼭대기 뼈대가 눈앞을 굵게 가린다) · 올려다보는 각 29° → 47° · 시야 72° → 58° — 화면 아래 끝이 수평선 위 18° 라 수초 끝만 걸리고 물고기가 가운데.
  *  터널: 올려다보는 각 33° → 49°(아래 절반이 터널 바닥 · 갈비뼈였다). 실측: 375×520 · DPR 3 헤드리스 크롬 캡처로 0 · 4 · 12초 비교 */
-const DOME_EYE = 2.8, DOME_UP = .82, DOME_FOV = 58, TUNNEL_UP = .58;
+const DOME_EYE = 3.2, DOME_UP = .82, DOME_FOV = 58, TUNNEL_UP = .58;
 /** 아래로 끌기 배율 — 기본 각을 올린 만큼 아래로 더 돌게 해서, 끝까지 내리면 예전 바닥(돔 10° · 터널 15° — 터널을 따라 앞을 보는 각)에 닿는다. 위로는 그대로 3.2 */
 const DOME_DOWN = 6.4, TUNNEL_DOWN = 3.2;
 const ERROR_GPU = "이 기기에서 3D 그래픽을 처리하지 못했어요. 하드웨어 가속 설정을 확인한 뒤 다시 시도해 주세요.";
@@ -1184,7 +1184,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 앞뒤로 늘리기(2026-11-19) — 한 단계마다 깊이 1.5배(world.deepScale). 수조 · 바닥 높이 · 물고기 길 · 장식 자리가 모두 deep 을 따른다
     {const nd=deepTier*deepScale(next.aquarium.deepen);if(nd!==deep){deep=nd;if(habitat){habitat.root.scale.z=deep;habitat.root.updateMatrix();}if(tunnel){release(tunnel.root);tunnel.dispose();tunnel=null;}if(dome){release(dome.root);dome.dispose();dome=null;}topologyChanged=true;}}
     // 실제 크기 비율(2026-11-19) — 가장 큰 개체가 수조 폭의 절반을 넘지 않게 한 칸의 cm 를 정한다. 바뀌면 있는 몸을 모두 같은 비율로
-    {const maxCm=approvedFish.reduce((mx,f)=>Math.max(mx,fishCm(f)),0),unit=sizeUnitFor(maxCm,WORLD.width*wide/SEA.x);
+    {const maxCm=approvedFish.reduce((mx,f)=>Math.max(mx,fishCm(f)),0),unit=sizeUnitFor(maxCm,WORLD.width*wide/SEA.x*bodyShare(habitatTier));
      if(Math.abs(unit-sizeUnit())>sizeUnit()*.005){setSizeUnit(unit);for(const f of approvedFish){const s=swimmers.get(f.id);if(!s)continue;const cm=fishCm(f),shown=realLength(cm),k=shown/Math.max(.001,s.shown??s.length);s.length=Math.max(fishLength(cm,f.family),shown);s.shown=shown;s.scale*=k;s.root.scale.setScalar(s.scale);}topologyChanged=true;}}
     schools=schoolsOf(approvedFish.map(f=>({id:f.id,family:f.family,cm:fishCm(f)})));
     for(const[id,m]of swimmers)if(id>=0&&!ids.has(id)){dropFish(m);swimmers.delete(id);topologyChanged=true;}

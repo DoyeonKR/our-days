@@ -1122,7 +1122,7 @@ export default function IslandGame({
                   <div className="island-village-frame">
                     <span
                       className="island-village-art pet-stage-art"
-                      style={{ backgroundImage: `url(${asset("/island/village-autumn-v1.webp")})` }}
+                      style={{ backgroundImage: `url(${sum.season === "winter" ? asset("/island/village-winter-v1.webp") : asset("/island/village-autumn-v1.webp")})` }}
                     >
                       <span className="island-village-pet">
                         <PetTapFx
