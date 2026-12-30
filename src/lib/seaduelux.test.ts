@@ -118,9 +118,9 @@ test("낚시 설명이 떠 있어도 대결 신청이 앞에 보이고, 설명�
 test("점수판 밑의 글은 띠 → 가운데 글 → 내 쪽 한 줄 순서로 서로 안 겹친다(세로 · 가로)", () => {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, ""), top = (sel: string) => [...plain.matchAll(new RegExp(sel.replace(/[.:()]/g, "\\$&") + " \\{[^}]*?top: calc\\(var\\(--game-safe-top, 0px\\) \\+ (\\d+)px", "g"))].map((m) => +m[1]);
   const toast = top(".voy-shell.is-duel .voy-toast"), toastUnder = top(".voy-shell.is-duel:has(.voy-duel-turn) .voy-toast"), line = top(".voy-shell:has(.voy-toast) .voy-duel-line"), lineUnder = top(".voy-shell:has(.voy-toast):has(.voy-duel-turn) .voy-duel-line");
-  assert.deepEqual([toast.length, toastUnder.length, line.length, lineUnder.length], [2, 2, 2, 2], "세로 하나 · 가로 하나씩");
-  // 점수판 아래 끝: 세로 174 · 가로 112, 띠 아래 끝: 세로 262 · 가로 183, 가운데 글 높이 38(화면에서 잰 값)
-  [[174, 262], [112, 183]].forEach(([board, band], i) => { assert.ok(toast[i] >= board + 4); assert.ok(toastUnder[i] >= band + 4); assert.ok(line[i] >= toast[i] + 40); assert.ok(lineUnder[i] >= toastUnder[i] + 40); });
+  assert.deepEqual([toast.length, toastUnder.length, line.length, lineUnder.length], [3, 3, 3, 3], "넓은 화면 · 세로 · 가로 폰 하나씩");
+  // 점수판 아래 끝: 넓은 화면(옛 상자) 174 · 세로 122(상자를 걷었다, 2026-12-30) · 가로 폰 112, 띠 아래 끝: 262 · 208 · 183, 가운데 글 높이 38(화면에서 잰 값)
+  [[174, 262], [122, 208], [112, 183]].forEach(([board, band], i) => { assert.ok(toast[i] >= board + 4); assert.ok(toastUnder[i] >= band + 4); assert.ok(line[i] >= toast[i] + 40); assert.ok(lineUnder[i] >= toastUnder[i] + 40); });
 });
 
 test("가로 화면의 결과 창은 두 칸으로 눕고 단추는 창 아래에 붙어 늘 눌린다", () => {

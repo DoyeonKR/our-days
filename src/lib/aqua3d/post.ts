@@ -183,6 +183,15 @@ void main(){
       float hy=clamp(1.-seaDep/(seaBox.z-seaBox.y),0.,1.);
       vec3 hzT=seaShallow*.8+seaDeep*.3,hzB=mix(seaDeep*.85,hzT,.4);
       c=mix(c,mix(hzB,hzT,pow(hy,1.5)),hk);
+      // god rays: under water the sun sits higher (refraction), so every beam fans out from one point above the frame. The pattern is read around that axis, so a beam has no edge and no end;
+      // it grows with the water it passes through and dies out with depth
+      if(camPos.y<seaBox.z){
+        float H=seaBox.z-seaBox.y,m=min(seaPath,seaHaze*.7);vec3 dir=seaRd/length(seaRd),ax=normalize(vec3(sunDir.x,sunDir.y*1.75,sunDir.z)),ux=normalize(cross(ax,vec3(0.,0.,1.))),vx=cross(ax,ux);
+        float al=dot(dir,ax),ph=atan(dot(dir,ux),dot(dir,vx))+dot(camPos.xz,vec2(.006,.004));
+        float n=texture2D(tWave,vec2(ph*.95,time*.0052)).b*.5+texture2D(tWave,vec2(ph*2.3+.37,.61-time*.0083)).b*.5;
+        float mid=max(seaBox.z-(camPos.y+dir.y*m*.55),0.)/H;
+        c+=(seaShallow*.7+vec3(.12,.18,.16))*smoothstep(.42,.80,n)*exp(-mid*1.35)*smoothstep(-.35,.75,al)*(1.-exp(-m/(seaHaze*.22)))*(1.-.85*murk)*.62;
+      }
     }
   }
   if(seaHit>.5){
@@ -210,6 +219,15 @@ void main(){
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // open sea: the haze left everything grey. Lift dull colours more than vivid ones, bend the tone curve, cool the shade and warm the light
+  if(sea>.5&&camPos.y<seaBox.z){
+    vec3 v=clamp(gl_FragColor.rgb,0.,1.);
+    float vk=1.-.8*murk,vl=dot(v,vec3(.299,.587,.114)),vs=max(v.r,max(v.g,v.b))-min(v.r,min(v.g,v.b));
+    v=mix(vec3(vl),v,1.+.54*(1.-vs)*vk);
+    v=clamp(v,0.,1.);v=mix(v,v*v*(3.-2.*v),.5*vk);
+    v*=mix(vec3(1.),mix(vec3(.86,.98,1.10),vec3(1.05,1.02,.97),smoothstep(.12,.72,vl)),vk);
+    gl_FragColor.rgb=clamp(v,0.,1.);
+  }
   if(gradeOn>.5){
     vec3 g=clamp(gl_FragColor.rgb,0.,1.);
     float gl=dot(g,vec3(.299,.587,.114));

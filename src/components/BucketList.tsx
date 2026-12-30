@@ -242,20 +242,21 @@ export default function BucketList({
 
           {/* 추가 */}
           <div className="bucket-composer-v2 mt-4 rounded-[var(--radius-card)] bg-card glass p-4 shadow-[var(--shadow-md)] ring-1 ring-line">
-            <div className="mb-2 flex flex-wrap gap-1.5">
+            <div className="mb-3 grid grid-cols-5 gap-1.5" role="group" aria-label="소망 종류">
               {BUCKET_CATEGORIES.map((c) => (
                 <button
                   key={c.key}
                   type="button"
                   aria-pressed={cat === c.key}
                   onClick={() => setCat(c.key)}
-                  className={`tap rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${
+                  className={`tap flex min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2 text-xs font-bold leading-tight ring-1 ${
                     cat === c.key
                       ? "bg-rose/15 text-rose-deep ring-rose"
                       : "bg-glass text-muted ring-line"
                   }`}
                 >
-                  {c.emoji} {c.label}
+                  <span aria-hidden className="text-lg leading-none">{c.emoji}</span>
+                  {c.label}
                 </button>
               ))}
             </div>

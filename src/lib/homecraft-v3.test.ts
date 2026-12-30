@@ -22,7 +22,7 @@ test("home puts actionable shortcuts before daily records and keeps the real pet
 test("workshop expansion displays engine requirements and navigates to their actual destinations", () => {
   const board = read("../components/island/Workshop.tsx");
   const game = read("../components/IslandGame.tsx");
-  assert.match(board, /craftExpansionProgress\(s\)/);
+  assert.match(board, /craftSteps\(s\)/);
   assert.match(board, /조건을 채우면 자동 확장 · 하트 소모 없음/);
   assert.match(board, /needsOrders \? onGoOrders : onGoRecipes/);
   assert.match(game, /<CraftExpansionBoard/);

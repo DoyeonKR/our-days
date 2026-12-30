@@ -73,5 +73,5 @@ test("릴에 붙는 것의 그림 — 둘 다 넷을 안다는 약속이 판 도
 test("★ 던지기 단추의 그림은 막기 고리와 조각을 나눠 쓴다 — 고리가 남긴 투명도를 물려받지 않는다", () => {
   const src = readFileSync(new URL("../components/voyage/DuelPlay.tsx", import.meta.url), "utf8");
   assert.match(src, /<i key="ring" ref=\{ring\}/);
-  assert.match(src, /<i key="pic" className="voy-duel-pic"/);
+  assert.match(src, /<i key="pic" className=\{`voy-duel-pic/);
 });

@@ -52,7 +52,7 @@ void main(){ vec3 c=texture2D(tScene,vUv).rgb;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  vec3 o=clamp(gl_FragColor.rgb,0.,1.); float l=lum(o);
- o=mix(o,o*o*(3.-2.*o),uG.x); o+=(vec3(.02,.007,-.022)*smoothstep(.45,1.,l)+vec3(-.014,0.,.022)*(1.-smoothstep(0.,.5,l)))*uG.y;
+ { float sa=max(o.r,max(o.g,o.b))-min(o.r,min(o.g,o.b)); o=clamp(mix(vec3(l),o,1.+.3*(1.-sa)),0.,1.); } /* dull colours get lifted, vivid ones stay */ o=mix(o,o*o*(3.-2.*o),uG.x); o+=(vec3(.02,.007,-.022)*smoothstep(.45,1.,l)+vec3(-.014,0.,.022)*(1.-smoothstep(0.,.5,l)))*uG.y;
  vec2 v=vUv-.5; o*=1.-dot(v,v)*uK.z; o+=(hash(gl_FragCoord.xy)-.5)*uK.w;
  gl_FragColor=vec4(clamp(o,0.,1.),1.); gl_FragDepth=z; }`;
 

@@ -15,8 +15,9 @@ const KEYS: readonly Key[] = [
   { h: 8.2, top: 0x2d5c96, mid: 0x7ea4c8, low: 0xc6d5dc, sun: 0xffeecb, light: 0xffe7c6, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x0a2a36, shoal: 0x2f7774, cloud: 0xfffaf0, shade: 0x8aa0ba, li: 4.8, ai: 0.95, star: 0 },
   { h: 12, top: 0x2a5893, mid: 0x76a0c8, low: 0xc3d4dd, sun: 0xfff6e2, light: 0xfff4e0, amb: 0xaed4f2, ground: 0x7c8a7a, deep: 0x082c3a, shoal: 0x317d7a, cloud: 0xffffff, shade: 0x8fa5c0, li: 5.4, ai: 1, star: 0 },
   { h: 15.5, top: 0x2c5a94, mid: 0x7ca2c6, low: 0xc6d4d9, sun: 0xfff0d0, light: 0xffe9c8, amb: 0xaad0f0, ground: 0x7c8a7a, deep: 0x0a2a36, shoal: 0x2f7774, cloud: 0xfffaf0, shade: 0x8a9fb9, li: 4.9, ai: 0.95, star: 0 },
-  { h: 17.6, top: 0x2b4d82, mid: 0x8f92a6, low: 0xe9ab7c, sun: 0xffbb74, light: 0xffb06a, amb: 0xa996bd, ground: 0x6a5c66, deep: 0x0d2532, shoal: 0x35686a, cloud: 0xffcf9f, shade: 0x76748c, li: 3.5, ai: 0.9, star: 0 },
-  { h: 18.9, top: 0x1b2b50, mid: 0x665f78, low: 0xcf7650, sun: 0xff8a4c, light: 0xff8a52, amb: 0x7d74a6, ground: 0x47425a, deep: 0x0a1a26, shoal: 0x224a50, cloud: 0xe88a66, shade: 0x443f58, li: 2.2, ai: 0.85, star: 0.12 },
+  // 노을(2026-12-30) — 빛 · 그늘 · 바다가 모두 자줏빛 갈색으로 섞여 흙탕물처럼 보였다. 해 쪽은 금빛, 그늘과 바다는 푸른빛으로 갈라 둘이 맞부딪히게 한다
+  { h: 17.6, top: 0x2458a0, mid: 0x86a6cf, low: 0xffbe7e, sun: 0xffc06a, light: 0xffb35e, amb: 0x86a2dc, ground: 0x5a6078, deep: 0x072a40, shoal: 0x2a6f78, cloud: 0xffd9a6, shade: 0x6f82ab, li: 4.3, ai: 0.95, star: 0 },
+  { h: 18.9, top: 0x16357a, mid: 0x7f6ea6, low: 0xff8f4a, sun: 0xff9440, light: 0xff8f45, amb: 0x5f7fca, ground: 0x3d4468, deep: 0x06203a, shoal: 0x1c5264, cloud: 0xffa06a, shade: 0x46508a, li: 3.1, ai: 1, star: 0.12 },
   { h: 20.3, top: 0x0d1830, mid: 0x233350, low: 0x465a74, sun: 0xb9cdf0, light: 0x9db8e6, amb: 0x4d6ea8, ground: 0x24354f, deep: 0x071928, shoal: 0x103642, cloud: 0x4c5c74, shade: 0x1e2a3c, li: 2.15, ai: 1.8, star: 0.75 },
   { h: 24, top: 0x0a1526, mid: 0x1c3050, low: 0x3a5070, sun: 0xb9cdf0, light: 0x9db8e6, amb: 0x4f72ac, ground: 0x24364f, deep: 0x061826, shoal: 0x0f3442, cloud: 0x4c5f78, shade: 0x1d2a3c, li: 2.25, ai: 1.95, star: 1 },
 ];

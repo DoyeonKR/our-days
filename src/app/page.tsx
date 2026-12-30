@@ -1,6 +1,7 @@
 "use client";
 
 import { haptic } from "@/lib/haptic";
+import { isIOSWebKit } from "@/components/ZoomLock";
 import Sheet from "@/components/Sheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sendEventPush } from "@/lib/notify";
@@ -2369,13 +2370,16 @@ function AddEvent({
         </div>
       </Field>
       <Field label="아이콘">
-        <div className="flex flex-wrap gap-2">
+        {/* 여덟 개가 한 줄 — 폭을 정해 두면 마지막 하나만 둘째 줄로 떨어졌다(2026-12-30). 좁은 폰은 네 개씩 두 줄 */}
+        <div className="grid grid-cols-8 gap-1.5 max-[359px]:grid-cols-4">
           {EMOJI.map((e) => (
             <button
               key={e}
+              type="button"
+              aria-pressed={emoji === e}
               disabled={busy}
               onClick={() => setEmoji(e)}
-              className={`grid h-10 w-10 place-items-center rounded-xl text-lg ring-1 ${
+              className={`grid h-11 min-w-0 place-items-center rounded-xl text-lg ring-1 ${
                 emoji === e ? "bg-rose/15 ring-rose" : "bg-glass ring-line"
               }`}
             >
@@ -2653,7 +2657,10 @@ function Settings({
                 <div>
                   <p className="font-bold text-ink">읽기 편한 화면</p>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
-                    입력창·일기·캘린더·설정은 선명한 시스템 글꼴을 사용해요. 두 손가락 확대와 브라우저 글자 확대도 제한하지 않아요.
+                    {/* 아이폰은 확대를 늘 막는다(ZoomLock, 2026-11-26) — 예전 문구는 "제한하지 않아요"라 사실과 달랐다 */}
+                    {isIOSWebKit()
+                      ? "앱 전체가 아이폰의 기본 글꼴을 써요. 화면이 어긋나지 않게 두 손가락 확대는 막아 두었어요. 크게 보려면 아이폰 설정 › 손쉬운 사용 › 확대/축소를 켜 주세요."
+                      : "앱 전체가 휴대폰의 기본 글꼴을 써요. 두 손가락으로 확대할 수 있어요. 글을 쓰는 동안과 게임 창에서는 잠시 막아요."}
                   </p>
                 </div>
               </div>

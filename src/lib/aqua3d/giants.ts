@@ -8,6 +8,8 @@ import { WATER_LIGHT } from "./waterlight.ts";
  *  모양은 우리가 짠 도형이다(실제 동물 모델 아님). 같은 시각 = 같은 모습(순수). */
 export type Giants = { root: T.Group; animate: (t: number) => void;
   /** 먼바다 고래를 진짜 고래 몸으로 바꾼다(2026-12-16) — 예전 회전체는 뭉툭한 씨앗처럼 보였다. body 는 머리 +x · 길이 2(게임 GLB), move 는 제 헤엄. 물빛에 잠긴 반투명 재질로 갈아 끼운다 */
+  /** 빛줄기 판을 켜고 끈다(2026-12-30) — 열린 바다는 후처리의 빛줄기(post 의 god rays)가 그린다. 세워 둔 판은 넓은 수조에서 수면 밑에 네모로 떠 보여 돔 · 터널 안에서만 쓴다 */
+  setBeams: (on: boolean) => void;
   setBody: (body: T.Object3D, move: (t: number) => void) => void; dispose: () => void };
 /** 빛줄기 정점 — 묶음의 instanceMatrix 를 곱한다(전처리 줄은 따로 줄을 띄워야 한다). ASCII 만 */
 export const BEAM_VERT = "varying vec2 vUv;void main(){vUv=uv;vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\ngl_Position=projectionMatrix*modelViewMatrix*p;}";
@@ -103,8 +105,8 @@ export function makeGiants(bounds: { halfX: number; backZ: number; top: number; 
   const CYCLE = 75, PASS = 48;
   function animate(t: number) {
     light.uniforms.aquaTime.value = t;
-    for (let i = 0; i < BEAMS; i++) placeBeam(i, -0.12 + (i % 3) * 0.03 + Math.sin(t * 0.13 + i * 1.7) * 0.03);
-    beams.instanceMatrix.needsUpdate = true;
+    if (beams.visible) for (let i = 0; i < BEAMS; i++) placeBeam(i, -0.12 + (i % 3) * 0.03 + Math.sin(t * 0.13 + i * 1.7) * 0.03);
+    if (beams.visible) beams.instanceMatrix.needsUpdate = true;
     // 75초마다 한 번, 48초에 걸쳐 왼쪽에서 오른쪽으로(다음 번엔 거꾸로) 지나간다
     const k = Math.floor(t / CYCLE), p = (t - k * CYCLE) / PASS, dir = k % 2 ? -1 : 1;
     whale.visible = p < 1 && bounds.whale !== false;
@@ -122,6 +124,7 @@ export function makeGiants(bounds: { halfX: number; backZ: number; top: number; 
   return {
     root,
     animate,
+    setBeams(on) { beams.visible = on; },
     setBody(body, move) {
       const seen = new Map<T.Material, T.MeshStandardMaterial>();
       body.traverse((o) => {

@@ -16,7 +16,8 @@ import {
   PRODUCTS,
   activeBuffs,
   craftCheck,
-  craftExpansionProgress,
+  craftReady,
+  craftSteps,
   craftSlots,
   MAX_CRAFT_SLOTS,
   cropOf,
@@ -46,8 +47,39 @@ import {
 import { CropIcon, ProductIcon } from "@/components/island/CropIcon";
 import { Coin, LockMark } from "@/components/island/UiIcon";
 import { FilterChips, dur } from "@/components/island/IslandSheet";
+import { asset } from "@/lib/base";
 
 const won = (v: number) => v.toLocaleString();
+
+/** 조리대 위에 놓이는 그림 — 도마 · 냄비 · 덮개 */
+function StationArt({ k }: { k: "board" | "pot" | "cover" }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={asset(`/island/station-${k}.webp`)} alt="" />;
+}
+
+/** 공방 부엌 — 조리대 여섯이 그림 안에 있고, 누르면 그 자리에서 요리를 고른다(2026-12-30, README 10.129).
+ *  예전엔 어두운 상자 속 '비어있는 조리대 [만들기]' 한 줄이 전부라 부엌이라는 느낌이 없었다.
+ *  그림: design/island-kitchen/kitchen.mjs. 빈 칸 = 도마 · 만드는 중 = 냄비 + 남은 시간 · 완성 = 요리 · 잠김 = 덮개 + 여는 조건 */
+export function CraftKitchen({ s, now, busy, onStart }: { s: IslandState; now: number; busy: boolean; onStart: (slot: number) => void }) {
+  const steps = craftSteps(s);
+  return (
+    <section className="craft-kitchen" aria-label="공방 부엌" style={{ backgroundImage: `url(${asset("/island/kitchen-v1.webp")})` }}>
+      {Array.from({ length: MAX_CRAFT_SLOTS }, (_, i) => {
+        const slot = s.farm.craft[i], p = slot?.product ? productOf(slot.product) : null, done = !!slot && craftReady(slot, now);
+        const at = `craft-station is-at-${i}`;
+        if (!slot) {
+          const step = steps.find((u) => u.slots === i + 1), lack = step?.checks.find((c) => c.have < c.need);
+          const need = !lack ? "곧 열려요" : `${lack.label === "농사 레벨" ? "농사" : lack.label === "발견한 요리" ? "요리" : "주문"} ${lack.need}`;
+          return <div key={i} className={`${at} is-locked`} role="img" aria-label={`${i + 1}번째 조리대 잠김 — ${lack ? `${lack.label} ${lack.need}부터` : need}`}><StationArt k="cover" /><span className="craft-station-tag"><LockMark />{need}</span></div>;
+        }
+        if (!p) return <button key={i} type="button" disabled={busy} onClick={() => onStart(i)} aria-label={`${i + 1}번째 조리대에서 만들기`} className={`tap ${at} is-empty`}><StationArt k="board" /><span className="craft-station-tag">만들기</span></button>;
+        if (done) return <button key={i} type="button" onClick={() => document.getElementById(`craft-done-${i}`)?.scrollIntoView({ block: "nearest" })} aria-label={`${p.name} 완성 — 어디에 쓸지 고르기`} className={`tap ${at} is-done`}><span className="craft-station-dish"><ProductIcon productKey={p.key} size={64} title={p.name} /></span><span className="craft-station-tag">완성!</span></button>;
+        const all = p.days * 86_400_000, gone = Math.max(0, now - (slot.startAt ?? now));
+        return <div key={i} className={`${at} is-cooking`} role="img" aria-label={`${p.name} 만드는 중 — ${left(all - gone)} 남음`}><span className="craft-station-steam" aria-hidden><i /><i /><i /></span><StationArt k="pot" /><span className="craft-station-want"><ProductIcon productKey={p.key} size={26} title={p.name} /></span><span className="craft-station-tag"><b style={{ width: `${Math.min(100, (gone / all) * 100)}%` }} /><em>{left(all - gone)}</em></span></div>;
+      })}
+    </section>
+  );
+}
 
 export function CraftExpansionBoard({ s, onGoFarm, onGoRecipes, onGoOrders }: {
   s: IslandState;
@@ -55,9 +87,10 @@ export function CraftExpansionBoard({ s, onGoFarm, onGoRecipes, onGoOrders }: {
   onGoRecipes: () => void;
   onGoOrders: () => void;
 }) {
-  const upgrades = craftExpansionProgress(s);
+  const upgrades = craftSteps(s);
   const next = upgrades.find((u) => !u.unlocked);
-  const needsOrders = next?.checks.some((c) => c.label === "완료한 주문" && c.have < c.need);
+  const lacks = (label: string) => !!next?.checks.some((c) => c.label === label && c.have < c.need);
+  const needsOrders = lacks("완료한 주문"), needsMore = needsOrders || lacks("발견한 요리");
   return <section className="craft-expansion" aria-label="조리대 확장">
     <div className="flex items-start justify-between gap-3">
       <div><p className="craft-expansion-kicker">공방 넓히기</p><h3 className="mt-1 text-base font-extrabold text-white">조금 더 넓은 우리의 공방</h3><p className="mt-1 text-xs text-white/70">조건을 채우면 자동 확장 · 하트 소모 없음</p></div>
@@ -68,9 +101,9 @@ export function CraftExpansionBoard({ s, onGoFarm, onGoRecipes, onGoOrders }: {
       <p className="mt-1 text-xs text-white/65">{next.name}</p>
       <div role="progressbar" aria-label={`${next.slots}번째 조리대 해금 진행률`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(next.progress * 100)} className="craft-expansion-meter"><span style={{width:`${next.progress * 100}%`}} /></div>
       <ul className="space-y-2">{next.checks.map((check) => <li key={check.label} className="flex items-center justify-between gap-2 text-xs"><span className={check.have >= check.need ? "text-emerald-200" : "text-white/75"}>{check.have >= check.need ? "✓" : "○"} {check.label}</span><span className="font-bold tabular-nums text-white">{check.have} / {check.need}</span></li>)}</ul>
-      <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={onGoFarm} className="tap craft-expansion-link">정원 키우기 →</button><button type="button" onClick={needsOrders ? onGoOrders : onGoRecipes} className="tap craft-expansion-link">{needsOrders ? "주문 확인" : "요리 발견하기"} →</button></div>
+      <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={onGoFarm} className="tap craft-expansion-link">정원 키우기 →</button>{needsMore && <button type="button" onClick={needsOrders ? onGoOrders : onGoRecipes} className="tap craft-expansion-link">{needsOrders ? "주문 확인" : "요리 발견하기"} →</button>}</div>
     </div> : <p role="status" className="mt-4 rounded-lg bg-emerald-300/10 p-3 text-sm font-bold text-emerald-200">모든 조리대가 열렸어요. 이제 여섯 가지 요리를 함께 준비해요!</p>}
-    <details className="mt-3 text-xs text-white/75"><summary className="tap min-h-11 cursor-pointer py-3 font-bold">전체 확장 조건 보기</summary><ul className="space-y-3 pb-2">{upgrades.map(u=><li key={u.slots}><p className="font-bold text-white">{u.unlocked ? "✓" : "○"} {u.slots}번째 · {u.name}</p><p className="mt-1 leading-5">농사 Lv.{u.skill} · 요리 {u.recipes}종{u.orders ? ` · 주문 ${u.orders}건` : ""}</p></li>)}</ul></details>
+    <details className="mt-3 text-xs text-white/75"><summary className="tap min-h-11 cursor-pointer py-3 font-bold">전체 확장 조건 보기</summary><ul className="space-y-3 pb-2">{upgrades.map(u=><li key={u.slots}><p className="font-bold text-white">{u.unlocked ? "✓" : "○"} {u.slots}번째 · {u.name}</p><p className="mt-1 leading-5">{u.checks.map((c) => c.label === "농사 레벨" ? `농사 Lv.${c.need}` : c.label === "발견한 요리" ? `요리 ${c.need}종` : `주문 ${c.need}번`).join(" · ")}</p></li>)}</ul></details>
   </section>;
 }
 

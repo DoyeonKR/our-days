@@ -572,12 +572,18 @@ export default function TodayLog({
     </div>
   );
 
-  /** 보관 기간이 지나 영상만 정리된 로그 — 빈 칸처럼 보이면 '내 영상이 사라졌다'로 읽힌다. 이유를 말해 준다. */
-  const expiredNote = (
-    <p className="flex items-center gap-1 text-xs text-muted">
-      <Icon name="camera" size={12} />
-      영상은 {LOG_VIDEO_KEEP_DAYS}일이 지나 정리됐어요
-    </p>
+  /** 영상이 없는 로그(글 로그 · 90일이 지나 영상만 정리된 로그) — 맨글자로 두면 옆 칸 카드와 어긋나 빠진 것처럼 보였다(2026-12-30). 같은 크기 칸에 글을 담는다 */
+  const textCell = (log: CoupleLog) => (
+    <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 overflow-y-auto rounded-xl bg-glass2 px-3 py-3 text-center ring-1 ring-line">
+      {log.body ? (
+        <p className="prose-ko max-w-full whitespace-pre-wrap text-sm font-semibold leading-relaxed text-ink">{log.body}</p>
+      ) : (
+        <Icon name="camera" size={20} />
+      )}
+      {logVideoExpired(log) && (
+        <p className="text-xs leading-snug text-muted">영상은 {LOG_VIDEO_KEEP_DAYS}일이 지나 정리됐어요</p>
+      )}
+    </div>
   );
 
   /** 곧 정리될 영상(D-7) — 내 영상이면 별로 남길 수 있다고 알려 준다. */
@@ -651,12 +657,7 @@ export default function TodayLog({
       // 글 로그(구버전) · 보관 기간이 지나 영상만 정리된 로그 — 영상이 없으니 버튼은 아래에
       return (
         <div>
-          {logVideoExpired(log) && expiredNote}
-          {log.body && (
-            <p className="prose-ko mt-0.5 whitespace-pre-wrap text-ink">
-              {log.body}
-            </p>
-          )}
+          {textCell(log)}
           <div className="mt-1 flex items-center gap-1">
             {writable && (
               <button
@@ -760,12 +761,7 @@ export default function TodayLog({
               NEW
             </span>
           )}
-          {logVideoExpired(log) && expiredNote}
-          {log.body && (
-            <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink">
-              {log.body}
-            </p>
-          )}
+          {textCell(log)}
         </div>
       );
     }
@@ -904,7 +900,7 @@ export default function TodayLog({
             {myLog && comments.some((c) => c.log_id === myLog.id) && (
               <CommentThread
                 threadId={`log-comments-${myLog.id}`}
-                label="내 영상에 달린 댓글"
+                label={myLog.videoUrl ? "내 영상에 달린 댓글" : "내 기록에 달린 댓글"}
                 comments={comments.filter((c) => c.log_id === myLog.id)}
                 myUserId={myUserId}
                 myName={my}
@@ -917,7 +913,7 @@ export default function TodayLog({
             {partnerLog && (
               <CommentThread
                 threadId={`log-comments-${partnerLog.id}`}
-                label={`${partner}의 영상에 댓글`}
+                label={partnerLog.videoUrl ? `${partner}의 영상에 댓글` : `${partner}의 기록에 댓글`}
                 comments={comments.filter((c) => c.log_id === partnerLog.id)}
                 myUserId={myUserId}
                 myName={my}
@@ -932,7 +928,7 @@ export default function TodayLog({
       </div>
 
       <p className="mt-3 text-center text-sm text-muted">
-        오전엔 오전에, 오후엔 오후에 — 슬롯당 3초 브이로그 1개
+        오전과 오후에 3초씩, 한 장면만 남겨요
       </p>
       {err && <p className="mt-2 text-xs text-rose-deep">{err}</p>}
 

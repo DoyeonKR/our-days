@@ -62,7 +62,8 @@ test("logVideoExpired — 영상도 글도 없으면 정리된 로그다", () =>
 
 test("화면 — 정리된 로그에 이유를 말하고, 찍는 화면에서 미리 알린다", () => {
   const log = noComments(read("src/components/TodayLog.tsx"));
-  assert.equal((log.match(/logVideoExpired\(log\) && expiredNote/g) ?? []).length, 2, "내 칸·상대 칸 둘 다");
+  assert.equal((log.match(/\{textCell\(log\)\}/g) ?? []).length, 2, "내 칸·상대 칸 둘 다");
+  assert.match(log, /const textCell = [\s\S]{0,700}logVideoExpired\(log\) && \([\s\S]{0,120}\{LOG_VIDEO_KEEP_DAYS\}일이 지나 정리됐어요/);
   const cap = noComments(read("src/components/LogCapture.tsx"));
   assert.match(cap, /\{LOG_VIDEO_KEEP_DAYS\}일 동안 보관돼요/);
 });

@@ -182,7 +182,7 @@ export function CareDeck({
               {isReco && <span className="care-card-ribbon">추천</span>}
               <ActionIcon k={c.k === "medicine" && s.pet.sick ? "medicine" : c.k} size={48} />
               <b className="care-card-name">{c.label}</b>
-              <span className="care-card-effect">{c.effect}</span>
+              <span className="care-card-effect">{c.effect.split(" · ").map((t) => <span key={t} className="block whitespace-nowrap">{t}</span>)}</span>
               <span className={`care-card-foot ${st.reason && !st.cdLeftMs ? "is-warn" : ""} ${c.k === "medicine" && s.pet.sick ? "is-urgent" : ""}`}>
                 {c.k === "medicine" && s.pet.sick ? "지금 필요!" : foot}
               </span>

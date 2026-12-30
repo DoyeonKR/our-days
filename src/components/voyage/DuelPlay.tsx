@@ -151,7 +151,7 @@ export default function DuelPlay({ api, counting }: { api: SeaDuelApi; /** 시�
         {v.next === "ink"
           // eslint-disable-next-line @next/next/no-img-element -- 정적 배포(이미지 최적화 없음)의 작은 카드 그림
           ? <img src={asset("/aqua/fish/sm/octopus.webp")} alt="" width={52} height={52} draggable={false} />
-          : <i key="pic" className="voy-duel-pic" style={{ backgroundImage: `url(${asset(`/aqua/duel/${v.next}.webp`)})`, backgroundPosition: v.next === "puff" ? "100% 0" : "0 0" }} aria-hidden />}<b>{v.octo}</b><small>{v.octo === 0 ? "낚으면 +1" : v.ripe && v.can ? "지금 던져요" : `${TOSSED[v.next].name} 던지기`}</small></>}
+          : <i key="pic" className={`voy-duel-pic${v.next === "crab" ? "" : " is-full"}`} style={{ backgroundImage: `url(${asset(`/aqua/duel/${v.next}.webp`)})`, backgroundPosition: v.next === "puff" ? "100% 0" : "0 0" }} aria-hidden />}<b>{v.octo}</b><small>{v.octo === 0 ? "낚으면 +1" : v.ripe && v.can ? "지금 던져요" : `${TOSSED[v.next].name} 던지기`}</small></>}
     </button>
   </>;
 }

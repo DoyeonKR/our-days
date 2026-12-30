@@ -77,7 +77,8 @@ export function bearMotion(inner: T.Group): (time: number, effort: number, pose?
     // 발목 = 발볼 − 돌린 발
     t3.set(x - kb * (c * b[0] - s * b[1]), y - kb * (s * b[0] + c * b[1]), z).sub(P[l.parent]).applyQuaternion(qi.copy(Q[l.parent]).invert());
     const dx = t3.x - l.j[0] - jx, dy = t3.y - l.j[1] - jy, dz = t3.z - l.j[2];
-    const tilt = clampN(Math.atan2(dz, -dy) - Math.atan2(l.zr, 0.45), -0.5, 0.5), py = -Math.sqrt(Math.max(1e-4, dy * dy + dz * dz - l.zr * l.zr)) * (dy > 0 ? -1 : 1);
+    /* 옆 기울기 — X 축으로 +t 돌리면 아래로 뻗은 다리는 −z 로 간다. 부호가 거꾸로라 디딘 발이 걸음마다 몸길이의 3 ~ 4% 옆으로 미끄러졌다(2026-12-30) */
+    const py = -Math.sqrt(Math.max(1e-4, dy * dy + dz * dz - l.zr * l.zr)) * (dy > 0 ? -1 : 1), lean = Math.atan2(l.zr, -py) - Math.atan2(dz, -dy), tilt = clampN(Math.atan2(Math.sin(lean), Math.cos(lean)), -0.5, 0.5);
     const max = (l.l1 + l.l2) * 0.998, min = Math.abs(l.l1 - l.l2) * 1.05 + 0.02, d = clampN(Math.hypot(dx, py), min, max), al = Math.atan2(py, dx);
     const A = Math.acos(clampN((l.l1 * l.l1 + d * d - l.l2 * l.l2) / (2 * l.l1 * d), -1, 1)), d1 = al + (l.hind ? A : -A);
     const kx = l.l1 * Math.cos(d1), ky = l.l1 * Math.sin(d1), d2 = Math.atan2(d * Math.sin(al) - ky, d * Math.cos(al) - kx);

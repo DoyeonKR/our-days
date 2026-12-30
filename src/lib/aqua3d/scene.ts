@@ -1833,7 +1833,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     placeCamera();
     fadeOccluders(sel&&!state.editing&&!photoOn?sel:undefined,dt);
     for(const d of decorations.values())d.animate(elapsed);
-    habitat?.animate(elapsed);tunnel?.animate(elapsed);dome?.animate(elapsed);giants?.animate(elapsed);
+    habitat?.animate(elapsed);tunnel?.animate(elapsed);dome?.animate(elapsed);giants?.setBeams(inDome||inTunnel);giants?.animate(elapsed);
     const selected=state.editing?decorations.get(state.preview?.id??state.selectedDecor??-1):swimmers.get(state.selectedFish??-1);
     halo.visible=!!selected&&state.editing&&!photoOn; // 물고기를 고르면 둥근 테두리를 안 그린다(2026-11-13 사용자: "물고기 선택했을때 라운드 테두리 없애") — 꾸미기의 장식 표시는 그대로
     if(selected){halo.position.copy(selected.root.position);if(state.editing){halo.position.y=(habitat?.heightAt(halo.position.x,halo.position.z)??WORLD.floor)+.025;halo.rotation.set(-Math.PI/2,0,0);halo.scale.setScalar(1.1);}else{halo.quaternion.copy(camera.quaternion);halo.scale.setScalar(shownLength(selected as Swimmer)*.65);}}

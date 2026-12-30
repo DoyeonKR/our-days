@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ARM, LEG, ROD_FORM, RODS, armKits, headKit, legKits, torsoKit } from "./voyage3d/figure.ts";
+import { ARM, LEG, ROD_FORM, RODS, armKits, headKit, smileOf, legKits, torsoKit } from "./voyage3d/figure.ts";
 import { BARE, SLOTS, WEARS, wearId, wearsOf, type Outfit } from "./voyagewear.ts";
 
 /* 옷 표(voyagewear)의 물건마다 조각 코드(voyage3d/figure)에 실제 모양이 있는지 — 표에만 있고 모양이 없으면 기본 옷으로 보인다.
@@ -56,4 +56,32 @@ test("긴소매 팔꿈치도 위아래가 같은 공이다 — 옷 두께를 옆
     assert.ok(Math.abs(u1 - d1) < 0.002, `${b} ${slot} ${w.key} 두 공의 크기가 다르다`);
   }
   assert.ok(long >= 12, `긴소매를 보지 않았다(${long})`);
+});
+
+test("얼굴 자료(facemap) — 구운 도구와 조각 코드가 같은 머리 자리 · 같은 칸을 쓰고, 첫 화면에는 싣지 않는다", async () => {
+  const { FACE_GRID, FACE_MAP, EAR_INDEX } = await import("./voyage3d/facemap.ts");
+  const bake = readFileSync(new URL("../../design/voyage-models/face-bake.mjs", import.meta.url), "utf8"), nums = (t: string) => t.split(",").map(Number);
+  // 도구만 고치고 다시 안 구우면(또는 조각 코드의 눈 자리만 옮기면) 눈 · 입이 얼굴 겉면에서 떨어진다
+  const g = bake.match(/NU = (\d+), NV = (\d+), KU = ([\d.]+), KV = ([\d.]+), CV = ([\d.]+), HC = \[([^\]]+)\], HR = \[([^\]]+)\]/)!, eye = bake.match(/const EYE = \[([^\]]+)\]/)!;
+  assert.deepEqual([FACE_GRID.nu, FACE_GRID.nv, FACE_GRID.ku, FACE_GRID.kv, FACE_GRID.cv], g.slice(1, 6).map(Number));
+  const f = SRC.match(/const HC = V\(([^)]+)\), HR = V\(([^)]+)\), EYE = \{ x: ([\d.]+), y: ([\d.]+), z: ([\d.]+) \}/)!;
+  assert.deepEqual(nums(g[6]), nums(f[1])); assert.deepEqual(nums(g[7]), nums(f[2])); assert.deepEqual(nums(eye[1]), f.slice(3, 6).map(Number));
+  const size = (t: string) => Buffer.from(t, "base64").length, cells = (FACE_GRID.nv + 1) * (FACE_GRID.nu / 2 + 1);
+  for (const b of ["m", "f"] as const) {
+    const m = FACE_MAP[b]; assert.equal(size(m.t), cells * 2, `${b} 겉면 칸 수`); assert.equal(size(m.ao), cells, `${b} 그늘 칸 수`);
+    const t = new Int16Array(Uint8Array.from(Buffer.from(m.t, "base64")).buffer); assert.ok(t.every((v) => v > -20000 * 0.7 && v < 20000 * 0.5), `${b} 겉면이 머리 크기를 벗어났다`);
+    const top = Math.max(...new Uint16Array(Uint8Array.from(Buffer.from(EAR_INDEX, "base64")).buffer)); assert.equal(size(m.ear), (top + 1) * 6, `${b} 귀 점 수`);
+  }
+  assert.match(bake, /CC0/); assert.doesNotMatch(readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8"), /voyage3d/);
+});
+
+test("웃는 얼굴 — 입꼬리 · 볼만 움직이고 눈 · 턱 · 머리카락은 그대로, 풀면 처음 얼굴로 돌아온다", () => {
+  for (const body of ["m", "f"] as const) {
+    const k = headKit(BARE[body]), head = k.head.build(), mouth = k.mouth.build(), P = head.attributes.position, N = head.attributes.normal, rest = Float32Array.from(P.array), smile = smileOf([head, mouth]);
+    smile(1); let moved = 0, most = 0, corner = 0;
+    for (let i = 0; i < P.count; i++) { const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2], d = Math.hypot(P.getX(i) - x, P.getY(i) - y, P.getZ(i) - z); assert.ok(Number.isFinite(d)); if (d > 1e-5) { moved++; assert.ok(x >= 0.03 && y > 0.015 && y < 0.135, "얼굴 앞쪽 아래만"); } most = Math.max(most, d); if (x > 0.05 && Math.abs(Math.abs(z) - 0.0245) < 0.004 && Math.abs(y - 0.0484) < 0.004) corner = Math.max(corner, P.getY(i) - y); assert.ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 0.02, "빛 방향이 깨지지 않는다"); }
+    assert.ok(moved > 40, `${body} ${moved}`); assert.ok(most < 0.009, `${body} 과하지 않다 ${most}`); assert.ok(corner > 0.0025, `${body} 입꼬리가 올라간다 ${corner}`);
+    smile(0); for (let i = 0; i < rest.length; i++) assert.ok(Math.abs(P.array[i] - rest[i]) < 1e-6);
+  }
+  const hero = readFileSync(new URL("./voyage3d/hero.ts", import.meta.url), "utf8"); assert.ok(hero.includes("const wink = hit > 0.3 || (t % 4.1) < 0.13;"), "기쁠 때 눈을 감지 않는다");
 });

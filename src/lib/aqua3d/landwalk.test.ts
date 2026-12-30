@@ -20,7 +20,7 @@ import { tankDeep } from "./tunnel.ts";
 type Row = { fam: string; walk: number; speed: number; gap: number[]; slip: Record<string, number>; none: number; off: number };
 const run = async (fam: string, max: number): Promise<Row> => JSON.parse((await promisify(execFile)(process.execPath, ["--import", "./src/lib/aqua3d/pinrandom.ts", "design/aqua3d-review/tools/landwalk.mjs", fam, "--max", String(max), "--sec", "110", "--json"], { maxBuffer: 1 << 24 })).stdout.trim().split("\n").at(-1)!)[0];
 /** 디딘 발이 미끄러지는 빠르기의 상한(몸 빠르기의 배). 물범은 앞발로 몸을 끌고 뒷발은 끌려온다(실제 물범도 그렇다) — 뒷발은 재지 않는다 */
-const SLIP: Record<string, number> = { otter: 0.12, fur_seal: 0.16, spotted_seal: 0.42, walrus: 0.34, emperor_penguin: 0.16, marine_iguana: 0.2, polar_bear: 0.4, kappa: 0.2, yujin: 0.2 };
+const SLIP: Record<string, number> = { otter: 0.12, fur_seal: 0.16, spotted_seal: 0.42, walrus: 0.34, emperor_penguin: 0.16, marine_iguana: 0.2, polar_bear: 0.24, kappa: 0.2, yujin: 0.2 };
 
 test("뭍에서 걷는 몸은 작게 그려져도 모래에 닿아 있고, 디딘 발은 제자리에 있고, 보는 쪽으로 간다", async () => {
   const fams = Object.keys(SLIP); for (let i = 0; i < fams.length; i += 3) await Promise.all(fams.slice(i, i + 3).map(async (fam) => {

@@ -2420,6 +2420,19 @@ export function craftExpansionProgress(s: IslandState) {
     return { ...upgrade, checks, unlocked: checks.every((c) => c.have >= c.need), progress: checks.reduce((sum, c) => sum + Math.min(1, Math.max(0, c.have / c.need)), 0) / checks.length };
   });
 }
+/** 화면이 보여 주는 조리대 순서 — 농사 레벨로 열리는 2 · 3번째부터, 그다음 확장 셋.
+ *  ⚠ 확장 셋만 보여 주면 조리대가 하나뿐인 사람에게 "다음은 4번째"라고 말한다(2026-12-30). 칸 수 계산은 craftSlots 그대로다. */
+export function craftSteps(s: IslandState) {
+  const sk = farmSkill(s.farm.skillXp);
+  const bySkill = CRAFT_SLOT_SKILLS.map((need, i) => ({
+    slots: i + 2,
+    name: "농사를 익히면 열리는 조리대",
+    checks: [{ label: "농사 레벨", have: sk, need: need as number }],
+    unlocked: sk >= need,
+    progress: Math.min(1, sk / need),
+  }));
+  return [...bySkill, ...craftExpansionProgress(s).map(({ slots, name, checks, unlocked, progress }) => ({ slots: slots as number, name: name as string, checks, unlocked, progress }))];
+}
 /** Old level unlocks are preserved. Extra slots have cumulative, monotonic prerequisites. */
 export const craftSlots = (s: IslandState): number => {
   const sk = farmSkill(s.farm.skillXp);

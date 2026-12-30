@@ -91,7 +91,7 @@ test("화면 — 사람 목록 · 큰 지도에서 따라가고, 따라가는 �
   assert.ok(v.includes('if (seen.mode === "fish") { say("닻을 올리면 따라갈 수 있어요"); return; }'), "낚시를 끊지 않는다");
   assert.ok(v.includes("if (followRef.current) { followRef.current = null; setFollow(null); say(e === \"lost\""));
   assert.ok(v.includes("if (!g.follow(() => seaMap.current.get(t)?.track.shown ?? null))"), "잠깐 끊긴 사람(lost)은 떠난 게 아니다 — 목록에서 빠져야 끝난다");
-  assert.ok(m.includes("{people?.map((p) => { const [x, y] = spread(p.x, p.z);"));
+  assert.ok(m.includes("{people?.map((p) => { const [x, y] = spread(p.x, p.z), isle ="));
   assert.ok(m.indexOf("{people?.map(") < m.indexOf("{PLACES.map((p) => { const need"), "사람 핀이 낚시터 핀 아래 — 낚시터에서 낚는 사람이 그 낚시터 핀을 덮지 않는다");
   assert.ok(!src("../styles/voyage.css").includes(".voy-pin.is-person { z-index"), "z-index 로 다시 위에 올리지 않는다");
 });

@@ -569,7 +569,7 @@ body {
 .bucket-progress-v2 { border-top: 3px solid var(--brand-solid); border-radius: 12px; }
 .bucket-composer-v2 { border-radius: 12px; }
 .bucket-composer-v2 input { min-height: 44px; }
-.bucket-composer-v2 [aria-pressed] { min-height: 36px; border-radius: 7px; }
+.bucket-composer-v2 [aria-pressed] { min-height: 56px; border-radius: 12px; }
 .bucket-v2 li { border-radius: 12px; padding: 12px; }
 .bucket-check-v2 { border-radius: 10px; }
 .connect-first-v2 { border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm); }
@@ -1854,9 +1854,6 @@ select {
 [data-home-tone="night"] .home-ambient-dot { background: #818cf8; }
 .home-personal-heading { flex: 1; }
 .home-personal-greeting,.home-personal-subtitle,.home-personal-story,.home-personal-days { overflow-wrap: anywhere; }
-.home-personal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
-.home-personal-edit { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--rose-deep); background: var(--card); font-size: 11px; font-weight: 700; }
-.home-personal-toolbar > span { color: var(--muted); font-size: 11px; }
 [data-home-align="center"] .home-personal-heading,[data-home-align="center"] .home-personal-story-block,.home-appearance-preview[data-home-align="center"] { text-align: center; }
 [data-home-align="center"] .home-personal-days { justify-content: center; }
 [data-home-font="clean"] { --home-copy-font: var(--font-prose); }
@@ -2020,7 +2017,6 @@ select {
 /* 카드 셋은 줄 안에 들어간다 — 테두리 · 그림자 · 여백은 바깥 카드(.home-daily-hub) 하나만 */
 .home-log-card, .home-mood-card, .home-question-card { color: var(--ink); }
 .home-feed-eyebrow { display: block; color: var(--rose-deep); font: 800 10px/18px var(--font-prose); letter-spacing: 1px; }
-.home-feed-tag { flex: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--rose-deep); font-size: 12px; font-weight: 800; }
 .home-log-preview { border-radius: 14px; overflow: hidden; }
 .home-log-preview video { aspect-ratio: 4/5; object-fit: contain; }
 .home-log-preview > .relative { aspect-ratio: 4/5; }
@@ -2146,7 +2142,7 @@ select {
 .vlog-filter-strength output { min-width: 32px; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; }
 .vlog-color-saved { flex: none; margin: 10px 18px 0; text-align: center; color: #e2dce9; font: 11px/18px var(--font-prose); }
 .vlog-shutter { flex: none; }
-.vlog-journal-heading { margin: 24px 0 20px; color: var(--ink); }
+.vlog-journal-heading { margin: 4px 0 20px; color: var(--ink); }
 .vlog-journal-heading > p { font: 800 12px/18px var(--font-prose); color: var(--rose-deep); }
 .vlog-journal-heading h1 { margin-top: 6px; font: 850 24px/32px var(--font-prose); }
 .vlog-journal-heading > span { display: block; margin-top: 6px; font: 14px/22px var(--font-prose); color: var(--muted); }
@@ -2513,6 +2509,8 @@ p { text-wrap: pretty; }
 .segmented-v2 { border-radius: 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 3px; }
 .segmented-v2 > span[aria-hidden] { border-radius: 13px; box-shadow: 0 2px 8px rgba(20, 16, 30, .12); transition-timing-function: var(--spring); }
 .segmented-v2-option { border-radius: 13px; font-weight: 600; }
+/* 다크 — 카드색 알약이 홈보다 어두워 고른 칸이 파인 것처럼 보였다(2026-12-30). 홈보다 밝게 띄운다 */
+@media (prefers-color-scheme: dark) { .segmented-v2 > span[aria-hidden] { background: color-mix(in srgb, var(--ink) 16%, var(--card)); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); } }
 
 /* 시트 — iOS 식 탄성, 큰 모서리 */
 .animate-sheet { border-top-left-radius: 30px; border-top-right-radius: 30px; animation-timing-function: var(--spring); }

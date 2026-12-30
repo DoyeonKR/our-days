@@ -161,12 +161,18 @@ export default function SeaDuel({ api, nameOf, say, busy = false, onAskQuit, onR
     <span className="voy-duel-badge" aria-hidden>{r === "win" ? "WIN" : r === "lose" ? "NEXT" : r === "draw" ? "DRAW" : "STOP"}</span>
     <strong>{title}</strong>
     {sub && <small className="voy-duel-sub">{sub}</small>}
-    {r === "void" ? <p>{WHY[s.why] ?? "이번 판은 기록하지 않아요"}</p> : <table><thead><tr><th /><th>나</th><th>{peer}</th></tr></thead><tbody>
-      <tr><th>크기 합</th><td className={s.mine.sum > s.theirs.sum ? "is-hi" : ""}>{fmtCm(s.mine.sum)}</td><td className={s.theirs.sum > s.mine.sum ? "is-hi" : ""}>{fmtCm(s.theirs.sum)}</td></tr>
-      <tr><th>마리</th><td className={s.mine.n > s.theirs.n ? "is-hi" : ""}>{s.mine.n}</td><td className={s.theirs.n > s.mine.n ? "is-hi" : ""}>{s.theirs.n}</td></tr>
-      {api.duel.play.on && <tr><th>뜰채로</th><td className={net > foeNet ? "is-hi" : ""}>{net}마리</td><td className={foeNet > net ? "is-hi" : ""}>{foeNet}마리</td></tr>}
-      <tr><th>가장 큰</th><td>{best(s.mine.best)}</td><td>{best(s.theirs.best)}</td></tr>
-    </tbody></table>}
+    {r === "void" ? <p>{WHY[s.why] ?? "이번 판은 기록하지 않아요"}</p> : <>
+      <div className="voy-duel-final" role="img" aria-label={`크기 합 — 나 ${fmtCm(s.mine.sum)}, ${peer} ${fmtCm(s.theirs.sum)}`}>
+        <div className={s.mine.sum > s.theirs.sum ? "is-hi" : ""}><small>나</small><b>{fmtCm(s.mine.sum)}</b></div>
+        <div className={s.theirs.sum > s.mine.sum ? "is-hi" : ""}><small>{peer}</small><b>{fmtCm(s.theirs.sum)}</b></div>
+        <i><u style={{ width: `${s.mine.sum + s.theirs.sum > 0 ? Math.min(92, Math.max(8, (s.mine.sum / (s.mine.sum + s.theirs.sum)) * 100)) : 50}%` }} /></i>
+      </div>
+      <table><caption className="sr-only">왼쪽이 나, 오른쪽이 {peer}</caption><tbody>
+        <tr><td className={s.mine.n > s.theirs.n ? "is-hi" : ""}>{s.mine.n}마리</td><th scope="row">잡은 수</th><td className={s.theirs.n > s.mine.n ? "is-hi" : ""}>{s.theirs.n}마리</td></tr>
+        {api.duel.play.on && <tr><td className={net > foeNet ? "is-hi" : ""}>{net}마리</td><th scope="row">뜰채로</th><td className={foeNet > net ? "is-hi" : ""}>{foeNet}마리</td></tr>}
+        <tr><td>{best(s.mine.best)}</td><th scope="row">가장 큰</th><td>{best(s.theirs.best)}</td></tr>
+      </tbody></table>
+    </>}
     {r !== "void" && s.trust === false && <small className="voy-duel-rec">이번 판은 전적에 기록되지 않아요</small>}
     {recTotal > 0 && <small className="voy-duel-rec">이 기기 누적 전적 · {rec.w}승 {rec.l}패{rec.d ? ` ${rec.d}무` : ""}</small>}
     {rematchOk ? <div className="voy-row"><ActionButton onClick={api.reset}>닫기</ActionButton><ActionButton main onClick={() => onRematch(s.peer)}>다시 겨루기</ActionButton></div>

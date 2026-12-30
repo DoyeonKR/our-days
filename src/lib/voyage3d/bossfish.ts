@@ -24,16 +24,16 @@ export function bossCentre(place: string, boat: { x: number; z: number; yaw: num
 
 export class SeaBoss {
   root = new T.Group(); private list: BossOut[] = []; private now: { b: BossOut; body: Wrapped | null; kind: "fish" | "boss"; glb: string } | null = null; private shade: T.Mesh; private t = 0; private at = { x: 0, z: 0 }; private prev = 0;
-  private lib: GlbLibrary; private wrap: (src: T.Group, family: string, key: string, len: number) => Wrapped; private ready: (o: T.Object3D) => Promise<unknown>; private spray: Spray; private ripple: (x: number, z: number, s?: number) => void;
-  constructor(d: { lib: GlbLibrary; wrap: (src: T.Group, family: string, key: string, len: number) => Wrapped; ready: (o: T.Object3D) => Promise<unknown>; spray: Spray; ripple: (x: number, z: number, s?: number) => void }) {
-    this.lib = d.lib; this.wrap = d.wrap; this.ready = d.ready; this.spray = d.spray; this.ripple = d.ripple;
+  private lib: GlbLibrary; private wrap: (src: T.Group, family: string, key: string, len: number) => Wrapped; private ready: (o: T.Object3D) => Promise<unknown>; private scrap: (o: T.Object3D) => void; private spray: Spray; private ripple: (x: number, z: number, s?: number) => void;
+  constructor(d: { lib: GlbLibrary; wrap: (src: T.Group, family: string, key: string, len: number) => Wrapped; ready: (o: T.Object3D) => Promise<unknown>; /** 다 쓴 몸의 뼈대 · 얼굴 그림을 지운다 */ scrap: (o: T.Object3D) => void; spray: Spray; ripple: (x: number, z: number, s?: number) => void }) {
+    this.lib = d.lib; this.wrap = d.wrap; this.ready = d.ready; this.scrap = d.scrap; this.spray = d.spray; this.ripple = d.ripple;
     const g = new T.CircleGeometry(1, 28); g.rotateX(-Math.PI / 2); this.shade = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x03101f, transparent: true, opacity: 0, depthWrite: false })); this.shade.renderOrder = 9; this.shade.visible = false; this.root.add(this.shade);
   }
   set(list: readonly BossOut[]) { this.list = [...list]; if (this.now && !this.list.some((b) => b.key === this.now!.b.key)) this.drop(); }
-  private drop() { const n = this.now; this.now = null; this.shade.visible = false; if (!n) return; if (n.body) this.root.remove(n.body.root); this.lib.release(n.kind, n.glb); }
+  private drop() { const n = this.now; this.now = null; this.shade.visible = false; if (!n) return; if (n.body) { this.root.remove(n.body.root); this.scrap(n.body.root); } this.lib.release(n.kind, n.glb); }
   private take(b: BossOut) {
     const model = bossLookOf(b.name, b.species)?.model, me = { b, body: null as Wrapped | null, kind: model ? ("boss" as const) : ("fish" as const), glb: model ?? b.species }; this.now = me; this.at = bossCentre(b.place, null);
-    void this.lib.load(me.kind, me.glb).then((src) => { if (!src || this.now !== me) return; const w = this.wrap(src, b.family, b.species, b.len); w.root.visible = false; const show = () => { if (this.now === me) { me.body = w; this.root.add(w.root); } }; this.ready(w.root).then(show, show); });
+    void this.lib.load(me.kind, me.glb).then((src) => { if (!src || this.now !== me) return; const w = this.wrap(src, b.family, b.species, b.len); w.root.visible = false; const show = () => { if (this.now === me) { me.body = w; this.root.add(w.root); } else this.scrap(w.root); /* 그리기 준비가 끝나기 전에 그 바다를 떠났다 */ }; this.ready(w.root).then(show, show); });
   }
   /** fishing — 낚시 중이면 낚시꾼이 보는 방향(라디안), 항해 중이면 null · quiet — 찌가 나가 있거나 물고기를 들고 있는 동안은 숨는다(찌 자리에서 뛰거나 물결을 내면 입질로 보인다) */
   update(dt: number, time: number, s: { x: number; z: number }, fishing: number | null, quiet: boolean, still: boolean, y: (x: number, z: number) => number) {

@@ -1125,8 +1125,8 @@ export const FOOD_BATCH = 3;
 export const FOOD_CARE_H = 3;
 export const FOOD_GROW = 0.02;
 export const foodOf = (key: string) => FOODS.find((x) => x.key === key);
-const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish", ...SPOT_PLANKTON]);
-const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong", ...SPOT_KELP]);
+const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish", "mobula_ray", "salp", "giant_clam", "anchovy", ...SPOT_PLANKTON]);
+const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong", "manatee", "marine_iguana", "grass_carp", "blue_tang", "parrotfish", "bumphead_parrotfish", "pleco", "sally_lightfoot_crab", "antarctic_urchin", ...SPOT_KELP]);
 /** 이 계열이 좋아하는 먹이(별빛은 누구나) */
 export const likedFood = (family: string): string => (PLANKTON.has(family) ? "plankton" : KELP.has(family) ? "kelp" : "shrimp");
 export const likesFood = (family: string, food: string) => food === "star" || (food !== "flake" && likedFood(family) === food);

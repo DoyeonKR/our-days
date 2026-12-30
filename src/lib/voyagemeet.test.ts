@@ -85,3 +85,16 @@ test("찌가 나가 있는 동안 주인은 숨고, 장면을 새로 지어도 �
   assert.match(scene, /\(round\.phase !== "idle" && round\.phase !== "power" && round\.phase !== "lost"\) \|\| !!dressing/); assert.match(boss, /if \(!up && !quiet && Math\.random\(\)/, "찌 옆에 물결을 내면 입질로 보인다");
   assert.match(game, /tackle\(bobber, cord\); \}, \[bobber, cord, ready, gen\]\)/); assert.match(game, /pause\(covered\); \}, \[covered, ready, gen\]\)/);
 });
+
+test("주인 물고기가 떠나면 몸의 뼈대 · 얼굴 그림까지 지운다 — 준비가 끝나기 전에 떠나도", async () => {
+  const { SeaBoss } = await import("./voyage3d/bossfish.ts"), { zoneOf, placeOf } = await import("./voyage.ts"), T = await import("three");
+  const b = { place: "brook", key: "k", name: "없는 주인", family: "carp", species: "common_carp", len: 1 }, at = zoneOf(placeOf(b.place)!), tick = () => new Promise((r) => setTimeout(r, 0));
+  const run = async (leaveEarly: boolean) => {
+    let done = () => {}; const gone: unknown[] = [], freed: string[] = [], body = new T.Group();
+    const chief = new SeaBoss({ lib: { load: async () => new T.Group(), release: (k: string, g: string) => freed.push(`${k}/${g}`) }, wrap: () => ({ root: body, move: () => {} }), ready: () => new Promise<void>((r) => { done = r; }), scrap: (o: unknown) => { gone.push(o); }, spray: {}, ripple: () => {} } as unknown as ConstructorParameters<typeof SeaBoss>[0]);
+    chief.set([b]); chief.update(0.016, 0, at, null, true, true, () => 0); await tick(); assert.equal(gone.length, 0);
+    if (leaveEarly) { chief.set([]); done(); await tick(); } else { done(); await tick(); assert.ok(chief.root.children.includes(body), "준비가 끝나면 바다에 나온다"); chief.set([]); }
+    assert.deepEqual(gone, [body], "한 번만 지운다"); assert.deepEqual(freed, ["fish/common_carp"]); assert.ok(!chief.root.children.includes(body));
+  };
+  await run(false); await run(true);
+});

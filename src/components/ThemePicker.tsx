@@ -48,7 +48,7 @@ export default function ThemePicker() {
               onClick={() => pick(t.id)}
               aria-pressed={active}
               aria-label={`${t.label} 테마`}
-              className={`tap relative flex items-center gap-2 rounded-2xl px-3 py-2.5 ring-1 transition-colors ${
+              className={`tap relative flex items-center gap-2 rounded-2xl px-3 py-2.5 ring-1 transition-colors max-[359px]:gap-1.5 max-[359px]:px-2 ${
                 active
                   ? "bg-glass ring-line-strong"
                   : "bg-glass2 ring-line"
@@ -66,7 +66,7 @@ export default function ThemePicker() {
                   background: `linear-gradient(135deg, ${t.swatch}, ${t.neon})`,
                 }}
               />
-              <span className="text-sm font-bold text-ink">{t.label}</span>
+              <span className="whitespace-nowrap text-sm font-bold text-ink">{t.label}</span>
               {active && (
                 <span className="ml-auto text-rose-deep">
                   <Icon name="check" size={16} strokeWidth={2.5} />

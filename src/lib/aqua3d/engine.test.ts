@@ -155,8 +155,12 @@ test("수조 그리기 호출 — 돌 · 접지 그림자 · 유목 · 흡입구
     assert.equal(auto, 0, "수조 안 물건 행렬이 매 프레임 다시 계산된다");
     const bubbles = h.root.getObjectByName("diffuser-bubbles") as T.Points;
     if (BUILTIN_PROPS) assert.ok(bubbles instanceof T.Points && bubbles.geometry.attributes.position.count >= 100 && bubbles.geometry.attributes.position.count <= 200);
-    const shafts = h.root.getObjectByName("light-shafts") as T.InstancedMesh;
-    assert.ok(shafts instanceof T.InstancedMesh && shafts.count >= 4 && shafts.count <= 6, "빛줄기");
+    // 빛줄기(2026-12-30) — 세워 둔 판(light-shafts)은 넓은 수조에서 수면 밑에 네모로 떠 보여 걷었다. 후처리가 해 쪽 한 점에서 퍼지는 빛으로 그린다(아래 FINAL_FRAG)
+    assert.equal(names.includes("light-shafts"), false, "세워 둔 빛 판은 없다");
+    // 먼 바다의 바위 — 그리기 한 번 · 누를 수 없다 · 헤엄 상자(z ±3) 뒤에만
+    const ridge = h.root.getObjectByName("far-reef-ridges") as T.Mesh;
+    assert.ok(ridge instanceof T.Mesh && names.filter(x => x === "far-reef-ridges").length === 1, "먼 바위");
+    ridge.geometry.computeBoundingBox(); assert.ok(ridge.geometry.boundingBox!.max.z < -2.9, `먼 바위가 헤엄치는 물로 들어왔다: ${ridge.geometry.boundingBox!.max.z}`);
     assert.ok(drawables < 60, `${tier}: ${drawables}`);
     // 유리는 기본 재질 한 번 그리기, 수면은 양면을 한 번에
     // 수조 v2(2026-12-24) — 유리 상자(유리 · 모서리 · 받침 · 조명 덮개 · 수면 띠)를 걷었다. 열린 바다라 유리가 없다
@@ -164,7 +168,7 @@ test("수조 그리기 호출 — 돌 · 접지 그림자 · 유목 · 흡입구
     const surface = h.root.getObjectByName("rippling-water-surface") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
     assert.ok(surface.material.forceSinglePass);
     // 톤 매핑 · 색 공간 — 빠지면 수면 · 떠다니는 입자만 탁하다
-    for (const name of ["rippling-water-surface", "suspended-water-particles", "diffuser-bubbles", "light-shafts"]) {
+    for (const name of ["rippling-water-surface", "suspended-water-particles", "diffuser-bubbles"]) {
       const o = h.root.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
       if (!o && !BUILTIN_PROPS && name === "diffuser-bubbles") continue;
       assert.match(o.material.fragmentShader, /#include <tonemapping_fragment>[\s\S]*#include <colorspace_fragment>/, name);
@@ -318,6 +322,8 @@ test("셰이더 원문은 ASCII 만 — 후처리 · 환경광 · 빛줄기 · �
   const food = await import("./food.ts"), murk = await import("./murk.ts");
   const shaders: [string, string][] = [["ENV", post.ENV_FRAG], ["DOWN", post.DOWN_FRAG], ["GLOW", post.GLOW_FRAG], ["BLUR", post.BLUR_FRAG], ["FINAL", post.FINAL_FRAG], ["BEAM", BEAM_VERT],
     ["FOOD:v", food.FOOD_VERT], ["FOOD:f", food.FOOD_FRAG], ["MOTE:v", murk.MOTE_VERT], ["MOTE:f", murk.MOTE_FRAG]];
+  // 빛줄기는 마지막 그리기에 있다(2026-12-30) — 물속에서 볼 때만, 물이 더러우면 흐려진다
+  assert.match(post.FINAL_FRAG, /god rays[\s\S]*if\(camPos\.y<seaBox\.z\)[\s\S]*sunDir[\s\S]*murk/);
   const dome = makeDome({ front: 7, wide: 1, top: 9, water: 0x1a4a6a, high: 0x9fe3ef }), tunnel = makeTunnel(2.4);
   for (const [name, root] of [["dome", dome.root], ["tunnel", tunnel.root]] as const)
     root.traverse((o) => { const m = (o as T.Mesh).material; if (m instanceof T.ShaderMaterial) shaders.push([`${name}:${m.uuid.slice(0, 4)}:v`, m.vertexShader], [`${name}:${m.uuid.slice(0, 4)}:f`, m.fragmentShader]); });

@@ -5,7 +5,7 @@ import { untoned } from "./post.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
-import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit } from "./figure.ts";
+import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit, smileOf } from "./figure.ts";
 import { ANTIC_S, type Antic } from "../duelplay.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
 import { asset } from "../base.ts";
@@ -39,8 +39,12 @@ const ss = (x: number, a: number, b: number) => { const k = Math.max(0, Math.min
 /** 사람에게 쓰는 재질 하나 — 옷을 갈아입어도 다시 만들지 않는다(셰이더를 새로 굽느라 멈칫하지 않게) */
 export const heroSkin = () => dress(solid(), "hero", (s) => {
   const f = s.fragmentShader, put = (t: string, a: string, b: string) => { if (!t.includes(a)) throw new Error(`voyage hero: ${a}`); return t.replace(a, () => b); };
+  // 사람 살갗의 그림자는 촘촘히 찍는다(2026-12-30) — 엔진 기본(5점)은 화소마다 무작위라 목 · 허벅지에 모래알 같은 점이 박혔다. 사람만 14점
+  const soft = T.ShaderChunk.shadowmap_pars_fragment, at = soft.indexOf("shadow = ("), end = soft.indexOf(") * 0.2;", at); if (at < 0 || end < 0) throw new Error("voyage hero: shadow");
+  const smooth = soft.slice(0, at) + "shadow = 0.; for ( int i = 0; i < 14; i ++ ) shadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 14, phi ) * radius * 1.25, shadowCoord.z ) ); shadow /= 14.;" + soft.slice(end + 8);
   // 천 결은 화소보다 촘촘해지면 물결무늬가 된다 — 그만큼 멀어지면 풀고, 큰 구김은 남긴다
   s.fragmentShader = [
+    ["#include <shadowmap_pars_fragment>", smooth],
     ["kd==7?1.9:kd==8?2.4:kd==10?1.6", "kd==7?4.6:kd==8?6.:kd==10?4.5"],
     ["c*=(.8+.24*m.b)*(.93+.12*m.g); mR=.95; mH=m.b*.0007;", "float fk=1.-smoothstep(.00025,.0009,max(length(dFdx(g)),length(dFdy(g)))); vec4 m2=texture2D(uMatter,g.xy*.8)*w.z+texture2D(uMatter,g.xz*.8)*w.y+texture2D(uMatter,g.yz*.8)*w.x; c*=mix(.92,.8+.24*m.b,fk)*(.86+.24*m2.g); mR=.95; mH=m.b*.00014*fk+m2.g*.011;"],
     ["c*=.62+.7*m.r; mR=.48; mH=m.r*.004;", "c*=.62+.7*m.r; mR=.68; mH=m.r*.0022;"],
@@ -57,13 +61,13 @@ export class Hero {
   private emK: EmoteKey = "wave"; private emT = 0; private emStill = false; private emCard = "";
   /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
   private card = untoned(new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, depthWrite: false })));
-  private mouth: T.Mesh; private smile: T.Mesh; private eyes: T.Mesh; private lids: T.Mesh;
+  private mouth: T.Mesh; private smile: (k: number) => void; private smileK = 0; private eyes: T.Mesh; private lids: T.Mesh;
   /** 어깨 관절이 벌어진 정도 */
   private wide: number;
   constructor(look: Outfit, m: T.Material) {
     this.wide = SHOULDER.z * (look.body === "f" ? 0.925 : 1);
     const mesh = (k: Kit) => { const x = k.mesh(m); x.castShadow = true; x.receiveShadow = true; return x; }, h = headKit(look);
-    this.body.add(mesh(torsoKit(look)), this.head); this.head.position.set(0.0, NECK, 0); this.head.add(mesh(h.head), (this.eyes = mesh(h.eyes)), (this.lids = mesh(h.lids)), (this.mouth = mesh(h.mouth)), (this.smile = mesh(h.smile)));
+    this.body.add(mesh(torsoKit(look)), this.head); this.head.position.set(0.0, NECK, 0); const face = mesh(h.head); this.head.add(face, (this.eyes = mesh(h.eyes)), (this.lids = mesh(h.lids)), (this.mouth = mesh(h.mouth))); this.smile = smileOf([face.geometry, this.mouth.geometry]);
     const limb = (a: Kit, b: Kit, e: Kit, l1: number, l2: number): Limb => { const l = { up: mesh(a), low: mesh(b), end: mesh(e), l1, l2 }; this.root.add(l.up, l.low, l.end); return l; };
     this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.root.add(this.body); this.card.visible = false; this.card.renderOrder = 2; this.root.add(this.card);
     // 낚싯대 — 손잡이 · 릴은 그대로, 대는 매 프레임 휜다
@@ -168,7 +172,7 @@ export class Hero {
     if (showCard) { const k = Math.min(1, (E - 0.3) / 0.4); this.card.position.copy(hr).add(hl).multiplyScalar(0.5).add(B.set(0.04, 0.26, 0)); this.card.scale.setScalar(0.62 * k); }
     this.hands.set(0.42, 1.08, 0);
     bend(this.arms[0], R, hr, poleR); bend(this.arms[1], L, hl, poleL); for (let i = 0; i < this.arms.length; i++) { const a = this.arms[i]; a.end.quaternion.copy(a.low.quaternion).multiply(Q.setFromAxisAngle(B.set(0, 0, 1), s.wrist * (i ? 0.7 : 1))); }
-    const happy = hit < 0.3 && (holdFish > 0.5 || !!o.glad || E > 0.3 || G > 0.3); this.smile.visible = happy; this.mouth.visible = !happy; const wink = happy || hit > 0.3 || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
+    const happy = hit < 0.3 && (holdFish > 0.5 || !!o.glad || E > 0.3 || G > 0.3); { const to = happy ? 1 : 0, k = Math.abs(to - this.smileK) < 0.02 ? to : this.smileK + (to - this.smileK) * (1 - Math.exp(-dt * 9)); if (k !== this.smileK) { this.smileK = k; this.smile(k); } } const wink = hit > 0.3 || (t % 4.1) < 0.13; this.lids.visible = wink; this.eyes.visible = !wink;
     // 대 휘기 — 끝으로 갈수록 줄 쪽으로
     const P = this.rodGeo.attributes.position as T.BufferAttribute, N = 18, rr = 6, len = 2.35, local = B.copy(pull).applyQuaternion(Q.copy(this.rod.quaternion).invert()).normalize(), f = Math.max(-1, Math.min(1.35, s.bend)), jitter = fish && o.phase === "fight" ? Math.sin(t * 31) * 0.02 * o.tension : 0;
     let x = 0.34, y = 0, z = 0; const seg = len / N; D.set(1, 0, 0); for (let i = 0; i <= N; i++) { const u = i / N, r = 0.0145 * (1 - u) + 0.0042; for (let j = 0; j < rr; j++) { const a = j / rr * Math.PI * 2; P.setXYZ(i * rr + j, x, y + Math.cos(a) * r, z + Math.sin(a) * r); } const k = Math.min(0.97, u * u * Math.abs(f) * 0.92 + Math.abs(jitter)); K.set(1, 0, 0).lerp(A.copy(local).multiplyScalar(Math.sign(f) || 1), k).normalize(); x += K.x * seg; y += K.y * seg; z += K.z * seg; if (i === N - 1) this.tip.set(x, y, z); }

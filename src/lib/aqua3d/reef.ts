@@ -105,3 +105,40 @@ function bake(spec: ReefSpec) {
   g.dispose();
   return { p: P, n: N, c: C, i: idx };
 }
+
+/** 먼 바다의 바위(2026-12-30) — 해변 암초와 같은 돌결의 바윗덩이를 한 그물로 굽는다. x · y · z 는 밑동 가운데(root 안), w · h · d 는 월드 칸(폭 · 높이 · 앞뒤 반지름).
+ *  덩이마다 자리에서 잰 잡음으로 깎아 같은 모양이 없다. 물고기 길 밖(뒤쪽 바다)에만 놓는다 — 부르는 쪽(habitat)이 자리를 정한다 */
+export type RidgeRock = { x: number; y: number; z: number; w: number; h: number; d: number };
+export function ridgeGeometry(rocks: readonly RidgeRock[], scale: readonly [number, number, number]): T.BufferGeometry {
+  const key = "ridge:" + [...scale, ...rocks.flatMap((r) => [r.x, r.y, r.z, r.w, r.h, r.d])].map((v) => v.toFixed(2)).join();
+  let m = cache.get(key);
+  if (!m) {
+    const [sx, sy, sz] = scale, W: number[] = [], C: number[] = [], idx: number[] = [], seams: [number, number][] = [], tall = Math.max(...rocks.map((r) => r.h));
+    for (const r of rocks) {
+      // 큰 바위만 촘촘하게 — 작은 것 · 먼 것은 물빛에 잠겨 윤곽만 보인다
+      const big = r.h > tall * 0.5, NU = big ? 46 : 28, NV = big ? 20 : 10, base = W.length / 3, X = r.x * sx, Y = r.y * sy, Z = r.z * sz, f = 1.9 / Math.min(r.w, r.h);
+      for (let v = 0; v <= NV; v++) for (let u = 0; u <= NU; u++) {
+        // 옆은 가파르고 위는 평평한 덩어리 — 반구로 두면 감자처럼 보인다. 꼭대기 높이는 자리마다 달라 봉우리가 갈라진다
+        const t = v / NV, a = u === NU ? 0 : u / NU * Math.PI * 2, e = t * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), ring = Math.cos(e) ** 0.55 * (1 + 0.3 * (1 - t) ** 2), side = Math.cos(e);
+        const lx = ca * ring * r.w, lz = sa * ring * r.d, peak = 0.62 + 0.76 * fbm((X + lx) * f * 0.55 + 9, 0, (Z + lz) * f * 0.55, 91, 2);
+        const px = X + lx, py = Y + Math.sin(e) ** 0.8 * r.h * peak, pz = Z + lz;
+        const q = fbm(px * f * 0.5, py * f * 0.5, pz * f * 0.5, 5, 2) - 0.5, [c1, c2] = cells(px * f * 0.9 + q * 1.4, py * f * 1.05, pz * f * 0.9 - q * 1.4, 23), rough = fbm(px * f * 2.6, py * f * 2.6, pz * f * 2.6, 57, 3) - 0.5;
+        // 층마다 튀어나온 턱(해변 암초와 같은 식) + 갈라진 덩이 + 잔 굴곡
+        const layer = py * f * 0.85 + px * f * 0.12 + q * 1.3, fl = layer - Math.floor(layer), ledge = clamp(fl / 0.16, 0, 1) * (1 - fl), gap = clamp((c2 - c1) * 3.4, 0, 1);
+        const n = Math.max(0, 1 - c1 * c1 * 1.5) * (0.4 + 0.6 * gap) * 0.62 + ledge * 0.5 + rough * 0.6 + q * 0.5 - 0.5, k = n * 0.62 / f;
+        W.push(px + ca * side * k, py + (1 - side) * k * 0.5, pz + sa * side * k); C.push(clamp(0.3 + 0.55 * gap + ledge * 0.35 + rough * 0.6, 0.18, 1.12), clamp(0.5 + q * 1.6, 0, 1), clamp(0.5 + q + rough * 0.6, 0, 1));
+        if (v < NV && u < NU) { const i = base + v * (NU + 1) + u; idx.push(i, i + NU + 1, i + 1, i + 1, i + NU + 1, i + NU + 2); }
+      }
+      for (let v = 0; v <= NV; v++) seams.push([(base + v * (NU + 1)) * 3, (base + v * (NU + 1) + NU) * 3]);
+    }
+    const g = new T.BufferGeometry(), p = new Float32Array(W); g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const N = (g.attributes.normal.array as Float32Array).slice(); g.dispose();
+    // 이음매(u = 0 · NU)의 법선을 맞춘다 — 안 맞추면 바위마다 세로 금이 선다
+    for (const [a, b] of seams) for (let c = 0; c < 3; c++) N[a + c] = N[b + c] = (N[a + c] + N[b + c]) / 2;
+    for (let k = 0; k < p.length; k += 3) { const x = N[k] * sx, y = N[k + 1] * sy, z = N[k + 2] * sz, l = Math.hypot(x, y, z) || 1; N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l; p[k] /= sx; p[k + 1] /= sy; p[k + 2] /= sz; }
+    m = { p, n: N, c: new Float32Array(C), i: idx }; cache.set(key, m);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(m.p, 3)); g.setAttribute("normal", new T.BufferAttribute(m.n, 3)); g.setAttribute("color", new T.BufferAttribute(m.c, 3)); g.setIndex(m.i);
+  return g;
+}

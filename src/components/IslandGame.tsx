@@ -125,7 +125,6 @@ import {
   decorRowsOf,
   expandIsland,
   islandExpandLockReason,
-  CRAFT_SLOT_SKILLS,
   produceStatus,
   collectProduce,
   goodsOf,
@@ -176,7 +175,7 @@ import SeedShop from "@/components/island/SeedShop";
 import FarmLevel from "@/components/island/FarmLevel";
 import ToolShed from "@/components/island/ToolShed";
 import AchievementBoard from "@/components/island/AchievementBoard";
-import { BuffStrip, CraftExpansionBoard, ItemIcon, OrderBoard, PantryView, RecipeBook } from "@/components/island/Workshop";
+import { BuffStrip, CraftExpansionBoard, CraftKitchen, ItemIcon, OrderBoard, PantryView, RecipeBook } from "@/components/island/Workshop";
 import { ComboBook, DecorPicker, DecorShop, DecorToday, SetBoard } from "@/components/island/DecorPanels";
 import DecorBoard from "@/components/island/DecorBoard";
 import { josa } from "@/lib/josa";
@@ -1980,7 +1979,7 @@ export default function IslandGame({
               
               <h2 className="text-base font-black">오늘의 공방</h2>
               <p className="text-xs text-white/55">
-                거둔 재료로 요리하고, 보관하고, 손님 주문을 채워요 ·{" "}
+                거둔 재료로 요리하고, 보관하고, 손님 주문을 채워요.{" "}
                 <button onClick={() => setTab("farm")} className="tap font-bold text-emerald-200 underline underline-offset-2">
                   농사 Lv.{sum.skill} — 정원에서 올려요 →
                 </button>
@@ -2014,24 +2013,21 @@ export default function IslandGame({
 
             {craftView === "slots" && (
               <>
-                <CraftExpansionBoard s={s} onGoFarm={() => setTab("farm")} onGoRecipes={() => setCraftView("recipes")} onGoOrders={() => setCraftView("orders")} />
-                {s.farm.craft.map((slot, i) => (
+                <CraftKitchen s={s} now={now} busy={busy} onStart={setCraftFor} />
+                {/* 빈 칸 · 만드는 칸은 부엌 그림 안에 있다. 여기엔 '어디에 쓸지' 정할 완성 요리만 */}
+                {s.farm.craft.map((slot, i) => craftReady(slot, now) && (
                   <CraftSlotRow
                     key={i}
+                    id={`craft-done-${i}`}
                     slot={slot}
-                    now={now}
                     busy={busy}
-                    onStart={() => setCraftFor(i)}
                     onCollect={(use) => act((x) => collectCraft(x, i, gameNow(), use))}
                   />
                 ))}
-                <p className="text-center text-xs text-white/40">
-                  조리대는 농사 Lv.{CRAFT_SLOT_SKILLS.join("·")}에 늘어나요{" "}
-                  <button onClick={() => setTab("farm")} className="tap font-bold text-emerald-200 underline underline-offset-2">
-                    정원에서 올려요 →
-                  </button>
-                  <br />완성된 요리는 “보관”해 두면 주문·단계 요리에 써요
+                <p className="text-center text-xs text-white/60">
+                  완성된 요리는 “보관”해 두면 주문·단계 요리에 써요
                 </p>
+                <CraftExpansionBoard s={s} onGoFarm={() => setTab("farm")} onGoRecipes={() => setCraftView("recipes")} onGoOrders={() => setCraftView("orders")} />
               </>
             )}
             {craftView === "recipes" && (
@@ -3056,22 +3052,19 @@ function PlotSheet({
   );
 }
 
-/** 공방 조리대 한 칸 — 현황 + 완성 시 3택(팔기/간식/선물).
+/** 완성된 요리 한 칸 — 어디에 쓸지 4택(팔기/간식/선물/보관). 빈 칸 · 만드는 칸은 부엌 그림(CraftKitchen)이 보여 준다.
  *  거대 렌더 클로저를 피해 정식 컴포넌트로 분리(React Compiler ref 분석 친화, PlotSheet 와 동일 패턴). */
 function CraftSlotRow({
+  id,
   slot,
-  now,
   busy,
-  onStart,
   onCollect,
 }: {
+  id: string;
   slot: CraftSlot;
-  now: number;
   busy: boolean;
-  onStart: () => void;
   onCollect: (use: CraftUse) => void;
 }) {
-  const ready = craftReady(slot, now);
   const p = slot.product ? productOf(slot.product) : null;
   const pay = craftPayout(slot);
   const opts: { use: CraftUse; label: string; sub: ReactNode; cls: string }[] = [
@@ -3094,35 +3087,19 @@ function CraftSlotRow({
     { use: "store", label: "보관", sub: "찬장으로", cls: "bg-sky-400/15 text-sky-200 ring-sky-300/30" },
   ];
   return (
-    <div className={`island-panel craft-slot p-3 ${ready ? "is-ready" : p ? "is-cooking" : "is-empty"}`}>
+    <div id={id} className="island-panel craft-slot is-ready p-3">
       <div className="flex items-center gap-2">
         <span className="grid h-9 w-9 shrink-0 place-items-center">
-          {p ? <ProductIcon productKey={p.key} size={34} title={p.name} /> : <span className="opacity-40"><TodoIcon k="craft" /></span>}
+          {p && <ProductIcon productKey={p.key} size={34} title={p.name} />}
         </span>
-        <div className="min-w-0 flex-1">
-          {!p ? (
-            <p className="text-xs text-white/60">비어있는 조리대</p>
-          ) : ready ? (
-            <p className="text-xs font-bold text-emerald-300">
-              {p.name} 완성! <span className="text-amber-300">{"★".repeat(Math.max(1, slot.star))}</span>
-            </p>
-          ) : (
-            <p className="text-xs text-white/70">{p.name} 만드는 중…</p>
-          )}
-        </div>
-        {!p ? (
-          <button disabled={busy} onClick={onStart} className="tap rounded-lg bg-white/15 px-3 py-1.5 text-xs font-bold disabled:opacity-35">
-            만들기
-          </button>
-        ) : ready ? (
-          <span className="text-xs font-bold text-emerald-300">어디에 쓸까요 ↓</span>
-        ) : (
-          <span className="text-xs text-white/40">진행중</span>
-        )}
+        <p className="min-w-0 flex-1 text-xs font-bold text-emerald-300">
+          {p?.name} 완성! <span className="text-amber-300">{"★".repeat(Math.max(1, slot.star))}</span>
+        </p>
+        <span className="text-xs font-bold text-emerald-300">어디에 쓸까요 ↓</span>
       </div>
 
       {/* 완성 4택 — 만든 걸 어디에 쓸지가 공방의 결정(전부 ★에 비례) */}
-      {p && ready && (
+      {p && (
         <div className="mt-2 grid grid-cols-4 gap-1.5">
           {opts.map((o) => (
             <button

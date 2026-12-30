@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CRAFT_EXPANSIONS, PRODUCTS, createIsland, craftSlots, craftExpansionProgress, skillXpFor, hugPet, collectCraft, fulfillOrder, DAY_MS } from "./island.ts";
+import { CRAFT_EXPANSIONS, PRODUCTS, createIsland, craftSlots, craftExpansionProgress, craftSteps, skillXpFor, hugPet, collectCraft, fulfillOrder, DAY_MS } from "./island.ts";
 
 const T = Date.UTC(2026,9,18,3);
 function state(level = 1, recipes = 0, orders = 0) {
@@ -60,4 +60,13 @@ test("finishing the 50th order opens the sixth worktop immediately and only once
   assert.equal(next.farm.craft.length,6);
   assert.equal(fulfillOrder(next,"qa-order",T),next);
   assert.equal(s.orderCount,49);
+});
+
+test("화면의 '다음 조리대'는 지금 칸 수의 바로 다음 칸이다 — 2 · 3번째(농사 레벨)를 건너뛰지 않는다", () => {
+  for (const [skill, recipes, orders] of [[1, 0, 0], [7, 6, 0], [8, 0, 0], [13, 6, 0], [14, 0, 0], [14, 6, 0], [18, 10, 14], [18, 10, 15], [20, 18, 49]] as const) {
+    const s = state(skill, recipes, orders), next = craftSteps(s).find((u) => !u.unlocked);
+    assert.equal(next?.slots, craftSlots(s) + 1, `농사 ${skill} · 요리 ${recipes} · 주문 ${orders}`);
+    assert.ok(next!.checks.some((c) => c.have < c.need) && next!.progress < 1);
+  }
+  assert.equal(craftSteps(state(20, 18, 50)).find((u) => !u.unlocked), undefined);
 });

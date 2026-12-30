@@ -14,6 +14,25 @@
 
 .game-mode-card:disabled { opacity: .5; cursor: wait; }
 .island-sheet-heading-v2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.15); padding-bottom: 10px; }
+/* 공방 부엌(2026-12-30, README 10.129) — 그림 360x280 점, 조리대 윗면은 위에서 69% · 90% */
+.craft-kitchen { position: relative; aspect-ratio: 9 / 7; overflow: hidden; border: 2px solid #6b4329; border-radius: 16px; background-size: 100% 100%; box-shadow: inset 0 0 0 1px #0006, 0 10px 24px #0007; }
+.craft-station { position: absolute; width: 31%; height: 24%; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.craft-station.is-at-0, .craft-station.is-at-3 { left: 1.2%; } .craft-station.is-at-1, .craft-station.is-at-4 { left: 34.5%; } .craft-station.is-at-2, .craft-station.is-at-5 { left: 67.8%; }
+.craft-station.is-at-0, .craft-station.is-at-1, .craft-station.is-at-2 { bottom: 23%; } .craft-station.is-at-3, .craft-station.is-at-4, .craft-station.is-at-5 { bottom: 1.5%; }
+.craft-station > img { width: 56%; height: auto; margin-bottom: -4px; image-rendering: pixelated; filter: drop-shadow(0 2px 1px #0008); }
+.craft-station-tag { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 62px; min-height: 22px; padding: 1px 9px; overflow: hidden; border: 1px solid #ffffff30; border-radius: 99px; background: #1b110cdb; color: #f3e3c8; font: 800 12px/18px var(--font-prose); white-space: nowrap; }
+.craft-station.is-empty > img { width: 64%; margin-bottom: 2px; }
+.craft-station.is-empty .craft-station-tag { border-color: #ffe9b8; background: #ffd98a; color: #3a2010; box-shadow: 0 2px 0 #8a5a22; }
+.craft-station.is-done .craft-station-tag { border-color: #c9ffe9; background: #7fe9c4; color: #0d3a2c; box-shadow: 0 2px 0 #2c8a69; }
+.craft-station-tag > b { position: absolute; inset: 0 auto 0 0; background: #c8652fcc; } .craft-station-tag > em { position: relative; font-style: normal; }
+.craft-station.is-locked > img { opacity: .82; } .craft-station.is-locked .craft-station-tag { color: #d9cbb6; }
+.craft-station-dish { display: grid; place-items: center; margin-bottom: -2px; filter: drop-shadow(0 0 10px #ffe9a8cc) drop-shadow(0 3px 1px #0008); animation: craft-done 1.8s ease-in-out infinite; }
+.craft-station-want { position: absolute; top: -4%; right: 6%; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff7e6; box-shadow: 0 2px 5px #0009; }
+.craft-station-steam { position: absolute; top: -20%; left: 50%; width: 30px; height: 32px; margin-left: -15px; } .craft-station-steam i { position: absolute; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: #fff8; animation: craft-steam 2.4s ease-out infinite; }
+.craft-station-steam i:nth-child(1) { left: 2px; } .craft-station-steam i:nth-child(2) { left: 11px; animation-delay: .8s; } .craft-station-steam i:nth-child(3) { left: 20px; animation-delay: 1.6s; }
+@keyframes craft-steam { 0% { transform: translateY(6px) scale(.5); opacity: 0; } 25% { opacity: .85; } 100% { transform: translateY(-20px) scale(1.7); opacity: 0; } }
+@keyframes craft-done { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .craft-station-dish, .craft-station-steam i { animation: none; } .craft-station-steam i { opacity: .5; } }
 .craft-expansion { padding: 16px; border: 1px solid #60867c; border-radius: 14px; background: linear-gradient(145deg, #223f3f, #182c34); }
 .craft-expansion-kicker { font: 800 10px/16px var(--font-prose); letter-spacing: 1px; color: #c0dacd; }
 .craft-expansion-count { flex: none; color: #ffe6a0; font: 850 30px var(--font-prose); }
