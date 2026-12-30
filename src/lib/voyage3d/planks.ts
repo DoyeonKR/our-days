@@ -14,12 +14,12 @@ export class Planks {
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.name = "planks";
   }
   /** (x, y, z) 에서 n 조각 — (nx, nz) 는 배가 밀리는 쪽. 조각은 이음매를 따라 양옆으로 갈라져 튄다 · power 0 ~ 1 */
-  burst(x: number, y: number, z: number, nx: number, nz: number, n: number, power: number) {
+  burst(x: number, y: number, z: number, nx: number, nz: number, n: number, power: number, w = 0.5, big = 0) {
     for (; n > 0; n--) {
-      const i = this.i = (this.i + 1) % N, j = i * 3, side = (n % 2 ? 1 : -1) * (0.4 + Math.random() * 0.8), back = Math.random() - 0.35, s = 2.6 + 3.4 * power;
-      this.life[i] = 3.4 + Math.random() * 1.6; this.wet[i] = 0; this.k[i] = 0.45 + Math.random() * 0.75;
-      this.p[j] = x - nz * side * 0.5; this.p[j + 1] = y; this.p[j + 2] = z + nx * side * 0.5;
-      this.v[j] = (-nz * side + nx * back) * s; this.v[j + 1] = 4.2 + Math.random() * (2.2 + 3 * power); this.v[j + 2] = (nx * side + nz * back) * s;
+      const i = this.i = (this.i + 1) % N, j = i * 3, side = (n % 2 ? 1 : -1) * (0.4 + Math.random() * 0.8), back = Math.random() - 0.35, s = (2.6 + 3.4 * power) * (1 + big * 0.9);
+      this.life[i] = 3.4 + Math.random() * 1.6; this.wet[i] = 0; this.k[i] = (0.45 + Math.random() * 0.75) * (1 + big * 0.9);
+      this.p[j] = x - nz * side * w; this.p[j + 1] = y; this.p[j + 2] = z + nx * side * w;
+      this.v[j] = (-nz * side + nx * back) * s; this.v[j + 1] = (4.2 + Math.random() * (2.2 + 3 * power)) * (1 + big * 0.75); this.v[j + 2] = (nx * side + nz * back) * s;
       for (let q = 0; q < 3; q++) { this.r[j + q] = Math.random() * 6.283; this.w[j + q] = (Math.random() - 0.5) * 13; }
     }
     this.mesh.visible = true;

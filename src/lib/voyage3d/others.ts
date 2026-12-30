@@ -102,7 +102,7 @@ export class Others {
     this.line.frustumCulled = false; this.line.visible = this.bob.visible = false; this.root.add(this.line, this.bob);
   }
   /** 이번 프레임에 그린 남의 배 — 돌고래 · 날치를 그 배에도 붙인다(scene · life) */
-  seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; /** 닻을 내린 배 — 밀리지 않는다 */ fish: boolean; pod: boolean; hp?: number }[] = [];
+  seen: { t: string; x: number; z: number; /** 부딪혀 밀려나는 빠르기(m/s) */ wx: number; wz: number; h: number; v: number; len: number; beam: number; /** 닻을 내린 배 — 밀리지 않는다 */ fish: boolean; pod: boolean; hp?: number }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
   private fboat: BoatModel | null = null;
@@ -137,8 +137,12 @@ export class Others {
   /** 모든 사람의 지금 자리(그리지 않는 사람도 — 대포가 겨눌 곳 · 포탄이 나오는 곳, 2026-12-23). down 은 가라앉는 중 · 사라진 배 */
   private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }>();
   where(tag: string) { return this.pos.get(tag) ?? null; }
-  /** 그리고 있는 배가 부딪혀 기우뚱한다 — (nx, nz) 밀리는 쪽 · k 세기 · shove 그림만 밀려나는 거리(m, 진짜 자리는 그 사람 소식이 온다) */
+  /** 그리고 있는 그 배의 길이(m) — 그리지 않는 배면 돛단배쯤 */
+  lengthOf(tag: string) { return this.slots.get(tag)?.boat.len ?? 8; }
+  /** 그리고 있는 배가 부딪혀 기우뚱한다 — (nx, nz) 밀리는 쪽 · k 세기 · shove 그림만 밀려나는 빠르기(m/s, 진짜 자리는 그 사람 소식이 온다) */
   knock(tag: string, nx: number, nz: number, k: number, shove: number) { const s = this.slots.get(tag); if (s && s.boat.root.visible) s.rock.kick(nx, nz, -s.boat.root.rotation.y, k, s.boat.len, shove); }
+  /** 맞닿은 채 밀려난다 — 기우뚱과 달리 연출이 아니라 막히지 않으려는 것이라 움직임 줄이기에서도 한다 */
+  shove(tag: string, dx: number, dz: number, vx: number, vz: number) { this.slots.get(tag)?.rock.push(dx, dz, vx, vz); }
   /** 그리고 있는 배의 대포(안 그리면 null) */
   gun(tag: string): Gun | null { const s = this.slots.get(tag); return s && s.boat.root.visible ? s.gun ?? null : null; }
   everyone(): ReadonlyMap<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }> { return this.pos; }
@@ -186,7 +190,7 @@ export class Others {
       if (s.fresh) { s.pitch = wantP; s.roll = wantR; s.fresh = false; } s.pitch += (wantP - s.pitch) * (1 - Math.exp(-dt * (big ? 2.2 : 6))); s.roll += (wantR - s.roll) * (1 - Math.exp(-dt * (big ? 2 : 5)));
       s.rock.step(dt); m.root.position.set(p.x + s.rock.sx, (a0 + a1) / 2 * 0.6 + yc * 0.4, p.z + s.rock.sz); m.root.rotation.set(s.roll + s.rock.r, -p.h, s.pitch + s.rock.p, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = t * SPIN; { const gk = o.g ?? "wood"; if (s.gun === undefined || s.gun?.kind !== gk) s.gun = mountGun(m.root, gk); } if (s.gun) { s.gun.root.visible = !!cap.gun; s.gun.step(dt); }
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
-      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x, z: p.z, h: p.h, v: p.v, len: m.len, beam: m.beam, fish: o.s === "fish" || !!o.fishing?.(), pod: !!o.pod?.(), hp: o.hp });
+      const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x + s.rock.sx, z: p.z + s.rock.sz, wx: s.rock.wx, wz: s.rock.wz, h: p.h, v: p.v, len: m.len, beam: m.beam, fish: o.s === "fish" || !!o.fishing?.(), pod: !!o.pod?.(), hp: o.hp });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
       const isFocus = o.t === cap.focus; this.trim(s, o.s === "fish" || isFocus || !!o.fishing?.(), isFocus, dt, !!cap.still);
@@ -207,9 +211,9 @@ export class Others {
         if (isFocus || act) this.place(s, s.hero, act, t, y, isFocus); if (isFocus) this.fh = m.root.visible ? s.hero : null; // 몸 · 찌의 흔들림은 바다 시계(t) — 두 화면이 같게. 2시간 넘김에 한 번 살짝 튀는 것은 받아들인다(2026-12-21)
       }
       // 이름표 — 멀어도 읽히게 거리만큼 키운다 · 배를 맞댈 만큼 가까우면 그만큼 작게(1.4 로 두었더니 화면 절반을 덮었다). 10 은 카메라가 내 배 뒤에 선 거리
-      const k = Math.max(0.5, Math.min(16, (d + 10) * 0.032)); s.label.scale.set(k * 4, k, 1); s.label.position.set(p.x, m.len * 0.18 + 3.4 + k * 0.6, p.z);
-      if (cap.gun && cap.aim === o.t && typeof o.hp === "number" && o.hp > 0 && s.boat.root.visible) aimAt = { x: p.x, y: s.label.position.y - k * 0.66, z: p.z, k, hp: o.hp };
-      if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(Math.min(2.4, k * 1.7), k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(p.x, s.label.position.y + (k + bk) * 0.55, p.z); } }
+      const k = Math.max(0.5, Math.min(16, (d + 10) * 0.032)); s.label.scale.set(k * 4, k, 1); const lx = p.x + s.rock.sx, lz = p.z + s.rock.sz; /* 밀려난 배를 따라간다 */ s.label.position.set(lx, m.len * 0.18 + 3.4 + k * 0.6, lz);
+      if (cap.gun && cap.aim === o.t && typeof o.hp === "number" && o.hp > 0 && s.boat.root.visible) aimAt = { x: lx, y: s.label.position.y - k * 0.66, z: lz, k, hp: o.hp };
+      if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(Math.min(2.4, k * 1.7), k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(lx, s.label.position.y + (k + bk) * 0.55, lz); } }
     }
     this.aimBar(aimAt);
   }

@@ -78,3 +78,9 @@ test("찾기 — 채팅 칩은 혼자 있어도 보이고, 만나기 창에도 �
   assert.ok(v.includes('{talk ? "아직 나눈 말이 없어요. 아래에 써 보세요" : "아직 나눈 말이 없어요"}'));
   assert.ok(v.includes('{talk ? chatNote : sea.state === "on" ? "지금 바다에 다른 사람이 없어요. 누가 들어오면 여기서 바로 말할 수 있어요" : "지금은 바다와 연결되어 있지 않아요. 잠시 뒤 다시 열어 주세요"}'));
 });
+
+test("말풍선으로 다 읽히는 글은 알림으로 또 띄우지 않는다 — 잘린 글 · 화면 밖 · 겨루는 중이면 알림이 뜬다 (README 10.135)", () => {
+  const v = readFileSync(new URL("../components/VoyageGame.tsx", import.meta.url), "utf8"), line = v.split("\n").find((x) => x.includes('if (h.kind === "chat")')) ?? "";
+  for (const k of ["!busy", "!hiddenSea.current", "h.short === h.line", "g?.inView(h.t)", "if (!read)", "logChat(h.n, h.line)"]) assert.ok(line.includes(k), k);
+  const g = readFileSync(new URL("./voyage3d/scene.ts", import.meta.url), "utf8"); assert.match(g, /ringR = o \? 1\.6 \+ others\.lengthOf\(o\.t\) \* 0\.56/, "조준 고리는 겨눈 배 크기만큼");
+});

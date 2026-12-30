@@ -1880,6 +1880,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     for(const m of swimmers.values()){const ud=m.root.userData as {xrayOk?:boolean;xrayOn?:boolean;xrayN?:number};if(ud.xrayOk===undefined)ud.xrayOk=!XRAY_SKIP.test(m.family)&&!/jelly/.test(m.key);
       const on=m.root.visible&&ud.xrayOk,n=m.root.children.length;if(!xrayAll&&ud.xrayOn===on&&ud.xrayN===n)continue;ud.xrayOn=on;ud.xrayN=n;
       m.root.traverse(o=>{if((o as T.Mesh).isMesh){if(on)o.layers.enable(XRAY_LAYER);else o.layers.disable(XRAY_LAYER);}});}
+    postNow.setBeachLook(beachK);
     postNow.render(scene,camera,elapsed,{distance:focusDist,strength:focusK>.02?focusK*(inTunnel?.45:.8):0},inTunnel||inDome?undefined:XRAY_LAYER);
     // 첫 장면 알리기 — 모델이 다 온 장을 그린 뒤에(그 전에 알리면 무늬 없는 임시 몸이 보인다). 연결이 느리면 OPEN_WAIT_MS 까지만 기다린다
     if(!announced){if(!openedAt){openedAt=performance.now();later(OPEN_WAIT_MS+30,()=>{if(!announced&&!active)draw(0);});}

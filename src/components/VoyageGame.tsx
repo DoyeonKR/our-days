@@ -188,7 +188,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   useEffect(() => { if (!cheer) return; const id = cheer.id, h = window.setTimeout(() => setCheer((c) => (c?.id === id ? null : c)), CHEER_MS); return () => window.clearTimeout(h); }, [cheer]);
   /* 채팅(2026-12-23) — 직접 쓴 글과 빠른 말을 한 창에 모아 본다. 기록은 이 바다에 있는 동안만(저장하지 않는다). chatNew 는 창을 닫은 사이 온 글이 있다는 표시 */
   const [mapSchools, setMapSchools] = useState<SchoolNews[]>([]);
-  const [chatLog, setChatLog] = useState<{ id: number; n: string; text: string; me?: boolean }[]>([]), [chatNew, setChatNew] = useState(false), [draft, setDraft] = useState(""), [chatNote, setChatNote] = useState(""), chatId = useRef(0), chatEnd = useRef<HTMLLIElement>(null), chatOpen = useRef(0);
+  const [chatLog, setChatLog] = useState<{ id: number; n: string; text: string; me?: boolean }[]>([]), [chatNew, setChatNew] = useState(false), [draft, setDraft] = useState(""), [chatNote, setChatNote] = useState(""), chatId = useRef(0), chatEnd = useRef<HTMLLIElement>(null), chatOpen = useRef(0), hiddenSea = useRef(false) /* 바다를 덮는 창이 떠 있다 — 말풍선이 안 보인다 */;
   const logChat = useCallback((n: string, text: string, me = false) => { setChatLog((l) => [...l.slice(-29), { id: ++chatId.current, n, text, me }]); if (!me) setChatNew(true); }, []);
   /** 남의 소식(자랑 · 말 · 격침)과 떠 있는 병 — 겨루는 동안엔 화면 한가운데를 가리지 않게 들고 있다가, 결과를 닫으면 하나만 알린다(떠 있는 병 먼저, 없으면 마지막 것) */
   const heldNews = useRef<{ text: string; big: boolean } | null>(null);
@@ -197,7 +197,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     const g = game.current, busy = duelingRef.current;
     // 직접 쓴 글 — 말풍선엔 짧게, 전체 글은 알림과 채팅 창에. 그 사람 배가 안 보여도(멀어도) 알림은 뜬다
     // 채팅 창이 열려 있으면 알림은 띄우지 않는다 — 창의 기록에 바로 보이고, 알림이 기록을 가린다
-    if (h.kind === "chat") { g?.bubble(h.t, h.short, BUBBLE_MS); if (!chatOpen.current) tell(`${h.n}: ${h.line}`); logChat(h.n, h.line); return; }
+    if (h.kind === "chat") { const read = (g?.bubble(h.t, h.short, BUBBLE_MS) ?? false) && !busy && !hiddenSea.current && h.short === h.line && !!g?.inView(h.t); /* 말풍선으로 다 읽히면 같은 글을 겹쳐 띄우지 않는다 */ if (!read) { if (!chatOpen.current) tell(`${h.n}: ${h.line}`); } logChat(h.n, h.line); return; }
     // 몸짓 — 사람을 그리는 거리 · 기기면 몸으로, 아니면 말풍선으로
     if (h.kind === "emote") { const drawn = h.e ? g?.emoteOf(h.t, h.e, h.a) ?? false : false; if (!drawn) g?.bubble(h.t, h.short, BUBBLE_MS); return; }
     const shown = g?.bubble(h.t, h.short, BUBBLE_MS, h.kind === "brag") ?? false;
@@ -380,6 +380,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   useEffect(() => { if (C.helping) game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
   /* 대포 — 주인과 겨루는 판 · 받쳐 주는 중 · 이무기의 못에서는 쏘지도 맞지도 않는다(도전 횟수 · 저장이 걸린 판을 남이 끊지 못하게) */
   const gunGuard = !!raidKey || C.helping || pond || R.opening || BR.landing; useEffect(() => { guardRef.current = gunGuard; game.current?.setGunGuard(gunGuard); }, [gunGuard]);
+  const covers = masked || !!sheet || !!raidKey || C.helping || !!result; useEffect(() => { hiddenSea.current = covers; }, [covers]);
   const mate = st && C.partner.present ? JSON.stringify(mateLook(st, who)) : "", crewAct = C.act, calm = idle || seen.phase === "landed";
   // 상대의 몸은 쉬는 때 미리 짓는다 — 찌를 보고 있거나 힘겨루는 중에 지으면 한 프레임이 멈춘다
   useEffect(() => { if (calm || crewAct) game.current?.crew(mate ? (JSON.parse(mate) as Outfit) : null, crewAct); }, [mate, crewAct, calm, ready, gen]);

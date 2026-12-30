@@ -9,8 +9,8 @@
 export const RAM_SOFT = 2.2, RAM_HARD = 8, RAM_FULL = 26;
 /** 같은 둘이 다시 부딪힌 것으로 치는 사이(초) · 소식을 보내고 듣는 가장 짧은 사이(ms) */
 export const RAM_AGAIN_S = 1.5, RAM_SEND_MS = 900, RAM_HEAR_MS = 700;
-/** 맞닿은 채로 막는 힘의 바닥 — 큰 배가 작은 배를 밀 때도 상대가 비켜날 때까지는 뚫고 지나가지 않게 */
-export const RAM_HOLD = 0.35;
+/** 남의 배를 제 화면에서 밀어 둘 수 있는 거리(m) — 진짜 자리는 그 사람 소식이 온다. 소식이 끊긴 배를 끝없이 끌고 가지 않게 */
+export const RAM_SHOVE_MAX = 14;
 /** 여객선과는 더 드물게(초) — 여객선은 멈추지 않아서, 뱃머리 앞에 있으면 밀리는 내내 다시 부딪힌다 */
 export const RAM_FERRY_S = 8;
 /** 튀는 정도 · 한 번에 얻는 빠르기의 상한(m/s) */
@@ -66,16 +66,18 @@ export class Bumper {
 
 /** 부딪힌 배의 기우뚱 — 닿은 쪽이 들리며 밀린 쪽으로 기울었다가 두세 번 흔들리고 멎는다. r 좌우 · p 앞뒤(rad) · sx · sz 밀려난 자리(m, 남의 배 — 진짜 자리는 그 사람 소식이 온다) */
 export class Lurch {
-  r = 0; p = 0; sx = 0; sz = 0; private vr = 0; private vp = 0; private wx = 0; private wz = 0; private w = 5;
-  /** (fx, fz) 밀린 쪽 · h 뱃머리 · k 세기 0 ~ 1 · len 배 길이 — 큰 배는 덜, 느리게 흔들린다 */
+  r = 0; p = 0; sx = 0; sz = 0; private vr = 0; private vp = 0; /** 밀려나는 빠르기(m/s) */ wx = 0; wz = 0; private w = 5;
+  /** (fx, fz) 밀린 쪽 · h 뱃머리 · k 세기 0 ~ 1 · len 배 길이 — 큰 배는 덜, 느리게 흔들린다. shove 밀려나는 빠르기(m/s) */
   kick(fx: number, fz: number, h: number, k: number, len: number, shove = 0) {
     const c = Math.cos(h), n = Math.sin(h), fwd = fx * c + fz * n, side = fz * c - fx * n, m = (1 + 3.6 * k) / (1 + len / 9);
-    this.w = 5.4 / (1 + len / 40); this.vr += side * m; this.vp -= fwd * m * 0.7; this.wx += fx * shove * 9; this.wz += fz * shove * 9;
+    this.w = 5.4 / (1 + len / 40); this.vr += side * m; this.vp -= fwd * m * 0.7; this.push(0, 0, fx * shove, fz * shove);
   }
+  /** 맞닿은 채 밀린다 — (dx, dz) 이번 칸에 비켜난 거리 · (vx, vz) 얻은 빠르기. 소식이 오면 제자리(= 새 자리)로 천천히 돌아온다 */
+  push(dx: number, dz: number, vx: number, vz: number) { this.sx += dx; this.sz += dz; this.wx += vx; this.wz += vz; const d = Math.hypot(this.sx, this.sz); if (d > RAM_SHOVE_MAX) { this.sx *= RAM_SHOVE_MAX / d; this.sz *= RAM_SHOVE_MAX / d; } }
   get still(): boolean { return this.r === 0 && this.vr === 0 && this.p === 0 && this.vp === 0 && this.sx === 0 && this.wx === 0 && this.sz === 0 && this.wz === 0; }
   step(dt: number) {
     if (this.still) return; const n = Math.max(1, Math.ceil(dt * 60)), h = Math.min(dt, 0.25) / n, k = this.w * this.w, c = this.w * 0.7;
-    for (let i = 0; i < n; i++) { this.vr += (-k * this.r - c * this.vr) * h; this.r += this.vr * h; this.vp += (-k * this.p - c * 1.2 * this.vp) * h; this.p += this.vp * h; this.wx += (-9 * this.sx - 6 * this.wx) * h; this.sx += this.wx * h; this.wz += (-9 * this.sz - 6 * this.wz) * h; this.sz += this.wz * h; }
+    for (let i = 0; i < n; i++) { this.vr += (-k * this.r - c * this.vr) * h; this.r += this.vr * h; this.vp += (-k * this.p - c * 1.2 * this.vp) * h; this.p += this.vp * h; this.wx += (-4.84 * this.sx - 4.4 * this.wx) * h; this.sx += this.wx * h; this.wz += (-4.84 * this.sz - 4.4 * this.wz) * h; this.sz += this.wz * h; }
     this.r = clamp(this.r, -0.6, 0.6); this.p = clamp(this.p, -0.35, 0.35);
     if (Math.abs(this.r) + Math.abs(this.p) + Math.abs(this.sx) + Math.abs(this.sz) < 3e-3 && Math.abs(this.vr) + Math.abs(this.vp) + Math.abs(this.wx) + Math.abs(this.wz) < 0.012) this.stop();
   }

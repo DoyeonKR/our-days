@@ -61,6 +61,8 @@ export type Post = {
   setLight: (r: number, g: number, b: number) => void;
   /** 수조의 물(2026-12-05) — 물이 찬 상자 · 물빛. 마지막 그리기가 깊이로 물속 거리를 재서 빛을 덜고, 위에서 본 수면(굴절 · 하늘 비침 · 물가 거품)을 그린다. null 이면 끈다 */
   setSea: (sea: Sea | null) => void;
+  /** 해변 보기에 들어온 정도(0~1) — 그때만 얕은 물이 청록으로 비친다(README 10.135) */
+  setBeachLook: (k: number) => void;
   /** 물 위로 튄 물보라(splash.ts) — 위에서 보면 마지막 그리기가 뒤의 바닷물로 덮어 하늘 앞에서만 보였다(2026-12-29). 눈이 물 위에 있을 때 그 뒤에 한 번 더, 장면의 깊이에 가려지게 그린다 */
   setOver: (points: T.Points | null) => void;
   /** 물속에 번지는 것(피 · 먹물 · 살점) — 이 장면의 점들은 마지막 그리기 뒤에 덧그린다. 물빛은 화소 뒤의 깊이로 칠해져서, 장면에 섞어 두면 먼 바다를 등진 피가 물색으로 덮여 몸 위에서만 보였다(2026-12-29) */
@@ -134,8 +136,11 @@ vec3 fxaa(vec2 p){
   float lb=luma(b);return (lb<lo||lb>hi)?a:b;
 }
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-uniform float sea;uniform float seaFine;uniform float seaShore;uniform float seaAir;uniform float seaHaze;uniform vec3 seaExt;uniform vec4 seaBox;uniform vec3 seaDeep;uniform vec3 seaShallow;uniform vec3 seaLoss;uniform vec3 camPos;uniform vec3 rayX;uniform vec3 rayY;uniform vec3 rayF;uniform vec3 sunDir;uniform sampler2D tWave;
+uniform float sea;uniform float seaFine;uniform float seaShore;uniform float seaLook;uniform float seaAir;uniform float seaHaze;uniform vec3 seaExt;uniform vec4 seaBox;uniform vec3 seaDeep;uniform vec3 seaShallow;uniform vec3 seaLoss;uniform vec3 camPos;uniform vec3 rayX;uniform vec3 rayY;uniform vec3 rayF;uniform vec3 sunDir;uniform sampler2D tWave;
 ${WAVE_GLSL}
+// beach view only (seaLook 0..1): the sand comes right up to the glass, so the path through the water is short even where it is deep and the bank under the beach was bare grey rock.
+// The light that came down through the depth counts too, and clear water over sand scatters turquoise
+vec3 seaLagoon(float dep){return mix(mix(seaShallow,vec3(.05,.44,.50),.75*(1.-murk)),mix(seaDeep,vec3(.012,.16,.25),.6*(1.-murk)),1.-exp(-dep*.30));}
 void main(){
   vec2 uv=vUv;
   vec2 d=uv-.5;float r2=dot(d,d);
@@ -175,8 +180,11 @@ void main(){
   if(seaPath>0.){
     c*=exp(-seaLoss*seaDep/(seaBox.z-seaBox.y));
     if(seaHit>.5){
-      vec3 tr=exp(-vec3(.40,.115,.075)*min(seaPath,40.));
-      c=c*tr+mix(seaDeep,seaShallow,exp(-seaDep*.22))*(1.-tr);
+      vec3 tr=exp(-vec3(.40,.115,.075)*min(seaPath+seaLook*seaDep*3.2,40.));
+      c=c*tr+mix(mix(seaDeep,seaShallow,exp(-seaDep*.22)),seaLagoon(seaDep),seaLook)*(1.-tr);
+    }else if(seaLook>.001&&camPos.y>seaBox.z&&camPos.y+seaRd.y*(seaBox.w-camPos.z)/(seaRd.z-.00001)<seaBox.z){
+      vec3 tr=exp(-vec3(.40,.115,.075)*min(seaPath+seaDep*3.2+.6,40.)*seaLook);
+      c=c*tr+seaLagoon(seaDep)*(1.-tr);
     }else if(seaHaze>0.){
       float hx=seaPath/seaHaze,hk=(1.-exp(-hx*hx*4.))*(1.-.5*murk);
       hk=max(hk,1.-smoothstep(0.,.45,seaEdge));
@@ -196,7 +204,7 @@ void main(){
   }
   if(seaHit>.5){
     vec3 V=-normalize(seaRd),n=normalize(vec3(-seaS.x*.75,1.,-seaS.y*.75));
-    float F=.02+.98*pow(1.-clamp(dot(n,V),0.,1.),5.);
+    float F=(.02+.98*pow(1.-clamp(dot(n,V),0.,1.),5.))*(1.-.4*seaLook);
     vec3 R=reflect(-V,n);R.y=abs(R.y);
     c=mix(c,aquaSkyLight(R,sunDir)*(1.-.35*murk),F);
     c+=aquaGlint(R,sunDir)*(1.-murk);
@@ -270,7 +278,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
   const mat = new T.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: { ...shared, tBlur: { value: blurT.texture }, tGlow: { value: glowT.texture }, tXray: { value: xrayT.texture }, xray: { value: 0 }, time: { value: 0 }, split: { value: 1 }, bloom: { value: 1 }, murk: { value: 0 }, murkColor: { value: new T.Color(0x2a3a24) }, lightMul: { value: new T.Vector3(1, 1, 1) },
-      sea: { value: 0 }, seaFine: { value: 1 }, seaShore: { value: 0 }, seaAir: { value: 0 }, seaHaze: { value: 0 }, seaExt: { value: new T.Vector3() }, seaBox: { value: new T.Vector4(5, -5.3, 5.56, 3) }, seaDeep: { value: new T.Color(0x0a3a55) }, seaShallow: { value: new T.Color(0x4db8d4) }, seaLoss: { value: new T.Vector3() },
+      sea: { value: 0 }, seaFine: { value: 1 }, seaShore: { value: 0 }, seaLook: { value: 0 }, seaAir: { value: 0 }, seaHaze: { value: 0 }, seaExt: { value: new T.Vector3() }, seaBox: { value: new T.Vector4(5, -5.3, 5.56, 3) }, seaDeep: { value: new T.Color(0x0a3a55) }, seaShallow: { value: new T.Color(0x4db8d4) }, seaLoss: { value: new T.Vector3() },
       camPos: { value: new T.Vector3() }, rayX: { value: new T.Vector3(1, 0, 0) }, rayY: { value: new T.Vector3(0, 1, 0) }, rayF: { value: new T.Vector3(0, 0, -1) }, sunDir: { value: SUN_DIR }, tWave: { value: waterMaps().wave },
       gradeOn: { value: 0 }, grade: { value: new T.Vector4(1, 1, 0, 0) }, gradeTint: { value: new T.Vector3(1, 1, 1) }, gradeShade: { value: new T.Vector3(1, 1, 1) }, gradeGrain: { value: 0 } },
     vertexShader: QUAD_VERT, fragmentShader: FINAL_FRAG,
@@ -379,6 +387,7 @@ export function makePost(renderer: T.WebGLRenderer, opts: { still: () => boolean
       (u.seaLoss.value as T.Vector3).set(sea.loss[0], sea.loss[1], sea.loss[2]);
       u.seaShore.value = sea.shore ? 1 : 0; u.seaAir.value = sea.air; u.seaHaze.value = sea.haze ?? 0; (u.seaExt.value as T.Vector3).set(sea.ext?.[0] ?? 0, sea.ext?.[1] ?? 0, sea.ext?.[2] ?? 0);
     },
+    setBeachLook(k) { mat.uniforms.seaLook.value = mat.uniforms.seaShore.value * k; },
     setOver(points) { over = points; },
     setMurk(points) { murkScene = points; },
     setLight(r, g, b) { (mat.uniforms.lightMul.value as T.Vector3).set(r, g, b); },

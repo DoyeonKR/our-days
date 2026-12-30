@@ -20,7 +20,7 @@ import { Beams, Shots, gunNight, mountGun, type Gun } from "./cannon.ts";
 import { GUN_FREE_M, boatHp, hitOdds, hullFired, hullHit, hullMend, hullSafe, hullSwap, inHarbor, newHull, pickTarget, type GunNo, type Hull } from "../seacannon.ts";
 import { gunOf as gunSpec, type GunKind } from "../seaguns.ts";
 import { Planks } from "./planks.ts";
-import { Bumper, Lurch, RAM_HARD, RAM_FERRY_S, RAM_HOLD, RAM_SOFT, boatMass, newTouch, packRam, ramPower, ramPush, ramShare, ramSpin, touch } from "../seabump.ts";
+import { Bumper, Lurch, RAM_HARD, RAM_FERRY_S, RAM_SOFT, boatMass, newTouch, packRam, ramPower, ramPush, ramShare, ramSpin, touch } from "../seabump.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
 import { Crew, crewSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
@@ -139,7 +139,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* 큰 파도 — 항해 중에만 시간을 센다. sinkT 가 0 이상이면 가라앉는 중(-1 이면 아니다), sinkRoll 은 뒤집히는 쪽 */
   const surge = new Surge(low, waves.texture, foam.texture); scene.add(surge.root); let surgeIn = surgeWait(true, Math.random()), sinkT = -1, sinkRoll = 1, bubbleAt = 0;
   /* Cannon (2026-12-23) - my hull, my shots and everyone's cannonballs. A hit is rolled once by the shooter and rides in the message (lib/seacannon): this file draws it and keeps my own hull. No sound. */
-  const shots = new Shots(low ? 6 : 12, !!start.reduced), beams = new Beams(low ? 3 : 6, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; scene.add(shots.root, beams.root, aimRing);
+  const shots = new Shots(low ? 6 : 12, !!start.reduced), beams = new Beams(low ? 3 : 6, !!start.reduced), aimRing = untoned(new T.Mesh(new T.RingGeometry(0.88, 1, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false, side: T.DoubleSide }))); aimRing.renderOrder = 12; aimRing.visible = false; const ringAt = new T.Vector3(); scene.add(shots.root, beams.root, aimRing);
   let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0, false, boatHp(boat.key)), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0, hurtAt = 0, scar = Math.PI /* where the last hit came from, boat-local: the wound smokes there */, G: GunKind = gunSpec(start.gun), tryG: GunKind | null = null /* the picker shows a gun I may not own yet */; const gunV = new T.Vector3(), gunV2 = new T.Vector3();
   const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;
   const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < G.reload ? "reload" : null);
@@ -190,26 +190,29 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   /* --- 배끼리 부딪치기(2026-12-30, lib/seabump) --- 남의 배는 그려진 것하고만 부딪힌다(안 보이는 벽이 없게). 저마다 제 배만 민다 */
   let ramOn = false; const bumper = new Bumper(), lurch = new Lurch(), tch = newTouch(), planks = new Planks(); scene.add(planks.mesh);
   /* (x, z) 닿은 자리 · (nx, nz) 밀리는 쪽 · into 다가오던 빠르기 · near 0 ~ 1 내 화면을 흔드는 몫. 선체 사이에서 짜여 나온 물이 이음매를 따라 양쪽으로, 세면 위로도 솟고 나뭇조각이 튄다 */
-  function clash(x: number, z: number, nx: number, nz: number, into: number, len: number, near: number) {
+  function clash(x: number, z: number, nx: number, nz: number, into: number, len: number, beam: number, near: number) {
     if (start.reduced) return; const k = ramPower(into), y = 0.4 + Math.min(1.8, len * 0.07);
     /* 낚시 중 · 겨루는 중엔 카메라가 배 위에 있다 — 널빤지 · 큰 물방울이 화면을 가리지 않게 작은 물방울만 조금. 옆에서 남끼리 부딪힌 것도 같고, 그때는 흔들지도 않는다 */
     if ((mode !== "sail" || ramSafe()) && Math.hypot(x - s.x, z - s.z) < 30) { for (let q = -1; q < 2; q += 2) spray.jet(x, 0.2, z, -nz * q, 0.9, nx * q, 8, 3.5 + 3 * k, 0.6, 0.16, 0.7, 0, 0xffffff); if (near > 0.35) shake = Math.max(shake, near * (0.1 + 0.4 * k)); return; }
-    const hard = into > RAM_HARD, g = low ? 0.55 : 1;
-    for (let q = -1; q < 2; q += 2) spray.jet(x, 0.3, z, -nz * q, 0.7, nx * q, Math.round((16 + 24 * k) * g), 4.5 + 9 * k, 0.75, hard ? 0.55 : 0.38, 0.8, 0, 0xffffff);
-    for (let i = Math.round((hard ? 12 + 18 * k : 8) * g); i > 0; i--) { const q = Math.random() - 0.5, v = 2.5 + (3 + 5 * k) * Math.random(); spray.emit(x - nz * q * 1.6, y, z + nx * q * 1.6, (nx * (Math.random() - 0.5) - nz * q * 2) * v, 2 + v * 0.75, (nz * (Math.random() - 0.5) + nx * q * 2) * v, 0.1 + Math.random() * (hard ? 0.2 : 0.08), 0.8 + Math.random() * 0.5, 0, i % 3 ? 0x7a4e2a : 0xc99a62); }
-    if (hard) { spray.column(x, z, 1.6 + 4.6 * k, Math.round((18 + 26 * k) * g)); spray.puff(x, 0.7, z, low ? 4 : 7, 2 + 2 * k, 1.5 + k, 0.9, 0xf2f8fb, 1.1, 0.8); spray.sparkle(x, y + 0.2, z, Math.round(12 * g), 0xffd690, 3 + 3 * k); ripple(x, z, 3 + 3 * k);
-      spray.jet(x, y + 0.4, z, 0, 0.5, 0, 3, 1, 2, 1.6 + 1.4 * k, 0.14, 2, 0xfff3d6); /* 부딪힌 그 순간의 번쩍 */ planks.burst(x, y + 0.3, z, nx, nz, Math.round((5 + 7 * k) * (low ? 0.7 : 1)), k); }
+    const hard = into > RAM_HARD, g = low ? 0.55 : 1, big = Math.max(0, len - 8) * 0.4, w = beam * 0.5 + 0.4; /* 큰 배일수록 높이 · 뱃전 밖까지 — 안 그러면 제 배에 가려 아무것도 안 보인다 */
+    for (let q = -1; q < 2; q += 2) spray.jet(x - nz * q * w * 0.8, 0.3, z + nx * q * w * 0.8, -nz * q, 0.7, nx * q, Math.round((hard ? 22 : 16 + 24 * k) * g), 4.5 + 9 * k, 0.75, hard ? 0.07 : 0.38, 0.8, 0, 0xffffff);
+    for (let i = Math.round((hard ? 12 + 18 * k : 8) * g); i > 0; i--) { const q = Math.random() - 0.5, v = 2.5 + (3 + 5 * k) * Math.random(); spray.emit(x - nz * q * 1.6, y, z + nx * q * 1.6, (nx * (Math.random() - 0.5) - nz * q * 2) * v, 2 + v * 0.75, (nz * (Math.random() - 0.5) + nx * q * 2) * v, 0.045 + Math.random() * 0.055, 0.8 + Math.random() * 0.5, 0, i % 3 ? 0x7a4e2a : 0xc99a62); }
+    if (hard) { spray.crown(x, z, -nz, nx, w, 1.8 + 4.6 * k + big * (0.4 + 0.6 * k), Math.round((12 + 14 * k + big) * g)); spray.puff(x, 0.7, z, low ? 3 : 5, 2 + 2 * k, 1.5 + k, 0.9, 0xf2f8fb, 1.1, 0.8); spray.sparkle(x, y + 0.2, z, Math.round(12 * g), 0xffd690, 3 + 3 * k); ripple(x, z, 3 + 3 * k);
+      spray.jet(x, y + 0.4, z, 0, 0.5, 0, 3, 1, 2, 1.6 + 1.4 * k, 0.14, 2, 0xfff3d6); /* 부딪힌 그 순간의 번쩍 */ planks.burst(x, y + 0.3, z, nx, nz, Math.round((5 + 7 * k) * (low ? 0.7 : 1)), k, w * 0.8, Math.min(1, big / 8)); }
     shake = Math.max(shake, near * (hard ? 0.3 + 0.55 * k : 0.1)); if (hard && near >= 1) fov -= 3 + 5 * k; /* 한순간 당겨 봤다가 제 화각으로 돌아온다 */
   }
   /* 내 배가 부딪혔다 — 배를 미는 것은 몰고 있을 때뿐. 낚시 중이면 배가 기우뚱하고 물이 튈 뿐, 판 · 체력 · 손잡이는 그대로다 */
-  function rammed(who: string | null, into: number, nx: number, nz: number, x: number, z: number, share: number, mine: boolean) {
+  function rammed(who: string | null, into: number, nx: number, nz: number, x: number, z: number, share: number, mine: boolean, len = boat.len) {
     const k = ramPower(into), sail = mode === "sail" && sinkT < 0, hard = into > RAM_HARD;
-    clash(x, z, nx, nz, into, boat.len, sail ? 1 : 0.4); if (!start.reduced) lurch.kick(nx, nz, s.heading, sail ? k : k * 0.5, boat.len);
+    clash(x, z, nx, nz, into, Math.max(boat.len, len), model.beam, sail ? 1 : 0.4); if (!start.reduced) lurch.kick(nx, nz, s.heading, sail ? k : k * 0.5, boat.len);
     if (sail) { const push = ramPush(into, share); s.vx += nx * push; s.vz += nz * push; s.yaw += ramSpin(x - s.x, z - s.z, nx, nz, push, boat.len); if (hard) s.combo = 0; }
     on.ram?.({ who, mine, hard });
   }
-  /* 맞닿은 채로는 파고드는 빠르기만 덜어 낸다 · 겹친 만큼은 조금씩 떼어 낸다(순간 이동하지 않게) */
-  function press(dt: number, into: number, part: number) { const share = Math.max(RAM_HOLD, part), out = Math.min(tch.depth, (3 + tch.depth * 7) * dt) * share; s.x += tch.nx * out; s.z += tch.nz * out; if (into > 0) { const v = into * (1 - Math.exp(-dt * 14 * share)); s.vx += tch.nx * v; s.vz += tch.nz * v; } }
+  /* 맞닿은 채로는 파고드는 빠르기만 덜어 낸다 · 겹친 만큼은 조금씩 떼어 낸다(순간 이동하지 않게). 내 몫만 내가 밀리고 나머지는 상대가 비켜난다 — 큰 배는 뗏목을 밀치고 지나가고, 닻 내린 배 · 여객선 앞에서는 다 내 몫이다 */
+  function press(dt: number, into: number, share: number, who?: string) {
+    const out = Math.min(tch.depth, (3 + tch.depth * 7) * dt), v = into > 0 ? into * (1 - Math.exp(-dt * 14)) : 0; s.x += tch.nx * out * share; s.z += tch.nz * out * share; s.vx += tch.nx * v * share; s.vz += tch.nz * v * share;
+    if (who && share < 1) others.shove(who, -tch.nx * out * (1 - share), -tch.nz * out * (1 - share), -tch.nx * v * (1 - share), -tch.nz * v * (1 - share));
+  }
   /* 대포와 같은 보호 — 주인과 겨루는 판 · 받쳐 주는 중 · 못 · 대결 · 옷 갈아입기 · 가라앉는 중엔 아무 일도 없다(항구 안은 다르다 — 부딪힘은 해가 없어서) */
   const ramSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || (mode === "fish" && round.phase === "landed");
   function bumpBoats(dt: number) {
@@ -221,9 +224,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const mass = boatMass(boat.len, model.beam); bumper.begin();
     for (const o of others.seen) {
       const on2 = touch(s.x, s.z, s.heading, boat.len, model.beam, o.x, o.z, o.h, o.len, o.beam, tch, bumper.ghost(o.t) ? 2 : 0); if (!bumper.live(o.t, on2)) continue;
-      const share = o.fish ? 1 : ramShare(mass, boatMass(o.len, o.beam)), theirs = o.fish ? 0 : (Math.cos(o.h) * tch.nx + Math.sin(o.h) * tch.nz) * o.v, into = theirs - (s.vx * tch.nx + s.vz * tch.nz);
-      if (into > RAM_SOFT && bumper.fresh(o.t, t)) { on.share?.(packRam(o.t, into, Math.atan2(-tch.nz, -tch.nx))); if (!start.reduced) others.knock(o.t, -tch.nx, -tch.nz, ramPower(into), o.fish ? 0 : 1 - share); rammed(o.t, into, tch.nx, tch.nz, tch.x, tch.z, share, theirs < into / 2); }
-      else press(dt, into, share);
+      const share = o.fish ? 1 : ramShare(mass, boatMass(o.len, o.beam)), theirs = o.fish ? 0 : (Math.cos(o.h) * tch.nx + Math.sin(o.h) * tch.nz) * o.v + o.wx * tch.nx + o.wz * tch.nz, into = theirs - (s.vx * tch.nx + s.vz * tch.nz);
+      if (into > RAM_SOFT && bumper.fresh(o.t, t)) { on.share?.(packRam(o.t, into, Math.atan2(-tch.nz, -tch.nx))); if (!start.reduced) others.knock(o.t, -tch.nx, -tch.nz, ramPower(into), 0); if (!o.fish) { const p = ramPush(into, 1 - share); others.shove(o.t, 0, 0, -tch.nx * p, -tch.nz * p); } rammed(o.t, into, tch.nx, tch.nz, tch.x, tch.z, share, theirs < into / 2, o.len); }
+      else press(dt, into, share, o.t);
     }
     bumper.end();
   }
@@ -232,12 +235,12 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (!ramOn || !others.root.visible) return false; const nx = Math.cos(e.a), nz = Math.sin(e.a), k = ramPower(e.into);
     if (e.me) {
       if (auto || ramSafe() || !bumper.fresh(e.from, t)) return false; const o = others.seen.find((q) => q.t === e.from), at = rim(Math.atan2(-nz, -nx) - s.heading, 1);
-      if (!start.reduced) others.knock(e.from, -nx, -nz, k, 0); rammed(e.from, e.into, nx, nz, at.x, at.z, o ? ramShare(boatMass(boat.len, model.beam), boatMass(o.len, o.beam)) : 0.5, -(s.vx * nx + s.vz * nz) > e.into / 2); return true;
+      if (!start.reduced) others.knock(e.from, -nx, -nz, k, 0); rammed(e.from, e.into, nx, nz, at.x, at.z, o ? ramShare(boatMass(boat.len, model.beam), boatMass(o.len, o.beam)) : 0.5, -(s.vx * nx + s.vz * nz) > e.into / 2, o?.len); return true;
     }
     if (duelSpec || !bumper.fresh(e.from < e.to ? e.from + e.to : e.to + e.from, t)) return false; const v = others.seen.find((q) => q.t === e.to); if (!v) return false;
-    if (!start.reduced) { others.knock(e.to, nx, nz, k, 0.5); others.knock(e.from, -nx, -nz, k, 0.3); }
+    if (!start.reduced) { others.knock(e.to, nx, nz, k, 4.5); others.knock(e.from, -nx, -nz, k, 2.7); }
     const c = Math.cos(v.h) * nx + Math.sin(v.h) * nz, n = Math.cos(v.h) * nz - Math.sin(v.h) * nx, r = 1 / Math.sqrt((c / (v.len * 0.5)) ** 2 + (n / (v.beam * 0.5)) ** 2), far = Math.hypot(v.x - s.x, v.z - s.z);
-    if (far < 400) clash(v.x - nx * r, v.z - nz * r, nx, nz, e.into, v.len, Math.max(0, 0.35 - far / 200)); return true;
+    if (far < 400) clash(v.x - nx * r, v.z - nz * r, nx, nz, e.into, v.len, v.beam, Math.max(0, 0.35 - far / 200)); return true;
   }
   function gunHit(by: string, K: GunKind) {
     if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by, gun: K.key }); return; }
@@ -273,7 +276,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   function gunDraw(dt: number) {
     { const want = (tryG ?? G).key; if (gunFor !== model || myGun?.kind !== want) { gunFor = model; myGun = mountGun(model.root, want); } } if (myGun) { myGun.root.visible = gunOn || !!tryG; myGun.step(dt); }
-    const o = gunPick ? others.where(gunPick.t) : null; /* 배를 맞댈 만큼 가까우면 걷는다 — 고리 안에 내 배가 들어와 화면을 가로지르는 띠가 됐다 */ const ringK = o ? Math.max(0, Math.min(1, (Math.hypot(o.x - s.x, o.z - s.z) - 8 - boat.len / 2) / 8)) : 0; aimRing.visible = ringK > 0.02; aimRing.material.opacity = 0.9 * ringK; if (o) { aimRing.position.set(o.x, 0.5, o.z); aimRing.scale.setScalar(7.5 * (start.reduced ? 1 : 1 + Math.sin(t * 6) * 0.06)); }
+    const o = gunPick ? others.where(gunPick.t) : null; /* 배를 맞댈 만큼 가까우면 걷는다 — 고리 안에 내 배가 들어와 화면을 가로지르는 띠가 됐다 */ /* 고리는 그 배만큼만(README 10.135) - 뗏목에도 반지름 7.5m 라 화면을 가로질렀다 */ const ringR = o ? 1.6 + others.lengthOf(o.t) * 0.56 : 1; const ringK = o ? Math.max(0, Math.min(1, (Math.hypot(o.x - s.x, o.z - s.z) - ringR - 0.5 - boat.len / 2) / 8)) : 0; aimRing.visible = ringK > 0.02; aimRing.material.opacity = 0.9 * ringK; if (o) { const at = others.spot(o.t, ringAt); /* 밀려난 배를 따라간다 */ aimRing.position.set(at?.x ?? o.x, 0.5, at?.z ?? o.z); aimRing.scale.setScalar(ringR * (start.reduced ? 1 : 1 + Math.sin(t * 6) * 0.06)); }
   }
   /** 큰 파도는 깊은 물에서만 — 물가 잦아듦(groundAt)을 건너뛴 바다 높이(거품 자국 1,500점을 프레임마다 잰다) */
   const surgeSea = (x: number, z: number) => waveAt(x, z, seaT, wxk * swellBase(x, z)).y;
@@ -345,7 +348,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       if (seaJump) { seaJump = false; if (s.air <= 0) s = { ...s, y: yAt(s.x, s.z), vy: 0 }; }
       const was = s; s = stepSail(s, helm, boat, water, dt);
       if (was.air > 0 && s.air === 0) { if (was.air > 0.42) on.jump(was.air); shake = Math.max(shake, Math.min(0.5, s.landed * 0.08)); const n = Math.min(46, 8 + s.landed * 7); for (const o of [0.35, 0, -0.35]) spray.burst(s.x + Math.cos(s.heading) * boat.len * o, s.y, s.z + Math.sin(s.heading) * boat.len * o, n / 3, 2.5 + s.landed * 0.8, 0.9); }
-      if (s.crash > 0) { on.crash(s.crash); shake = Math.min(0.9, 0.2 + s.crash * 0.04); spray.burst(s.x + Math.cos(s.heading) * model.bow, 0.4, s.z + Math.sin(s.heading) * model.bow, 34, 6, 0.8); }
+      if (s.crash > 0) { on.crash(s.crash); shake = Math.min(0.9, 0.2 + s.crash * 0.04); const ch = Math.cos(s.heading), sh = Math.sin(s.heading), bx = s.x + ch * model.bow, bz = s.z + sh * model.bow; if (start.reduced) spray.burst(bx, 0.4, bz, 34, 6, 0.8); else { clash(bx, bz, -ch, -sh, s.crash, boat.len, model.beam, 1); lurch.kick(-ch, -sh, s.heading, ramPower(s.crash), boat.len); } } /* 섬 · 바위에 박아도 배끼리와 같은 효과(README 10.135) */
       bumpBoats(dt);
       if (s.kicked) { on.turbo(); shake = Math.max(shake, 0.16); spray.sparkle(s.x + Math.cos(s.heading) * model.stern, 0.8, s.z + Math.sin(s.heading) * model.stern, 26, 0xffc35a, 5); spray.burst(s.x + Math.cos(s.heading) * model.stern, 0.2, s.z + Math.sin(s.heading) * model.stern, 26, 6, 0.6); }
       if (s.flow > 0.45 && t - streamAt > 25) { streamAt = t; on.stream(); } else if (s.flow > 0.2) streamAt = Math.max(streamAt, t - 20);
@@ -753,6 +756,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     setDuel: (d: DuelSpec | null) => { duelSpec = d; cam2First = true; if (!d) { split = false; fullAspect(); } },
     /** 같은 바다 사람의 말풍선 — 보이는 배가 아니면 false */
     bubble: (tag: string, text: string, ms: number, big = false) => others.bubble(tag, text, ms, big),
+    /** 그 사람 머리 위 말풍선이 지금 화면에 보이나 - 보이면 같은 글을 알림으로 또 띄우지 않는다(README 10.135) */
+    inView: (tag: string) => { const p = others.root.visible ? others.spot(tag, cheerAt) : null; if (!p) return false; p.y += 4; p.project(camera); return p.z < 1 && Math.abs(p.x) < 0.72 && Math.abs(p.y) < 0.9; },
     /** 내 사람이 몸짓을 한다(dry 면 할 수 있는지만 본다) — 낚싯줄을 당기는 중(던지기 · 입질 · 싸움 · 끌어올림) · 가라앉는 중이면 false */
     /** a — 물고기 들기의 그림 열쇠 */ emote: (k: EmoteKey, dry = false, a?: string) => { const P = round.phase; if ((mode === "fish" && P !== "idle" && P !== "wait" && P !== "lost") || sinkT >= 0) return false; if (!dry) myEmote = { k, at: t, a }; return true; },
     /** 남의 사람이 몸짓을 한다 — 사람을 그리지 않는 거리 · 기기면 false */

@@ -65,3 +65,9 @@ test("먼 바다 끝은 물속에서만 물빛으로 사라진다 — 물 위 �
   assert.match(post, /if\(seaShore<\.5\)seaEdge=min\(seaEdge,\(seaBox\.x\+seaExt\.y-hp\.x\)\/max\(seaExt\.y,\.001\)\);/);
   assert.match(post, /hk=max\(hk,1\.-smoothstep\(0\.,\.45,seaEdge\)\);/);
 });
+
+test("해변 보기에서만 얕은 물이 청록으로 비친다 — 다른 보기의 물빛은 그대로 (README 10.135)", () => {
+  const post = readFileSync(new URL("./post.ts", import.meta.url), "utf8"), scene = readFileSync(new URL("./scene.ts", import.meta.url), "utf8");
+  assert.match(post, /min\(seaPath\+seaLook\*seaDep\*3\.2,40\.\)/, "seaLook 0 이면 예전 식 그대로"); assert.match(post, /else if\(seaLook>\.001&&camPos\.y>seaBox\.z/); assert.match(post, /seaLook\.value = mat\.uniforms\.seaShore\.value \* k/, "모래사장이 없는 수조엔 안 든다");
+  assert.match(scene, /postNow\.setBeachLook\(beachK\)/);
+});

@@ -37,6 +37,13 @@ export class Spray {
       for (let i = 1; i <= 7; i++) { const u = i / 7; this.emit(x + ca * u * 0.12, y, z + sa * u * 0.12, ca * sp * (0.4 + u * 0.8) + (Math.random() - 0.5) * 0.25, up * (0.42 + u * 0.68), sa * sp * (0.4 + u * 0.8) + (Math.random() - 0.5) * 0.25, Math.min(0.098, (0.04 + Math.random() * 0.03) * big * (1.2 - u * 0.5)), 0.6 + u * 0.4); } }
     if (k > 0.5) for (let i = 0; i < 2; i++) this.emit(x, y, z, dx * 0.6, 0.8 + Math.random() * 0.5, dz * 0.6, 0.2 + L * 0.06, 0.32);
   }
+  /** 선체끼리 박은 물(2026-12-30, README 10.135) — 이음매 (ax, az) 를 따라 부채처럼 솟는 물줄기와 그 밑을 채우는 흰 물살. w 이음매의 반 폭(m) · h 솟는 높이(m) · n 줄기 수. 바깥 줄기일수록 옆으로 눕는다 — 큰 배에서도 뱃전 양옆으로 삐져나와 보인다 */
+  crown(x: number, z: number, ax: number, az: number, w: number, h: number, n: number) {
+    const v0 = Math.sqrt(18 * h), big = Math.min(1, h / 12);
+    for (let s = 0; s < n; s++) { const u = ((s + Math.random()) / n) * 2 - 1, e = Math.abs(u), px = x + ax * u * w, pz = z + az * u * w, up = v0 * (0.5 + Math.random() * 0.5) * (1 - 0.3 * e), out = v0 * u * (0.25 + 0.4 * Math.random()), cr = (Math.random() - 0.5) * v0 * 0.3;
+      for (let i = 1; i <= 6; i++) { const q = i / 6, r = 0.45 + q * 0.6; this.emit(px, 0.15 + q * 0.3, pz, (ax * out - az * cr) * r + (Math.random() - 0.5) * 0.5, up * r, (az * out + ax * cr) * r + (Math.random() - 0.5) * 0.5, big > 0.6 && i % 2 ? 0.5 + big * (0.4 + Math.random() * 0.5) : (0.05 + Math.random() * 0.045) * (1.12 - q * 0.3), 0.6 + q * 0.45 + big * 0.7); }
+      if (s % 3 !== 2) { this.emit(px, 0.2, pz, (ax * out - az * cr) * 0.55, up * (0.3 + Math.random() * 0.3), (az * out + ax * cr) * 0.55, (0.9 + Math.random() * 0.8) * (1 + big * 1.6), 0.6 + Math.random() * 0.4 + big * 0.6, 1, 0xf4f9fc, 0.95); this.grav[this.i] = 6.5; } }
+  }
   sparkle(x: number, y: number, z: number, n: number, color = 0xffe07a, spread = 1.6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = spread * (0.4 + Math.random()); this.emit(x, y, z, Math.cos(a) * s, (Math.random() - 0.2) * spread * 1.5, Math.sin(a) * s, 0.5 + Math.random() * 0.5, 0.6 + Math.random() * 0.5, 2, color); } }
   /** 연기 뭉치(2026-12-23) — 가라앉지 않고 천천히 퍼지며 떠오른다. 포연 · 맞은 자리의 검은 연기 · 다친 배 */
   puff(x: number, y: number, z: number, n: number, spread: number, size: number, life: number, color = 0x6a6a70, up = 0.8, dense = 0.45) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = spread * (0.3 + Math.random() * 0.9); this.emit(x + Math.cos(a) * 0.2, y + Math.random() * 0.3, z + Math.sin(a) * 0.2, Math.cos(a) * s, up * (0.5 + Math.random()), Math.sin(a) * s, size * (0.6 + Math.random() * 0.8), life * (0.7 + Math.random() * 0.6), 1, color, dense); } }

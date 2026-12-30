@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Bumper, Lurch, RAM_AGAIN_S, RAM_FERRY_S, RAM_HARD, RAM_PUSH_MAX, RAM_SOFT, boatMass, newTouch, packRam, ramPower, ramPush, ramShare, ramSpin, readRam, touch } from "./seabump.ts";
+import { Bumper, Lurch, RAM_AGAIN_S, RAM_FERRY_S, RAM_HARD, RAM_PUSH_MAX, RAM_SHOVE_MAX, RAM_SOFT, boatMass, newTouch, packRam, ramPower, ramPush, ramShare, ramSpin, readRam, touch } from "./seabump.ts";
 
 const o = newTouch(), near = (a: number, b: number, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 
@@ -47,7 +47,7 @@ test("같은 둘의 충돌은 잠깐 동안 한 번만 — 제 화면에서 닿�
 });
 
 test("기우뚱은 밀린 쪽으로 기울었다가 5초 안에 멎는다 · 큰 배는 덜 흔들린다 · 뒤집히지 않는다", () => {
-  const peak = (len: number, dt = 1 / 60) => { const l = new Lurch(); l.kick(0, 1, 0, 1, len, 1); let m = 0, s = 0; for (let t = 0; t < 5; t += dt) { l.step(dt); m = Math.max(m, Math.abs(l.r)); s = Math.max(s, l.sz); } assert.ok(l.still, `${len}m 배가 아직 흔들린다`); return { m, s }; };
+  const peak = (len: number, dt = 1 / 60) => { const l = new Lurch(); l.kick(0, 1, 0, 1, len, 6 /* 밀려나는 빠르기 m/s */); let m = 0, s = 0; for (let t = 0; t < 5; t += dt) { l.step(dt); m = Math.max(m, Math.abs(l.r)); s = Math.max(s, l.sz); } assert.ok(l.still, `${len}m 배가 아직 흔들린다`); return { m, s }; };
   const small = peak(4.6), big = peak(34); assert.ok(small.m > 0.2 && small.m < 0.6, `${small.m}`); assert.ok(big.m < small.m * 0.6 && big.m > 0.05, `${big.m}`); assert.ok(small.s > 0.5 && small.s < 2);
   near(peak(9.5, 1 / 60).m, peak(9.5, 1 / 20).m, 0.03); const l = new Lurch(); for (let i = 0; i < 20; i++) l.kick(0, 1, 0, 1, 4.6); l.step(0.2); assert.ok(Math.abs(l.r) <= 0.6);
 });
@@ -93,4 +93,15 @@ test("보호 — 주인 겨루기 · 돕는 중 · 대결 · 옷 갈아입기 ·
 test("여객선은 멈추지 않는다 — 뱃머리 앞에서 밀리는 동안 거푸 부딪히지 않게 더 드물게 친다", () => {
   assert.ok(RAM_FERRY_S >= 6 && RAM_FERRY_S > RAM_AGAIN_S); const b = new Bumper();
   assert.equal(b.fresh("f1", 10, RAM_FERRY_S), true); assert.equal(b.fresh("f1", 10 + RAM_AGAIN_S + 1, RAM_FERRY_S), false); assert.equal(b.fresh("f1", 10 + RAM_FERRY_S, RAM_FERRY_S), true);
+});
+
+test("큰 배는 작은 배를 밀치고 지나간다 — 남의 배는 내 화면에서만 밀려났다가 제자리로 돌아온다 (README 10.135)", () => {
+  const l = new Lurch(); for (let i = 0; i < 600; i++) { l.push(0.2, 0, Math.max(0, 25 - l.wx) * 0.2, 0); assert.ok(Math.hypot(l.sx, l.sz) <= RAM_SHOVE_MAX + 1e-6, "끝없이 밀려나지 않는다"); l.step(1 / 60); }
+  assert.ok(l.sx > 4, "눌린 만큼은 비켜난다"); for (let i = 0; i < 360; i++) l.step(1 / 60); assert.ok(Math.hypot(l.sx, l.sz) < 0.1, `놓으면 6초 안에 진짜 자리로(${l.sx.toFixed(2)})`);
+  const scene = src("./voyage3d/scene.ts"), i = scene.indexOf("function press("), body = scene.slice(i, scene.indexOf("\n  }\n", i));
+  assert.match(body, /if \(who && share < 1\) others\.shove\(/, "내 몫이 다인 배(닻 내린 배 · 여객선)는 밀지 않는다"); assert.doesNotMatch(body, /start\.reduced/, "움직임 줄이기에서도 길은 열린다");
+});
+
+test("섬 · 바위에 박아도 배끼리 부딪힌 것과 같은 물보라 — 움직임 줄이기면 예전의 작은 물방울 (README 10.135)", () => {
+  const scene = src("./voyage3d/scene.ts"), i = scene.indexOf("if (s.crash > 0)"), body = scene.slice(i, i + 900); assert.ok(i > 0); assert.match(body, /clash\(/); assert.match(body, /start\.reduced/);
 });
