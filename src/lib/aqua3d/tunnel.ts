@@ -1,5 +1,6 @@
 import * as T from "three";
 import { WORLD } from "./world.ts";
+import { tunnelHouse } from "./glasshouse.ts";
 import type { Obstacle } from "./habits.ts";
 
 /** 터널 수족관(2026-11-10) [사용자: "어항이 아니고 정말 하나의 수족관 같이 최종형태는 터널 형태처럼 엄청 웅장했으면"]
@@ -25,7 +26,7 @@ export function tunnelObstacles(deep: number, tall: number): Obstacle[] {
   return out;
 }
 
-export type Tunnel = { root: T.Group; dispose: () => void; animate: (t: number) => void };
+export type Tunnel = { root: T.Group; dispose: () => void; animate: (t: number) => void; /** 안에서 볼 때는 밖에서만 보이는 겉(glasshouse)을 숨긴다 */ setInside: (on: boolean) => void };
 
 export function makeTunnel(deep: number): Tunnel {
   const root = new T.Group();
@@ -80,11 +81,13 @@ export function makeTunnel(deep: number): Tunnel {
   materials.push(metal);
   const rib = new T.TorusGeometry(R + 0.06, 0.08, 6, 48, Math.PI);
   geometries.push(rib);
+  const ribs = new T.Group(); // 안에서만 보인다 — 밖에서는 밝은 유리 온실이 대신한다
+  root.add(ribs);
   for (let z = back; z <= front + 1e-6; z += 3.4) {
     const m = new T.Mesh(rib, metal);
     m.position.set(0, floor, z);
     m.raycast = () => {};
-    root.add(m);
+    ribs.add(m);
   }
 
   // 바닥 길 — 어두운 돌판 · 양옆의 푸른 빛 띠(관람객 길) · 밑동을 받치는 낮은 벽
@@ -108,9 +111,14 @@ export function makeTunnel(deep: number): Tunnel {
     put(curb, metal, s * (R + 0.02), floor + 0.17);
   }
 
+  // 밖에서만 보이는 겉(2026-12-30, README 10.136) — 어두운 갈비뼈만 보이면 물속에 놓인 용수철 같았다
+  const house = tunnelHouse(R + 0.12, floor, TUNNEL_H, back, front, 3.4);
+  root.add(house.root);
+
   return {
     root,
     animate(t) { time.value = t; },
-    dispose() { geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
+    setInside(on) { house.root.visible = !on; ribs.visible = on; },
+    dispose() { house.dispose(); geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
   };
 }

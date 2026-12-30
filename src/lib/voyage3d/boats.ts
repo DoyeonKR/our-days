@@ -1,6 +1,8 @@
-/* 배 여덟 척 — 전부 코드로 짓는다. 앞 +X, 물 높이 y 0. 사람 키(1.75)에 맞춘 크기라 큰 배일수록 사람이 작아 보인다. */
+/* 배 열세 척 — 여덟은 여기, 다섯은 fleet.ts. 전부 코드로 짓는다. 앞 +X, 물 높이 y 0. 사람 키(1.75)에 맞춘 크기라 큰 배일수록 사람이 작아 보인다. */
 import * as T from "three";
 import { gunMount } from "./cannon.ts";
+import { fleet } from "./fleet.ts";
+import { SOUND, shattered, torn, wrecked, type Hulk, type WreckU } from "./wreck.ts";
 import { boatOf } from "../voyage.ts";
 import { Kit, clad, hullDeck, hullGeo, solid, type HullSpec, type Tint } from "./kit.ts";
 import { anchor, below, block, boatlet, bulwark, buoy, cleat, decal, coil, crates, deckY, door, fence, fender, floor, hatch, house, hullSide, ladder, loft, mark, navs, net, outboard, PANE, port, puff, radome, rails, roof, ROPE, row, rubRail, RUBBER, search, sheerLine, skin, STEEL, sweep, tube, tyre, weather, wheel, whip, winch, type B, type Band, type P3 } from "./boatparts.ts";
@@ -20,6 +22,8 @@ export type BoatModel = {
   /** 뱃전 난간 [-z 쪽, +z 쪽] — 없는 배 · 멀리 다니는 배는 null */
   rails: (T.Mesh | null)[];
   setNight(n: number): void;
+  /** 부서질 때(wreck.ts) — 뱃머리에서 잰 각 a 쪽 뱃전의 자리 · 부러진 널의 색(칠 · 속살) */
+  edge: Hulk["edge"]; chips: Hulk["chips"];
 };
 const WOOD2 = 0x8a5c38, DECK = 0xcfa472, WHITE = 0xf6f4ee;
 const COARSE = 0.46;
@@ -34,7 +38,7 @@ function hull(k: Kit, o: HullSpec, bands: readonly Band[], c: { inner: Tint; cap
 /** 뱃전 t 자리 — 바깥으로 out */
 const side = (o: HullSpec, x: number, s: number, out = 0): P3 => { const p = sheerLine(o, s, x / o.len + 0.5, x / o.len + 0.5, 1, out)[0]; return [x, p[1], p[2]]; };
 
-type Draft = Omit<BoatModel, "root" | "setNight" | "key" | "len" | "rails"> & { b: B; extra?: T.Object3D[]; hull?: HullSpec };
+export type Draft = Omit<BoatModel, "root" | "setNight" | "key" | "len" | "rails" | "edge" | "chips"> & { b: B; extra?: T.Object3D[]; hull?: HullSpec; /** 선체 모양(HullSpec)이 없는 배의 뱃전 높이 */ rim?: number };
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const MAKE: Record<string, (mats: Mats) => Draft> = {
   raft: (m) => {
@@ -156,20 +160,46 @@ const MAKE: Record<string, (mats: Mats) => Draft> = {
     return { b, beam: 8, helm: V(-9.1, 11.21, 1.45), pose: "wheel", spot: V(11.2, 4.27, 1.7), cam: { dist: 38, high: 15, look: 6.5 }, bow: 16.6, stern: -16.8, puff: V(-7.1, 14.8, 0), lamp: V(5.6, 12.6, 0), spin: [radar], sails: [], oars: [], extra: [radar], hull: o };
   },
 };
+/** 돛대에 옆돛을 단 배 — 바람 따라 돛이 돌고, 낚시할 땐 큰 돛은 내리고 앞돛은 만다 */
+export const SLOOP: ReadonlySet<string> = new Set(["yacht", "catamaran"]);
+/** 돛 걷기 0(폈다) ~ 1(걷었다) — 낚시하는 동안 앞이 보이게. 내 배(scene) · 다른 배(others)가 같이 쓴다. userData.reef 는 [활대 높이, 돛 높이] — 위 활대로 말아 올린다(높이 0 이면 줄에 감는 돛) */
+export function furlSails(m: Pick<BoatModel, "key" | "sails">, f: number) {
+  for (let i = 0; i < m.sails.length; i++) { const o = m.sails[i]; if (SLOOP.has(m.key)) { if (i) o.scale.x = 1 - f * 0.9; else o.scale.y = 1 - f * 0.93; continue; } const r = m.key === "raft" ? RAFT_REEF : o.userData.reef as readonly [number, number] | undefined; if (!r) continue; const k = 1 - f * 0.86; if (r[1]) { o.scale.y = k; o.position.y = r[0] + r[1] * (1 - k); } else o.scale.x = k; }
+}
+const RAFT_REEF = [1.2, 1.5] as const;
+Object.assign(MAKE, fleet({ kits, hull, planks, sailGeo, bulbs }));
 /** 돛 — 해를 등지면 천이 환하게 비친다 */
 const sheer = (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*(1.-uNight)*(1.-uCover*.7)*(.05+.3*pow(max(dot(e,uDir),0.),2.)); }"); };
-type Mats = { solid: T.Material; cloth: (c: number) => T.Material };
+export type Mats = { solid: T.Material; cloth: (c: number) => T.Material };
+/** 배의 재질 넷 — 이름이 곧 셰이더 이름이다. 부서진 배(wreck.ts)는 제 구멍 자리를 든 한 벌을 따로 갖는다 */
+const SKIN: Record<string, (u: WreckU, c?: number) => T.MeshStandardMaterial> = {
+  boat: (u) => named("boat", dress(solid({ side: T.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 }), "boat", wrecked(u, lit(0)))),
+  "boat-glow": (u) => named("boat-glow", dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.05 }), "boat-glow", wrecked(u, lit(0.82)))),
+  "boat-glass": (u) => named("boat-glass", shattered(u, glassMat({ vertexColors: true, opacity: 0.42 }, "boat-glass"))),
+  sail: (u, c = 0xffffff) => named("sail", dress(new T.MeshStandardMaterial({ color: c, side: T.DoubleSide }), "sail", torn(u, sheer))),
+};
+const named = (n: string, m: T.MeshStandardMaterial) => { m.name = n; return m; };
+/** 부러진 널의 색 — 겉칠 · 속살 */
+const CHIPS: Record<string, Hulk["chips"]> = { raft: [0x93673f, 0xd8b384], rowboat: [0x3f8378, 0xc39461], tongtong: [0x2d6a9c, 0xc9a070], fisher: [0xf0ede4, 0xb98a58], yacht: [0xf7f7f4, 0xc9a06c], speed: [0xf4f6f8, 0x9aa1a6], explorer: [0xe8762f, 0x8c9298], cruise: [0xf4f6f8, 0x8c9298], duck: [0xfaf8f2, 0xf7d65c], rib: [0xe8602a, 0x3b434b], catamaran: [0xf8f8f5, 0x1e6f7d], galleon: [0x5e3c22, 0xb98a58], turtle: [0xa33a2c, 0xb98a58] };
+/** 뱃머리에서 잰 각 a 쪽 뱃전 — 선체 모양을 알면 뱃전선에서 그 각에 가장 가까운 점, 모르면 길이와 폭의 타원 */
+function rimOf(d: Draft, len: number): Hulk["edge"] {
+  const o = d.hull; if (!o) { const y = d.rim ?? 0.3; return (a, out) => { const c = Math.cos(a), n = Math.sin(a), r = 0.93 / Math.hypot(c / (len / 2), n / (d.beam / 2)); return out.set(c * r, y, n * r); }; }
+  const pts: P3[] = [...sheerLine(o, 1, 0, 0.99, 48), ...sheerLine(o, -1, 0, 0.99, 48)], half = pts[0][2], top = pts[0][1]; for (let i = 0; i <= 10; i++) pts.push([-len / 2, top, half * (i / 5 - 1)]);
+  return (a, out) => { let best = pts[0], gap = 9; for (const p of pts) { const q = Math.atan2(p[2], p[0]) - a, g = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))); if (g < gap) { gap = g; best = p; } } return out.set(best[0], best[1] * 0.9, best[2]); };
+}
+/** 부서진 배 — 이 배(빌린 것이어도)의 재질만 갈아 끼운다 */
+export const hulkOf = (m: BoatModel): Hulk => ({ root: m.root, len: m.len, beam: m.beam, edge: m.edge, chips: m.chips, keep: [m.helm, m.spot], skins: (u, was) => { const f = SKIN[was.name]; return f ? f(u, (was as T.MeshStandardMaterial).color?.getHex()) : null; } });
 /** far 는 오가는 배 — 멀리서 안 보이는 잔부품(고리 · 못 · 짧은 봉)을 뺀다. 밤에 보이는 등과 전구는 남긴다 */
 export function makeBoat(key: string, far = false): BoatModel {
   coarse = far ? COARSE : 0;
-  const spec = boatOf(key), mat = dress(solid({ side: T.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 }), "boat", lit(0)), glow = dress(new T.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.05 }), "boat-glow", lit(0.82)), glass = glassMat({ vertexColors: true, opacity: 0.42 }, "boat-glass");
+  const spec = boatOf(key), mat = SKIN.boat(SOUND), glow = SKIN["boat-glow"](SOUND), glass = SKIN["boat-glass"](SOUND);
   // 밤엔 배에 켠 등이 제 몸을 비춘다 — 색은 살리고 위쪽일수록 밝게
-  const d = MAKE[spec.key]({ solid: mat, cloth: (c) => dress(new T.MeshStandardMaterial({ color: c, side: T.DoubleSide }), "sail", sheer) }), root = new T.Group(); root.name = `boat-${spec.key}`;
+  const d = MAKE[spec.key]({ solid: mat, cloth: (c) => SKIN.sail(SOUND, c) }), root = new T.Group(); root.name = `boat-${spec.key}`;
   for (const [kit, m, shadow] of [[d.b.solid, mat, true], [d.b.glow, glow, false], [d.b.glass, glass, false]] as const) if (!kit.empty()) { const x = kit.mesh(m); x.castShadow = shadow; x.receiveShadow = shadow; root.add(x); }
   for (const x of d.extra ?? []) { x.castShadow = true; x.receiveShadow = true; root.add(x); }
   const railM = [0, 1].map((i) => { const kit = d.b.rail?.[i]; if (!kit || kit.empty()) return null; const x = kit.mesh(mat); x.name = "rail"; x.castShadow = true; x.receiveShadow = true; root.add(x); return x; });
   // 배 안에 바닷물이 그려지지 않게 — 뱃전 높이의 안 보이는 뚜껑이 깊이만 쓴다(바다는 그다음에 그린다)
   if (d.hull) { const h = hullGeo({ ...d.hull, inset: 0.02 }); h.shell.dispose(); const lid = new T.Mesh(h.deck, new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide })); lid.renderOrder = 4; lid.name = "lid"; root.add(lid); }
   { const gun = gunMount(spec.key, far); if (gun) root.add(gun); } // deck gun mount (2026-12-23) - empty until mountGun() puts a kind on it, hidden until the sea switch turns it on
-  return { key: spec.key, root, len: spec.len, beam: d.beam, helm: d.helm, pose: d.pose, spot: d.spot, cam: d.cam, bow: d.bow, stern: d.stern, puff: d.puff, lamp: d.lamp, spin: d.spin, sails: d.sails, oars: d.oars, rails: railM, setNight(n) { glow.emissiveIntensity = 0.04 + n * 1.05; mat.emissiveIntensity = n * 0.17; } };
+  return { key: spec.key, root, len: spec.len, beam: d.beam, helm: d.helm, pose: d.pose, spot: d.spot, cam: d.cam, bow: d.bow, stern: d.stern, puff: d.puff, lamp: d.lamp, spin: d.spin, sails: d.sails, oars: d.oars, rails: railM, edge: rimOf(d, spec.len), chips: CHIPS[spec.key] ?? CHIPS.fisher, setNight(n) { glow.emissiveIntensity = 0.04 + n * 1.05; mat.emissiveIntensity = n * 0.17; } };
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BOAT_HP, FIRE_HEAR_MS, GUN_FLY_S, GUN_HP, GUN_MEND_S, GUN_RANGE, GUN_RELOAD_S, GUN_SHIELD_S, HARBOR_R, boatHp, fireFair, gunKillLine, hitOdds, hpPct, hullFired, hullHit, hullMend, hullPct, hullSafe, hullSwap, inHarbor, newHull, packFire, pickTarget, readFire, readPct } from "./seacannon.ts";
+import { BOAT_HP, FIRE_HEAR_MS, GUN_FLY_S, GUN_HP, GUN_RANGE, GUN_RELOAD_S, GUN_SHIELD_S, HARBOR_R, boatHp, fireFair, gunKillLine, hitOdds, hpPct, hullFired, hullHit, hullPct, hullSafe, hullSwap, inHarbor, newHull, packFire, pickTarget, readFire, readPct } from "./seacannon.ts";
 import { BOATS, HOME_KEY, startPose } from "./voyage.ts";
 import { SEND_MIN_MS } from "./searoom.ts";
 
@@ -29,8 +29,6 @@ test("겨눌 배 — 사거리 안에서 가장 가까운 배. 가라앉는 배 
 test("내 배의 몸 — 처음 대포로 뗏목은 세 번 맞으면 0, 안 맞고 버티면 3분의 1씩 고쳐지고, 되살아난 뒤엔 잠깐 안 맞는다", () => {
   let h = newHull(100); assert.equal(h.hp, GUN_HP); assert.equal(h.max, GUN_HP); assert.equal(GUN_HP, 100); assert.equal(hullSafe(h, 100), false);
   h = hullHit(h, 101); h = hullHit(h, 102); assert.equal(h.hp, GUN_HP - 68); h = hullHit(h, 103); assert.equal(h.hp, 0); assert.equal(hullHit(h, 104).hp, 0);
-  let m = hullHit(newHull(0), 10); assert.equal(hullMend(m, 10 + GUN_MEND_S - 1).hp, GUN_HP - 34); m = hullMend(m, 10 + GUN_MEND_S); assert.equal(m.hp, GUN_HP, "가득 찬 체력을 넘지 않는다"); assert.equal(hullMend(m, 999), m, "가득 차면 그대로");
-  assert.equal(hullMend(h, 999).hp, 0, "가라앉은 몸은 고쳐지지 않는다(되살아날 때 새 몸)");
   const s = newHull(50, true); assert.equal(hullSafe(s, 50 + GUN_SHIELD_S - 0.1), true); assert.equal(hullSafe(s, 50 + GUN_SHIELD_S), false);
   assert.equal(hullSafe(hullFired(s), 51), false, "내가 쏘면 보호는 끝난다");
 });
@@ -40,10 +38,6 @@ test("배마다 체력 — 비싼 배일수록 많다. 고쳐지는 데 걸리�
   for (let i = 1; i < BOATS.length; i++) { assert.ok(BOATS[i].price > BOATS[i - 1].price); assert.ok(BOATS[i].hp > BOATS[i - 1].hp, `${BOATS[i].key}: ${BOATS[i].hp}`); }
   assert.equal(BOATS[0].hp, 100); assert.equal(boatHp("cruise"), 300); assert.equal(boatHp("nope"), 100); assert.equal(boatHp(null), 100); assert.deepEqual(Object.keys(BOAT_HP), BOATS.map((b) => b.key)); assert.equal(BOAT_HP.yacht, 190);
   assert.ok(BOATS.every((b) => Number.isInteger(b.hp)));
-  for (const b of BOATS) {
-    /* 1 만 남은 몸도 세 번(75초)이면 가득 찬다 — 큰 배라고 더 오래 걸리지 않는다 */
-    let h = { ...newHull(0, false, b.hp), hp: 1 }, n = 0; while (h.hp < h.max && n < 9) { h = hullMend(h, (n + 1) * GUN_MEND_S); n++; } assert.equal(n, 3, b.key); assert.equal(h.hp, b.hp);
-  }
   /* 갈아타기 — 체력이 낮을 때 큰 배로 갈아타 고치지 못한다(비율 유지). 가라앉은 몸은 0 그대로, 조금이라도 남았으면 1 은 남는다 */
   const half = { ...newHull(0, false, 100), hp: 50 }; assert.deepEqual(hullSwap(half, 300), { ...half, max: 300, hp: 150 }); assert.equal(hullSwap(hullSwap(half, 300), 100).hp, 50); assert.equal(hullSwap(half, 100), half);
   assert.equal(hullSwap({ ...half, hp: 0 }, 300).hp, 0); assert.equal(hullSwap({ ...newHull(0, false, 300), hp: 1 }, 100).hp, 1); assert.equal(hullSwap(newHull(0, false, 100), 300).hp, 300);
@@ -55,10 +49,10 @@ test("배마다 체력 — 비싼 배일수록 많다. 고쳐지는 데 걸리�
 test("체력 소식 — 위치 소식의 q 한 칸(백분율)으로만 나간다. 자리 값(p)의 모양은 그대로라 옛 화면이 배를 놓치지 않는다", () => {
   const sea = bare(src("./useSea.ts")), room = bare(src("./searoom.ts")), sc = bare(src("./voyage3d/scene.ts")), ot = bare(src("./voyage3d/others.ts")), vg = bare(src("../components/VoyageGame.tsx"));
   assert.ok(room.includes("if (!Array.isArray(v) || v.length !== 4 ||"), "옛 화면은 자리 값이 네 칸이 아니면 버린다 — p 는 늘리지 않는다");
-  assert.ok(sea.includes('const q = gunOn && typeof me.hp === "number" ? me.hp : undefined, hpDue = q !== undefined && q !== hpSent && mono - hpAt > 800, qq = q !== undefined ? { q } : {};'), "스위치가 꺼져 있으면 싣지 않는다");
+  assert.ok(sea.includes('const q = gunOn && typeof me.hp === "number" ? me.hp : undefined, d = q !== undefined && q < 100 ? me.wd ?? "" : "", mark = q === undefined ? "" : `${q}${d}`;'), "스위치가 꺼져 있으면 싣지 않는다"); assert.ok(sea.includes('const hpDue = q !== undefined && mark !== hpSent && mono - hpAt > 800, qq = q !== undefined ? { q, ...(d ? { d } : {}) } : {};'), "구멍 자리(d)는 다쳤을 때만 싣는다");
   assert.ok(sea.includes("|| !!me.pod !== podSent || hpDue))") && sea.includes("else if (!go && (moving || hpDue))"), "서 있는 배(닻 · 낚시)도 체력이 바뀌면 한 번 보낸다");
-  assert.ok(sea.includes("{ const q = readPct(ox.q); if (q !== null) peer.hp = q; }"), "받은 값은 0~100 정수만"); assert.ok(sea.includes("peer.sk = { at: sent - r.e, roll: r.r }; peer.hp = 0;"));
-  assert.ok(sea.includes("hpSent = -1;"), "새로 온 사람에게도 한 번 더");
+  assert.ok(sea.includes('{ const q = readPct(ox.q); if (q !== null) { peer.hp = q; peer.wd = q >= 100 ? "" : readWounds(ox.d) ?? ""; } }'), "받은 값은 0~100 정수만"); assert.ok(sea.includes("peer.sk = { at: sent - r.e, roll: r.r }; peer.hp = 0;"));
+  assert.ok(sea.includes("hpSent = \"\";"), "새로 온 사람에게도 한 번 더");
   assert.ok(sc.includes("hull: Hull = newHull(0, false, boatHp(boat.key))") && sc.includes("boat = b; hull = hullSwap(hull, boatHp(b.key));"), "체력은 타는 배가 정한다 · 갈아타면 비율 유지");
   assert.ok(sc.includes("aim: gunPick?.t ?? null,") && ot.includes('if (cap.gun && cap.aim === o.t && typeof o.hp === "number" && o.hp > 0 && s.boat.root.visible) aimAt ='), "겨눈 배만 · 체력을 아는 배만 막대를 그린다");
   assert.ok(vg.includes('const hp = g?.to ? seaMap.current.get(g.to)?.hp : undefined, box = n.parentElement;') && vg.includes('if (box.hidden === on) box.hidden = !on;'), "단추 위 겨눔 표에도 · 모르면 숨긴다");

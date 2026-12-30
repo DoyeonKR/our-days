@@ -33,7 +33,7 @@ test("돕는 쪽 — 바다가 멈추고 내 조작이 막히며, 저장은 하�
   assert.doesNotMatch(coop, /saveIsland|islandAct|seasonAdd|\.channel\(|getSupabase/); assert.match(coop, /useFishCoop/, "옛 낚시 화면과 같은 채널이어야 한 사람이 옛 화면이어도 만난다");
   for (const c of [".voy-stick", ".voy-boost", ".voy-dock", ".voy-hint"]) assert.ok(css.match(/\.voy-shell\.is-helping > :is\([^)]*\)/)?.[0].includes(c), c);
 });
-test("상대가 서는 자리 — 배 여덟 척 · 양옆 모두 발밑이 갑판이고 낚시꾼 · 뗏목 돛대와 겹치지 않는다", () => {
+test("상대가 서는 자리 — 배 열세 척 · 양옆 모두 발밑이 갑판이고 낚시꾼 · 뗏목 돛대와 겹치지 않는다", () => {
   for (const b of BOATS) for (const side of [1, -1] as const) {
     const m = makeBoat(b.key); m.root.updateMatrixWorld(true); const p = crewSpot(b.key, side, new T.Vector3()), gaps: number[] = [];
     for (const [dx, dz] of [[0, 0], [0.14, 0.14], [-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14]]) { const hit = new T.Raycaster(new T.Vector3(p.x + dx, p.y + 1.7, p.z + dz), new T.Vector3(0, -1, 0)).intersectObject(m.root, true).find((h) => ((h.object as T.Mesh).material as T.Material).colorWrite); if (hit) gaps.push(hit.point.y - p.y); }

@@ -167,7 +167,7 @@ test("연결 — 대포 종류는 presence 와 쏜 소식에 실리고, 다른 �
   assert.ok(sc.includes("pickTarget(s, [...others.everyone().values()], K.range)") && sc.includes("hitOdds(tg.dist, tg.v, K)") && sc.includes('t - gunAt < G.reload ? "reload"') && sc.includes("(t - gunAt) / G.reload"));
   assert.ok(sc.includes('if (K.shot !== "beam" && e.age >= K.fly)') && sc.includes("shots.fire(from, aim, off, K.fly - age, K.fly, done, K.shot);") && sc.includes("new Beams(low ? 3 : 6, !!start.reduced)"));
   assert.ok(sc.includes("myGun.root.visible = gunOn || !!tryG;"), "고르는 창에서는 스위치가 꺼져 있어도 보인다");
-  assert.ok(vg.includes("gun: gunNow.current, hp: h.gun ? hpPct(h.gun.hp, h.gun.max) : undefined };") && vg.includes("gun: gunNow.current, look:") && vg.includes("useEffect(() => { gunNow.current = myGun; game.current?.setGun(myGun); }, [myGun, ready]);"));
+  assert.ok(vg.includes("gun: gunNow.current, hp: h.gun ? hpPct(h.gun.hp, h.gun.max) : undefined, wd: h.gun?.holes };") && vg.includes("gun: gunNow.current, look:") && vg.includes("useEffect(() => { gunNow.current = myGun; game.current?.setGun(myGun); }, [myGun, ready]);"));
   assert.ok(vg.includes("act((x) => (own ? pickGun(x, key, who) : buyGun(x, key, who)))"), "사기 · 고르기는 섬 저장 한 길로"); assert.ok(vg.includes('{sea.cannonOn ? "배 · 대포" : "배 고르기"}') && vg.includes('sheet === "boats" && sea.cannonOn ?'), "스위치가 꺼져 있으면 대포 칸이 없다");
   assert.ok(vg.includes("{gunOf(myGun).tag}<i><b ref={bind(\"gunLoad\")} /></i>"));
   for (const [n, s] of [["seaguns", src("./seaguns.ts")], ["cannon", cn]] as const) assert.ok(!/Audio|AudioContext|\.play\(|new Howl|\.mp3|\.ogg|\.wav/.test(s), `${n}: 소리 없음`);

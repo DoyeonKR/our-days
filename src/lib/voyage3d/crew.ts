@@ -21,6 +21,7 @@ type Spot3 = readonly [number, number, number];
 export const CREW_AT: Readonly<Record<string, readonly [Spot3, Spot3]>> = {
   raft: [[-1.95, 0.29, 0.5], [0.7, 0.27, -0.4]], rowboat: [[-0.55, 0.15, -0.05], [1.47, 0.45, -0.15]], tongtong: [[0.2, 0.82, 0.45], [1.92, 0.87, -0.55]], fisher: [[0.53, 0.93, 0.6], [2.35, 1.4, -0.7]],
   yacht: [[2.37, 1.27, 0.62], [3.97, 1.3, -0.62]], speed: [[-2.65, 0.92, 0.55], [-0.95, 0.92, -0.55]], explorer: [[4.98, 2.63, 1.35], [6.62, 3.1, -1.05]], cruise: [[10.38, 4.2, 1.7], [12.02, 4.34, -1.7]],
+  duck: [[-1.12, 0.29, 0.3], [-1.12, 0.29, -0.3]], rib: [[-2.05, 0.36, 0.5], [1.02, 0.41, -0.1]], catamaran: [[-4.2, 1.3, 2.62], [-4.2, 1.3, -2.62]], galleon: [[0.75, 1.98, 1.7], [3.4, 2.14, -1.75]], turtle: [[-10.3, 2.29, 1.9], [-7.6, 2.28, -2.0]],
 };
 export const crewSpot = (boat: string, side: 1 | -1, out: T.Vector3) => out.fromArray((CREW_AT[boat] ?? CREW_AT.raft)[side > 0 ? 0 : 1] as [number, number, number]);
 export class Crew {

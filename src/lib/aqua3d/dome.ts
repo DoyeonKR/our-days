@@ -1,5 +1,6 @@
 import * as T from "three";
 import { WORLD } from "./world.ts";
+import { domeHouse } from "./glasshouse.ts";
 import { asset } from "../base.ts";
 import type { Obstacle } from "./habits.ts";
 
@@ -74,12 +75,9 @@ export function makeDome(opts: { front: number; wide: number; top: number; water
     root.add(holder);
   }
 
-  // 밖에서만 보이는 굵은 금빛 뼈대(2026-12-30) — 안에서는 가는 줄이어야 시야를 안 막지만, 그 굵기로는 밖에서 돔이 있는지도 몰랐다
-  const shell = new T.Group(), beam = new T.TorusGeometry(R + 0.06, 0.09, 6, 40, Math.PI / 2);
-  geometries.push(beam);
-  for (let i = 0; i < 12; i++) { const o = new T.Mesh(beam, ribMetal), holder = new T.Group(); o.raycast = () => {}; o.position.y = floor; holder.rotation.y = (i / 12) * Math.PI * 2; holder.add(o); shell.add(holder); }
-  for (const a of [0.42, 0.86]) { const g = new T.TorusGeometry((R + 0.06) * Math.cos(a), 0.07, 6, 64); geometries.push(g); const o = new T.Mesh(g, ribMetal); o.raycast = () => {}; o.rotation.x = Math.PI / 2; o.position.y = floor + (R + 0.06) * Math.sin(a); shell.add(o); }
-  root.add(shell);
+  // 밖에서만 보이는 겉(2026-12-30) — 안에서는 가는 줄이어야 시야를 안 막지만, 그 굵기로는 밖에서 돔이 있는지도 몰랐다. 금빛 굵은 띠를 둘렀더니 철사 공 같아서 각진 유리판 · 밝은 쇠 뼈대 · 안에서 새는 불빛으로 바꿨다(glasshouse.ts)
+  const house = domeHouse(R, floor, DOME_H);
+  root.add(house.root);
 
   // 둥근 관람 바닥 + 빛 고리
   const stone = new T.MeshStandardMaterial({ color: 0x2c2f48, roughness: 0.35, metalness: 0.4, emissive: 0x120d30, emissiveIntensity: 0.6 });
@@ -119,7 +117,7 @@ export function makeDome(opts: { front: number; wide: number; top: number; water
       time.value = t;
       if (!sea.uniforms.ready.value && opts.scenery) { const tx = opts.scenery(); if (tx) { sea.uniforms.scenery.value = tx; sea.uniforms.ready.value = 1; } }
     },
-    setInside(on) { seaWall.visible = on; shell.visible = !on; },
-    dispose() { gone = true; photo?.dispose(); geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
+    setInside(on) { seaWall.visible = on; house.root.visible = !on; },
+    dispose() { gone = true; photo?.dispose(); house.dispose(); geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
   };
 }

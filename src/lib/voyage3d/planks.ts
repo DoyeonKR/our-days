@@ -3,7 +3,7 @@
 import * as T from "three";
 
 const N = 18, WOOD = [0x8a5a32, 0x6e4526, 0xb07c48, 0xd8cfc0];
-const Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), K = new T.Vector3(), M = new T.Matrix4();
+const Q = new T.Quaternion(), E = new T.Euler(), P = new T.Vector3(), K = new T.Vector3(), M = new T.Matrix4(), TINT = new T.Color();
 
 export class Planks {
   mesh: T.InstancedMesh; private i = 0;
@@ -14,7 +14,8 @@ export class Planks {
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.name = "planks";
   }
   /** (x, y, z) 에서 n 조각 — (nx, nz) 는 배가 밀리는 쪽. 조각은 이음매를 따라 양옆으로 갈라져 튄다 · power 0 ~ 1 */
-  burst(x: number, y: number, z: number, nx: number, nz: number, n: number, power: number, w = 0.5, big = 0) {
+  burst(x: number, y: number, z: number, nx: number, nz: number, n: number, power: number, w = 0.5, big = 0, tint?: readonly number[]) {
+    /* 부서진 배의 색으로 — 겉칠과 속살을 섞는다 */ if (tint && n > 0) { for (let q = 1; q <= n; q++) this.mesh.setColorAt((this.i + q) % N, TINT.setHex(q % 5 === 0 ? 0x3a2c20 : tint[q % tint.length])); this.mesh.instanceColor!.needsUpdate = true; }
     for (; n > 0; n--) {
       const i = this.i = (this.i + 1) % N, j = i * 3, side = (n % 2 ? 1 : -1) * (0.4 + Math.random() * 0.8), back = Math.random() - 0.35, s = (2.6 + 3.4 * power) * (1 + big * 0.9);
       this.life[i] = 3.4 + Math.random() * 1.6; this.wet[i] = 0; this.k[i] = (0.45 + Math.random() * 0.75) * (1 + big * 0.9);

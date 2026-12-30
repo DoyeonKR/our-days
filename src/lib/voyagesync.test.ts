@@ -88,7 +88,7 @@ test("같은 바다의 몸짓 · 큰 파도 · 가라앉기 — 숫자만 싣고
   assert.match(scene, /roll = r \* r \* \(3 - 2 \* r\) \* 1\.35 \* sinkRoll/);
 });
 
-/* 자동 항해 — 실제 땅 · 실제 배 물리로 항구에서 낚시터마다, 배 여덟 척 모두 */
+/* 자동 항해 — 실제 땅 · 실제 배 물리로 항구에서 낚시터마다, 배 열세 척 모두 */
 function sail(boatKey: string, to: (typeof PLACES)[number]) {
   const boat = BOATS.find((b) => b.key === boatKey)!, zone = zoneOf(to);
   let s: Sail = startSail(startPose(HOME_KEY), boat);
@@ -107,7 +107,7 @@ function sail(boatKey: string, to: (typeof PLACES)[number]) {
   }
   return { arrived, rings: rings.length, passedRings: rings0, crash, at: s };
 }
-test("자동 항해 — 항구에서 낚시터 열일곱 곳 모두, 배 여덟 척 모두 닿아 멈춘다", () => {
+test("자동 항해 — 항구에서 낚시터 열일곱 곳 모두, 배 열세 척 모두 닿아 멈춘다", () => {
   const spots = PLACES.filter((p) => p.key !== HOME_KEY), fails: string[] = []; let rings = 0, through = 0, crashes = 0;
   for (const b of BOATS) for (const p of spots) { const r = sail(b.key, p); rings += r.rings; through += r.passedRings; crashes += r.crash; if (!r.arrived) fails.push(`${b.key}→${p.key}`); }
   console.log(`  ${BOATS.length * spots.length}길 · 고리 ${through}/${rings} 지남 · 세게 부딪힘 ${crashes}`);

@@ -8,7 +8,9 @@ import { untoned } from "./post.ts";
 import type { Outfit } from "../voyagewear.ts";
 import type { Pos } from "../searoom.ts";
 import { Hero, type HeroState } from "./hero.ts";
-import { makeBoat, type BoatModel } from "./boats.ts";
+import { furlSails, hulkOf, makeBoat, type BoatModel } from "./boats.ts";
+import { Wreck } from "./wreck.ts";
+import { listOf, sagOf } from "../seawreck.ts";
 import { disposeTree } from "./kit.ts";
 import { mountGun, type Gun } from "./cannon.ts";
 import type { SeaLife } from "./life.ts";
@@ -20,12 +22,12 @@ import { HOIST_S, handSpot, hoistPath } from "./landing.ts";
 import { farSpot, farText } from "../seafollow.ts";
 import { Lurch } from "../seabump.ts";
 
-export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; /** hull left, percent 0-100 - missing = unknown (an older screen): no bar */ hp?: number; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
+export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; /** hull left, percent 0-100 - missing = unknown (an older screen): no bar */ hp?: number; /** 구멍 자리(lib/seawreck) — 옛 화면은 없다 */ wd?: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
   act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
 type Gear = { cord: Cord; line: T.Mesh; bob: T.Mesh; cast: number };
-type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; /** 부딪혀 기우뚱하는 몫(seabump) */ rock: Lurch; fresh: boolean; gun?: Gun | null; /** 돛을 접은 몫 · 낚시하는 쪽 난간을 내린 몫(0 ~ 1) */ furl: number; rail: number; /** 대결 상대라 가까이 보는 모델로 바꾼 배인가 — 빌린 배가 아니라 내려놓을 때 치운다 */ own?: boolean };
+type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; /** 부딪혀 기우뚱하는 몫(seabump) */ rock: Lurch; fresh: boolean; gun?: Gun | null; /** 돛을 접은 몫 · 낚시하는 쪽 난간을 내린 몫(0 ~ 1) */ furl: number; rail: number; /** 대결 상대라 가까이 보는 모델로 바꾼 배인가 — 빌린 배가 아니라 내려놓을 때 치운다 */ own?: boolean; /** 부서진 겉모습(wreck) · 기운 각 · 내려앉은 깊이 */ wreck?: Wreck; list: number; sag: number };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
 /** 품질 단계(0 좋음 ~ 3 낮음)마다 그리는 남의 배 · 사람 수. 사람은 낮은 단계에서도 가장 가까운 몇은 그린다(2026-12-22) —
@@ -136,6 +138,7 @@ export class Others {
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
   /** 모든 사람의 지금 자리(그리지 않는 사람도 — 대포가 겨눌 곳 · 포탄이 나오는 곳, 2026-12-23). down 은 가라앉는 중 · 사라진 배 */
   private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }>();
+  wreckOf(tag: string) { return this.slots.get(tag)?.wreck ?? null; }
   where(tag: string) { return this.pos.get(tag) ?? null; }
   /** 그리고 있는 그 배의 길이(m) — 그리지 않는 배면 돛단배쯤 */
   lengthOf(tag: string) { return this.slots.get(tag)?.boat.len ?? 8; }
@@ -179,7 +182,7 @@ export class Others {
       if (s && s.boat.key !== o.b) { this.drop(o.t, s); s = undefined; }
       if (!s) {
         const had = this.life.has(o.b), boat = this.life.lend(o.b, !built); if (!boat) continue; if (!had) built = true;
-        const label = nameTag(o.n); s = { boat, hero: null, look: "", label, name: o.n, t: 0, bub: null, until: 0, glad: 0, em: null, gear: null, pitch: 0, roll: 0, rock: new Lurch(), fresh: true, furl: 0, rail: 0 }; this.slots.set(o.t, s); this.root.add(boat.root); this.labels.add(label);
+        const label = nameTag(o.n); s = { boat, hero: null, look: "", label, name: o.n, t: 0, bub: null, until: 0, glad: 0, em: null, gear: null, pitch: 0, roll: 0, rock: new Lurch(), fresh: true, furl: 0, rail: 0, list: listOf(o.wd ?? "", o.hp), sag: sagOf(o.hp, boat.len) }; this.slots.set(o.t, s); this.root.add(boat.root); this.labels.add(label);
         if (!this.warmed) { this.warmed = true; this.warm(label); }
       }
       if (s.name !== o.n) { this.labels.remove(s.label); dropTag(s.label); s.label = nameTag(o.n); s.name = o.n; this.labels.add(s.label); }
@@ -192,6 +195,8 @@ export class Others {
       // 가라앉기 — 그 사람 화면과 같은 몸짓(처음 1.4초에 옆으로 뒤집히고 점점 빨리 물속으로), 다 가라앉으면 집에서 다시 나올 때까지 숨긴다
       const sk = o.sink?.() ?? null; m.root.visible = !sk?.gone; if (!sk) this.seen.push({ t: o.t, x: p.x + s.rock.sx, z: p.z + s.rock.sz, wx: s.rock.wx, wz: s.rock.wz, h: p.h, v: p.v, len: m.len, beam: m.beam, fish: o.s === "fish" || !!o.fishing?.(), pod: !!o.pod?.(), hp: o.hp });
       if (sk && !sk.gone) { const k = Math.min(1, sk.t / SINK_S), r = Math.min(1, sk.t / 1.4); m.root.position.y -= k * k * (m.len * 0.35 + 3.5); m.root.rotation.x += r * r * (3 - 2 * r) * 1.35 * sk.roll; m.root.rotation.z += Math.min(1, sk.t / 2.5) * 0.45; }
+      // 부서진 배 — 그 사람이 알려 준 체력(q)과 구멍 자리(d)로, 그 사람 화면과 같은 모습
+      { const pct = cap.gun ? o.hp ?? 100 : 100, wd = o.wd ?? "", still = o.s === "fish" || !!o.fishing?.(); s.list += (listOf(wd, pct) * (still ? 0.4 : 1) - s.list) * (1 - Math.exp(-dt * 1.6)); s.sag += (sagOf(pct, m.len) - s.sag) * (1 - Math.exp(-dt * 1.2)); m.root.rotation.x += s.list; m.root.position.y -= s.sag; if (pct < 100 || s.wreck) { s.wreck ??= new Wreck(hulkOf(m)); s.wreck.set(wd, pct); s.wreck.place(); } }
       // 사람 — 가까운 사람만, 한 프레임에 한 명만 짓는다
       const isFocus = o.t === cap.focus; this.trim(s, o.s === "fish" || isFocus || !!o.fishing?.(), isFocus, dt, !!cap.still);
       const want = isFocus || (d < HERO_RANGE && heroes < cap.heroes), key = want ? lookKey(o.l) : "";
@@ -251,20 +256,20 @@ export class Others {
    *  펼친 돛이 화면을 벽처럼 막고 난간이 다리 앞을 지났다(2026-12-27). 빌려 쓴 배라 돌려줄 때(drop) 되돌린다 */
   private trim(s: Slot, fish: boolean, focus: boolean, dt: number, still: boolean) {
     const m = s.boat, e = still ? 1 : 1 - Math.exp(-dt * 2.2), was = s.furl, wasR = s.rail; s.furl += ((fish ? 1 : 0) - s.furl) * e; s.rail += ((focus ? 1 : 0) - s.rail) * (still ? 1 : 1 - Math.exp(-dt * 6));
-    if (Math.abs(s.furl - was) > 1e-5) { if (m.key === "yacht") m.sails.forEach((o, i) => { if (i) o.scale.x = 1 - s.furl * 0.9; else o.scale.y = 1 - s.furl * 0.93; }); else if (m.key === "raft") m.sails.forEach((o) => { const k = 1 - s.furl * 0.86; o.scale.y = k; o.position.y = 1.2 + 1.5 * (1 - k); }); }
+    if (Math.abs(s.furl - was) > 1e-5) { furlSails(m, s.furl); }
     if (Math.abs(s.rail - wasR) > 1e-5) { const r = m.rails[1], k = s.rail * s.rail * (3 - 2 * s.rail); if (r) { r.position.y = -RAIL_DROP * k; r.visible = s.rail < 0.999; } } /* 사람은 늘 +z 쪽 뱃전에 선다(아래 at3) */
   }
   /** 접은 돛 · 내린 난간을 처음대로 — 빌린 배를 돌려주기 전에 */
-  private untrim(s: Slot) { if (s.furl <= 0 && s.rail <= 0) return; s.furl = 0; s.rail = 0; const m = s.boat; if (m.key === "yacht") m.sails.forEach((o, i) => { if (i) o.scale.x = 1; else o.scale.y = 1; }); else if (m.key === "raft") m.sails.forEach((o) => { o.scale.y = 1; o.position.y = 1.2; }); const r = m.rails[1]; if (r) { r.position.y = 0; r.visible = true; } }
+  private untrim(s: Slot) { if (s.furl <= 0 && s.rail <= 0) return; s.furl = 0; s.rail = 0; const m = s.boat; furlSails(m, 0); const r = m.rails[1]; if (r) { r.position.y = 0; r.visible = true; } }
   /** 대결 상대의 배는 가까이서 보는 모델로 바꾼다(2026-12-27) — 오가는 배(far)는 난간이 뱃몸과 한 통이라 내릴 수 없고 잔부품도 빠져 있는데, 대결 화면은 상대를 바로 앞에서 본다.
    *  한 번 짓는 값은 대결 3초 세기 동안 치른다. 재질 종류는 내 배와 같아 셰이더를 새로 굽지 않는다. 그림자는 오가는 배처럼 드리우지 않는다 */
   private closeUp(s: Slot, key: string) {
     const old = s.boat, nb = makeBoat(key); nb.root.traverse((o) => { o.castShadow = false; });
     if (s.hero) { old.root.remove(s.hero.root); nb.root.add(s.hero.root); } if (s.gun) s.gun.root.visible = false; s.gun = undefined;
-    this.untrim(s); nb.root.position.copy(old.root.position); nb.root.rotation.copy(old.root.rotation); old.root.visible = true; this.root.remove(old.root); this.life.give(old); this.root.add(nb.root); s.boat = nb; s.own = true;
+    this.untrim(s); s.wreck?.free(); s.wreck = undefined; nb.root.position.copy(old.root.position); nb.root.rotation.copy(old.root.rotation); old.root.visible = true; this.root.remove(old.root); this.life.give(old); this.root.add(nb.root); s.boat = nb; s.own = true;
   }
   private drop(tag: string, s: Slot) {
-    this.untrim(s);
+    this.untrim(s); s.wreck?.free(); s.wreck = undefined;
     if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
     if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
     if (s.gear) { this.root.remove(s.gear.line, s.gear.bob); s.gear.line.geometry.dispose(); }

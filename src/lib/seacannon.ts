@@ -16,8 +16,8 @@ export const GUN_HP = BOATS[0].hp, GUN_RANGE = 140, GUN_RELOAD_S = 2.6, GUN_FLY_
 /** 배마다의 체력(2026-12-23 "비싼 배일수록 체력도 더 많아지는 구조") — 배 표(voyage.ts BOATS 의 hp)가 정본이다. 모르는 배는 뗏목 */
 export const BOAT_HP: Readonly<Record<string, number>> = Object.fromEntries(BOATS.map((b) => [b.key, b.hp]));
 export const boatHp = (key: string | null | undefined): number => boatOf(key).hp;
-/** 되살아난 뒤 안 맞는 시간 · 안 맞고 버티면 체력의 3분의 1이 고쳐지는 시간 · 우리 항구 앞바다(안전한 곳) 반지름 · 겨눌 배가 없을 때 포탄이 나가는 거리 */
-export const GUN_SHIELD_S = 10, GUN_MEND_S = 25, HARBOR_R = 160, GUN_FREE_M = 90;
+/** 되살아난 뒤 안 맞는 시간 · 우리 항구 앞바다(안전한 곳) 반지름 · 겨눌 배가 없을 때 포탄이 나가는 거리 */
+export const GUN_SHIELD_S = 10, HARBOR_R = 160, GUN_FREE_M = 90;
 /** 같은 사람의 포탄을 다시 받아 주는 간격(장전보다 조금 짧게 — 늦게 온 소식을 버리지 않게) */
 export const FIRE_HEAR_MS = GUN_RELOAD_S * 1000 - 700;
 /** 대포마다의 그 간격 · 보내는 쪽이 지키는 간격(화면의 장전보다 조금 짧게) */
@@ -45,8 +45,7 @@ export const newHull = (now: number, shield = false, max = GUN_HP): Hull => ({ h
 export const hullSafe = (h: Hull, now: number) => now < h.shield;
 /** dmg — 그 대포의 한 방 피해(seaguns 의 dmg). 한 방은 그 배의 가득 찬 체력보다 늘 작다 — 가득 찬 몸이 한 방에 가라앉는 일은 없다 */
 export const hullHit = (h: Hull, now: number, dmg = 34): Hull => ({ ...h, hp: Math.max(0, h.hp - Math.max(1, Math.min(h.max - 1, Math.round(dmg)))), at: now });
-/** 안 맞고 GUN_MEND_S 를 버티면 가득 찬 체력의 3분의 1이 고쳐진다(큰 배도 다 고치는 데 걸리는 시간은 같다) */
-export const hullMend = (h: Hull, now: number): Hull => (h.hp >= h.max || h.hp <= 0 || now - h.at < GUN_MEND_S ? h : { ...h, hp: Math.min(h.max, h.hp + Math.ceil(h.max / 3)), at: now });
+/* 체력은 시간이 지나도 차지 않는다(2026-12-30 [사용자: "체력은 꼭 그 가게 중앙 가야 차는걸로 시간지나면 차는게 아니고"]) — 고치기 · 부서지기는 seawreck.ts */
 /** 배를 갈아탔다 — 남은 비율을 그대로 옮긴다(체력이 낮을 때 큰 배로 갈아타 고치지 못하게) */
 export const hullSwap = (h: Hull, max: number): Hull => (h.max === max ? h : { ...h, max, hp: h.hp <= 0 ? 0 : Math.max(1, Math.round((h.hp / h.max) * max)) });
 /** 남은 체력을 백분율로(1 ~ 100, 가라앉았으면 0) — 위치 소식의 q 칸에 싣는다. 다른 사람은 이 값으로 겨눈 배의 체력 막대를 그린다 */

@@ -1,4 +1,4 @@
-/* 배의 부품 — 선체 겉판 · 뱃전 · 창을 뚫은 벽 · 지붕 · 난간 · 갑판 장비. 배 여덟 척(boats.ts)이 같이 쓴다. 앞 +X · 위 +Y · 오른쪽 +Z.
+/* 배의 부품 — 선체 겉판 · 뱃전 · 창을 뚫은 벽 · 지붕 · 난간 · 갑판 장비. 배 열세 척(boats.ts · fleet.ts)이 같이 쓴다. 앞 +X · 위 +Y · 오른쪽 +Z.
    장난감처럼 보이던 까닭 넷을 여기서 푼다: 칠 경계가 번짐(띠마다 따로 짠다) · 뱃전에 두께가 없음(안벽과 덮개) · 창이 벽 위의 네모(구멍을 뚫고 유리를 안으로 물린다) · 모서리가 칼날(둥글린 덩어리). */
 import * as T from "three";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";

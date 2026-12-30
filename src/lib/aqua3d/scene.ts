@@ -233,7 +233,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const tintReg=decorTints();
   const collectBorrowed=(o:T.Object3D)=>{const mesh=o as T.Mesh;if(!mesh.isMesh||!o.userData.glbShared)return;borrowed.add(mesh.geometry);
     for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){borrowed.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)borrowed.add(v);}};
-  let tunnel:Tunnel|null=null,inTunnel=false,deep=1,deepTier=1,giants:Giants|null=null,dome:Dome|null=null,inDome=false,domeYaw=0;
+  let tunnel:Tunnel|null=null,inTunnel=false,deep=1,deepTier=1,giants:Giants|null=null,dome:Dome|null=null,inDome=false,houseIn=false,domeYaw=0;
   let closeWater:(()=>void)|null=null;
   let start:{x:number;y:number;angle:number;pitch:number;pan:number;yaw:number;touch?:number}|null=null;
   // 홈 화면(hero)은 세로로 미는 손가락을 페이지에 내준다(2026-12-30) — 자유 시점의 none 이 홈에도 걸려, 첫 화면 절반인 수조 위에서 밀면 홈이 전혀 안 내려갔다(300px 밀어 0px).
@@ -1230,7 +1230,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       if(wantWhale){const g=giants;void glb.load("fish",FAR_WHALE).then(src=>{if(!farWhaleHeld&&src)farWhaleHeld=true;else if(src)glb.release("fish",FAR_WHALE);if(disposed||!src||giants!==g)return;queueSwap(()=>{if(giants!==g)return;const inner=glb.instance(src),swim=fishMotion(inner,FAR_WHALE,FAR_WHALE),pose={x:0,y:0,z:0,dx:1,dy:0,dz:0,effort:1,turn:0,amp:1,pulse:0,ground:0,puff:-1,hover:0,dt:0};let at=-1;g.setBody(inner,t=>{pose.dt=at<0?0:clamp(t-at,0,.1);at=t;swim(t*.55,1,pose);});});});}}
     const nextIn=!!next.tunnel&&!!(tunnel||dome)&&!next.editing;
     if(nextIn!==inTunnel){inTunnel=nextIn;camera.fov=inTunnel?72:44;camera.updateProjectionMatrix();angle=0;pitch=0;}
-    {const was=inDome;inDome=inTunnel&&!!dome;dome?.setInside(inDome);if(was!==inDome)batchesDirty=true;} // 바깥 뼈대가 묶음으로 그려져, 숨긴 뒤 다시 묶어야 안에서 안 보인다
+    {const was=houseIn;inDome=inTunnel&&!!dome;houseIn=inTunnel;dome?.setInside(inDome);tunnel?.setInside(inTunnel);if(was!==houseIn)batchesDirty=true;} // 바깥 뼈대가 묶음으로 그려져, 숨긴 뒤 다시 묶어야 안에서 안 보인다
     // 터널 · 돔 · 자유 시점 안에선 위아래 끌기도 고개 돌리기다 — 캔버스의 pan-y(globals.css)면 브라우저가 세로 끌기를 페이지 스크롤로 가져가며 pointercancel 을 쏴서 위아래로 못 둘러봤다
     canvas.style.touchAction=touchRule();
     {const fov=inDome?DOME_FOV:inTunnel?72:44;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}}
