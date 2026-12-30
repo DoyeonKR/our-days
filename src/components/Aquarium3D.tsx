@@ -213,6 +213,6 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
       <span>원본과의 유사도 검수를 통과한 모델만 표시해요.<br/>보유 물고기는 그대로이며 아래 목록에서 확인할 수 있어요.</span>
     </div>}
     {view.editing && !error && <p className="aqua-hint">{view.preview ? "미리보기 · 아래에서 회전·크기를 조절하고 확정하세요" : view.placing ? "바닥을 눌러 장식을 미리 놓아 보세요" : "장식을 눌러 선택하세요"}</p>}
-    {chrome && !view.editing && ready && !error && !replaying && <span className="aqua-3d-guide" aria-hidden>{view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "끌어서 한 바퀴 둘러보기 · 물고기를 누르면 그쪽을 봐요" : "끌어서 둘러보기 · 물고기를 누르면 올려다봐요") : (freeCam || full ? "드래그로 자유 회전 · 두 손가락/휠로 확대·축소" : close ? "좌우로 드래그해 둘러보기" : "물고기를 누르면 다가가요 · 끌어서 둘러보기")}</span>}
+    {chrome && !view.editing && ready && !error && !replaying && <span className="aqua-3d-guide" aria-hidden>{view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "끌어서 한 바퀴 둘러보기 · 물고기를 누르면 그쪽을 봐요" : "끌어서 둘러보기 · 물고기를 누르면 올려다봐요") : (hero ? "옆으로 밀면 돌아봐요 · 두 손가락으로 가까이" : freeCam || full ? "드래그로 자유 회전 · 두 손가락/휠로 확대·축소" : close ? "좌우로 드래그해 둘러보기" : "물고기를 누르면 다가가요 · 끌어서 둘러보기")}</span>}
   </div>;
 }

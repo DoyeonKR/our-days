@@ -380,7 +380,10 @@ test("따라가기 — 깊은 수조 끝까지 · 초점은 물고기 몸 · 카
 });
 
 test("터널 · 돔 안에선 위아래 끌기를 브라우저가 가져가지 않는다 · 돔은 폰에서 물고기가 주인공", () => {
-  assert.match(scene, /canvas\.style\.touchAction=inTunnel\?"none":"";/);
+  // 2026-12-30: 규칙을 touchRule 하나로 모았다 — 터널 · 사진 · 전체 화면 자유 시점은 그대로 none, 홈 수조만 pan-y(위아래는 페이지가 스크롤)
+  assert.match(scene, /const touchRule=\(\)=>inTunnel\|\|photoOn\|\|\(state\.freeCam&&!state\.hero\)\?"none":state\.hero\?"pan-y":"";/);
+  assert.equal(scene.split("canvas.style.touchAction=touchRule();").length, 3, "자리 바꿀 때 · 사진 모드에서 나올 때 둘 다 같은 규칙");
+  assert.doesNotMatch(scene, /touchAction=(?!touchRule|"none")/, "규칙을 비켜 가는 자리가 있다");
   const raw = read("src/lib/aqua3d/scene.ts");
   const m = /const DOME_EYE = ([\d.]+), DOME_UP = ([\d.]+), DOME_FOV = (\d+), TUNNEL_UP = ([\d.]+);/.exec(raw);
   assert.ok(m, "안에서 보기 값");

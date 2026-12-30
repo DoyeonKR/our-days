@@ -155,7 +155,7 @@ import { startNativePush } from "@/lib/nativepush";
 import { pageScrollTo, pageScrollToTop } from "@/lib/pageScroll";
 import { recapPopupAllowed, recapPopupMonth, recapPopupSeen } from "@/lib/recappopup";
 import TabHeader from "@/components/TabHeader";
-import HomeExperience, { HomeCommandCards } from "@/components/HomeExperience";
+import HomeExperience, { HomeCommandCards, HomeMemories } from "@/components/HomeExperience";
 import SharedAppearanceProvider from "@/components/SharedAppearanceProvider";
 import { HomeNextPlan, HomeJournalEnd } from "@/components/HomeFollowUp";
 import BottomNav from "@/components/BottomNav";
@@ -1382,13 +1382,6 @@ export default function Home() {
         nDays={nDays}
         startLabel={start.replaceAll("-", ".")}
         coverUrl={coverUrl}
-        photos={homePhotos.map((p) => ({
-          id: p.id,
-          url: p.url,
-          path: p.thumbPath,
-          date: kstMonthDay(p.created_at), // "08.03" — KST 날짜(UTC 문자열을 자르면 아침 9시 전 사진이 하루 이르다)
-        }))}
-        onPhotoExpired={async (path) => (await resignPaths([path]).catch(() => ({} as Record<string, string>)))[path] ?? null}
         nextDday={nextMs ? { label: nextMs.label, dday: nextMs.dday } : null}
         annivToday={anniversaryToday(upcoming)}
         active={view === "home"}
@@ -1455,6 +1448,19 @@ export default function Home() {
           예전엔 홈에도 목록(편집·삭제 버튼까지)이 있어서 같은 일정을 고치는 곳이 둘이었다. */}
       {/* 다가오는 일정이 없으면 카드째 숨긴다 — 빈 카드의 '일정 추가하기'가 바로 위 빠른 실행 '일정 추가'와 같은 일을 했다(2026-10-30 UX 점검) */}
       {nextMs && <HomeNextPlan event={nextMs || null} onOpen={() => { goPlan("cal"); if (nextMs.event) setPlanFocus({ id: nextMs.event.id, ts: Date.now() }); }} onAdd={() => openAddEvent(undefined, "plan")} />}
+
+      {/* 최근 사진 한 줄 — 매일 하는 일 · 다음 일정 뒤(2026-12-30 홈 개편. 예전엔 수조 바로 아래에서 342px 를 차지했다) */}
+      <HomeMemories
+        coverUrl={coverUrl}
+        photos={homePhotos.map((p) => ({
+          id: p.id,
+          url: p.url,
+          path: p.thumbPath,
+          date: kstMonthDay(p.created_at), // "08.03" — KST 날짜(UTC 문자열을 자르면 아침 9시 전 사진이 하루 이르다)
+        }))}
+        onPhotoExpired={async (path) => (await resignPaths([path]).catch(() => ({} as Record<string, string>)))[path] ?? null}
+        onGoAlbum={() => goRecords("photos")}
+      />
 
       {/* 작년 오늘 한 장 — 지난해들의 오늘 남긴 기록이 있는 날에만(전부는 기록 › 추억) */}
       {coupleId && <MemoryTeaser coupleId={coupleId} onOpen={() => goRecords("memories")} />}

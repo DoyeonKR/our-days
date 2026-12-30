@@ -16,8 +16,8 @@ import { useMyUid } from "@/lib/useMyUid";
 import { sendEventPush } from "@/lib/notify";
 import { MicroIcon, MoodGlyph } from "@/components/PixelGlyph";
 
-export function HomeMoodFrame({ emoji, children }: {emoji:string; children:ReactNode}) {
-  return <section className="home-mood-card relative"><header className="home-card-title"><div><span className="home-feed-eyebrow">02 · 기분 한 줄</span><h3>마음에도, 날씨가 있어</h3><p>오늘의 나를 닮은 표정 하나.</p></div><MoodGlyph e={emoji} size={40}/></header>{children}</section>;
+export function HomeMoodFrame({ children }: { children: ReactNode }) {
+  return <section className="home-mood-card relative">{children}</section>;
 }
 
 export default function MoodLine({
@@ -31,8 +31,8 @@ export default function MoodLine({
   myUserId: string | null;
   myName: string;
   partnerName: string;
-  /** '오늘의 우리' 진행 표시용 — 오늘 내 기분을 골랐는가. */
-  onStatus?: (done: boolean) => void;
+  /** '오늘의 우리' 진행 표시용 — 오늘 내 기분을 골랐는가 · 접힌 줄에 쓸 한 줄 · 처음 다 받았는가. */
+  onStatus?: (done: boolean, note: string, ready: boolean) => void;
 }) {
   const today = useDayTick(); // 자정 넘어가면 프롬프트/오늘 판정 갱신
   // 렌더 순수성: Date.now() 는 state 로 — 날짜가 바뀔 때만 갱신하면 충분(분 단위 정확성 불필요)
@@ -44,6 +44,7 @@ export default function MoodLine({
   // 이거 없이 raw find(user_id !== myUserId) 쓰면 '상대가 뭘 골라도 첫 행으로 보이는' 회귀.
   const uid = useMyUid(myUserId);
   const [moods, setMoods] = useState<Mood[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false); // 한마디 보내는 중(동기 잠금)
   // 한마디 입력 = 채팅형 컴포즈 필드(항상 빈 상태에서 시작, 보내면 비워짐).
@@ -61,7 +62,8 @@ export default function MoodLine({
     const load = () =>
       getMoods(coupleId)
         .then((m) => !cancelled && setMoods(m))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => !cancelled && setLoaded(true));
     load();
     const unsub = subscribeMoods(coupleId, load);
     return () => {
@@ -76,10 +78,14 @@ export default function MoodLine({
   const partner = partnerRaw && isTodayMood(partnerRaw.updated_at, now) ? partnerRaw : null;
   const jinx = isJinx(mine, partner, now);
   const pickedToday = !!mine;
-  useEffect(() => {
-    onStatus?.(pickedToday);
-  }, [pickedToday, onStatus]);
   const chipOf = (e: string) => prompt.chips.find((c) => c.e === e) ?? null;
+  const said = (m: Mood) => chipOf(m.emoji)?.label ?? "한마디";
+  const who = (partnerName || "상대").trim();
+  const status = jinx ? "이심전심 — 같은 마음이에요" : [mine && `나 ${said(mine)}`, partner && `${who} ${said(partner)}`].filter(Boolean).join(" · ") || prompt.q;
+  const ready = loaded && !!uid;
+  useEffect(() => {
+    onStatus?.(pickedToday, status, ready);
+  }, [pickedToday, status, ready, onStatus]);
 
   // ⚠ 내 행동(칩/한마디)의 화면 반영을 realtime 소켓에 맡기지 않는다 — 모바일 PWA 는 소켓이
   // 수시로 죽어 '골라도 하이라이트 안 뜸 / 저장한 한마디 사라짐'(사용자 리포트)이 됐다.
@@ -141,7 +147,7 @@ export default function MoodLine({
   }
 
   return (
-    <HomeMoodFrame emoji={mine?.emoji ?? "☀️"}>
+    <HomeMoodFrame>
       {/* 이심전심 — 은은한 배경 하트 글로우 */}
       {jinx && (
         <span

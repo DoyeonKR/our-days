@@ -176,7 +176,7 @@ export default function HomeWorld({
     <section
       ref={sceneRef}
       className={sceneOnly ? "home-scene-v3 relative overflow-hidden" : "relative -mx-5 mb-5 overflow-hidden rounded-b-[32px] shadow-[var(--shadow-lg)]"}
-      style={sceneOnly ? { height: "min(46vh, 380px)", minHeight: 320 } : { height: "min(58vh, 600px)", minHeight: 470 }}
+      style={sceneOnly ? { height: "var(--home-hero-h, min(46vh, 380px))" } : { height: "min(58vh, 600px)", minHeight: 470 }}
       aria-label="우리의 세계"
     >
       {/* 원화가 오기 전 자리 — 같은 그림의 32×48 축소판을 도트 그대로 깐다(lib/heroPreview).

@@ -27,7 +27,9 @@ test("홈 — 같은 일을 하는 버튼을 두 번 두지 않는다 · 끝맺�
   assert.match(page, /\{nextMs && <HomeNextPlan /, "다가오는 일정이 없을 때 빈 카드의 '일정 추가하기'가 빠른 실행 '일정 추가'와 겹친다");
   assert.ok(page.indexOf("<HomeJournalEnd") > page.indexOf("<CoupleSync"), "끝맺음 카드가 쿡 찌르기보다 위에 있다");
   const together = code("components", "TodayTogether.tsx");
-  assert.match(together, /\{n < STEPS\.length && <ol className="home-daily-steps"/, "다 끝난 날에도 진행 칩이 카드 셋을 한 번 더 말한다");
+  // 2026-12-30 홈 개편: 진행 칩 줄을 아예 없앴다 — 접히는 줄 셋의 머리가 그 일을 한다(진행을 말하는 곳은 고리 하나)
+  assert.doesNotMatch(together, /home-daily-steps|home-daily-meter/, "진행 칩 · 막대가 줄 셋과 같은 말을 또 한다");
+  assert.equal(together.split('role="progressbar"').length, 2, "진행 고리는 하나");
 });
 
 test("홈 머리말은 한국어 · 상대가 없으면 하트도 없다", () => {

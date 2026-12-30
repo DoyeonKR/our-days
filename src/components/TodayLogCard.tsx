@@ -86,7 +86,6 @@ export function Mini({
 
 export function HomeLogFrame({ slot, children, onCapture, logged }: { slot:string; children:ReactNode; onCapture:()=>void; logged:boolean }) {
   return <section className="home-log-card">
-    <header className="home-card-title"><div><span className="home-feed-eyebrow">01 · 3초 로그</span><h3>우리의 하루, 두 장면</h3><p>멀리 있어도 지금을 나란히.</p></div><span className="home-feed-tag">{slot}</span></header>
     {children}
     {!logged && <button onClick={onCapture} className="tap home-feed-primary"><Icon name="camera" size={18}/>{slot} 3초 남기기<Icon name="plus" size={16}/></button>}
   </section>;
@@ -106,14 +105,15 @@ export default function TodayLogCard({
   myName: string;
   partnerName: string;
   onOpen: (openCapture?: boolean) => void; // true = 로그 탭 이동 + 현재 슬롯 촬영 즉시 오픈
-  /** '오늘의 우리' 진행 표시용 — 지금 슬롯(오전/오후)에 내가 남겼는가. '3초 남기기' 버튼과 같은 기준이다. */
-  onStatus?: (done: boolean) => void;
+  /** '오늘의 우리' 진행 표시용 — 지금 슬롯(오전/오후)에 내가 남겼는가('3초 남기기' 버튼과 같은 기준) · 접힌 줄에 쓸 한 줄 · 처음 다 받았는가. */
+  onStatus?: (done: boolean, note: string, ready: boolean) => void;
 }) {
   // ⚠ 귀속 uid — prop null 이어도 저장 정체성과 같은 uid 로 복구(내 영상이 상대 칸에 뜨는 회귀 방지)
   const uid = useMyUid(myUserId);
   const [logs, setLogs] = useState<CoupleLog[]>([]);
   const [comments, setComments] = useState<LogComment[]>([]);
   const [now, setNow] = useState(() => new Date());
+  const [loaded, setLoaded] = useState(false); // 첫 조회가 끝났나(실패도 끝난 것) — 그 전엔 '안 남겼다'고 말하지 않는다
   const refreshRef = useRef<(() => void) | null>(null);
   // 서명URL 만료 등으로 영상 로드 실패 시 — 캐시 evict 후 재조회 (홈 카드 자가복구)
   const recover = (l?: CoupleLog | null) => {
@@ -128,7 +128,10 @@ export default function TodayLogCard({
         .then((l) => {
           if (!cancelled) setLogs(l);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
     const refresh = () => refreshRef.current?.();
     refresh();
     // 로그 탭(TodayLog)과 동시 마운트(keep-mounted) — 채널 키 분리 필수 (couple.ts 주석 참조)
@@ -182,14 +185,18 @@ export default function TodayLogCard({
   const todaySlotLogs = logs.filter((l) => l.log_date === today && l.slot === slot);
   const { mine, partner } = splitByOwner(todaySlotLogs, uid, (l) => l.created_by);
   const loggedNow = !!mine;
-  useEffect(() => {
-    onStatus?.(loggedNow);
-  }, [loggedNow, onStatus]);
   // 오전/오후 채움 도트용 — 오늘 전체 로그에서 사람×슬롯 집계
   const todayLogs = logs.filter((l) => l.log_date === today);
   // 오늘 올라온 로그(양쪽·양 슬롯)에 달린 댓글만 — 홈 카드는 '오늘'의 창이다.
   const todayLogIds = new Set(todayLogs.map((l) => l.id));
   const todayComments = comments.filter((c) => todayLogIds.has(c.log_id));
+  const who = (partnerName || "상대").trim();
+  const status = mine && partner ? `${slotLabel(slot)} · 둘 다 남겼어요` : mine ? `${slotLabel(slot)} · ${who} 기다리는 중` : partner ? `${who}의 ${slotLabel(slot)}이 도착했어요` : `${slotLabel(slot)}의 3초를 남겨 볼까요?`;
+  const note = todayComments.length ? `${status} · 댓글 ${todayComments.length}` : status;
+  const ready = loaded && !!uid;
+  useEffect(() => {
+    onStatus?.(loggedNow, note, ready);
+  }, [loggedNow, note, ready, onStatus]);
   const slotsOf = (isMine: boolean) => ({
     am: todayLogs.some((l) => l.slot === "am" && (uid ? (l.created_by === uid) === isMine : false)),
     pm: todayLogs.some((l) => l.slot === "pm" && (uid ? (l.created_by === uid) === isMine : false)),

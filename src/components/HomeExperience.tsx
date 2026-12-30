@@ -16,9 +16,8 @@ const HomeAquariumHero = dynamic(() => import("@/components/HomeAquariumHero"), 
 
 export function HomeCommandCards({ actions }: { actions: {label:string; icon:"pencil"|"plus"|"send"|"heart"; onClick:()=>void}[] }) {
   return <>{actions.map((item,index)=><button type="button" key={item.label} onClick={()=>{haptic(8);item.onClick();}} className={`tap home-command-card ${index === 0 ? "is-primary-action" : ""} ${index === 0 && actions.length > 2 ? "is-featured" : ""}`}>
-    <span className="home-command-icon"><Icon name={item.icon} size={index === 0 ? 22 : 20}/></span>
-    <span className="min-w-0"><strong>{item.label}</strong><small>{item.icon === "pencil" ? "오늘을 기억하는 가장 좋은 방법" : item.icon === "plus" ? "기다려지는 다음 약속" : item.icon === "send" ? "짧게 전하는 오늘의 마음" : "우리의 이야기를 시작해요"}</small></span>
-    <Icon name="chevronRight" size={16} className="home-command-arrow"/>
+    <span className="home-command-icon"><Icon name={item.icon} size={18}/></span>
+    <span className="min-w-0"><strong>{item.label}</strong></span>
   </button>)}</>;
 }
 
@@ -69,7 +68,7 @@ export default function HomeExperience(props:HomeProps) {
 }
 
 function PersonalHome(props:HomeProps & {storageKey:string}) {
-  const { me, partnerName, nDays, startLabel, photos, coverUrl, onGoAlbum, onOpenSettings, onOpenInbox, inboxUnread = 0 } = props;
+  const { me, partnerName, nDays, startLabel, onOpenSettings, onOpenInbox, inboxUnread = 0 } = props;
   const shared=useSharedAppearance();
   const [localAppearance,setAppearance]=useState<HomeAppearance>({...DEFAULT_HOME_APPEARANCE});
   const appearance=shared?.record.settings.home??localAppearance;
@@ -95,7 +94,6 @@ function PersonalHome(props:HomeProps & {storageKey:string}) {
     else try{if(!writeHomeAppearance(localStorage,props.storageKey,next))return false;}catch{return false;}
     setAppearance(normalizeHomeAppearance(next));setEditing(false);setSaved(true);return true;
   }
-  const memories = photos?.length ? photos.slice(0, 4) : coverUrl ? [{id:"cover",url:coverUrl,date:""}] : [];
   return <div className="home-experience-v3 home-experience-v5" data-home-font={appearance.font} data-home-align={appearance.align} data-home-accent={appearance.accent} data-home-tone={ambient.tone}>
     <header className="home-greeting-v3">
       {/* 맨 윗줄은 앱 이름과 버튼뿐 — 문구를 버튼 옆에 두면 남은 폭이 좁아 두 줄로 꺾이고, 가운데 정렬도 화면 가운데가 아니게 된다(2026-11-05) */}
@@ -134,7 +132,6 @@ function PersonalHome(props:HomeProps & {storageKey:string}) {
           )}
         </p>
         <span>{startLabel}부터</span>
-        {props.nextDday && <span className="home-next-tag">{props.nextDday.dday} · {props.nextDday.label}</span>}
       </div>
       {appearance.showDays && (
         <div className="home-milestone-bar" aria-label={`다음 이정표 ${milestone.label}`}>
@@ -162,15 +159,21 @@ function PersonalHome(props:HomeProps & {storageKey:string}) {
         {heroMode === "aqua" ? "계절 풍경" : "3D 수조"}
       </button>
     </div>
-    <section className="home-memory-v3" aria-label="최근 사진">
-      <div className="home-memory-head"><div><p className="home-kicker">OUR GALLERY</p><h2>아껴둔 우리의 장면</h2></div><button type="button" onClick={onGoAlbum} className="tap" aria-label="사진첩 모두 보기">모두 보기 <Icon name="chevronRight" size={14}/></button></div>
-      <button type="button" onClick={onGoAlbum} aria-label={memories.length ? `사진첩 열기, 최근 사진 ${memories.length}장` : "첫 사진을 남기러 사진첩 열기"} className={`tap home-memory-strip ${memories.length ? `has-${memories.length}` : "is-empty"}`}>
-        {memories.length ? memories.map((photo)=><span key={photo.id} className="home-memory-frame">
-          <MemoryPhoto url={photo.url} path={"path" in photo ? photo.path : undefined} onExpired={props.onPhotoExpired} />
-          <small>{photo.date || "우리의 순간"}</small>
-        </span>) : <><span className="home-memory-empty-icon" aria-hidden="true"><Icon name="camera" size={24}/></span><span>오늘의 첫 장면을 남겨볼까요?<small>사진 한 장으로 시작하는 우리의 기록</small></span><Icon name="plus" size={20}/></>}
-      </button>
-    </section>
     {editing && <HomeAppearanceEditor value={appearance} shared={shared?.linked??false} legacyValue={shared?.linked?shared.legacyHome:null} hasPartner={!!partnerName} days={nDays} onSave={save} onClose={()=>setEditing(false)}/>}
   </div>;
+}
+
+/** 최근 사진 한 줄 — 2026-12-30 홈 개편에서 수조 바로 아래(342px)에서 '다음 일정' 뒤로 내렸다. 매일 하는 일이 사진 네 장에 밀려 두 화면 아래에 있었다. */
+export function HomeMemories(props: Pick<HomeProps, "photos" | "coverUrl" | "onPhotoExpired" | "onGoAlbum">) {
+  const { photos, coverUrl, onGoAlbum } = props;
+  const memories = photos?.length ? photos.slice(0, 4) : coverUrl ? [{id:"cover",url:coverUrl,date:""}] : [];
+  return <section className="home-memory-v3" aria-label="최근 사진">
+    <div className="home-memory-head"><h2>아껴둔 우리의 장면</h2><button type="button" onClick={onGoAlbum} className="tap" aria-label="사진첩 모두 보기">모두 보기 <Icon name="chevronRight" size={14}/></button></div>
+    <button type="button" onClick={onGoAlbum} aria-label={memories.length ? `사진첩 열기, 최근 사진 ${memories.length}장` : "첫 사진을 남기러 사진첩 열기"} className={`tap home-memory-strip ${memories.length ? `has-${memories.length}` : "is-empty"}`}>
+      {memories.length ? memories.map((photo)=><span key={photo.id} className="home-memory-frame">
+        <MemoryPhoto url={photo.url} path={"path" in photo ? photo.path : undefined} onExpired={props.onPhotoExpired} />
+        <small>{photo.date || "우리의 순간"}</small>
+      </span>) : <><span className="home-memory-empty-icon" aria-hidden="true"><Icon name="camera" size={24}/></span><span>오늘의 첫 장면을 남겨볼까요?<small>사진 한 장으로 시작하는 우리의 기록</small></span><Icon name="plus" size={20}/></>}
+    </button>
+  </section>;
 }

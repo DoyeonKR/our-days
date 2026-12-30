@@ -28,8 +28,6 @@ import { pickStaleQuestionDraft, questionDraftState, type QuestionDraft } from "
 
 export function HomeQuestionFrame({ question, children }: {question:string; children:ReactNode}) {
   return <section className="home-question-card">
-    <div className="home-letter-stamp" aria-hidden="true">♥<small>우리</small></div>
-    <span className="home-feed-eyebrow">03 · 오늘의 질문</span>
     <div className="home-letter-heading flex items-start gap-2.5">
       <span aria-hidden className="shrink-0"><WorldProp kind="loveletter" size={38}/></span>
       <div className="min-w-0"><p className="text-xs font-bold text-rose-deep">오늘의 질문이 도착했어요</p><h3 className="home-letter-question">{question}</h3></div>
@@ -149,7 +147,7 @@ export default function DailyQuestion({
   myUserId: string | null; // page.tsx 확보 uid — getUser 중복 제거
   partnerName: string;
   /** '오늘의 우리' 진행 표시용 — 오늘의 질문에 내가 답했는가. */
-  onStatus?: (done: boolean) => void;
+  onStatus?: (done: boolean, note: string, ready: boolean) => void;
 }) {
   // 자정/앱 재개 시 dayKey 가 바뀌면 오늘의 질문이 자동 전환됨(백그라운드 자정 넘김 포함)
   const day = useDayTick();
@@ -157,6 +155,7 @@ export default function DailyQuestion({
   // prop uid 가 null(auth info fetch 실패)이어도 저장 정체성과 같은 uid 로 복구 — 오귀속 방지
   const uid = useMyUid(myUserId);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   // 답변을 '쓰기 시작한 시점'의 질문 id — 자정 넘겨 제출해도 원래 질문에 귀속되게
   const [draftQid, setDraftQid] = useState<string | null>(null);
@@ -295,7 +294,10 @@ export default function DailyQuestion({
         .then((a) => {
           if (!cancelled) setAnswers(a);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoaded(true);
+        });
     const refreshReplies = () =>
       listAnswerReplies(coupleId, [q.id])
         .then((r) => {
@@ -369,9 +371,11 @@ export default function DailyQuestion({
     setDraftQid(null);
     setErr(null);
   }
+  const status = !answered ? q.text : partner ? "둘 다 답했어요 · 눌러서 보기" : `${partnerName || "상대"}의 답을 기다리는 중`;
+  const ready = loaded && !!uid;
   useEffect(() => {
-    onStatus?.(answered);
-  }, [answered, onStatus]);
+    onStatus?.(answered, status, ready);
+  }, [answered, status, ready, onStatus]);
 
   async function submit() {
     if (!draft.trim() || draftState === "expired") return; // 유예가 지난 어제 질문엔 내지 않는다(옮기거나 지운다)

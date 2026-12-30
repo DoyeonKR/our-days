@@ -232,7 +232,10 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){borrowed.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)borrowed.add(v);}};
   let tunnel:Tunnel|null=null,inTunnel=false,deep=1,deepTier=1,giants:Giants|null=null,dome:Dome|null=null,inDome=false,domeYaw=0;
   let closeWater:(()=>void)|null=null;
-  let start:{x:number;y:number;angle:number;pitch:number;pan:number;yaw:number}|null=null;
+  let start:{x:number;y:number;angle:number;pitch:number;pan:number;yaw:number;touch?:number}|null=null;
+  // 홈 화면(hero)은 세로로 미는 손가락을 페이지에 내준다(2026-12-30) — 자유 시점의 none 이 홈에도 걸려, 첫 화면 절반인 수조 위에서 밀면 홈이 전혀 안 내려갔다(300px 밀어 0px).
+  //   옆으로 끌어 돌려 보기 · 두 손가락 확대는 그대로 이 캔버스가 받는다. 위아래까지 도는 자유 시점은 수조를 열어서
+  const touchRule=()=>inTunnel||photoOn||(state.freeCam&&!state.hero)?"none":state.hero?"pan-y":"";
   // 두 손가락 · 휠 당기기 배율 — 0.28 배까지 가까이 다가가고 1.85 배까지 넓게 물러난다
   const ZOOM_MIN=.28,ZOOM_MAX=1.85;let userZoom=1;
   /** 홈 화면 수조의 눈길 — 몸 목록과 보는 값은 한 번 만들어 다시 쓴다 */
@@ -1213,7 +1216,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     if(nextIn!==inTunnel){inTunnel=nextIn;camera.fov=inTunnel?72:44;camera.updateProjectionMatrix();angle=0;pitch=0;}
     inDome=inTunnel&&!!dome;dome?.setInside(inDome);
     // 터널 · 돔 · 자유 시점 안에선 위아래 끌기도 고개 돌리기다 — 캔버스의 pan-y(globals.css)면 브라우저가 세로 끌기를 페이지 스크롤로 가져가며 pointercancel 을 쏴서 위아래로 못 둘러봤다
-    canvas.style.touchAction=inTunnel||photoOn||state.freeCam?"none":"";
+    canvas.style.touchAction=touchRule();
     {const fov=inDome?DOME_FOV:inTunnel?72:44;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}}
     if(moved||topologyChanged)refreshObstacles();
     const rescaled=habitatTier!==tierBefore||wide!==wideBefore||habitatSink!==sinkBefore;
@@ -1964,13 +1967,15 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const pinchD=()=>{const v=[...pts.values()];return v.length<2?0:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y);};
   const down=(e:PointerEvent)=>{if(photoOn){photoDown(e);return;}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size===2&&!inTunnel){pinch={d:Math.max(1,pinchD()),z:userZoom};start=null;try{canvas.setPointerCapture(e.pointerId);}catch{}return;}
-    if(!e.isPrimary)return;lastTouch=elapsed;start={x:e.clientX,y:e.clientY,angle,pitch,pan,yaw:domeYaw};try{canvas.setPointerCapture(e.pointerId);}catch{/* 이미 끝난 손가락 */}};
+    if(!e.isPrimary)return;start={x:e.clientX,y:e.clientY,angle,pitch,pan,yaw:domeYaw,touch:lastTouch};lastTouch=elapsed;try{canvas.setPointerCapture(e.pointerId);}catch{/* 이미 끝난 손가락 */}};
   const move=(e:PointerEvent)=>{if(photoOn){photoMove(e);return;}if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&pts.size>=2){userZoom=clamp(pinch.z*pinch.d/Math.max(1,pinchD()),ZOOM_MIN,ZOOM_MAX);lastTouch=elapsed;if(!active)draw(0);return;}
     if(!start)return;const free=!inTunnel&&!inDome;if(inDome)domeYaw=start.yaw+(e.clientX-start.x)*.006;const maxA=free?(state.freeCam?2.75:1.45):.4;angle=clamp(start.angle+(e.clientX-start.x)*(free?.0055:.003),-maxA,maxA);pan=clamp(start.pan-(e.clientX-start.x)*panPerPx,-panReach,panRight);lastTouch=elapsed;pitch=clamp(start.pitch+(e.clientY-start.y)*(free?.0024:.001),free?-.38:-.10,free?.66:.13);if(!active)draw(0);};
   const drop=(e:PointerEvent)=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;};
-  const cancel=(e:PointerEvent)=>{if(photoOn){photoUp(e);return;}drop(e);start=null;};
-  const wheel=(e:WheelEvent)=>{if(photoOn||inTunnel||!(e.ctrlKey||state.freeCam||canvas.closest(".is-full")))return; /* 전체 보기 · 자유 시점 · 트랙패드 집기(ctrlKey)에서 휠 확대/축소 */e.preventDefault();userZoom=clamp(userZoom*Math.exp(e.deltaY*.0012),ZOOM_MIN,ZOOM_MAX);lastTouch=elapsed;if(!active)draw(0);};
+  const cancel=(e:PointerEvent)=>{if(photoOn){photoUp(e);return;}drop(e);
+    // 홈에서 페이지가 손가락을 가져갔다 — 가져가기 전 몇 px 만큼 기운 시점을 되돌리고, 만진 것으로 치지 않는다(다가가는 눈이 8초 쉬지 않게)
+    if(start&&state.hero&&!inTunnel){angle=start.angle;pitch=start.pitch;pan=start.pan;lastTouch=start.touch??lastTouch;}start=null;};
+  const wheel=(e:WheelEvent)=>{if(photoOn||inTunnel||!(e.ctrlKey||(state.freeCam&&!state.hero)||canvas.closest(".is-full")))return; /* 전체 보기 · 자유 시점 · 트랙패드 집기(ctrlKey)에서 휠 확대/축소 — 홈에선 휠이 페이지를 내린다 */e.preventDefault();userZoom=clamp(userZoom*Math.exp(e.deltaY*.0012),ZOOM_MIN,ZOOM_MAX);lastTouch=elapsed;if(!active)draw(0);};
   const end=(e:PointerEvent)=>{if(photoOn){photoUp(e);return;}drop(e);if(!start)return;const moved=Math.hypot(e.clientX-start.x,e.clientY-start.y);start=null;if(moved>8)return;
     const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
     if(state.editing&&state.placing){const floorHit=habitat?ray.intersectObject(habitat.floor)[0]:null;const point=floorHit?.point??ray.ray.intersectPlane(floorPlane,hitPoint);if(point){const p=worldToDecor(point.x,point.z/deep,wide);events.place(p.x,p.y);}return;}
@@ -2026,7 +2031,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     photoEnd(){
       if(!photoOn)return;photoOn=false;fingers.clear();pinch=null;start=null;
       if(photoSaved){angle=photoSaved.angle;pitch=photoSaved.pitch;pan=photoSaved.pan;domeYaw=photoSaved.yaw;}photoSaved=null;photoZoom=1;
-      postNow.setGrade(null);canvas.style.touchAction=inTunnel?"none":"";
+      postNow.setGrade(null);canvas.style.touchAction=touchRule();
       // 시계를 다시 돌린다 — previous 를 0 으로 두고 시작해(schedule) 멈춘 동안의 시간이 한 프레임에 몰리지 않는다
       if(!disposed){schedule();if(!active)draw(0);}},
     photoCamera(next){return next&&photoOn?setPhotoCam(next):photoNow();},
