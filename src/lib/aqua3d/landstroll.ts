@@ -28,7 +28,22 @@ const ramp = (x: number) => { const u = clamp(x, 0, 1); return u * u * (3 - 2 * 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const hash = (s: number, k: number) => { let h = (Math.imul((s | 0) ^ 0x3c6ef372, 2654435761) ^ Math.imul((k | 0) + 29, 2246822519)) >>> 0; h = Math.imul(h ^ (h >>> 15), 3266489917) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 
+/** 물가에 일찍 닿아 물을 보고 선 채 기다리는 초(끝에서부터 거의 안 움직인 시간) */
+export function idleTail(p: StrollPlan): number { let i = p.n; while (i > 0 && Math.hypot(p.x[i] - p.x[i - 1], p.z[i] - p.z[i - 1]) < 1e-3 * DT) i--; return (p.n - i) * DT; }
+/** 돌아서는 때를 늦춰 물가에서 멈칫하는 시간을 줄인 길(2026-12-30) — 예전엔 넉넉히 잡은 여유가 그대로 남아 물 앞에서 5 ~ 7초를 굳은 채 서 있다가 들어갔다.
+ *  남은 만큼 늦게 떠나 보고, 못 닿으면(끝이 물가가 아니면) 그 전 길을 쓴다 */
+export const EDGE_WAIT = 0.8;
 export function buildStroll(o: StrollSpec): StrollPlan {
+  let best = walkStroll(o, 0), late = 0, wait = idleTail(best);
+  for (let k = 0; k < 4 && wait > EDGE_WAIT + 0.4; k++) {
+    const step = (wait - EDGE_WAIT) * (k < 2 ? 1 : 0.5), p = walkStroll(o, late + step), w = idleTail(p);
+    const off = Math.abs(p.x[p.n] - o.entry(p.z[p.n])), face = Math.abs(Math.atan2(Math.sin(p.a[p.n] - Math.PI), Math.cos(p.a[p.n] - Math.PI)));
+    if (off > o.L * 0.16 || face > 0.35 || w >= wait) break;
+    best = p; late += step; wait = w;
+  }
+  return best;
+}
+function walkStroll(o: StrollSpec, late: number): StrollPlan {
   const n = Math.max(1, Math.ceil(o.dur / DT)), p: StrollPlan = { n, dur: o.dur, x: new Float32Array(n + 1), z: new Float32Array(n + 1), a: new Float32Array(n + 1), v: new Float32Array(n + 1), k: new Uint16Array(n + 1), s: new Float32Array(n + 1) };
   const { L, area } = o, V = o.v * L, W = clamp(2.4 * o.v, 0.55, 1.9), inX = (x: number, z: number) => clamp(x, Math.min(area.xMax, area.xMin(z)), area.xMax), inZ = (z: number) => clamp(z, area.zMin, area.zMax);
   const hz = inZ(o.z), av = o.avoid?.length ? o.avoid : undefined;
@@ -56,7 +71,7 @@ export function buildStroll(o: StrollSpec): StrollPlan {
     const t = i * DT; p.x[i] = x; p.z[i] = z; p.a[i] = a; p.v[i] = v; p.k[i] = k;
     p.s[i] = nap ? ramp((since - 0.9) / 1.6) * ramp((nap - 0.6 - since) / 1.1) : 0;
     // 돌아갈 때 — 물가까지 걷는 시간 + 도는 시간 + 여유
-    if (!leaving && o.dur - t < (Math.hypot(x - o.entry(z), 0) * (av ? 1.2 : 1)) / (V * 0.8) + Math.PI / W + 2.6 && (!av || o.dur - t < back(x, z) + 2.6)) { leaving = true; mode = 0; since = 0; gz = lane(x, z); gx = o.entry(gz); }
+    if (!leaving && o.dur - t < (Math.hypot(x - o.entry(z), 0) * (av ? 1.2 : 1)) / (V * 0.8) + Math.PI / W + 2.6 - late && (!av || o.dur - t < back(x, z) + 2.6 - late)) { leaving = true; mode = 0; since = 0; gz = lane(x, z); gx = o.entry(gz); }
     const dx = gx - x, dz = gz - z, d = Math.hypot(dx, dz); let want = a, go = 0;
     if (mode === 0) {
       const near = leaving ? L * 0.12 : L * 0.3;

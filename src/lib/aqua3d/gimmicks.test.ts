@@ -167,7 +167,7 @@ test("움직임 줄이기면 특기도 저절로 하는 재주도 없다 · 소�
 test("화면에 특기를 적는다 — 물고기 카드 · 도감(만난 종만)", () => {
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   assert.ok(read("../../components/aquarium/AquaCards.tsx").includes("{gimmickText(f.family)}"));
-  assert.ok(read("../../components/AquariumGame.tsx").includes("met > 0 && gimmickText(fam.key)"));
+  assert.ok(read("../../components/aquarium/DexFams.tsx").includes("met > 0 && gimmickText(fam.key)")); // 2026-12-30 도감 한 칸이 이 파일로 옮겨 갔다
 });
 
 test("고래 · 돌고래는 모두 물을 뿜는다 — 누르면 늘, 저절로는 두 번에 한 번(늘 하면 물 위에 모여 산다) [사용자: \"고래들은 분수도 뿜는 기믹이있어야함\"]", () => {

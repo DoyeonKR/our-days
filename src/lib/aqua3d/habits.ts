@@ -283,7 +283,7 @@ const BASE_HABITS: Readonly<Record<string, FishHabit>> = {
   humpback_whale: swim(-0.3, 2.2, 0.2, 1, 2, { breathe: 55, breathOnly: true, pace: 0.5, tilt: 0.22, level: 0.4, school: true, pod: true }),
   //   대왕고래: 가장 크고 느리다 — 가운데 깊이를 일정한 빠르기로 길게 순항하고(고래상어처럼 경기장 고리 — 몸이 수조 앞뒤 폭만큼 길다), 거의 기울지 않는다. 숨은 가장 길게
   blue_whale: swim(-1.2, 1.4, 0.16, 1, 2, { breathe: 110, breathOnly: true, pace: 0.32, tilt: 0.08, level: 0.18, lap: 0.04, school: true, pod: true }),
-  otter: swim(-3.4, -0.4, 0.3, 0.9, 1.8, { haul: true, raft: "prone", walk: true, fours: true, landStand: 0.42, breathe: 45, breathOnly: true, dart: 0.3, pace: 1.1, tilt: 0.45, school: true, pod: true }), // 2026-12-04 — 네 발로 걷고 앉아 망본다(ottermotion), 모래사장이 없으면 수면에 엎드려 쉰다
+  otter: swim(-3.4, -0.4, 0.26, 0.9, 1.8, { haul: true, raft: "prone", walk: true, fours: true, landStand: 0.42, breathe: 45, breathOnly: true, dart: 0.08, pace: 1.1, tilt: 0.45, school: true, pod: true }), // 2026-12-04 — 네 발로 걷고 앉아 망본다(ottermotion), 모래사장이 없으면 수면에 엎드려 쉰다
   sunfish: swim(0.6, 3, 0.06, 0.7, 1.4, { pace: 0.4, tilt: 0.05 }),
   marlin: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),
   swordfish: swim(0.4, 2.8, 0.36, 1, 2, { pace: 1.3, tilt: 0.15 }),
@@ -806,9 +806,11 @@ function turtleAt(t: number, hash: number, period: number) {
   B.breath = winWeight;
   const l2 = windows(t, period, (start + period / 2) % period, 26, 6 / 26, 6 / 26, 2);
   B.sand = U.noSand ? 0 : winWeight;
+  // 포유류는 모래에 거의 닿아서야 길을 멈춘다(2026-12-30) — 내려가는 6초 내내 멈추면 물에 막 들어온 물범이 옆으로는 안 가고 곧게 가라앉았다
+  const l3 = U.mam && !U.noSand ? windows(t, period, ((start + period / 2) % period) - 4, 18, 2 / 18, 2 / 18, 2) : l2;
   // 숨 쉬러 오르내리는 동안 길을 멈추는 몫 — 거북은 수면에서 쉬므로 75% 멈춘다. 공기 호흡만 하는 몸(피라루쿠 · 가물치 등, breathOnly)과 포유류(haul — 모래에 쉬는 물범 포함)는
   //   2026-11-20 [사용자: "숨 쉬러 올라갈 때 가파른 것도 고쳐"] 길을 멈추면 옆으로는 안 가고 곧게 솟았다(승강기처럼) — 헤엄치며 비스듬히 오르게 멈추지 않는다
-  B.loss = (U.noSand || U.mam ? 0 : 0.75) * l1 + (U.noSand ? 0 : 0.95 * l2);
+  B.loss = (U.noSand || U.mam ? 0 : 0.75) * l1 + (U.noSand ? 0 : 0.95 * l3);
   // 바닥에서 먹이 찾기(habit.forage) — 숨 쉬는 주기의 1/3 · 2/3 자리에 창 둘. 숨 창(22초 × 늘림)은 주기의 0 ~ 0.3 이라 겹치지 않는다
   //   (주기 = 숨 주기 × 늘림 ≥ 72초 × 늘림, 첫 창은 주기의 1/3 ≥ 24초 × 늘림 뒤 · 창 길이는 아래 FORAGE_RAMP 로 늘림 안에 든다)
   if (U.forage) {
@@ -912,6 +914,8 @@ function pickCandidates(obstacles: readonly Obstacle[], floorTop: number) {
 
 /** 0 ~ 1 → -1 ~ 1, 가운데는 드물게 — 바닥 · 제자리 물고기의 집(고리 폭이 더해져 고르게 뽑으면 가운데가 붐빈다) */
 const spreadOut = (u: number) => Math.sign(u - 0.5) * Math.pow(Math.abs(2 * u - 1), 0.55);
+/** 앞쪽 물에서 지내는 몫(0 ~ 1) — 길을 재는 몸길이 1.3 아래(약 15cm)는 다, 2 위(약 55cm)는 안 한다. 앞뒤가 좁은 수조(1.6배 아래)는 앞뒤 차이가 작아 안 한다 */
+export const frontShare = (length: number, deep: number) => { const a = Math.max(0, Math.min(1, (2 - length) / 0.7)), b = Math.max(0, Math.min(1, deep - 1.6)); return a * a * (3 - 2 * a) * b; };
 /** 습성대로 도는 길 — scale 은 넓힌 어항의 가로 배율, floorY 는 평평하다고 친 바닥(실제 모래 높이는 엔진이 ground 만큼 더한다) */
 export function habitCourse(id: number, seconds: number, length: number, habit: FishHabit, scale: number, floorY: number, opts?: CourseOptions, adult?: number): Course {
   const hash = Math.imul(id, 2654435761) >>> 0;
@@ -1016,7 +1020,11 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     const r0 = hyp2(S.rx, S.zr * D), w = 0.3 + 0.14 * unit(hash, 83);
     if (S.lane) { S.zr = Math.min(S.zr, S.kneeZ * 0.5); S.cz = 0; }
     else { S.rx = Math.min(S.rx, Math.max(S.kneeX * w, Math.min(S.kneeX * 0.6, length * 0.7))); S.zr = Math.min(S.zr, Math.max(S.kneeZ * (w + 0.1), Math.min(S.kneeZ * 0.6, (length * 0.7) / D))); S.ax = S.kneeX - S.rx; }
-    S.az = S.kneeZ - S.zr;
+    // 작은 물고기는 앞쪽 물에서(2026-12-30) — 열린 바다는 뒤가 깊어, 카메라에서 유리까지는 11칸인데 한가운데는 30칸이다(9단계). 앞뒤로 고르게 다니면 작은 몸 60% 가 폰에서 15px 도 안 돼 점으로 보였다.
+    //   크기(실제 비율)는 그대로 두고 고리 중심이 다니는 앞뒤 폭만 앞으로 옮긴다. 옮긴 만큼은 무리(대장 id)마다 달라 한 장에 다 몰리지 않는다. 터널 · 돔은 사람이 안에 있어 그대로
+    const near = hall || S.lane || habit.haul || habit.breathe ? 0 : frontShare(length, D) * (0.42 + 0.33 * unit(hash, 137));
+    S.zr *= 1 - 0.5 * near; S.az = S.kneeZ - S.zr;
+    if (near > 0) { S.cz += S.az * near; S.az *= 1 - near; }
     const r1 = Math.max(1e-3, hyp2(S.rx, S.zr * D)), q = Math.min(habit.burst ? 1.5 : 2.4, Math.max(1, r0 / r1)); U.speed *= q; U.hop *= q;
     // 중심이 옮겨 가는 빠르기(두 축을 합친 크기)는 고리를 도는 가장 느린 빠르기(타원의 짧은 반지름)의 절반 안 — 넘으면 고리 끝에서 가는 방향이 거꾸로 뒤집혔다(600마리 중 41)
     const small = Math.max(0.05, Math.min(S.rx, S.zr * D));
@@ -1070,7 +1078,7 @@ export function habitCourse(id: number, seconds: number, length: number, habit: 
     //   포유류 · 펭귄 · 상어 · 개복치가 많은 수조(9단계 50마리)는 쉼터 + 위 40% 에 시간의 54% · 아래 40% 에 17% 그대로였다. 이제 물속을 헤엄치는 종은 모두 바닥 가까이 ~ 수면 아래를 오간다.
     //   수면에만 사는 종(사는 높이 아래 끝 2 이상 · 아로와나 · 학공치) · 바닥 · 해파리 · 두족류 · 경기장 고리 · 터널 옆 길은 그대로
     if (roams && !habit.jet && !S.lane && (habit.breathe || habit.lo < 2)) {
-      const swing = (habit.stand ? 1.2 : 0.75) * (S.amp + S.ay) + S.bodyH + (half * (habit.stand ? 0.7 : 0.3)) / tall, hallTop = hall ? floorY + hall.h + 0.4 + 0.25 * (S.amp + S.ay) : -Infinity;
+      const swing = (habit.stand ? 1.2 : 0.75) * (S.amp + S.ay) + S.bodyH + (half * (habit.stand ? 0.7 : 0.3)) / tall, hallTop = hall ? floorY + hall.h + 0.4 / tall + 0.25 * (S.amp + S.ay) : -Infinity; /* 지붕에서 띄우는 틈은 월드로 0.4(2026-12-30 — 길 좌표 0.4 는 높은 수조에서 1.07 이었다) */
       // 바닥에서 띄우는 거리는 월드로(1단계는 예전 나들이와 같은 2.4 — 흔한 물고기가 모래까지 내려가지 않는다). 높은 수조일수록 바닥 가까이
       const low = Math.max(floorY + Math.max(0.5, (habit.breathe ? 1.5 : 2.4) / tall), hallTop) + swing, high = nearTop(4, tall) - swing;
       const climb = (0.5 * Math.tan(habit.haul ? MAMMAL_CLIMB : FISH_CLIMB) * U.speed * (S.brx + S.bzr * D) * 0.5 * (1 - rest) * (rest ? 0.5 : 1)) / tall; // 오르내리는 빠르기 상한(길 좌표/초) — 쉬엄쉬엄 가는 몸은 멈춘 채 떠오르지 않게 더 천천히
@@ -1889,7 +1897,8 @@ export function haulBlend(id: number, seconds: number, length: number, scale: nu
     //   포유류 가족(pod)이면 어미 옆에 나란히 떠서 함께 쉰다(해달 떼 짓기 rafting).
     //   몸 가운데는 수면 바로 아래(뛰어오르기의 누워 떠 있기와 같은 높이 — 몸길이 0.08 아래). 길 좌표 높이라 tall 로 나눈다
     const hf = hLead, deep = opts.deep || 1;
-    const hc = denHash(restId + 7), per = haulPer(hc) * perK, n = Math.floor(((seconds - stagger) + per * unit(hc, 127)) / per), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
+    // 자리를 바꾸는 때는 헤엄치는 한가운데다(2026-12-30) — 예전엔 쉼이 끝나는 순간 다음 자리로 바뀌어, 떠나는 첫 1초에 몸길이 6배/초로 옆으로 튀었다
+    const hc = denHash(restId + 7), per = haulPer(hc) * perK, n = Math.floor(((seconds - stagger) + per * unit(hc, 127)) / per - (1 - restK) / 2), hn = Math.imul(hf ^ (n * 40503), 2654435761) >>> 0;
     const lim = 5 * scale - length * 0.6, zl = Math.max(0.2, roomZ(length / 2) * deep - 0.3);
     const drift = Math.sin(seconds / 11 + unit(hn, 7) * TAU);
     rx = Math.max(-lim, Math.min(lim, (-0.15 - 0.6 * unit(hn, 3)) * 5 * scale + drift * leadL * 0.6));

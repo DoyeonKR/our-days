@@ -38,7 +38,8 @@ function film(fam: string, id: number, sec: number): { rows: Row[]; mids: number
 }
 
 // 최고 빠르기(몸길이/초)의 상한 — 고치기 전 같은 재기: 물범 5.3 · 바다사자 3.9 · 바다코끼리 3.8 · 황제펭귄 8.0 · 갓파 9.6 · 바다이구아나 7.2 · 유진 5.4
-const TOP: Record<string, number> = { spotted_seal: 3.6, steller_sea_lion: 2.8, walrus: 2.3, emperor_penguin: 5.4, kappa: 6, marine_iguana: 4.4, yujin: 4.2 };
+//   수달은 2026-12-30 에 넣었다(고치기 전 7.0 · 급가속 7.8)
+const TOP: Record<string, number> = { spotted_seal: 3.6, steller_sea_lion: 2.8, walrus: 2.3, emperor_penguin: 5.4, kappa: 6, marine_iguana: 4.4, yujin: 4.2, otter: 5.2 };
 
 for (const [fam, top] of Object.entries(TOP)) test(`${fam} — 물가를 튀지 않고 건너고, 솟거나 묻히지 않는다`, () => {
   const W = 14 * HZ; let n = 0;
@@ -52,6 +53,22 @@ for (const [fam, top] of Object.entries(TOP)) test(`${fam} — 물가를 튀지 
     let jerk = 0; for (let i = HZ / 2; i < w.length; i++) jerk = Math.max(jerk, Math.abs(w[i].sp - w[i - HZ / 2].sp) * 2); assert.ok(jerk < 7, `${at} 급가속 ${jerk.toFixed(1)}`);
   } }
   assert.ok(n >= 3, `${fam} 건너는 모습을 못 봤다`);
+});
+
+test("물에 들어가기 전에 물가에서 굳은 채 오래 서 있지 않는다", () => {
+  // 2026-12-30 — 돌아갈 여유가 그대로 남아 수달 4 ~ 8초 · 황제펭귄 7 ~ 12초를 물 앞에 서 있었다. 무거운 바다코끼리만 4초 남짓
+  for (const [fam, most] of [["otter", 2.6], ["emperor_penguin", 2.6], ["spotted_seal", 2.6], ["marine_iguana", 2.6], ["walrus", 5]] as const) for (const id of [11, 29]) {
+    const { rows } = film(fam, id, 260); let n = 0;
+    for (let i = 5 * HZ; i < rows.length; i++) if (rows[i - 1].R >= 0.999 && rows[i].R < 0.999) { let j = i - 1; while (j > 0 && rows[j].sp < 0.05) j--; n++; assert.ok((i - 1 - j) / HZ <= most, `${fam} ${id}번 ${(i / HZ).toFixed(0)}초 — ${((i - 1 - j) / HZ).toFixed(1)}초 서 있었다`); }
+    assert.ok(n > 0, `${fam} ${id}번이 물에 들어가는 때를 못 봤다`);
+  }
+});
+
+test("해달 — 누워 쉬던 자리를 떠날 때 옆으로 튀지 않는다", () => {
+  // 2026-12-30 — 쉼이 끝나는 순간 다음 쉼 자리로 바뀌어 몸길이 6배/초로 미끄러졌다(급가속 11)
+  for (const id of [11, 29, 53]) { const { rows, mids } = film("sea_otter", id, 300); assert.ok(mids.length > 1); for (const m of mids) {
+    const w = rows.slice(Math.max(HZ, m - 12 * HZ), m + 12 * HZ), fast = Math.max(...w.map((r) => r.sp)); assert.ok(fast < 3.4, `${id}번 ${(m / HZ).toFixed(0)}초 최고 ${fast.toFixed(2)}`);
+  } }
 });
 
 test("물가 거품은 모래 위에만 — 모래 재질이 알파 .5 로 표시하고 마지막 그리기가 그것만 본다", () => {

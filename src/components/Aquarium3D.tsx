@@ -163,14 +163,20 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   // 보기 메뉴 — 지금 쓸 수 있는 것만(예전 버튼 넷과 같은 조건 + 자유 시점 · 시점 초기화)
   const live = ready && !error;
   type ViewKey = "free" | "reset" | "full" | "photo" | "beach" | "tunnel" | "close";
+  // 보는 자리(2026-12-30) [사용자: "해저수조는 더 너프된 느낌이야 해저에서밖에 못보는건가 ?"] — 터널 안 · 해변 · 전체가 '보기' 메뉴 속에 숨어 있어 있는 줄도 몰랐다.
+  //   모래사장(8단계 ~)이 있는 수조는 수조 바로 위 한 줄로 꺼낸다(아래에 두면 '바다 전체'에서 칸이 짧아질 때 버튼이 손가락 밑에서 튀었다)(전체 화면 · 홈은 자리가 없어 메뉴에 남는다)
+  const spots = !hero && !full && !photo && !given.editing && given.aquarium.tank >= BEACH_VIEW_TIER;
+  const spot = view.tunnel ? "in" : view.beach ? "beach" : close ? "all" : "sea";
+  const SPOTS: readonly (readonly ["sea" | "in" | "beach" | "all", string])[] = [["sea", "바다 창"], ...(canTunnel ? [["in", given.aquarium.tank >= DOME_TIER ? "돔 안" : "터널 안"] as const] : []), ["beach", "해변"], ["all", "바다 전체"]];
+  const goSpot = (k: "sea" | "in" | "beach" | "all") => { setMenu(false); setOutside(k !== "in"); setBeachView(k === "beach"); setClose(k === "all"); };
   const menuItems: { key: ViewKey; label: string }[] = [
     ...(live && !view.tunnel ? [{ key: "free" as const, label: freeCam ? "자유 시점 끄기" : "자유 시점 (상하·회전·줌)" }] : []),
     ...(live ? [{ key: "reset" as const, label: "시점 초기화" }] : []),
-    ...(live && !view.tunnel ? [{ key: "close" as const, label: close ? "바다 창으로 보기" : "바다 전체 보기" }] : []),
+    ...(live && !spots && !view.tunnel ? [{ key: "close" as const, label: close ? "바다 창으로 보기" : "바다 전체 보기" }] : []),
     ...(!full && !hero ? [{ key: "full" as const, label: "전체 화면" }] : []),
     ...(live && !view.editing && !replaying && !hero ? [{ key: "photo" as const, label: "사진 찍기" }] : []),
-    ...(live && canBeach ? [{ key: "beach" as const, label: beachView ? "바다 창으로 보기" : "해변 가까이 보기" }] : []),
-    ...(live && canTunnel ? [{ key: "tunnel" as const, label: outside ? inside : "밖에서 보기" }] : []),
+    ...(live && !spots && canBeach ? [{ key: "beach" as const, label: beachView ? "바다 창으로 보기" : "해변 가까이 보기" }] : []),
+    ...(live && !spots && canTunnel ? [{ key: "tunnel" as const, label: outside ? inside : "밖에서 보기" }] : []),
   ];
   // 누를 때만 부른다(렌더 중엔 안 부른다 — ref 를 읽는 함수가 섞여 있다)
   function runView(k: ViewKey) {
@@ -187,7 +193,11 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const chrome = !photo;
   // 2026-12-29 — 수조 v2 때 close 의 뜻이 뒤집혔는데(켜면 '바다 전체 보기') 여기 조건만 옛 뜻으로 남아, 정작 전체 보기에서만 칸이 4:5 로 굳어 아래 4분의 1이 검게 비었다. 창 보기의 모양은 장면이 0.8 로 보낸다(WIN_SHAPE)
   const fitShape = !hero && !full && !photo && !view.tunnel && !view.editing && shape ? Math.min(2.4, Math.max(0.8, shape)) : null;
-  return <div ref={shell} className={`aqua-tank aqua-tank-3d ${hero ? "is-hero" : ""} ${freeCam || full ? "is-free-cam" : ""} ${view.editing ? "is-editing" : ""} ${full || photo ? "is-full" : ""} ${photo ? "is-photo" : ""}`} style={fitShape ? { aspectRatio: String(Math.round(fitShape * 100) / 100) } : undefined}>
+  return <>
+    {spots && <div className="aqua-spots" role="radiogroup" aria-label="수조를 보는 자리">
+      {SPOTS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={spot === k} className={`tap ${spot === k ? "is-on" : ""}`} disabled={!live} onClick={() => goSpot(k)}>{label}</button>)}
+    </div>}
+    <div ref={shell} className={`aqua-tank aqua-tank-3d ${hero ? "is-hero" : ""} ${freeCam || full ? "is-free-cam" : ""} ${view.editing ? "is-editing" : ""} ${full || photo ? "is-full" : ""} ${photo ? "is-photo" : ""}`} style={fitShape ? { aspectRatio: String(Math.round(fitShape * 100) / 100) } : undefined}>
     <div ref={host} className="aqua-webgl" />
     {photo && <AquaPhoto tank={photo.tank} host={photo.host} view={photoView} fishNames={fishNames} people={people ?? []} subscribe={subscribeCam} onExit={exitPhoto} dead={!!photo.dead} onShot={setHasShot} />}
     {/* 보기 메뉴(2026-11-21 리뷰 ⑧) — 전체 보기 · 사진 · 해변 보기 · 밖에서 보기가 버튼 넷으로 수조 위에 흩어져 있었다. 하나로 모은다.
@@ -214,5 +224,6 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
     </div>}
     {view.editing && !error && <p className="aqua-hint">{view.preview ? "미리보기 · 아래에서 회전·크기를 조절하고 확정하세요" : view.placing ? "바닥을 눌러 장식을 미리 놓아 보세요" : "장식을 눌러 선택하세요"}</p>}
     {chrome && !view.editing && ready && !error && !replaying && <span className="aqua-3d-guide" aria-hidden>{view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "끌어서 한 바퀴 둘러보기 · 물고기를 누르면 그쪽을 봐요" : "끌어서 둘러보기 · 물고기를 누르면 올려다봐요") : (hero ? "옆으로 밀면 돌아봐요 · 두 손가락으로 가까이" : freeCam || full ? "드래그로 자유 회전 · 두 손가락/휠로 확대·축소" : close ? "좌우로 드래그해 둘러보기" : "물고기를 누르면 다가가요 · 끌어서 둘러보기")}</span>}
-  </div>;
+  </div>
+  </>;
 }

@@ -9,8 +9,8 @@ import { ActionButton, CloseButton } from "@/components/AppButtons";
 import { GameCoach, GameHead, coachSeen } from "@/components/GameHead";
 import { SPOTS, formsSeen, releaseBossPlan, releaseSpot, releaseToSea, releaseXp } from "@/lib/fishing";
 import { MASTERY_RELEASE_N } from "@/lib/fishmastery";
-import { BOSSES, MOON_FISH, TIMED_FISH, fmtCm, timedLabel } from "@/lib/fishingworld";
-import { eventOf, isEventFamily } from "@/lib/eventfish";
+import { fmtCm } from "@/lib/fishingworld";
+import { isEventFamily } from "@/lib/eventfish";
 import { useBackClose } from "@/lib/useBackClose";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 import { getAuthInfo } from "@/lib/auth";
@@ -24,12 +24,10 @@ import DecorPreview from "@/components/DecorPreview";
 import { Coin } from "@/components/island/UiIcon";
 import { confirmDialog } from "@/lib/confirm";
 // 먹이를 줄 때마다 뿌리는 자리가 다르다(같은 횟수 = 같은 자리) — 늘 가운데라 터널 축 · 돔 한가운데로 몰렸다(2026-11-11)
-import { gimmickText, spoutOf } from "@/lib/aqua3d/gimmicks";
-import { sleepText } from "@/lib/aqua3d/sleep";
 import { feedSpot } from "@/lib/aqua3d/world";
 import { MEAL_END_EVENT, MEAL_LONGEST, MEAL_WAIT_MAX, TEMP_LINGER, eatenCardWaits, mealEndOf } from "@/lib/aqua3d/hunt";
 import { FIGHT_LONGEST } from "@/lib/aqua3d/fight";
-import { ALL_FORMS, AQUA_COMBOS, BEAUTY_GROW_CAP, DECOR, FAMILIES, FOODS, GOOD_HUNGER, GOOD_WATER, GRADES, MIN_WATER, NET_MAX, TANKS, WIDE_STEPS, DEEP_STEPS, SINK_STEPS, aquaDangers, fightNow, huntChoices, huntNow, nextFight, rivalChoices, aquaEffects, buyDecor, netKeyOf, EATEN_REPLAY_MS, eatenReplays, fishMorph, fishNick, nameFish, careHoursLeft, careToOpen, claimRequest, cleanWater, decorBeauty, decorOf, decorPose, feedFish, fishArtKey, fishCm, fishCount, fishName, fishRoom, gearOutclassed, growBlock, hoursLeft, junkCoupons, makeFood, moveDecor, netHoursLeft, netToTank, placeDecor, releaseReward, requestMet, requestText, seeNews, sellNet, speciesOf, storeDecor, syncAqua, tankGate, tankOf, unseenNews, upgradeTank, waterPrice, widenTank, deepenTank, sinkTank, type AquaFish, type AquaNews, type AquaResult, type DecorKind, type Grade, type PlacedDecor } from "@/lib/aquarium";
+import { ALL_FORMS, AQUA_COMBOS, BEAUTY_GROW_CAP, DECOR, FAMILIES, FOODS, GOOD_HUNGER, GOOD_WATER, MIN_WATER, NET_MAX, aquaDangers, fightNow, huntChoices, huntNow, nextFight, rivalChoices, aquaEffects, buyDecor, netKeyOf, EATEN_REPLAY_MS, eatenReplays, fishMorph, fishNick, nameFish, careHoursLeft, claimRequest, cleanWater, decorBeauty, decorOf, decorPose, feedFish, fishArtKey, fishCm, fishName, fishRoom, gearOutclassed, growBlock, hoursLeft, junkCoupons, makeFood, moveDecor, netHoursLeft, netToTank, placeDecor, releaseReward, requestMet, requestText, seeNews, sellNet, speciesOf, storeDecor, syncAqua, tankGate, tankOf, unseenNews, upgradeTank, waterPrice, widenTank, deepenTank, sinkTank, type AquaFish, type AquaNews, type AquaResult, type DecorKind, type PlacedDecor } from "@/lib/aquarium";
 import { loadIsland, saveIsland, type IslandRow } from "@/lib/couple";
 import { watchIslandStore } from "@/lib/islandstore";
 import { revealTop } from "@/lib/revealtop";
@@ -40,9 +38,11 @@ import { eventDef, eventGlowCss, eventGuest, eventTintCss, eventsAt, modsAt, nex
 import { claimBlock, claimEventDecor, eventSaveOf, eventTints, hasClaimed, tintedInBag, tintName } from "@/lib/aquaeventclaim";
 import { huntCallsLeft, isHuntCaller } from "@/lib/huntcall";
 import { kstDate } from "@/lib/kst";
+import { DexFamily, DexTop, formsOf } from "@/components/aquarium/DexFams";
+import { GrowTab } from "@/components/aquarium/GrowTab";
 import { HuntCall, huntQuestion } from "@/components/aquarium/HuntCall";
 import type { IslandState } from "@/lib/island";
-import { BreedCard, EventCard, FishCard, FullCompare, LightShop, MemorialCard, Meter, MorphDexCard, MorphTag } from "@/components/aquarium/AquaCards";
+import { BreedCard, EventCard, FishCard, FullCompare, LightShop, MemorialCard, Meter, MorphDexCard, MorphTag, gradeClass } from "@/components/aquarium/AquaCards";
 import { AQUA_TRAIT_FILTERS, matchAquaTrait, matchFishQuery, type AquaTraitFilter } from "@/lib/fishfilter";
 
 /** 도감 맨 아래 '사진 출처' — 펼칠 때만 받는다(2026-12-28) */
@@ -70,23 +70,6 @@ function devEvent(now: number): ActiveEvent | null {
   const y = Number(new Date(now + 9 * 3_600_000).toISOString().slice(0, 4));
   const o = occurrence(def.key, y) ?? { start: "2026-12-20", end: "2026-12-27" };
   return { def, id: `${def.key}:dev`, start: o.start, end: o.end, daysLeft: 7 };
-}
-
-const gradeClass = (g: Grade) => `aqua-grade g-${GRADES.indexOf(g)}`;
-/** 도감 빈칸의 길잡이 — 어디서 잡히나 · 정성 얼마면 열리나 */
-function dexHint(family: string, stage: 0 | 1 | 2, index: number): string {
-  if (stage === 2) return index <= 0 ? "다 키우면 만나요" : `정성 ${careToOpen(index)} 넘게 키우면`;
-  const spots = SPOTS.filter((s) => s.pool.some(([k]) => k === family)).map((s) => s.name);
-  if (spots.length) return `${spots[0]}${spots.length > 1 ? ` 외 ${spots.length - 1}곳` : ""}에서 잡혀요`;
-  // 때 손님 · 보름달 손님 · 주인 — 어느 낚시터 · 언제인지까지(2026-11-26 [사용자: "어디서 잡을 수 있어 ? 잡을 수 있는 조건이 안 보여"] — 예전엔 "때 손님 · 주인으로 와요"뿐이었다)
-  // 이벤트 물고기 — 어느 낚시터 · 몇 % · 수조에 있는 동안엔 안 온다(lib/eventfish)
-  const ev = eventOf(family);
-  if (ev) { const sp = SPOTS.find((x) => x.key === ev.spot); return `이벤트 · ${sp?.name ?? ev.spot}(Lv.${sp?.minLevel ?? 1})에서 던질 때마다 ${Math.round(ev.chance * 100)}% · 수조에 있는 동안엔 안 오고, 보내 주면 다시 와요`; }
-  const t = TIMED_FISH.find((x) => x.species === family) ?? MOON_FISH.find((x) => x.species === family);
-  if (t) { const sp = SPOTS.find((x) => x.key === t.spot); return `${sp?.name ?? t.spot}(Lv.${sp?.minLevel ?? 1}) · ${t.always ? "아무 때나 드물게 오는 손님" : `${timedLabel(t)}에만 오는 손님`}${t.rare ? ` · 와도 ${Math.round(t.rare * 100)}%만 물어요` : ""}`; }
-  const boss = BOSSES.find((b) => b.family === family);
-  if (boss) return `${SPOTS.find((x) => x.key === boss.spot)?.name ?? boss.spot}의 주인(Lv.${boss.level})`;
-  return "때 손님 · 주인으로 와요";
 }
 
 export default function AquariumGame({ coupleId, myUserId, myName = "", partnerName = "", onClose, onOpenIsland, onFish, onFeedFx }: {
@@ -323,8 +306,6 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
   const sel = a.fish.find((f) => f.id === selFish) ?? null;
   const decorSel = a.placed.find((p) => p.id === selDecor) ?? null;
   const bagList = Object.entries(a.bag).filter(([, n]) => n > 0);
-  const nextTank = TANKS[a.tank];
-  const nextWide = WIDE_STEPS[a.wide ?? 0], nextDeep = DEEP_STEPS[a.deepen ?? 0], nextSink = SINK_STEPS[a.sink ?? 0];
   const coupons = junkCoupons(view.state, a);
   const foods = FOODS.filter((x) => x.cost === 0 || (a.food?.[x.key] ?? 0) > 0);
   const pick = foods.some((x) => x.key === food) ? food : "flake";
@@ -708,49 +689,8 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
       )}
 
       {tab === "grow" && (
-        <>
-          <p className="aqua-note mt-3">수조를 키우면 물고기 · 장식 칸이 늘어요. 옆 · 앞뒤 · 아래로 늘리기는 단계와 따로 가요.</p>
-          <section className="aqua-card">
-            <header><strong>{tk.name}</strong><small>물고기 {fishCount(a)}/{tk.fish} · 악세사리 {a.placed.length}/{tk.decor}</small></header>
-            <p className="aqua-note">
-              아름다움 {fx.beauty}{fx.beautyGrow > 0 ? ` · 성장 +${Math.round((fx.beautyGrow + fx.comboGrow) * 100)}%` : ""} · 먹이 한 번에 {Math.round(fx.hungerHours)}시간 · 물 한 번에 {Math.round(fx.waterHours)}시간
-            </p>
-            {nextWide ? (
-              <ActionButton wide className="aqua-btn-wrap" disabled={busy || coins < nextWide.price} onClick={() => void act((st, t) => widenTank(st, t))}>
-                옆으로 늘리기 {(a.wide ?? 0) + 1}/{WIDE_STEPS.length}{(a.wide ?? 0) >= 3 ? " · 폭 1.5배" : ""} · 물고기 +{nextWide.fish} · 장식 +{nextWide.decor} <span className="aqua-price"><Coin /> {nextWide.price.toLocaleString()}</span>
-              </ActionButton>
-            ) : <p className="aqua-note">어항을 옆으로 끝까지 늘렸어요</p>}
-            {nextDeep ? (
-              <ActionButton wide className="aqua-btn-wrap" disabled={busy || coins < nextDeep.price} onClick={() => void act((st, t) => deepenTank(st, t))}>
-                앞뒤로 늘리기 {(a.deepen ?? 0) + 1}/{DEEP_STEPS.length} · 깊이 1.5배 · 물고기 +{nextDeep.fish} · 장식 +{nextDeep.decor} <span className="aqua-price"><Coin /> {nextDeep.price.toLocaleString()}</span>
-              </ActionButton>
-            ) : <p className="aqua-note">어항을 앞뒤로 끝까지 늘렸어요</p>}
-            {nextSink ? (
-              <ActionButton wide className="aqua-btn-wrap" disabled={busy || coins < nextSink.price} onClick={() => void act((st, t) => sinkTank(st, t))}>
-                아래로 깊게 {(a.sink ?? 0) + 1}/{SINK_STEPS.length} · 수심 1.5배 · 물고기 +{nextSink.fish} · 장식 +{nextSink.decor} <span className="aqua-price"><Coin /> {nextSink.price.toLocaleString()}</span>
-              </ActionButton>
-            ) : <p className="aqua-note">어항을 끝까지 깊게 했어요</p>}
-            {nextTank && nextGate.items.length > 0 && (
-              <div className={`aqua-gate ${nextGate.ok ? "is-ok" : ""}`}>
-                <strong>{nextTank.name} — {nextGate.ok ? "조건을 다 채웠어요" : "이 기록이 있어야 열려요"}</strong>
-                <ul>
-                  {nextGate.items.map((x) => (
-                    <li key={x.label} className={x.have >= x.need ? "is-done" : ""}>
-                      <span>{x.label}</span>
-                      <i aria-hidden><b style={{ width: `${Math.min(1, x.have / x.need) * 100}%` }} /></i>
-                      <small>{Math.min(x.have, x.need).toLocaleString()}/{x.need.toLocaleString()}</small>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {nextTank ? (
-              <ActionButton wide className="aqua-btn-wrap" disabled={busy || coins < nextTank.price || !nextGate.ok} onClick={() => void act((st, t) => upgradeTank(st, t))}>
-                수조 넓히기 · {nextTank.name} · 물고기 {tk.fish}→{tankOf({ ...a, tank: a.tank + 1 }).fish} <span className="aqua-price"><Coin /> {nextTank.price.toLocaleString()}</span>
-              </ActionButton>
-            ) : <p className="aqua-note">가장 큰 수조예요.</p>}
-          </section>
-        </>
+        <GrowTab a={a} fx={fx} gate={nextGate} coins={coins} busy={busy} onTank={() => void act((st, t) => upgradeTank(st, t))}
+          onWay={(w) => void act((st, t) => (w === "wide" ? widenTank(st, t) : w === "deep" ? deepenTank(st, t) : sinkTank(st, t)))} />
       )}
 
       {tab === "decor" && (
@@ -796,11 +736,7 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
 
       {tab === "dex" && (
         <>
-          <p className="aqua-note mt-3">
-            만난 물고기 {ALL_FORMS.filter((x) => seenForms.has(x.key)).length}/{ALL_FORMS.length} · 치어 · 어린 모습 · 다 큰 모습이 각각 한 칸이에요
-            {Object.keys(a.released ?? {}).length > 0 && ` · 바다로 보내 준 물고기 ${Object.values(a.released ?? {}).reduce((n, v) => n + v, 0)}마리`}
-            {` · 찾은 장식 조합 ${(a.combos ?? []).length}/${AQUA_COMBOS.length}`}
-          </p>
+          <DexTop met={ALL_FORMS.filter((x) => seenForms.has(x.key)).length} all={ALL_FORMS.length} released={Object.values(a.released ?? {}).reduce((n, v) => n + v, 0)} combos={(a.combos ?? []).length} comboAll={AQUA_COMBOS.length} />
           <div className="aqua-food mt-2" role="radiogroup" aria-label="도감 거르기">
             {DEX_FILTERS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={dexFilter === k} className={`tap ${dexFilter === k ? "is-on" : ""}`} onClick={() => setDexFilter(k)}>{label}</button>)}
           </div>
@@ -822,33 +758,8 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
             const filtering = dexFilter !== "all" || dexTrait !== "all" || dexQuery.trim().length > 0;
             const matchedFams = FAMILIES.filter((fam) => matchAquaTrait(fam.key, dexTrait) && matchFishQuery(fam.key, dexQuery));
             const cards = matchedFams.map((fam) => {
-              const forms = ALL_FORMS.filter((x) => x.family === fam.key);
-              const met = forms.filter((x) => seenForms.has(x.key)).length;
-              const shown = forms.filter((x) => (dexFilter === "seen" ? seenForms.has(x.key) : dexFilter === "missing" ? !seenForms.has(x.key) : true));
-              if (!shown.length) return null;
-              return (
-                <details key={fam.key} className="aqua-card aqua-dex-fam" open={filtering ? true : undefined}>
-                  <summary><strong>{fam.name}</strong><small>{met}/{forms.length}{a.released?.[fam.key] ? ` · 보내 줌 ${a.released[fam.key]}` : ""}</small></summary>
-                  {met > 0 && gimmickText(fam.key) && <p className="aqua-note aqua-gimmick"><b>특기</b> {gimmickText(fam.key)}</p>}
-                  {met > 0 && spoutOf(fam.key) && <p className="aqua-note aqua-gimmick"><b>분수</b> {spoutOf(fam.key)?.text}</p>}
-                  {met > 0 && sleepText(fam.key) && <p className="aqua-note aqua-gimmick"><b>잠</b> {sleepText(fam.key)}</p>}
-                  <div className="aqua-dex">
-                    {shown.map((form) => {
-                      const seen = seenForms.has(form.key);
-                      const idx = form.species ? fam.finals.findIndex((x) => x.key === form.species) : -1;
-                      return (
-                        <div key={form.key} className={seen ? "" : "is-hidden"}>
-                          <span className="aqua-dex-pic">{seen ? <FishArt hiRes artKey={form.key} /> : <b aria-hidden>?</b>}</span>
-                          <small>{seen ? fishName(form) : "???"}</small>
-                          <span className={gradeClass(form.grade)}>{form.grade}</span>
-                          {isEventFamily(fam.key) && <span className="aqua-grade is-event">이벤트</span>}
-                          {!seen && <small className="aqua-dex-hint">{dexHint(fam.key, form.stage, idx)}</small>}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </details>
-              );
+              const shown = formsOf(fam.key).filter((x) => (dexFilter === "seen" ? seenForms.has(x.key) : dexFilter === "missing" ? !seenForms.has(x.key) : true));
+              return shown.length ? <DexFamily key={fam.key} fam={fam} shown={shown} seen={seenForms} released={a.released?.[fam.key] ?? 0} open={filtering} /> : null;
             }).filter(Boolean);
             return cards.length === 0
               ? <p className="aqua-note mt-2">조건에 맞는 물고기가 없어요. 필터나 검색어를 바꿔 보세요.</p>

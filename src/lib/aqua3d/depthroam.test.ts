@@ -62,3 +62,12 @@ test("장식의 받침 높이는 장면에서도 길 좌표로 넘긴다 · 바�
   const ship = obstacleFromBox({ x: 3, y: WORLD.floor, z: -1 }, { x: 5, y: WORLD.floor + 1.8, z: 1 }), list = [ship, ...rockObstacles(9, 5.25, 3.75)];
   assert.equal(swimObstacles(list), list);
 });
+
+test("작은 물고기만 유리 쪽으로 자주 온다 — 큰 몸 · 얕은 수조는 예전 그대로", async () => {
+  // 2026-12-30 — 큰 고래 옆에서 점처럼 보이던 작은 물고기의 길을 앞쪽으로 당겼다(habits.frontShare)
+  const { frontShare } = await import("./habits.ts");
+  assert.equal(frontShare(0.6, 3), 1); assert.equal(frontShare(1.3, 3), 1);
+  assert.equal(frontShare(2, 3), 0); assert.equal(frontShare(6, 3), 0);
+  assert.equal(frontShare(0.6, 1), 0); assert.equal(frontShare(0.6, 1.6), 0);
+  let was = 1; for (let l = 1.3; l <= 2; l += 0.05) { const v = frontShare(l, 3); assert.ok(v <= was + 1e-9 && v >= 0); was = v; }
+});

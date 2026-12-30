@@ -1,5 +1,6 @@
 /* 물보라 · 항적 · 갈매기 · 비 — 전부 한 장면에 몇 번의 그리기로 끝나는 것들 */
 import * as T from "three";
+import { cordView } from "./cord.ts";
 import { untoned } from "./post.ts";
 import { dress } from "./matter.ts";
 import { Kit, solid } from "./kit.ts";
@@ -29,6 +30,13 @@ export class Spray {
   /** 물보라 한 움큼 — 뿌연 물안개 하나에 낱알 물방울이 따라 튄다 */
   splash(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number) { this.emit(x, y, z, vx, vy, vz, size, life); for (let i = 0; i < 2; i++) this.emit(x, y, z, vx * (0.8 + Math.random() * 0.7), vy * (1 + Math.random() * 0.7) + 0.5, vz * (0.8 + Math.random() * 0.7), 0.025 + Math.random() * 0.045, life * 1.3); }
   burst(x: number, y: number, z: number, n: number, power: number, size = 0.5, color = 0xffffff) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = power * (0.35 + Math.random() * 0.75); this.emit(x + Math.cos(a) * 0.25, y, z + Math.sin(a) * 0.25, Math.cos(a) * s * 0.55, s * (0.75 + Math.random() * 0.6), Math.sin(a) * s * 0.55, i % 3 ? 0.03 + Math.random() * 0.06 : size * (0.5 + Math.random()), 0.45 + Math.random() * 0.6, 0, color); } }
+  /** 꼬리가 물을 친 자리(2026-12-30) — 덩어리 대신 물줄기 몇 가닥이 부채꼴로 솟는다. 한 가닥은 같은 쪽으로 빠르기만 다른 물방울이라 실처럼 이어져 보이고, 사이가 비어 물고기를 안 가린다. (dx, dz) 는 물이 날아갈 쪽, L 은 몸길이, k 는 세기 0 ~ 1 */
+  thrash(x: number, y: number, z: number, dx: number, dz: number, L: number, k: number) {
+    const n = 3 + Math.round(k * 5), a0 = Math.atan2(dz, dx), big = 1 + L * 0.3;
+    for (let s = 0; s < n; s++) { const a = a0 + (Math.random() - 0.5) * 2.5, sp = (1 + L * 0.8) * (0.5 + Math.random() * 0.8) * (0.5 + k * 0.5), up = (1.9 + L * 0.95) * (0.6 + Math.random() * 0.6) * (0.5 + k * 0.5), ca = Math.cos(a), sa = Math.sin(a);
+      for (let i = 1; i <= 7; i++) { const u = i / 7; this.emit(x + ca * u * 0.12, y, z + sa * u * 0.12, ca * sp * (0.4 + u * 0.8) + (Math.random() - 0.5) * 0.25, up * (0.42 + u * 0.68), sa * sp * (0.4 + u * 0.8) + (Math.random() - 0.5) * 0.25, Math.min(0.098, (0.04 + Math.random() * 0.03) * big * (1.2 - u * 0.5)), 0.6 + u * 0.4); } }
+    if (k > 0.5) for (let i = 0; i < 2; i++) this.emit(x, y, z, dx * 0.6, 0.8 + Math.random() * 0.5, dz * 0.6, 0.2 + L * 0.06, 0.32);
+  }
   sparkle(x: number, y: number, z: number, n: number, color = 0xffe07a, spread = 1.6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = spread * (0.4 + Math.random()); this.emit(x, y, z, Math.cos(a) * s, (Math.random() - 0.2) * spread * 1.5, Math.sin(a) * s, 0.5 + Math.random() * 0.5, 0.6 + Math.random() * 0.5, 2, color); } }
   /** 연기 뭉치(2026-12-23) — 가라앉지 않고 천천히 퍼지며 떠오른다. 포연 · 맞은 자리의 검은 연기 · 다친 배 */
   puff(x: number, y: number, z: number, n: number, spread: number, size: number, life: number, color = 0x6a6a70, up = 0.8, dense = 0.45) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = spread * (0.3 + Math.random() * 0.9); this.emit(x + Math.cos(a) * 0.2, y + Math.random() * 0.3, z + Math.sin(a) * 0.2, Math.cos(a) * s, up * (0.5 + Math.random()), Math.sin(a) * s, size * (0.6 + Math.random() * 0.8), life * (0.7 + Math.random() * 0.6), 1, color, dense); } }
@@ -71,15 +79,28 @@ export function makeGulls(n: number) {
   const mesh = new T.InstancedMesh(g, m, n), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(1.25, 1.25, 1.25); mesh.frustumCulled = false;
   return { mesh, tint(c: T.Color) { m.emissive.copy(c); }, update(t: number, spots: readonly { x: number; y: number; z: number; r: number }[]) { time.value = t; for (let i = 0; i < n; i++) { const c = spots[i % spots.length], r = c.r * (0.5 + (i * 37 % 10) / 14), w = (0.35 + (i * 13 % 7) * 0.03) * (i % 2 ? 1 : -1), a = t * w + i * 2.4; e.set(0, -a - (w > 0 ? Math.PI / 2 : -Math.PI / 2), 0); q.setFromEuler(e); M.compose(v.set(c.x + Math.cos(a) * r, c.y + Math.sin(t * 0.7 + i) * 1.4 + (i % 4), c.z + Math.sin(a) * r), q, s); mesh.setMatrixAt(i, M); } mesh.instanceMatrix.needsUpdate = true; }, dispose() { g.dispose(); m.dispose(); mesh.dispose(); } };
 }
-/** 비 · 눈 — 카메라 둘레에서 되풀이 */
-export function makeRain(n = 700) {
-  const p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 24, z = Math.random() * 40; p.set([x, y, z, x, y, z], i * 6); e.set([0, 1], i * 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(p, 3)); g.setAttribute("aE", new T.BufferAttribute(e, 1)); const uniforms = { uT: { value: 0 }, uC: { value: new T.Vector3() }, uSnow: { value: 0 }, uA: { value: 0 }, uCol: { value: new T.Color(0.86, 0.93, 1) } };
-  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms, vertexShader: `attribute float aE; uniform float uT,uSnow; uniform vec3 uC; varying float vA;
-// rain: slanted by a steady wind, each streak its own length and speed, fading out near the eye and at the edge of the box (it used to be equal white vertical lines)
-void main(){ float h=fract(position.x*7.31+position.z*3.17), fall=mix(26.,3.2,uSnow)*mix(.82,1.25,h); vec2 w=mix(vec2(7.,2.6),vec2(.8,0.),uSnow); vec3 q=position; q.y-=uT*fall; q.xz+=uT*w; q.x+=uSnow*sin(uT*1.4+position.z*3.)*.5; q=mod(q-uC,vec3(40.,24.,40.))-vec3(20.,9.,20.)+uC; float len=mix(mix(.55,1.5,h),.09,uSnow); q.y+=aE*len; q.xz-=aE*len*mix(w/fall,vec2(-1.,0.),uSnow); float d=distance(q,uC); vA=(mix(.1,.5,aE)+uSnow*.35)*mix(smoothstep(1.2,5.,d)*(1.-smoothstep(13.,19.5,d)),1.,uSnow)*mix(.55,1.,h); gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`, fragmentShader: `varying float vA; uniform float uA,uSnow; uniform vec3 uCol; void main(){ gl_FragColor=vec4(mix(uCol,vec3(.9,.95,1.),uSnow),vA*uA*mix(.62,.75,uSnow));
+/** 비 · 눈 — 카메라 둘레에서 되풀이(2026-12-30 다시 그림). 예전엔 기기 1픽셀 선이라 비는 실오라기 몇 가닥, 눈은 거의 안 보였다.
+ *  한 알이 카메라를 보는 네모 하나다 — 비는 화면 기준 굵기의 띠, 눈은 가장자리가 부드러운 둥근 송이. 셋 중 하나는 가까운 작은 상자에서 돌아 크고 빠르게 지나가고, 나머지는 멀리서 잘게 내린다(깊이가 보인다).
+ *  상자는 카메라 '앞'에 둔다 — 둘레에 두면 열에 아홉이 화면 밖이라 눈 오는 날도 드문드문했다. 그리는 카메라마다 자리를 다시 잡는다(대결은 한 장면을 두 카메라로 그린다). */
+export function makeRain(n = 1500) {
+  const p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = Math.random();
+  const g = new T.InstancedBufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.setAttribute("aP", new T.InstancedBufferAttribute(p, 3)); g.instanceCount = n;
+  const uniforms = { uT: { value: 0 }, uC: { value: new T.Vector3() }, uF: { value: new T.Vector3(0, 0, -1) }, uSnow: { value: 0 }, uA: { value: 0 }, uH: cordView, uCol: { value: new T.Color(0.86, 0.93, 1) } };
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms, vertexShader: `attribute vec3 aP; uniform float uT,uSnow,uH; uniform vec3 uC,uF; varying float vA; varying vec2 vQ;
+void main(){ float h=fract(aP.x*71.31+aP.z*33.17), k=step(fract(aP.y*57.7+aP.x*13.3),.34);
+ vec3 box=mix(vec3(24.,17.,24.),vec3(10.,8.5,10.),k); float fall=mix(26.,1.9,uSnow)*mix(.8,1.25,h); vec2 w=mix(vec2(7.,2.6),vec2(1.1,.3),uSnow);
+ vec3 q=aP*box; q.y-=uT*fall; q.xz+=uT*w; q.x+=uSnow*sin(uT*(.7+h)+aP.z*40.)*.45; q.z+=uSnow*cos(uT*(.6+h*.7)+aP.x*40.)*.35;
+ vec3 c=uC+uF*box.x*.47, o=mod(q-c,box)-box*.5, r3=abs(o)/box; q=o+c; float d=distance(q,uC); vec4 a=viewMatrix*vec4(q,1.); vQ=vec2(position.x,position.y);
+ float pxm=2.*max(.1,-a.z)/(uH*projectionMatrix[1][1]), fade=smoothstep(.8,mix(3.6,1.8,uSnow),d)*(1.-smoothstep(.4,.495,max(r3.x,max(r3.y,r3.z))));
+ if(uSnow>.5){ float r=clamp(mix(.028,.062,h),1.25*pxm,6.5*pxm); a.xy+=vec2(position.x,position.y*2.-1.)*r; vA=fade*mix(.72,1.,h); }
+ else { float len=mix(.7,1.7,h)*mix(1.,.62,k); vec4 b=viewMatrix*vec4(q+vec3(-w.x/fall*len,len,-w.y/fall*len),1.); vec3 s=cross(b.xyz-a.xyz,a.xyz); float l=length(s);
+  a=mix(a,b,position.y); a.xyz+=(l>1e-6?s/l:vec3(1.,0.,0.))*position.x*min(.02,pxm*mix(.62,1.25,1.-smoothstep(3.,14.,d))); vA=fade*mix(.6,1.,h); }
+ gl_Position=a.z>-.2?vec4(0.,0.,2.,1.):projectionMatrix*a; }`, fragmentShader: `varying float vA; varying vec2 vQ; uniform float uA,uSnow; uniform vec3 uCol;
+void main(){ float e=uSnow>.5?1.-smoothstep(.42,1.,length(vec2(vQ.x,vQ.y*2.-1.))):(1.-vQ.x*vQ.x)*mix(.7,.05,vQ.y); gl_FragColor=vec4(mix(uCol,vec3(.96,.98,1.),uSnow),e*vA*uA*mix(1.,.95,uSnow));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}` }); const mesh = new T.LineSegments(g, m); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.visible = false;
+}` }); const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.visible = false;
+  mesh.onBeforeRender = (_r, _s, cam) => { const e = cam.matrixWorld.elements; uniforms.uC.value.set(e[12], e[13], e[14]); uniforms.uF.value.set(-e[8], -e[9], -e[10]).normalize(); g.instanceCount = uniforms.uSnow.value > 0.5 ? n : Math.round(n * 0.6); m.uniformsNeedUpdate = true; };
   return { mesh, uniforms, dispose() { g.dispose(); m.dispose(); } };
 }
 /** 물길 고리 · 떠다니는 상자의 모양 */

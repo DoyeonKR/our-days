@@ -31,7 +31,7 @@ function duration(h: number): string {
   return `${Math.ceil(h / 24)}일`;
 }
 
-const gradeClass = (g: Grade) => `aqua-grade g-${GRADES.indexOf(g)}`;
+export const gradeClass = (g: Grade) => `aqua-grade g-${GRADES.indexOf(g)}`;
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 /** 계절 수조 행사 카드(2026-11-13) — 지금 열린 행사 · 남은 날 · 규칙 한 줄 · 한정 장식 받기. 행사가 없으면 다음 행사를 미리 알린다 */
 export function EventCard({ events, next, busy, claimed, why, onClaim }: {

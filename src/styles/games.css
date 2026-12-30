@@ -698,10 +698,26 @@ html:has(.aqua-shell), html:has(.aqua-shell) body { background: #03121f !importa
 .aqua-care small span { position: absolute; bottom: 0; transform: translateX(-50%); color: #a9c9de; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
 .aqua-next { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .aqua-silhouette { display: block; flex: none; width: 44px; height: 44px; filter: brightness(0) opacity(.55); }
-.aqua-dex-fam > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; cursor: pointer; font-size: 15px; font-family: var(--font-body); line-height: 24px; list-style: none; }
+/* 도감 칸(2026-12-30, README 10.132) — 접힌 칸부터 그림: 만난 물고기는 제 모습, 못 만난 물고기는 그림자 */
+.aqua-dex-fam > summary { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: 100%; cursor: pointer; list-style: none; text-align: center; }
+.aqua-dex-fam > summary strong { flex: 1; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
+.aqua-dex-face { display: grid; place-items: center; width: 100%; aspect-ratio: 1.12; padding: 4px; border-radius: 14px; background: radial-gradient(90% 90% at 50% 30%, rgba(125, 211, 252, .26), rgba(125, 211, 252, .06)); overflow: hidden; }
+.aqua-dex-face > * { min-height: 0; }
+.aqua-dex-face b { font-size: 32px; color: #7fa3bb; }
+.is-unmet .aqua-dex-face { background: rgba(255, 255, 255, .05); }
+.is-unmet .aqua-dex-face img, .is-unmet .aqua-dex-face svg, .aqua-dex .is-hidden .aqua-dex-pic img, .aqua-dex .is-hidden .aqua-dex-pic svg { filter: brightness(0); opacity: .42; }
+.is-unmet > summary strong { color: #a9c9de; }
+.aqua-dex-got { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.aqua-dex-bar { display: block; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.aqua-dex-bar b { display: block; height: 100%; border-radius: 99px; background: #38bdf8; }
+.aqua-dex-top .aqua-dex-bar { height: 10px; margin: 8px 0; }
+.aqua-dex-top header small b { color: #fde68a; font-size: 24px; line-height: 28px; }
 .aqua-dex-fam > summary::-webkit-details-marker { display: none; }
 .aqua-dex-fam > summary small { color: #a9c9de; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
-.aqua-dex-fam[open] > summary { margin-bottom: 8px; }
+.aqua-dex-fam[open] > summary { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; column-gap: 14px; height: auto; margin-bottom: 10px; text-align: left; }
+.aqua-dex-fam[open] > summary .aqua-dex-face { grid-row: 1 / 3; }
+.aqua-dex-fam[open] > summary strong { align-self: end; font-size: 18px; line-height: 24px; }
+.aqua-dex-fam[open] > summary .aqua-dex-got { align-self: start; }
 .aqua-dex small.aqua-dex-hint { color: #8fb3c9; font-size: 12px; font-family: var(--font-micro); line-height: 18px; }
 .aqua-net { display: grid; gap: 6px; }
 .aqua-net-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
@@ -859,6 +875,10 @@ html:has(.aqua-shell), html:has(.aqua-shell) body { background: #03121f !importa
 /* 전체 보기는 페이지가 안 움직인다 — pan-y 를 두면 위아래로 끌어 시점을 숙이는 동작을 브라우저가 스크롤로 가져가 취소했다 */
 .aqua-tank-3d.is-full .aqua-webgl canvas { touch-action: none; }
 /* 보기 메뉴(2026-11-21 리뷰 ⑧) — 버튼 하나(오른쪽 위) → 펼친 목록. 전체 보기 중엔 닫기가 오른쪽 위, 보기는 그 왼쪽 */
+/* 보는 자리(2026-12-30) — 바다 창 · 터널/돔 안 · 해변 · 바다 전체를 수조 바로 위 한 줄로. 고른 색은 위 탭 · 낚시 버튼의 파랑과 겹치지 않게 옅은 흰 면 */
+.aqua-spots { display: flex; gap: 4px; margin-bottom: 8px; padding: 4px; border-radius: 16px; background: rgba(125, 211, 252, .1); }
+.aqua-spots button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 12px; color: #cfe6f5; font-size: 15px; font-family: var(--font-body); font-weight: 700; line-height: 24px; white-space: nowrap; }
+.aqua-spots .is-on { background: rgba(224, 242, 254, .92); color: #06283d; }
 .aqua-view-btn { position: absolute; z-index: 6; top: 10px; right: 10px; }
 .aqua-tank-3d.is-full .aqua-view-btn { top: calc(var(--game-safe-top) + 8px); right: 84px; }
 .aqua-view-menu { position: absolute; z-index: 9; top: 58px; right: 10px; display: grid; gap: 4px; min-width: 150px; padding: 6px; border: 1px solid #9de6dd55; border-radius: 14px; background: #032633f2; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
@@ -1368,9 +1388,9 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 .fish-junkbox span { width: 40px; height: 40px; }
 .aqua-shop li { padding: 6px 8px; }
 .aqua-shop-pic { width: 44px; height: 44px; }
-.aqua-dex-fams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.aqua-dex-fam { min-width: 0; margin-top: 0; padding: 10px 12px; border-radius: 14px; }
-.aqua-dex-fam[open] { grid-column: 1 / -1; }
+.aqua-dex-fams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; margin-top: 12px; }
+.aqua-dex-fam { min-width: 0; margin-top: 0; padding: 7px 7px 9px; border-radius: 18px; content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.aqua-dex-fam[open] { grid-column: 1 / -1; padding: 12px; }
 .pet-hud { border-top: 0; background: transparent; }
 .decor-island-stage { border-color: rgba(255, 255, 255, .1); box-shadow: none; }
 .decor-placement-bar { border-color: rgba(255, 255, 255, .1); box-shadow: none; }
@@ -1911,6 +1931,29 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 .gear-steps .is-now { box-shadow: inset 0 0 0 2px #38bdf8; }
 .gear-steps .is-now .fish-gear-img, .gear-steps .is-pick .fish-gear-img { opacity: 1; }
 .gear-steps .is-pick { box-shadow: inset 0 0 0 2px #fcd34d; }
+/* 수조 넓히기(2026-12-30, README 10.132) — 수조 그림은 칸을 꽉 채우고, 방향은 유리 상자(파랑 = 지금, 노랑 = 늘어날 몫) */
+.gear-pic.grow-pic { height: 132px; padding: 0; overflow: hidden; }
+.gear-item.is-next .grow-pic { box-shadow: 0 0 0 2px #fcd34d; }
+.grow-pic img { width: 100%; height: 100%; object-fit: cover; }
+.gear-card .aqua-gate { margin: 14px 0 0; background: rgba(255, 255, 255, .06); border: 0; }
+.gear-steps.grow-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.grow-steps button { padding: 0; overflow: hidden; }
+.grow-steps img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; opacity: .72; }
+.grow-steps .is-past img { opacity: .3; }
+.grow-steps .is-now, .grow-steps .is-pick { padding: 3px; }
+.grow-steps .is-now img, .grow-steps .is-pick img { border-radius: 9px; opacity: 1; }
+.grow-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.grow-ways li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px 6px 8px; border-radius: 16px; background: rgba(125, 211, 252, .08); text-align: center; }
+.grow-ways strong { font-size: 15px; line-height: 21px; }
+.grow-ways small { color: #a9c9de; font-size: 12px; line-height: 18px; }
+.grow-ways .aqua-btn { width: 100%; min-height: 44px; margin-top: auto; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+.grow-box { display: block; width: 100%; height: auto; }
+.grow-box path { stroke-width: 1.2; stroke-linejoin: round; }
+.grow-box .is-now path { fill: rgba(56, 189, 248, .5); stroke: #bae6fd; }
+.grow-box .is-next path { fill: rgba(252, 211, 77, .2); stroke: #fcd34d; stroke-dasharray: 3 2.4; }
+.grow-dots { display: flex; gap: 4px; }
+.grow-dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, .2); }
+.grow-dots .is-on { background: #38bdf8; }
 /* 머리 줄 — 제목은 한 줄로 두고 긴 설명은 아랫줄로 내린다(설명이 길면 '미끼' 제목이 한 글자씩 세로로 꺾였다) */
 .aqua-card header { flex-wrap: wrap; row-gap: 2px; }
 .aqua-card header > strong { flex: none; white-space: nowrap; }

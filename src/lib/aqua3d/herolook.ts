@@ -122,3 +122,39 @@ export function heroMove(s: HeroLook, v: HeroView, dt: number): void {
   ease(s.z, s.vz, s.gz, 2.8, max * 0.6, dt); s.z = step[0]; s.vz = step[1];
   ease(s.r, s.vr, s.gr, 3, 0.12, dt); s.r = step[0]; s.vr = step[1];
 }
+
+/** 수조 화면의 눈길(2026-12-30) — 손을 대지 않으면 넓은 바다를 옆으로 흘러가는데, 예전엔 시계만 보고 왕복해 물고기가 없는 빈 바다 앞에도 오래 있었다(여섯 마리 수조는 시간의 36%).
+ *  이제 알아볼 만한 몸이 많이 보이는 자리로 천천히 가서 GAZE_HOLD_S 동안 머물고 다음 자리로 옮긴다. 거리 · 높이는 안 바꾼다(전체가 보이는 넓은 화면 그대로) */
+export const GAZE_HOLD_S = 20, GAZE_ASK_S = 0.5, GAZE_SPEED = 0.09;
+/** x · vx 지금 보는 자리와 빠르기, to 갈 자리, was 바로 전에 본 자리, held 머문 시간 · bare 비어 있던 시간 */
+export type Gaze = { x: number; vx: number; to: number; was: number; held: number; bare: number; ask: number; on: boolean };
+export const newGaze = (): Gaze => ({ x: 0, vx: 0, to: 0, was: Infinity, held: 0, bare: 0, ask: GAZE_ASK_S, on: false });
+/** 이 자리에 섰을 때 보이는 볼거리 — 화면 폭의 3.5% 부터 세고 한 마리는 11% 까지만(고래 한 마리보다 작은 물고기 여럿이 낫다) */
+export function gazeScore(bodies: readonly HeroBody[], n: number, x: number, v: HeroView): number {
+  let s = 0;
+  for (let i = 0; i < n; i++) { const w = heroWidth(bodies[i], x, v.y, 0, v.camD, v, 0.85); if (w > 0.035) s += Math.min(0.11, w); }
+  return s;
+}
+/** 갈 자리 고르기 — 몸이 있는 자리들만 견준다. 먼 자리는 가는 동안 빈 바다라 덜, 방금 본 자리는 한 번 거른다. 볼 것이 없으면 지금 자리 */
+export function gazePick(bodies: readonly HeroBody[], n: number, g: Gaze, v: HeroView, left: number, right: number): number {
+  const hw = v.camD * v.half * v.aspect; let best = g.x, bs = -Infinity;
+  for (let i = 0; i < n; i++) {
+    if (bodies[i].y > v.top) continue;
+    const x = clamp(bodies[i].x, left, right), s = gazeScore(bodies, n, x, v) - 0.035 * Math.abs(x - g.x) / hw - (Math.abs(x - g.was) < hw * 0.6 ? 0.12 : 0);
+    if (s > bs + 1e-9) { bs = s; best = x; }
+  }
+  return best;
+}
+/** 판단(GAZE_ASK_S 마다) — 머무는 동안엔 보던 몸들을 따라 조금씩만 옮긴다 */
+export function gazeThink(g: Gaze, bodies: readonly HeroBody[], n: number, v: HeroView, left: number, right: number, dt: number): void {
+  const hw = v.camD * v.half * v.aspect;
+  g.held += dt; g.bare = gazeScore(bodies, n, g.x, v) < 0.05 ? g.bare + dt : 0;
+  if (!g.on || g.held >= GAZE_HOLD_S || (g.bare >= 2 && Math.abs(g.to - g.x) < hw * 0.3)) { g.was = g.on ? g.to : Infinity; g.on = true; g.to = gazePick(bodies, n, g, v, left, right); g.held = g.bare = 0; return; }
+  let w = 0, x = 0;
+  for (let i = 0; i < n; i++) { const q = Math.min(0.11, heroWidth(bodies[i], g.to, v.y, 0, v.camD, v, 1)); if (q > 0.035) { w += q; x += q * (bodies[i].x + bodies[i].vx * HERO_LEAD_S); } }
+  if (w > 0) g.to = clamp(g.to + clamp(x / w - g.to, -hw * 0.25, hw * 0.25), left, right);
+}
+/** 한 프레임 — 아주 천천히(1초에 화면 반폭의 GAZE_SPEED 배) */
+export function gazeMove(g: Gaze, v: HeroView, dt: number): void {
+  ease(g.x, g.vx, g.to, 5, v.camD * v.half * v.aspect * GAZE_SPEED, dt); g.x = step[0]; g.vx = step[1];
+}

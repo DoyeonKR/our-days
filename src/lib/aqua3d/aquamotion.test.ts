@@ -12,9 +12,10 @@ import { WORLD, feedSpot, fishCourse, fishLength, followerLag, hallFrom, schoolC
 import { anatomy, bendProfile, turnCurl } from "./anatomy.ts";
 import { stepFish, type StepFish } from "./fishstep.ts";
 import { hardscapeStones, rockObstacles, substrateHeight } from "./habitat.ts";
-import { TUNNEL_R, tankDeep, tunnelObstacles, tunnelSpan } from "./tunnel.ts";
-import { DOME_R, domeObstacles } from "./dome.ts";
+import { TUNNEL_H, TUNNEL_R, tankDeep, tunnelObstacles, tunnelSpan } from "./tunnel.ts";
+import { DOME_H, DOME_R, domeObstacles } from "./dome.ts";
 import { starCourse } from "./invertebrates.ts";
+import { SEA, seaAxes } from "./tiers.ts";
 import { makeGiants } from "./giants.ts";
 import { makeSandPuffs } from "./sandpuff.ts";
 
@@ -22,8 +23,10 @@ const FLOOR_FAMS = Object.keys(FISH_HABITS).filter((k) => FISH_HABITS[k].hug !==
 const adult = (family: string) => fishLength(FISH_BASE_CM[family] ?? 20, family);
 
 /** 화면(scene.refreshObstacles)과 같은 장애물 — 장식(월드 원) → 길 좌표, 터널 · 돔, 바닥 바위 */
-function tankOf(tier: number, wideStep = 0, decor: { x: number; z: number; r: number; h: number }[] = []) {
-  const wide = wideScale(wideStep), tall = tankTall(tier), deep = tankDeep(tier), sub = Math.min(tier, 6);
+function tankOf(tier: number, wideStep = 0, decor: { x: number; z: number; r: number; h: number }[] = [], sea = false) {
+  // sea(2026-12-30) — 화면이 실제로 쓰는 바다 크기(수조 v2, tiers.seaAxes). 터널 · 돔은 이 크기에 맞춰 키웠으므로 옛 좁은 방에서는 옆 길이 없다
+  const ax = sea ? seaAxes(tier, tankTall(tier), tankDeep(tier)) : { x: 1, tall: tankTall(tier), deep: tankDeep(tier) };
+  const wide = wideScale(wideStep) * ax.x, { tall, deep } = ax, sub = Math.min(tier, 6);
   const tunnel = tier === 10, dome = tier >= 11;
   const obstacles: Obstacle[] = decor.map((o) => ({ ...o, z: o.z / deep, h: o.h / tall }));
   const hallObs = tunnel ? tunnelObstacles(deep, tall) : dome ? domeObstacles(tall) : [];
@@ -48,8 +51,8 @@ function run(tank: Tank, fish: Fish[], seconds: number, visit: (t: number, pos: 
     visit(t, b.positions, b.courses, feed);
   }
 }
-const inTunnel = (tank: Tank, x: number, y: number, z: number) => { const s = tunnelSpan(tank.deep); return z > s.back && z < s.front && x * x + (y - WORLD.floor) ** 2 < TUNNEL_R * TUNNEL_R; };
-const inDome = (x: number, y: number, z: number) => x * x + (y - WORLD.floor) ** 2 + z * z < DOME_R * DOME_R;
+const inTunnel = (tank: Tank, x: number, y: number, z: number) => { const s = tunnelSpan(tank.deep); return z > s.back && z < s.front && x * x + ((y - WORLD.floor) * TUNNEL_R / TUNNEL_H) ** 2 < TUNNEL_R * TUNNEL_R; };
+const inDome = (x: number, y: number, z: number) => x * x + ((y - WORLD.floor) * DOME_R / DOME_H) ** 2 + z * z < DOME_R * DOME_R;
 
 test("장애물이 한 방향에 여럿 — 가운데 장식을 비켜 돈 자리가 옆 장식이어도 바닥 물고기가 어느 장식 속에도 머물지 않는다(옛 식은 마지막 장애물이 이겨 25%)", () => {
   // 2단계 수조의 흔한 배치: 가운데 낮은 유목 · 양옆 · 뒤 구석
@@ -117,7 +120,7 @@ test("깊은 수조의 겹침 밀기 — 앞뒤 유리가 ±3·깊이라 겹친 
 
 test("터널 수족관 — 낮게 사는 물고기 · 불가사리는 터널 속으로 안 들어간다(가운데에 먹이를 줘도) · 불가사리가 x = 0 에서 순간 이동하지 않는다", () => {
   for (const wideStep of [0, 3]) {
-    const tank = tankOf(10, wideStep);
+    const tank = tankOf(10, wideStep, [], true);
     let inside = 0, n = 0;
     for (const family of [...FLOOR_FAMS, "starfish", "clown", "goldfish"]) for (const id of [40, 77]) {
       const L = adult(family), prev = [NaN, NaN];
@@ -132,7 +135,7 @@ test("터널 수족관 — 낮게 사는 물고기 · 불가사리는 터널 속
 });
 
 test("돔 궁전 — 낮게 사는 물고기는 돔 속으로 안 들어간다(돔 한가운데에 먹이를 줘도) · 제자리 물고기의 집도 돔 밖", () => {
-  const tank = tankOf(11, 0);
+  const tank = tankOf(11, 0, [], true);
   let inside = 0, n = 0;
   for (const family of [...FLOOR_FAMS, "starfish", "clown"]) for (const id of [40, 77]) {
     const L = adult(family);
@@ -143,12 +146,12 @@ test("돔 궁전 — 낮게 사는 물고기는 돔 속으로 안 들어간다(�
 
 test("제자리 물고기의 집 — 장식이 구석에 있어도 터널 축 · 돔 한가운데로 옮기지 않는다", () => {
   for (const tier of [10, 11]) {
-    const tank = tankOf(tier, 0, [{ x: 3.9, z: -4.5, r: 1, h: 1.5 }, { x: -3.9, z: 4.4, r: 1, h: 1.5 }]);
+    const tank = tankOf(tier, 0, [{ x: 3.9 * 5.76, z: -4.5 * SEA.z, r: 1, h: 1.5 }, { x: -3.9 * 5.76, z: 4.4 * SEA.z, r: 1, h: 1.5 }], true);
     // 흰동가리는 터널 꼭대기보다 높이 살아 터널 위를 지나도 된다 — 돔은 그보다 높아 흰동가리도 돔 밖
     for (const family of tier === 10 ? ["rockfish", "mandarin_fish"] : ["rockfish", "mandarin_fish", "clown"]) for (let id = 1; id <= 12; id++) {
       const L = adult(family);
       let sx = 0, sz = 0, k = 0;
-      for (let t = 0; t < 120; t += 1) { const c = fishCourse(id, t, L, family, 1, { obstacles: tank.obstacles, deep: tank.deep, tall: tank.tall, hall: tank.hall }); sx += c.x; sz += c.z * tank.deep; k++; }
+      for (let t = 0; t < 120; t += 1) { const c = fishCourse(id, t, L, family, tank.wide, { obstacles: tank.obstacles, deep: tank.deep, tall: tank.tall, hall: tank.hall }); sx += c.x; sz += c.z * tank.deep; k++; }
       sx /= k; sz /= k;
       if (tier === 10) assert.ok(Math.abs(sx) > TUNNEL_R, `${family} id${id} 집이 터널 축 ${sx.toFixed(2)}`);
       else assert.ok(Math.hypot(sx, sz) > DOME_R, `${family} id${id} 집이 돔 가운데 ${sx.toFixed(2)},${sz.toFixed(2)}`);

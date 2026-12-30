@@ -6,7 +6,10 @@ import type { Obstacle } from "./habits.ts";
  *  대수족관(7단계 이상)은 앞뒤로 깊다(TUNNEL_DEEP 배). 앞유리에서 안쪽으로 반원 유리 터널이 뻗고 — 금속 갈비뼈 · 바닥 길과 양옆 빛 띠 —
  *  카메라가 그 안을 천천히 걸으며 양옆 · 머리 위로 지나가는 물고기를 본다. 터널 끝 너머엔 수조 뒤쪽 바위가 보인다.
  *  유리는 가장자리일수록 짙게 비치는 셰이더 한 장(투과 재질은 폰에서 비싸다). 물고기는 터널 둘레를 장애물로 보고 비켜 간다(tunnelObstacles). */
-export const TUNNEL_R = 2.3;
+/* 2026-12-30 [사용자: "해저수조는 더 너프된 느낌이야"] 2.3 → 4.2 — 수조 v2 가 바다를 옆 1.6 · 앞뒤 2.6배 넓혔는데 터널만 옛 크기라 밖에서 실오라기로 보였다. 바닥에서 차지하는 몫은 v2 전과 같다 */
+export const TUNNEL_R = 4.2;
+/** 지붕 높이 — 반지름보다 낮은 둥근 천장. 반원 그대로 키우면 지붕 위로만 다니는 물고기가 위로 밀려 아래쪽 물이 비었다(아래 40% 에 사는 몫 16.9 → 14.8%) */
+export const TUNNEL_H = 3.2;
 /** 대수족관의 앞뒤 깊이 배율 — 수조 · 바닥 · 물고기 길 · 장식 자리가 모두 이 배율로 깊어진다 */
 export const TUNNEL_DEEP = 2.4;
 // 단계별 볼거리는 tiers.ts 한곳(화면도 읽는다 — three 없이)
@@ -18,7 +21,7 @@ export const tunnelSpan = (deep: number) => ({ front: 3 * deep, back: -3 * deep 
 /** 물고기가 비켜 갈 기둥들 — 터널 축(x = 0)을 따라. 물고기 길의 좌표(앞뒤 · 높이를 늘리기 전)로 준다 */
 export function tunnelObstacles(deep: number, tall: number): Obstacle[] {
   const { front, back } = tunnelSpan(deep), out: Obstacle[] = [];
-  for (let z = back + 0.6; z < front; z += 1.4) out.push({ x: 0, z: z / deep, r: TUNNEL_R * 0.95, h: (TUNNEL_R + 0.25) / tall });
+  for (let z = back + 0.6; z < front; z += 1.4) out.push({ x: 0, z: z / deep, r: TUNNEL_R * 0.95, h: (TUNNEL_H + 0.25) / tall });
   return out;
 }
 
@@ -28,6 +31,7 @@ export function makeTunnel(deep: number): Tunnel {
   const root = new T.Group();
   root.name = "tunnel-aquarium";
   const { front, back } = tunnelSpan(deep), L = front - back, mid = (front + back) / 2, R = TUNNEL_R, floor = WORLD.floor;
+  root.scale.y = TUNNEL_H / R; root.position.y = floor * (1 - TUNNEL_H / R); // 바닥을 붙인 채 천장만 낮춘다
   const geometries: T.BufferGeometry[] = [], materials: T.Material[] = [];
   const time = { value: 0 };
 
@@ -71,12 +75,12 @@ export function makeTunnel(deep: number): Tunnel {
     root.add(m);
   }
 
-  // 갈비뼈 — 1.8 칸마다 금속 아치(은은히 빛나는 테)
+  // 갈비뼈 — 3.4 칸마다 금속 아치(은은히 빛나는 테). 1.8 칸이면 밖에서는 용수철처럼, 안에서는 머리 위를 늘 가로막았다(2026-12-30)
   const metal = new T.MeshStandardMaterial({ color: 0x2c3e44, metalness: 0.8, roughness: 0.32, emissive: 0x0d3640, emissiveIntensity: 0.7 });
   materials.push(metal);
-  const rib = new T.TorusGeometry(R + 0.04, 0.055, 6, 40, Math.PI);
+  const rib = new T.TorusGeometry(R + 0.06, 0.08, 6, 48, Math.PI);
   geometries.push(rib);
-  for (let z = back; z <= front + 1e-6; z += 1.8) {
+  for (let z = back; z <= front + 1e-6; z += 3.4) {
     const m = new T.Mesh(rib, metal);
     m.position.set(0, floor, z);
     m.raycast = () => {};
@@ -86,10 +90,10 @@ export function makeTunnel(deep: number): Tunnel {
   // 바닥 길 — 어두운 돌판 · 양옆의 푸른 빛 띠(관람객 길) · 밑동을 받치는 낮은 벽
   const walk = new T.PlaneGeometry(R * 1.7, L);
   walk.rotateX(-Math.PI / 2);
-  const strip = new T.BoxGeometry(0.07, 0.05, L);
-  const curb = new T.BoxGeometry(0.16, 0.34, L);
+  const strip = new T.BoxGeometry(0.14, 0.06, L);
+  const curb = new T.BoxGeometry(0.28, 0.5, L);
   geometries.push(walk, strip, curb);
-  const stone = new T.MeshStandardMaterial({ color: 0x35505c, roughness: 0.35, metalness: 0.35, emissive: 0x0b2a33, emissiveIntensity: 0.5 });
+  const stone = new T.MeshStandardMaterial({ color: 0x1d2a30, roughness: 0.42, metalness: 0.3, emissive: 0x071a20, emissiveIntensity: 0.5 });
   const glow = new T.MeshBasicMaterial({ color: 0x5fe8ff });
   materials.push(stone, glow);
   const put = (g: T.BufferGeometry, mat: T.Material, x: number, y: number) => {

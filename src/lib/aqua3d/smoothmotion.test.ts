@@ -66,7 +66,7 @@ test("붐비는 수조에서도 몸이 떨지 않는다 — 움직이는 방향�
 
 // 오르내리는 기울기(2026-11-20) [사용자: "숨 쉬러 올라갈 때 가파른 것도 고쳐 그런 어색한것들 싹다"] — 실제 크기 수조(tankAxes)에서 몸이 실제로 오르내리는 각.
 //   고치기 전: 포유류 중앙값 50 ~ 56°(숨 쉬는 동안 길이 멈춰 승강기처럼 솟았다 · 높이가 고리 한 바퀴에 두 번 오르내려 고리 끝에서 곧게 섰다), 잉어 · 연어 · 참다랑어도 50 ~ 56°
-import { tankAxes } from "./tiers.ts";
+import { seaAxes, tankAxes } from "./tiers.ts";
 import { tankTall as tTall } from "./world.ts";
 test("헤엄치며 오르내리는 각 — 포유류 · 물속 물고기 모두 중앙값 45° 아래, 움직이는 프레임 중 55° 넘는 것은 20% 아래, 높이 범위는 수조 높이의 30% 넘게(위 · 아래가 비지 않게)", () => {
   const tier = 6, ax = tankAxes(tier, tTall(tier), tankDeep(tier)), hz = 30;
@@ -99,7 +99,8 @@ test("헤엄치며 오르내리는 각 — 포유류 · 물속 물고기 모두 
 import { BEACH_TOP, hasBeach, shoreLocal } from "./habitat.ts";
 import { BEACH_REST_FRONT } from "./scene.ts";
 function realTank(tier: number) {
-  const ax = tankAxes(tier, tTall(tier), tankDeep(tier)), t0 = tankOf(tier, 0, []), beach = hasBeach(tier), sub = Math.min(tier, 6);
+  /* 터널 · 돔은 화면이 쓰는 바다 크기로(2026-12-30 — 바다에 맞춰 키웠다. 옛 좁은 방에는 옆 길이 없다) */
+  const ax = (tier >= 10 ? seaAxes : tankAxes)(tier, tTall(tier), tankDeep(tier)), t0 = tankOf(tier, 0, []), beach = hasBeach(tier), sub = Math.min(tier, 6);
   const tank = { ...t0, wide: ax.x, tall: ax.tall, deep: ax.deep, obstacles: [...t0.obstacles.filter((o) => o.kind !== "rock"), ...rockObstacles(tier, ax.x, ax.deep)] };
   const heightAt = (x: number, z: number) => WORLD.floor + (substrateHeight(x / tank.wide, z / tank.deep, sub, beach) - WORLD.floor) * tank.tall;
   const shore = beach ? (y: number, z = 0) => shoreLocal(WORLD.floor + (y - WORLD.floor) / tank.tall, z / tank.deep, beach) * tank.wide : undefined;

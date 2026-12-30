@@ -394,8 +394,9 @@ test("터널 · 돔 안에선 위아래 끌기를 브라우저가 가져가지 �
   const m = /const DOME_EYE = ([\d.]+), DOME_UP = ([\d.]+), DOME_FOV = (\d+), TUNNEL_UP = ([\d.]+);/.exec(raw);
   assert.ok(m, "안에서 보기 값");
   const [eye, up, fov, tunnelUp] = m!.slice(1).map(Number);
-  // 돔(반지름 2.7) 안에 머문다 · 둘레 수초보다 높이 보되 꼭대기 뼈대에 붙지 않는다
-  assert.ok(eye >= 1.7 && eye <= 2.1, String(eye));
+  // 돔 안에 머문다 · 둘레 수초보다 높이 보되 꼭대기 뼈대에 붙지 않는다 — 돔 높이의 0.63 ~ 0.78(예전 높이 2.7 에서 1.7 ~ 2.1 과 같은 자리)
+  const domeH = Number(/export const DOME_H = ([\d.]+);/.exec(read("src/lib/aqua3d/dome.ts"))![1]);
+  assert.ok(eye >= 1.7 && eye / domeH >= .63 && eye / domeH <= .78, `${eye} / ${domeH}`);
   // 11단계 물고기는 대부분 눈보다 5~8 위 — 화면 아래 끝이 수평선보다 위(수초 · 바위가 첫 장을 덮지 않게)
   assert.ok(up - (fov / 2) * Math.PI / 180 > .1, `아래 끝 ${(up * 180 / Math.PI - fov / 2).toFixed(0)}°`);
   // 터널은 예전 각(.58 rad · 33°) 그대로 — 원래도 물고기가 잘 보였다

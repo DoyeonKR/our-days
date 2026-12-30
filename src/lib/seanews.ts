@@ -40,5 +40,5 @@ export const gloryBursts = (grade: number) => (grade < GLORY_FROM ? 0 : Math.min
 export const GLORY_TEXT_FROM = 4;
 /** 뛰어오르는 물고기를 얼마나 키워 그리나 — 찌가 멀수록 크게(10m 까지는 그대로, 24m 부터는 2.4배에서 멈춘다). 18m 밖의 작은 물고기는 점 몇 개였다.
  *  키운 길이는 LEAP_LEN_MAX(m)를 넘지 않는다 — 이미 큰 물고기(모델 길이 2.6m 까지)는 키우지 않는다. 안 그러면 6m 짜리가 뛴다 */
-export const LEAP_LEN_MAX = 1.3;
+export const LEAP_LEN_MAX = 1.7;
 export const leapScale = (camDist: number, len: number) => Math.max(1, Math.min(2.4, camDist / 10, LEAP_LEN_MAX / Math.max(0.1, len)));
