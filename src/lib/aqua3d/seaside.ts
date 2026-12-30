@@ -47,11 +47,15 @@ gl_FragColor=vec4(c,a);
 }`;
 export const CUT_VERT = "attribute float aBed;varying vec3 vP;varying float vBed;void main(){vP=position;vBed=aBed;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}";
 export const CUT_FRAG = `varying vec3 vP;varying float vBed;uniform vec3 deep;uniform vec3 shallow;uniform vec3 room;uniform vec3 sandC;uniform sampler2D tWave;uniform vec2 uScale;uniform float top;uniform float bottom;uniform float uRight;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+// buried stones: one rounded pebble per cell, lit from above. x = tone, y = mask
+vec2 stones(vec2 q,float dense){vec2 o=vec2(1.,0.),b=floor(q);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=b+vec2(float(i),float(j));float r=hs(c+3.1);if(r>dense)continue;vec2 e=(q-c-.25-.5*vec2(hs(c+7.7),hs(c+13.3)))/((.22+.3*hs(c+21.9))*vec2(1.,.5+.4*hs(c+31.7)));float k=dot(e,e);if(k<1.){o=vec2((.62+.62*hs(c+43.1))*(1.02+.3*e.y-.26*k),smoothstep(1.,.78,k));}}return o;}
 void main(){float d=clamp((top-vP.y)/(top-bottom),0.,1.);vec3 c=mix(shallow*.55,deep,smoothstep(0.,.45,d))*(1.-.6*d);float side=vP.x>0.?smoothstep(uRight,uRight+5.,vP.x):smoothstep(5.,9.5,-vP.x);
 vec2 w=vP.xy*uScale;float n=texture2D(tWave,w*vec2(.021,.05)).b,fine=texture2D(tWave,w*vec2(.19,.43)+.37).b;
 float below=(vBed+(n-.5)*.05-vP.y)*uScale.y;float ground=smoothstep(-.02,.05,below);
-float band=.5+.5*sin((w.y+n*2.6+w.x*.05)*2.3);float lay=mix(.36,.50,smoothstep(.25,.75,band))*(.84+.32*fine);
-vec3 base=sandC*vec3(.98,.86,.66);vec3 soil=base*lay*mix(vec3(.70,.74,.78),vec3(1.),smoothstep(0.,1.2,below))*(1.-.38*smoothstep(1.,14.,below));
+float ly=w.y*.42+(n-.5)*.9+w.x*.012,li=floor(ly),lt=hs(vec2(li,5.)),ln=hs(vec2(li+1.,5.));float lay=mix(.34,.5,mix(lt,ln,smoothstep(.86,1.,fract(ly))))*(.8+.4*hs(floor(w*7.)))*(.86+.28*fine);
+if(ground>.001&&below<16.){vec2 s1=stones(w*.95,.16+.42*lt),s2=stones(w*2.7+9.,.3+.3*ln);lay=mix(mix(lay,.42*s2.x,s2.y*.75),.46*s1.x,s1.y);}
+vec3 base=sandC*vec3(.96,.88,.73);vec3 soil=base*lay*mix(vec3(.70,.74,.78),vec3(1.),smoothstep(0.,1.2,below))*(1.-.38*smoothstep(1.,14.,below));
 soil=mix(soil,base*.95,exp(-below*below*30.)*.5);
 c+=shallow*.16*exp(-pow((top-vP.y)*uScale.y*5.,2.))*(1.-ground);
 c=mix(c,soil,ground);

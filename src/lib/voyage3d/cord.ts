@@ -9,7 +9,7 @@ export const cordView = { value: 844 };
 const WIDEST = 0.07;
 
 export function cordMaterial(color: number, opacity: number, px: number) {
-  const m = new T.MeshBasicMaterial({ color, transparent: true, opacity, side: T.DoubleSide, depthWrite: false }), uPx = { value: px }; m.userData.px = uPx;
+  const m = new T.MeshBasicMaterial({ color, transparent: true, opacity, side: T.DoubleSide, forceSinglePass: true, depthWrite: false }), uPx = { value: px }; m.userData.px = uPx;
   m.onBeforeCompile = (s) => {
     s.uniforms.uCordPx = uPx; s.uniforms.uCordH = cordView;
     s.vertexShader = `attribute vec3 aDir; attribute float aSide; uniform float uCordPx, uCordH;\n${s.vertexShader}`.replace("#include <project_vertex>", `#include <project_vertex>

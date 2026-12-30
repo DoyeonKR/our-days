@@ -62,7 +62,7 @@ export function dress(mat: T.MeshStandardMaterial, id: string, extra?: (s: Shade
 }
 /** 투명 유리(보트 앞유리 · 크루즈 난간 · 온실 돔) — 각도에 따라 하늘을 비추고 섬 · 바다와 같은 공기 안개를 쓴다 */
 export function glassMat(opts: T.MeshStandardMaterialParameters, id: string): T.MeshStandardMaterial {
-  const m = new T.MeshStandardMaterial({ roughness: 0.04, metalness: 0.1, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false, ...opts });
+  const m = new T.MeshStandardMaterial({ roughness: 0.04, metalness: 0.1, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, fog: false, ...opts });
   m.customProgramCacheKey = () => `voy-${id}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, stage.uniforms);

@@ -1166,7 +1166,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 수심(아래로 깊게, 2026-11-20)이 바뀌어도 수조를 새로 짓는다 — 수면 · 빛줄기 · 부유물 · 바닥 높이가 모두 tall 을 따른다
     if(habitatTier!==next.aquarium.tank||habitatSink!==(next.aquarium.sink??0)){
       if(habitat){habitat.dispose();release(habitat.root);}
-      habitat=makeHabitat(next.aquarium.tank,{anisotropy});habitatTier=next.aquarium.tank;habitatSink=next.aquarium.sink??0;
+      habitat=makeHabitat(next.aquarium.tank,{anisotropy,still:reduced.matches});habitatTier=next.aquarium.tank;habitatSink=next.aquarium.sink??0;
       scene.add(habitat.root);topologyChanged=true;wide=0;
       // 위로 늘린다 — 바닥(WORLD.floor)을 붙잡고 키운다(habitat.heightAt 도 같은 식)
       // 단계마다 수조 자체가 커진다(2026-11-14 tiers.ts 의 tankAxes) — 가로 tierX 배 · 위아래 · 앞뒤도 그 일부만큼

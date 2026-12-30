@@ -24,6 +24,12 @@ const ROCK: Partial<Record<Biome, Rock>> = {
   ice: { bed: 9, dip: 5, step: 0.85, rib: 4.2, ribAt: 17, out: 2.2, block: 6.2, chip: 3, crack: 13, deep: 4.4, column: 0, du: 1.1, into: 0.085 },
   abyss: { bed: 4.8, dip: 6, step: 0.8, rib: 4.4, ribAt: 9.5, out: 1.6, block: 2.4, chip: 1.7, crack: 7, deep: 2.4, column: 0, du: 0.8, into: 0.3 },
 };
+/** 곳마다 제 바위(2026-12-30) — 단양 · 화천 · 문섬 · 울릉도가 같은 회갈색 층으로 보였다. 문섬 = 주상절리, 단양 = 얇게 켜켜이 쌓인 석회암, 화천 = 큰 덩어리 화강암. 울릉도는 cliff 그대로 */
+const OWN: Record<string, Rock> = {
+  reef: { bed: 9, dip: 1.6, step: 0.96, rib: 2.6, ribAt: 17, out: 1.4, block: 0, chip: 2.4, crack: 0, deep: 1.1, column: 2.2, du: 0.52, into: 0.22 },
+  sanriver: { bed: 2.1, dip: 1.2, step: 0.95, rib: 4.4, ribAt: 16, out: 1.7, block: 5.2, chip: 0.6, crack: 15, deep: 2.6, column: 0, du: 0.95, into: 0.24 },
+  hwacheon: { bed: 7.4, dip: 4.2, step: 0.8, rib: 4.2, ribAt: 14, out: 2.6, block: 5.6, chip: 2, crack: 12, deep: 2.6, column: 0, du: 0.95, into: 0.24 },
+};
 export const hasCrag = (b: Biome) => !!ROCK[b];
 
 /** 벽의 색 — 섬 땅 색(SKIN)을 그대로 받는다. moss 는 턱 위에 앉은 풀 · 이끼 · 눈 */
@@ -42,7 +48,7 @@ const SPAN = 1.12, FADE = 0.26;
 const ROWS = [0, 0.14, 0.52, 0.88, 1] as const;
 
 export function cragWall(p: Place, fine: boolean, skin: CragSkin): { geo: T.BufferGeometry; ledges: Ledge[]; sink: (a: number, r: number) => number } | null {
-  const k = ROCK[p.biome]; if (!k) return null;
+  const k = OWN[p.key] ?? ROCK[p.biome]; if (!k) return null;
   const H = (a: number, r: number) => placeHeight(p, p.x + Math.cos(a) * r, p.z + Math.sin(a) * r);
   // 각도마다 비탈의 옆모습을 잰다 — 높이로 반지름을 되짚는다
   const LOW = -3.2, mid = p.r * 0.72, cols = Math.max(24, Math.round((SPAN * 2 * mid) / (k.du * (fine ? 1 : 1.7)))), foot = new Float32Array(cols + 1);

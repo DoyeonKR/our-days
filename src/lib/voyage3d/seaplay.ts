@@ -95,7 +95,7 @@ export class SeaPlay {
   constructor(spray: Spray, low: boolean) {
     this.spray = spray; this.low = low;
     const fade = fadeTex(), dot = dotTex(); this.texs.push(fade, dot);
-    const basic = (color: number, opacity: number, o: T.MeshBasicMaterialParameters = {}) => { const m = new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false, side: T.DoubleSide, toneMapped: false, ...o }); this.mats.push(m); return m; };
+    const basic = (color: number, opacity: number, o: T.MeshBasicMaterialParameters = {}) => { const m = new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false, side: T.DoubleSide, forceSinglePass: true, toneMapped: false, ...o }); this.mats.push(m); return m; };
     const keep = <G extends T.BufferGeometry>(g: G) => { this.geos.push(g); return g; };
 
     /* ── 등대 ── 몸통은 회전체 하나(높이로 색을 칠한다) + 등 + 돌아가는 빛 두 갈래 */

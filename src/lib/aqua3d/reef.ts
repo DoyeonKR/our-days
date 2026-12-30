@@ -12,8 +12,19 @@ export type ReefSpec = {
   /** 둑이 시작하는 x(root 안) · 앞으로 올수록 물러나는 몫 · 둑 폭 · 모래 턱 높이 */ x0: number; shift: (z: number) => number; shiftZ: number; shiftK: number; bank: number; shelf: number;
   /** root 안 (x, z) 의 모래 높이 */ ground: (x: number, z: number) => number;
   /** 이 단계의 기본 늘림(가로 · 높이 · 앞뒤) */ scale: readonly [number, number, number];
+  /** 물이 깎은 동굴(월드 칸) — z 발치의 앞뒤 자리 · y 바닥에서 높이 · 반폭 · 반높이. 안은 얕게 파여 어둡고 둘레는 바위 턱이 불거진다 */ cave?: { x: number; z: number; y: number; rw: number; rh: number };
 };
 
+/** 동굴 처마가 더 나온 몫(월드 칸, x) — 물고기 제한선을 이만큼 더 물린다. 처마가 옛 바위보다 두 칸쯤 더 나와 물고기가 바위를 뚫고 지나갔다. wy 는 바닥에서 높이, wz 는 앞뒤(둘 다 월드 칸) */
+export function caveReach(cave: NonNullable<ReefSpec["cave"]>, wy: number, wz: number): number {
+  const r = clamp((Math.hypot((wz - cave.z - 0.4) / (cave.rw * 1.15), (wy - cave.y) / (cave.rh * 1.2)) - 0.75) / 0.75, 0, 1);
+  return 3.4 * (1 - r * r * (3 - 2 * r));
+}
+/** 앞을 보는 벽 면(둑이 오른쪽으로 물러나는 자리) — 너비 · 높이(월드 칸) · 바깥쪽 방향 · f(0~1) 자리의 발치(월드 칸) */
+export function frontFace({ x0, shift, shiftZ, shiftK, shelf, scale: [sx, sy, sz] }: ReefSpec) {
+  const zEnd = Math.min(2.975, shiftZ + (5.12 - x0) / shiftK), tx = shiftK * sx, l = Math.hypot(tx, sz);
+  return { wide: (zEnd - shiftZ) * l, tall: (shelf - WORLD.floor) * sy, out: [-sz / l, tx / l] as const, at: (f: number) => { const z = shiftZ + (zEnd - shiftZ) * f; return { x: (x0 + shift(z)) * sx, z: z * sz }; } };
+}
 const h3 = (x: number, y: number, z: number, s: number) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.19) * 43758.5453; return v - Math.floor(v); };
 function vnoise(x: number, y: number, z: number, s: number): number {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k;
@@ -44,7 +55,7 @@ export function reefReach(y: number, shelf: number, scaleX: number): number {
 
 const cache = new Map<string, { p: Float32Array; n: Float32Array; c: Float32Array; i: number[] }>();
 export function reefGeometry(spec: ReefSpec): T.BufferGeometry {
-  const key = [spec.x0, spec.shiftZ, spec.bank, ...spec.scale].map((v) => v.toFixed(3)).join();
+  const key = [spec.x0, spec.shiftZ, spec.bank, ...spec.scale, ...(spec.cave ? Object.values(spec.cave) : [])].map((v) => v.toFixed(3)).join();
   let m = cache.get(key);
   if (!m) { m = bake(spec); cache.set(key, m); }
   const g = new T.BufferGeometry();
@@ -52,7 +63,7 @@ export function reefGeometry(spec: ReefSpec): T.BufferGeometry {
   return g;
 }
 function bake(spec: ReefSpec) {
-  const { x0, shift, shiftZ, shiftK, bank, shelf, ground } = spec, [sx, sy, sz] = spec.scale;
+  const { x0, shift, shiftZ, shiftK, bank, shelf, ground, cave } = spec, [sx, sy, sz] = spec.scale;
   // 둑 발치를 따라가는 선(root 안) — 뒤 유리 앞에서 곧게 오다가 앞으로 오며 오른쪽으로 물러나 옆 유리에 닿는다
   const zEnd = shiftZ + (5.12 - x0) / shiftK, line: [number, number][] = [];
   for (let k = 0; k <= 200; k++) { const z = -3.04 + (zEnd + 3.04) * (k / 200); line.push([x0 + shift(z), z]); }
@@ -78,11 +89,15 @@ function bake(spec: ReefSpec) {
       const n = big * 0.62 * (0.55 + 0.45 * gap) + small * 0.24 * (0.6 + 0.4 * gap2) + ledge * 0.34 + rough * 0.42 - 0.42;
       let out = Math.max(0.1, baseOut(t) + ampOut(t) * n * 1.25);
       // 턱 위 네 줄 — 모래 속으로 접어 넣어 윗면이 열려 보이지 않게. 가장자리는 모래보다 조금 솟아 물결이 부서진다
+      let dim = 1; if (cave) {
+        const side = (bx * sx - cave.x) * tx + (bz * sz - cave.z) * tz, up = (wy - cave.y) / cave.rh, e = Math.hypot(side / cave.rw, up * (up < 0 ? 1.25 : 1)) + q * 0.3 + (big - 0.5) * 0.1, S3 = (p: number, r: number) => { const w = clamp((e - p) / (r - p), 0, 1); return w * w * (3 - 2 * w); };
+        const inside = 1 - S3(0.8, 1.02), lip = Math.exp(-(((e - 1.17) / 0.2) ** 2)) * (up > 0 ? 1.45 : 0.75); out = Math.max(0.1, (out + lip * 1.25) * (1 - inside) + 0.1 * inside); dim = 1 - 0.86 * (1 - S3(0.86, 1.14));
+      }
       const over = Math.max(0, v - nv); let lift = 0, inn = 0;
       if (over) { out *= [1, 0.82, 0.45, 0.1, 0][over]; inn = [0, 0, 0.12, 0.5, 1.1][over]; lift = [0, 0.1, 0.12, -0.02, -0.3][over] * (0.6 + big); }
       // 유리 밖으로 나간 몫은 유리에 붙인다 — 바위를 유리가 자른 면이 된다
       P[k * 3] = Math.min(4.985, (wx + ox * (out - inn)) / sx); P[k * 3 + 1] = y + lift / sy; P[k * 3 + 2] = clamp((wz + oz * (out - inn)) / sz, -3.05, 2.975);
-      D[k] = out; C[k * 3] = 0.55 + 0.45 * Math.min(gap, 0.35 + 0.65 * gap2 + 0.2); C[k * 3 + 1] = clamp(0.5 + q * 1.6, 0, 1); C[k * 3 + 2] = fbm(wx * 0.5 + 7, wy * 0.5, wz * 0.5, 71, 3);
+      D[k] = out; C[k * 3] = dim * (0.55 + 0.45 * Math.min(gap, 0.35 + 0.65 * gap2 + 0.2)); C[k * 3 + 1] = clamp(0.5 + q * 1.6, 0, 1); C[k * 3 + 2] = fbm(wx * 0.5 + 7, wy * 0.5, wz * 0.5, 71, 3);
       if (u < nu && v < rows - 1) idx.push(k, k + 1, k + cols, k + 1, k + cols + 1, k + cols);
     }
   }
@@ -91,7 +106,7 @@ function bake(spec: ReefSpec) {
     const k = v * cols + u; let s = 0, n = 0;
     for (let j = -4; j <= 4; j += 2) for (let i = -4; i <= 4; i += 2) { const a = u + i, b = v + j; if (a < 0 || b < 0 || a >= cols || b > nv) continue; s += D[b * cols + a]; n++; }
     const ao = clamp(0.86 + (D[k] - (n ? s / n : D[k])) * 0.95, 0.3, 1.18);
-    C[k * 3] = clamp(C[k * 3] * ao, 0.16, 1.15);
+    C[k * 3] = clamp(C[k * 3] * ao, cave ? 0.05 : 0.16, 1.15);
   }
   const g = new T.BufferGeometry();
   // 법선은 늘린 크기에서 잰다 — 셰이더의 법선 행렬이 늘림의 역을 곱하므로 root 좌표의 법선으로 되돌려 담는다

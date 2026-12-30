@@ -3,7 +3,8 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
 import { WORLD, clamp, tankTall } from "./world.ts";
 import { asset } from "../base.ts";
 import { CAUSTIC_GLSL, SUN_DIR, WATER_LIGHT, WAVE_GLSL, bindWater, waterLit, waterMaps } from "./waterlight.ts";
-import { reefGeometry, reefReach, ridgeGeometry, type RidgeRock } from "./reef.ts";
+import { caveReach, frontFace, reefGeometry, reefReach, ridgeGeometry, type ReefSpec, type RidgeRock } from "./reef.ts";
+import { makeCliffKeeper, type CliffKeeper } from "./cliffkeeper.ts";
 import { makeSeaside } from "./seaside.ts";
 import { shoreLitter } from "./shoreline.ts";
 import { SEA_EXT, seaAxes } from "./tiers.ts";
@@ -295,6 +296,15 @@ export function rockObstacles(tierInput: number, wide = 1, deep = 1): { x: numbe
   return out;
 }
 /** 모래 사진 타일 한 장이 덮는 길이 = 1 ÷ 이 값(월드 5.3칸) */
+/** 벼랑 지킴이가 앉는 자리 — along 앞면에서의 자리(0~1) · up 벽 높이의 몫 · tall · wide 얼굴 크기(벽 높이 · 면 너비의 몫) · out 발치에서 나온 거리(월드 칸) · turn 보는 쪽(rad) · flat 앞뒤를 누른 몫 · cave 동굴 반폭 · 반높이(얼굴 크기의 몫). 얼굴은 동굴 턱보다 안쪽에 있어야 한다 — 앞으로 나오면 벽에 붙인 가면으로 보인다 */
+const KEEPER = { along: 0.5, up: 0.56, tall: 0.62, wide: 0.8, out: 0.12, turn: 0.08, flat: 0.36, cave: [0.98, 0.84] } as const;
+/** 해변 절벽의 모양 · 동굴 · 얼굴 자리 — 그리는 쪽과 물고기 제한선 · 시험이 같은 값을 본다. seat 는 월드 칸(y 는 바닥에서) */
+export function shoreReef(tier: number, beach: NonNullable<Parameters<typeof beachStart>[0]>, axes: { x: number; tall: number; deep: number }) {
+  const spec: ReefSpec = { x0: beachStart(beach), shift: beachShift, shiftZ: BEACH_Z0, shiftK: BEACH_ZK, bank: BEACH_BANK, shelf: BEACH_SHELF, ground: (x, z) => substrateHeight(x, z, tier, beach), scale: [axes.x, axes.tall, axes.deep] };
+  const wall = frontFace(spec), spot = wall.at(KEEPER.along), size = Math.min(wall.tall * KEEPER.tall, wall.wide * KEEPER.wide) / 2, [ox, oz] = wall.out, y = wall.tall * KEEPER.up;
+  const cave = { x: spot.x, z: spot.z, y, rw: size * KEEPER.cave[0], rh: size * KEEPER.cave[1] };
+  return { spec: { ...spec, cave }, bare: spec, cave, out: wall.out, seat: { x: spot.x + ox * KEEPER.out, y, z: spot.z + oz * KEEPER.out, size, flat: size * KEEPER.flat, turn: Math.atan2(ox, oz) + KEEPER.turn } };
+}
 const SAND_TILE = ".19", ROCK_TILE = ".135";
 /** 물가 파도(2026-12-05) — 모래 위로 물이 오르는 높이(수면 위 월드 칸). s = 물가를 따라 잰 자리. 빨리 오르고(주기의 30%) 천천히 빠진다. 두 파도가 겹치고 자리마다 때가 달라 물가가 손가락 모양으로 들쭉날쭉하다 */
 export const SWASH_GLSL = `float aquaSwashTop(float s){return .20+.16*texture2D(aquaWaveMap,vec2(s*.031,.37)).b;}
@@ -314,7 +324,7 @@ export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: n
 /** 받아 둔 배경 그림(아직이면 null) — 11단계 돔의 앞 바다 벽이 같은 tank_9 를 한 번 더 받지 않고 빌려 쓴다(2026-11-11). 지우는 건 수조 몫 */
 export const habitatScenery = (h: Habitat | null): T.Texture | null => (h as (Habitat & { scenery?: () => T.Texture | null }) | null)?.scenery?.() ?? null;
 /** anisotropy: 모래를 비스듬히 볼 때 뭉개지지 않게(렌더러 최대값 — 4 를 넘기지 않는다) */
-export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {}): Habitat {
+export function makeHabitat(tierInput: number, opts: { anisotropy?: number; still?: boolean } = {}): Habitat {
   // 상위 어항은 6단계 지형을 공유하되, 각 단계 전용 배경과 색을 사용한다.
   const artTier = clamp(Math.round(tierInput), 1, HABITAT_THEMES.length);
   const tier = Math.min(artTier, 6), theme = HABITAT_THEMES[artTier - 1], beach = hasBeach(artTier);
@@ -424,6 +434,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   }
   // 해변 암초(reef.ts) — 바닥에서 수면까지 서 있던 모래 벽을 바위로 덮는다. 무늬는 세 방향에서 비춰 붙이고(늘어지지 않는다) 윗면엔 모래가 앉고, 물가 아래엔 물때 · 바닷말 얼룩
   // 2026-12-30 — 먼 바다의 바위(ridgeGeometry)도 같은 돌이라 해변이 없는 단계에서도 만든다
+  let keeper: CliffKeeper | null = null;
   const reefMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .88, vertexColors: true });
   {
     const rockTex = { value: rockMap.map as T.Texture }, sandC = new T.Color(theme.sand);
@@ -458,7 +469,13 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     waterLit(reefMat, false);
   }
   if (beach) {
-    const reef = new T.Mesh(reefGeometry({ x0: beachStart(beach), shift: beachShift, shiftZ: BEACH_Z0, shiftK: BEACH_ZK, bank: BEACH_BANK, shelf: BEACH_SHELF, ground: (x, z) => substrateHeight(x, z, tier, beach), scale: [axes.x, axes.tall, axes.deep] }), reefMat);
+    // 벼랑 지킴이(cliffkeeper.ts) — 앞을 보는 바위 면의 동굴 안에 앉는다. 월드 칸으로 놓고 root 의 늘림을 되돌려 담는다
+    const { spec, seat } = shoreReef(tier, beach, axes);
+    const reef = new T.Mesh(reefGeometry(spec), reefMat);
+    keeper = makeCliffKeeper({ tex: reefMat.userData.rockTex, tone: reefMat.userData.rockTone, tile: Number(ROCK_TILE) }, (m) => waterLit(m, false), !!opts.still);
+    keeper.group.position.set(seat.x, WORLD.floor * axes.tall + seat.y, seat.z); keeper.group.rotation.y = seat.turn; keeper.group.scale.set(seat.size, seat.size, seat.flat);
+    /* 겹 하나를 더 둔다 — 자리 · 회전 · 늘림을 되돌리는 값을 행렬에 바로 적으면 배경을 굳힐 때(updateMatrix) 지워진다 */
+    const unstretch = new T.Group(); unstretch.name = "cliff-keeper-seat"; unstretch.scale.set(1 / axes.x, 1 / axes.tall, 1 / axes.deep); unstretch.add(keeper.group); root.add(unstretch);
     reef.name = "shore-reef"; reef.raycast = () => {}; root.add(reef);
   }
   // 수조 밖 바다 · 하늘 · 모래톱(seaside.ts) — 확장된 해변 끝(BEACH_MESH_X)에서 바다로 자연스럽게 이어진다
@@ -776,7 +793,9 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
   const ALGAE=new T.Color(0x3d4c37),algaeLow=ALGAE.clone().multiplyScalar(.5),waterLow=new T.Color(theme.water).multiplyScalar(.48),waterHigh=new T.Color(theme.top);
   // 물가 — 월드 높이 → root 안 높이 → 물가(root 안) → 월드 x(넓힌 만큼)
   // 물속에선 암초 두께만큼 물린다(reefReach) — 물고기가 바위 속을 지나지 않게. 모래 턱 위(포유류가 걷는 높이)는 그대로
-  const shoreX = beach ? (y: number, z = 0) => { const ly = WORLD.floor + (y - WORLD.floor) / root.scale.y; return (shoreLocal(ly, z / root.scale.z, beach) - reefReach(ly, BEACH_SHELF, axes.x)) * root.scale.x; } : undefined;
+  //  동굴 처마가 더 나온 자리는 그만큼 더(caveReach) — 물고기가 처마를 뚫지 않고 얼굴 앞을 지나간다
+  const den = beach ? shoreReef(tier, beach, axes).cave : null;
+  const shoreX = beach ? (y: number, z = 0) => { const ly = WORLD.floor + (y - WORLD.floor) / root.scale.y, lz = z / root.scale.z; return (shoreLocal(ly, lz, beach) - reefReach(ly, BEACH_SHELF, axes.x) - caveReach(den!, (ly - WORLD.floor) * axes.tall, lz * axes.deep) / axes.x) * root.scale.x; } : undefined;
   if (!BUILTIN_PROPS) for (const o of [...root.children]) if (BUILTIN_PROP_NAMES.includes(o.name)) { root.remove(o); o.traverse((m) => { if (m instanceof T.Mesh || m instanceof T.Points) { m.geometry.dispose(); } }); }
   // 깊이에 따라 잃는 빛 — 큰 수조일수록 깊다. 붉은빛이 먼저 사라진다. 2026-12-30 — .92 · .40 · .20 은 바닥 모래 · 물고기 색을 회녹색으로 죽였다(맑은 얕은 바다가 아니라 흐린 물) → 붉은빛을 덜 잃는다
   const depthK = Math.min(1.6, .28 + .28 * axes.tall), loss = [.60 * depthK, .24 * depthK, .13 * depthK] as const;
@@ -787,7 +806,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
     backdrop.uniforms.low.value.copy(waterLow).lerp(algaeLow,murk);
     backdrop.uniforms.high.value.copy(waterHigh).lerp(ALGAE,murk);
   }, setNear(k) { backdrop.uniforms.near.value = k; }, animate(seconds) {
-    time.value = seconds;
+    time.value = seconds; keeper?.update(seconds);
     bubbles.update(seconds);
   }, dispose(){disposed=true;photo?.dispose();ground.forEach(g=>g.dispose());emptyBackdrop.dispose();},
   scenery: () => (backdrop.uniforms.photoReady.value ? backdrop.uniforms.scenery.value as T.Texture : null) } as Habitat;

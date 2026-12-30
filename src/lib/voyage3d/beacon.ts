@@ -16,9 +16,9 @@ function fadeTex(): T.CanvasTexture {
 export class Beacon {
   readonly root = new T.Group();
   private tex = fadeTex();
-  private glow = new T.MeshBasicMaterial({ map: this.tex, color: 0xffcf4d, transparent: true, opacity: 0.5, depthWrite: false, fog: false, side: T.DoubleSide, toneMapped: false });
-  private core = new T.MeshBasicMaterial({ map: this.tex, color: 0xfff3c4, transparent: true, opacity: 0.85, depthWrite: false, fog: false, side: T.DoubleSide, toneMapped: false });
-  private ringMat = new T.MeshBasicMaterial({ color: 0xffd65c, transparent: true, opacity: 0.7, depthWrite: false, fog: false, side: T.DoubleSide, toneMapped: false });
+  private glow = new T.MeshBasicMaterial({ map: this.tex, color: 0xffcf4d, transparent: true, opacity: 0.5, depthWrite: false, fog: false, side: T.DoubleSide, forceSinglePass: true, toneMapped: false });
+  private core = new T.MeshBasicMaterial({ map: this.tex, color: 0xfff3c4, transparent: true, opacity: 0.85, depthWrite: false, fog: false, side: T.DoubleSide, forceSinglePass: true, toneMapped: false });
+  private ringMat = new T.MeshBasicMaterial({ color: 0xffd65c, transparent: true, opacity: 0.7, depthWrite: false, fog: false, side: T.DoubleSide, forceSinglePass: true, toneMapped: false });
   private ring: T.Mesh;
   private geos: T.BufferGeometry[] = [];
 

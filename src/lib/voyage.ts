@@ -94,7 +94,10 @@ export function placeHeight(p: Place, x: number, z: number): number {
   return Math.max(h, 0.25 + inn * 2.2);
 }
 /** 땅 높이 — 모든 섬 중 가장 높은 것 */
-export function groundAt(x: number, z: number): number { let h = DEEP; for (const p of PLACES) { const v = placeHeight(p, x, z); if (v > h) h = v; } return h; }
+/** 한 칸(96m)에 닿는 섬만 추린 목록 — 바다 한가운데를 물을 때마다 섬 열여덟을 다 재던 것이 프레임마다 7~9천 번이었다(2026-12-30 측정). 값은 다 잰 것과 같다(voyagelite.test) */
+const CELL = 96, NEAR = new Map<number, readonly Place[]>();
+const nearPlaces = (x: number, z: number) => { const i = Math.floor(x / CELL), k = Math.floor(z / CELL), key = (i + 5000) * 10000 + k + 5000; let l = NEAR.get(key); if (!l) { const cx = (i + 0.5) * CELL, cz = (k + 0.5) * CELL; l = PLACES.filter((p) => Math.hypot(p.x - cx, p.z - cz) <= p.r * 2.1 + 30 + CELL * 0.71); if (NEAR.size > 4000) NEAR.clear(); NEAR.set(key, l); } return l; };
+export function groundAt(x: number, z: number): number { let h = DEEP; for (const p of nearPlaces(x, z)) { const v = placeHeight(p, x, z); if (v > h) h = v; } return h; }
 
 /* ── 배 ───────────────────────────────────────────── */
 
