@@ -2,10 +2,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FAR_TAG_AT, FOLLOW_GAP, FOLLOW_NEAR, FOLLOW_REPLAN_S, FOLLOW_STUCK_M, distText, farSpot, farText, followNext, followPoint, followStale, followStuck, roomy } from "./seafollow.ts";
-import { PLACES, groundAt, seaRoute, zoneOf } from "./voyage.ts";
+import { FAR_TAG_AT, FOLLOW_GAP, FOLLOW_NEAR, FOLLOW_REPLAN_S, FOLLOW_STUCK_M, followGap, distText, farSpot, farText, followNext, followPoint, followStale, followStuck, roomy } from "./seafollow.ts";
+import { BOATS, PLACES, groundAt, seaRoute, zoneOf } from "./voyage.ts";
 
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+
+test("큰 배로 따라가도 다 와서 상대 배를 밀지 않는다 — 가장 긴 두 배가 앞뒤로 서도 틈이 남는다", () => {
+  const longest = Math.max(...BOATS.map((b) => b.len));
+  for (const b of BOATS) { assert.ok(followGap(b.len) >= FOLLOW_GAP); assert.ok(followGap(b.len) - (b.len + longest) / 2 >= 3, b.key); }
+  assert.equal(followGap(5), FOLLOW_GAP, "작은 배는 예전 그대로");
+});
 
 test("갈 곳 — 상대 배 앞 FOLLOW_GAP 에서 멈춘다 · 이미 그 안이면 더 가지 않는다", () => {
   const p = followPoint({ x: 0, z: 0 }, { x: 100, z: 0 });
@@ -65,13 +71,13 @@ test("장면 — 따라가기는 자동 항해 위에 얹는다 · 손으로 몰
   assert.ok(sc.includes('if (chase) { chaseStep(dt); return; }'), "자동 항해 걸음에서 갈린다 — 그 앞의 '항해 중이 아니면 끈다'를 그대로 탄다");
   assert.ok(sc.includes('const p = c.at(); if (!p) { autoStop("lost"); return; }'));
   assert.ok(sc.includes("if (followStale(c.planned, p, left, c.t)) chasePlan(p);"));
-  assert.ok(sc.includes("if (left <= FOLLOW_NEAR && face == null) helm = { steer: 0, gas: 0, boost: false };"), "다 오면 멈춰 기다린다(끄지 않는다)");
+  assert.ok(sc.includes("if (left <= near && face == null) helm = { steer: 0, gas: 0, boost: false };"), "다 오면 멈춰 기다린다(끄지 않는다)");
   // 창을 열면 화면이 키를 놓는다(0, 0) — 자동 항해는 그것으로 꺼지지만, 따라가기는 그 사람이 어디쯤인지 창을 열어 보다가 꺼지면 안 된다
   assert.ok(sc.includes('if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off");'));
   assert.ok(sc.includes("if (dressing || showing) { if (chase) helm = { steer: 0, gas: 0, boost: false }; return; }"), "배 고르기 · 옷 갈아입기 중엔 서 있는다(마지막 키로 혼자 가지 않는다)");
   assert.ok(sc.includes("auto = false; autoEnd = null; chase = null;"), "자동 항해가 꺼지는 모든 길에서 같이 꺼진다");
   assert.ok(sc.includes('mode = "fish"; if (chase) autoStop("off");'), "닻을 내리면 바로 끝난다 — 자동 항해 걸음은 항해 중에만 돌아서, 그냥 두면 닻을 올릴 때 다시 따라갔다");
-  assert.ok(sc.includes("seaRoute(s, followPoint(s, p), roomy(groundAt, Math.max(8, boat.len * 0.55))).slice(1)"), "섬을 돌아가는 길 — 물길 고리(점수)는 깔지 않는다");
+  assert.ok(sc.includes("seaRoute(s, followPoint(s, p, followGap(boat.len)), roomy(groundAt, Math.max(8, boat.len * 0.55))).slice(1)"), "섬을 돌아가는 길 — 물길 고리(점수)는 깔지 않는다");
   assert.ok(sc.includes("if (!dest || mode !== \"sail\" || sinkT >= 0) return false; chase = null; auto = true;"), "낚시터로 자동 항해를 켜면 따라가기는 내려놓는다");
 });
 

@@ -67,6 +67,7 @@ import { BUBBLE_MS, CHAT_MAX, CHEER, CHEER_MS, CLAP, EMOTES, PHRASES, KICK_BRAG,
 import { seaTag, seaWanted, setSeaWanted, useSea, type SeaHeard, type SeaPeer } from "@/lib/useSea";
 import { bearingText } from "@/lib/voyagelook";
 import { BOAT_HP, GUN_BACK_LINE, GUN_NO, boatHp, gunHitLine, gunKillLine, gunSunkLine, hpPct } from "@/lib/seacannon";
+import { ramLine } from "@/lib/seabump";
 import { BASE_GUN, GUNS, GUN_DMG_MAX, buyGun, gunBars, gunBlock, gunFor, gunOf, gunRackOf, pickGun } from "@/lib/seaguns";
 import { UPDATE_CHECK, UPDATE_READY, markUpdateReload } from "@/lib/reloadview";
 import { reelBand, AGAIN_GUARD_MS, LOST_LINE, VOY_KEY_FLICK, seaDepthM, charge, idleRound, isPerfectKick, release, sceneTapStrikes, strike, tense, type RoundPhase } from "@/lib/voyageround";
@@ -230,9 +231,11 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const duelIn = useRef<(m: unknown) => void>(() => {});
   /* 대포에 가라앉은 배 소식 — by 가 null 이면 내가 가라앉힌 것 */
   const sunkSay = useCallback((by: string | null, n: string) => { if (by === null) haptic([40, 30, 120]); tell(gunKillLine(by, n), by === null); }, [tell]);
-  const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m), onSurge: (w) => void game.current?.joinSurge(w.x, w.z, w.from, w.age), onShot: (e) => void game.current?.shot(e), onSunk: (e) => sunkSay(e.by, e.n) });
+  const myNick = readFishNick(), sea = useSea({ on: meet && ready, nick: seaNick(myNick, seaTag()), self: seaSelf, peers: seaMap, onHear: hear, onDuel: (m) => duelIn.current(m), onSurge: (w) => void game.current?.joinSurge(w.x, w.z, w.from, w.age), onShot: (e) => void game.current?.shot(e), onSunk: (e) => sunkSay(e.by, e.n), onRam: (e) => void game.current?.ram(e) });
   /* 대포(2026-12-23) — 바다 스위치(public/sea.json 의 cannon)가 켜졌을 때만 장면에 알린다. 소리는 없다 */
   const gunRef = useRef(false), guardRef = useRef(false), sunkRef = useRef<() => void>(() => {}); useEffect(() => { gunRef.current = sea.cannonOn; game.current?.setCannon(sea.cannonOn); }, [sea.cannonOn]);
+  /* 배끼리 부딪치기(2026-12-30) — sea.json 의 ram 으로 끈다 */
+  const ramSwitch = useSeaSwitch("ram"), ramNow = useRef(false), ramSaid = useRef(-1e9); useEffect(() => { ramNow.current = ramSwitch; game.current?.setRam(ramSwitch); }, [ramSwitch]);
   const fireGun = useCallback(() => { const r = game.current?.fire(); if (r && !r.ok && r.why !== "reload") say(GUN_NO[r.why]); }, [say]);
   const seaApi = sea.api; useEffect(() => { bragRef.current = (b) => { seaApi.current.brag(b); }; }, [seaApi]);
   const talk = meet && sea.state === "on" && sea.list.length > 0;
@@ -284,6 +287,8 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
         meet: (b) => { haptic([30, 60, 30]); say(`${josa(boatOf(b).name, "이/가")} 뱃고동으로 인사해요 · 질주 충전`); }, whale: () => { haptic([60, 60, 120]); say("고래를 만났어요! 질주 가득", true); }, turbo: () => haptic([14, 20, 40]), stream: () => { haptic(16); say("물살을 탔어요!"); },
         crash: () => { haptic([80, 30, 40]); },
         share: (e) => seaApi.current.share(e),
+        /* 세게 받혔을 때만 말한다 · 비비고 있을 때 말이 이어지지 않게 5초에 한 번 */
+        ram: (e) => { haptic(e.hard ? [70, 25, 110] : 25); const now = performance.now(); if (!e.hard || e.mine || !e.who || now - ramSaid.current < 5000) return; ramSaid.current = now; say(ramLine(seaMap.current.get(e.who)?.n ?? "상대")); },
         gun: (e) => {
           const who = (t: string) => seaMap.current.get(t)?.n ?? "상대";
           if (e.kind === "fired") haptic(e.to ? [30, 20, 60] : 30);
@@ -318,7 +323,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       queueMicrotask(() => setNoGl(true)); return;
     }
     if (back) { const c = fishRef.current; if (c && back.mode === "fish" && back.round.phase !== "idle") g.target(prey(c), lineRef.current); } else if (v.found.every((k) => k === HOME_KEY)) g.course(FIRST_STOP); // 처음 나온 사람에겐 첫 낚시터까지 물길을 놓아 준다
-    queueMicrotask(() => setGlDown(false)); game.current = g; g.setOthers(() => [...seaMap.current.values()], seaTag()); g.setCannon(gunRef.current); g.setGunGuard(guardRef.current); if (followRef.current) { followRef.current = null; queueMicrotask(() => { setFollow(null); setAuto(false); }); } /* 장면을 다시 지으면 따라가기는 꺼져 있다 — 표시도 맞춘다 */ if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
+    queueMicrotask(() => setGlDown(false)); game.current = g; g.setOthers(() => [...seaMap.current.values()], seaTag()); g.setCannon(gunRef.current); g.setGunGuard(guardRef.current); g.setRam(ramNow.current); if (followRef.current) { followRef.current = null; queueMicrotask(() => { setFollow(null); setAuto(false); }); } /* 장면을 다시 지으면 따라가기는 꺼져 있다 — 표시도 맞춘다 */ if (process.env.NODE_ENV !== "production") (window as { __voyage?: VoyageHandle }).__voyage = g;
     const tick = () => { const n = gameNow(); setClock(`${gameClockText(n)}${gameWxAt(n) ? ` · ${WX_NAME[gameWxAt(n) as Exclude<FishWx, null>]}` : ""}`); }; tick(); const id = window.setInterval(tick, 5000), keep = window.setInterval(() => void saveRef.current(true), 90_000), hide = () => { if (document.hidden) void saveRef.current(true); else rebuild(); }; document.addEventListener("visibilitychange", hide);
     /* 해상도 조절이 이 기기에서 어떻게 움직였는지 한 번 남긴다(들어가서 45초 뒤 — 기억한 자리 · 가장 낮았던 값 · 잰 화면 박자). 모자이크 신고(2026-12-27)의 원인을 실제 폰에서 가르려고 */
     const paceLog = window.setTimeout(() => { if (alive.current && !document.hidden) void logDebug("voy_pace", g.info().pace); }, 45000);

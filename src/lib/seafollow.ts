@@ -13,6 +13,8 @@ type Ground = (x: number, z: number) => number;
 export const FOLLOW_GAP = 26;
 /** 이 안이면 다 온 것 — 멈춰서 기다린다 */
 export const FOLLOW_NEAR = FOLLOW_GAP + 4;
+/** 큰 배로 따라가면 더 앞에서 선다 — 배가 부딪히게 된 뒤(seabump)로, 다 온 배의 뱃머리가 상대 배에 닿아 밀어내지 않게. len 내 배 길이(m), 21 = 가장 긴 배의 절반 17 + 틈 4 */
+export const followGap = (len: number): number => Math.max(FOLLOW_GAP, len / 2 + 21);
 /** 길을 다시 짜는 가장 짧은 간격(초) — 상대가 계속 움직여도 매 프레임 짜지 않는다 */
 export const FOLLOW_REPLAN_S = 3;
 /** 막힘을 보는 간격(초) · 그동안 이만큼(m)도 못 움직였으면 막힌 것 */

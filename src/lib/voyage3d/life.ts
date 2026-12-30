@@ -2,6 +2,7 @@
  * 물살과 배의 자리는 규칙(voyage)이 정하고 여기는 그린다. 고래 · 날치는 보이는 것뿐이라 그때그때 뿌린다. */
 import * as T from "three";
 import { untoned } from "./post.ts";
+import { Lurch, touch, type Touch } from "../seabump.ts";
 import { LANE_N, LANE_W, WHALE_LIFE_S, boatOf, ferriesAt, groundAt, lanesOf, whalesNear, type Ferry, type Lane, type Whale } from "../voyage.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import type { Spray } from "./fx.ts";
@@ -40,7 +41,10 @@ export class SeaLife {
     this.fish = new T.InstancedMesh(k.build(), solid({ roughness: 0.35, side: T.DoubleSide }), this.hop.length); this.fish.frustumCulled = false; this.root.add(this.fish);
   }
   /** 부딪힘 — 다른 배를 밀고 지나가지 않게. 겹쳤으면 밀어낼 방향 */
-  bump(x: number, z: number, len: number): { x: number; z: number } | null { for (const f of this.ferries) { const d = Math.hypot(x - f.x, z - f.z), r = (len + boatOf(f.boat).len) * 0.36; if (d < r && d > 0.01) return { x: (x - f.x) / d * (r - d), z: (z - f.z) / d * (r - d) }; } return null; }
+  bump(x: number, z: number, h: number, len: number, beam: number, out: Touch): Ferry | null { for (const f of this.ferries) { const m = this.boats.get(f.id); if (m && touch(x, z, h, len, beam, f.x, f.z, f.heading, m.len, m.beam, out)) return f; } return null; }
+  /** 부딪힌 여객선의 기우뚱 — 큰 배라 조금만. 자리는 서버 시각으로 정해져 밀리지 않는다 */
+  knock(id: number, nx: number, nz: number, k: number) { let l = this.rock.get(id); if (!l) this.rock.set(id, (l = new Lurch())); const f = this.ferries.find((o) => o.id === id); if (f) l.kick(nx, nz, f.heading, k, boatOf(f.boat).len); }
+  private rock = new Map<number, Lurch>();
   /** 가까운 오가는 배들 — 바다 셰이더에 물 닿는 거품 · 선수파 · V자 항적을 붙인다 */
   nearFerries(x: number, z: number, max = 3): { x: number; z: number; h: number; len: number; beam: number; spd: number }[] {
     const out: { x: number; z: number; h: number; len: number; beam: number; spd: number; d: number }[] = [];
@@ -53,7 +57,7 @@ export class SeaLife {
     this.strips.forEach((s, i) => { const l = near[i]; s.mesh.visible = !!l && me.sailing; if (!l || !me.sailing) return; const P = s.mesh.geometry.attributes.position as T.BufferAttribute, A = s.mesh.geometry.attributes.aA as T.BufferAttribute, fresh = s.lane !== l; s.lane = l; let run = 0; l.pts.forEach((p, k) => { const a = l.pts[Math.max(0, k - 1)], b = l.pts[Math.min(LANE_N - 1, k + 1)], d = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d; if (k) run += Math.hypot(p.x - l.pts[k - 1].x, p.z - l.pts[k - 1].z); for (let j = 0; j < ACROSS; j++) { const o = j / (ACROSS - 1) * 2 - 1, u = o * LANE_W, x = p.x + nx * u, z = p.z + nz * u; P.setXYZ(k * ACROSS + j, x, y(x, z) + 0.07, z); if (fresh) A.setXYZ(k * ACROSS + j, o, run, Math.min(1, k / 4, (LANE_N - 1 - k) / 4)); } }); P.needsUpdate = true; if (fresh) A.needsUpdate = true; });
     // 오가는 배
     this.ferries = ferriesAt(now); let built = false; for (const f of this.ferries) { const d = Math.hypot(f.x - me.x, f.z - me.z), has = this.boats.get(f.id); if (d < 1400 && !built && !this.proto.has(f.boat)) { this.protoOf(f.boat); built = true; } if (d > 620) { if (has) { this.root.remove(has.root); this.boats.delete(f.id); this.spareOf(f.boat).push(has); } continue; } let m = has; if (!m) { m = this.spareOf(f.boat).pop() ?? copyBoat(this.protoOf(f.boat)); this.root.add(m.root); this.boats.set(f.id, m); }
-      const L = m.len * 0.34, hx = Math.cos(f.heading), hz = Math.sin(f.heading), a = y(f.x + hx * L, f.z + hz * L), b = y(f.x - hx * L, f.z - hz * L); m.root.position.set(f.x, (a + b) / 2, f.z); m.root.rotation.set(Math.sin(seaT * ROLL + f.id) * 0.03, -f.heading, Math.atan2(a - b, L * 2) + 0.03, "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = seaT * SPIN;
+      const L = m.len * 0.34, hx = Math.cos(f.heading), hz = Math.sin(f.heading), a = y(f.x + hx * L, f.z + hz * L), b = y(f.x - hx * L, f.z - hz * L); m.root.position.set(f.x, (a + b) / 2, f.z); const rk = this.rock.get(f.id); if (rk) { rk.step(dt); if (rk.still) this.rock.delete(f.id); } m.root.rotation.set(Math.sin(seaT * ROLL + f.id) * 0.03 + (rk?.r ?? 0), -f.heading, Math.atan2(a - b, L * 2) + 0.03 + (rk?.p ?? 0), "YZX"); m.setNight(night); for (const r of m.spin) r.rotation.y = seaT * SPIN;
       if (d < 240 && Math.random() < dt * 26) { const s = Math.random() < 0.5 ? -1 : 1; this.spray.splash(f.x + hx * m.bow * 0.85 - hz * s * m.beam * 0.25, 0.2, f.z + hz * m.bow * 0.85 + hx * s * m.beam * 0.25, -hz * s * 1.6, 1.2, hx * s * 1.6, 0.5 + m.len * 0.02, 0.8); if (m.puff) { const p = this.v.copy(m.puff).applyMatrix4(m.root.matrixWorld); this.spray.emit(p.x, p.y, p.z, 0, 1, 0, 0.8, 1.4, 1, 0xd5dbe2); } }
       if (me.sailing && d < 30 + m.len && t - (this.met.get(f.id) ?? -999) > 90) { this.met.set(f.id, t); this.spray.sparkle(f.x, m.len * 0.3 + 2, f.z, 16, 0xffe9a0, 4); this.on.meet(f.boat); } }
     // 고래 — 서버 시각으로 정해진 고래(voyage.whalesNear)를 가까운 둘까지. 모두 같은 자리 · 같은 때에 뛴다(2026-12-18)

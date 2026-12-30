@@ -82,7 +82,7 @@ test("같은 바다의 몸짓 · 큰 파도 · 가라앉기 — 숫자만 싣고
   assert.match(others, /const act = fish \? \(isFocus \? cap\.act\?\.\(o\.t\) \?\? null : null\) \?\? o\.act\?\.\(\) \?\? null : null;/);
   assert.match(others, /if \(isFocus \|\| act\) this\.place\(s, s\.hero, act, t, y, isFocus\)/);
   // 남의 배는 그 사람 화면의 자기 배와 같은 식으로 기운다(scene.place3d) · 가라앉으면 같은 몸짓
-  assert.match(others, /m\.root\.position\.set\(p\.x, \(a0 \+ a1\) \/ 2 \* 0\.6 \+ yc \* 0\.4, p\.z\)/);
+  assert.match(others, /m\.root\.position\.set\(p\.x \+ s\.rock\.sx, \(a0 \+ a1\) \/ 2 \* 0\.6 \+ yc \* 0\.4, p\.z \+ s\.rock\.sz\)/, "부딪혀 밀린 몫(seabump — 곧 0 으로 돌아온다)만 더한다");
   assert.match(scene, /rig\.position\.set\(s\.x, fl \? y : \(a0 \+ a1\) \/ 2 \* 0\.6 \+ y \* 0\.4, s\.z\)/);
   assert.match(others, /m\.root\.rotation\.x \+= r \* r \* \(3 - 2 \* r\) \* 1\.35 \* sk\.roll/);
   assert.match(scene, /roll = r \* r \* \(3 - 2 \* r\) \* 1\.35 \* sinkRoll/);

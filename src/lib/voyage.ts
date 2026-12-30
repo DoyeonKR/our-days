@@ -325,7 +325,7 @@ export function flowAt(x: number, z: number, extra: readonly Lane[] = []): { x: 
   return null;
 }
 /** 오가는 배 — 섬 사이를 길쭉한 고리로 돈다. 시각만으로 자리가 정해져 둘이 같은 배를 본다 */
-export type Ferry = { id: number; boat: string; x: number; z: number; heading: number };
+export type Ferry = { id: number; boat: string; x: number; z: number; heading: number; /** m/s */ speed: number };
 const ROUTES: readonly (readonly [string, string, string])[] = [["tongtong", "home", "seomjin"], ["rowboat", "home", "dumulmeori"], ["fisher", "harbor", "reef"], ["yacht", "soyang", "hwacheon"], ["fisher", "bonghwa", "jungle"], ["tongtong", "pond", "sanriver"], ["cruise", "ocean", "palace"], ["explorer", "starsea", "abyss"], ["yacht", "reef", "sejong"], ["explorer", "sanriver", "galapagos"]];
 type Loop = { id: number; boat: string; pts: { x: number; z: number }[]; len: number[]; all: number; speed: number };
 let loops: Loop[] | null = null;
@@ -372,7 +372,7 @@ export function autoHelm(s: Pick<Sail, "x" | "z" | "heading" | "vx" | "vz">, aim
 }
 
 export function ferriesAt(now: number): Ferry[] {
-  return loopsOf().map((l) => { const at = (now / 1000 * l.speed + l.id * 137) % l.all; let i = 0; while (i < 71 && l.len[i + 1] < at) i++; const u = (at - l.len[i]) / (l.len[i + 1] - l.len[i]), p = l.pts[i], q = l.pts[(i + 1) % 72], o = l.pts[(i + 2) % 72], h0 = Math.atan2(q.z - p.z, q.x - p.x); let dh = Math.atan2(o.z - q.z, o.x - q.x) - h0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; return { id: l.id, boat: l.boat, x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, heading: h0 + dh * u }; });
+  return loopsOf().map((l) => { const at = (now / 1000 * l.speed + l.id * 137) % l.all; let i = 0; while (i < 71 && l.len[i + 1] < at) i++; const u = (at - l.len[i]) / (l.len[i + 1] - l.len[i]), p = l.pts[i], q = l.pts[(i + 1) % 72], o = l.pts[(i + 2) % 72], h0 = Math.atan2(q.z - p.z, q.x - p.x); let dh = Math.atan2(o.z - q.z, o.x - q.x) - h0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; return { id: l.id, boat: l.boat, x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, heading: h0 + dh * u, speed: l.speed }; });
 }
 
 /* ── 물 위의 것 ───────────────────────────────────── */
