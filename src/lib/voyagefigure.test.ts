@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ROD_FORM, RODS, armKits, headKit, legKits, torsoKit } from "./voyage3d/figure.ts";
+import { ARM, LEG, ROD_FORM, RODS, armKits, headKit, legKits, torsoKit } from "./voyage3d/figure.ts";
 import { BARE, SLOTS, WEARS, wearId, wearsOf, type Outfit } from "./voyagewear.ts";
 
 /* 옷 표(voyagewear)의 물건마다 조각 코드(voyage3d/figure)에 실제 모양이 있는지 — 표에만 있고 모양이 없으면 기본 옷으로 보인다.
@@ -30,4 +30,30 @@ test("물건을 하나씩 입혀 남자 · 여자 몸으로 지으면 좌표가 
 });
 test("한 벌을 다 입혀도(새 차림 포함) 사람 하나가 삼각형 80,000개 안이다 — 다른 사람은 프레임마다 한 명씩 짓는다", async () => {
   const { LOOKS } = await import("./voyagewear.ts"); for (const { name, outfit } of LOOKS) for (const b of ["m", "f"] as const) { const n = total({ ...outfit, body: b }); assert.ok(n < 80_000, `${name} ${b} ${n}`); }
+});
+
+test("무릎 · 팔꿈치는 위아래 마디가 같은 공을 나눠 갖는다 — 어느 각도로 굽혀도 인형 관절 같은 턱이 안 진다(2026-12-30)", () => {
+  /** 관절(높이 y0)에서 dir 쪽으로 솟은 뚜껑 점들의 [가장 가까운, 가장 먼] 거리 */
+  const cap = (k: { build(): unknown }, y0: number, dir: 1 | -1): [number, number] => { const p = (k.build() as Built).attributes.position.array; let lo = 9, hi = 0; for (let i = 0; i < p.length; i += 3) { const y = (p[i + 1] - y0) * dir; if (y < 0.002 || y > 0.07) continue; const d = Math.hypot(p[i], y, p[i + 2]); lo = Math.min(lo, d); hi = Math.max(hi, d); } return [lo, hi]; };
+  for (const b of ["m", "f"] as const) for (const s of [1, -1] as const) {
+    const o: Outfit = { ...BARE[b], top: ["none", 0], bottom: ["none", 0], shoes: ["none", 0] }, a = armKits(o, s), l = legKits(o, s);
+    for (const [name, up, low, len] of [["팔꿈치", a.up, a.low, ARM.up], ["무릎", l.up, l.low, LEG.up]] as const) {
+      const [u0, u1] = cap(up, -len, -1), [d0, d1] = cap(low, 0, 1);
+      assert.ok(u1 - u0 < 0.004, `${b} ${name} 위 마디 끝이 공 모양이 아니다(${u0.toFixed(4)} ~ ${u1.toFixed(4)})`);
+      assert.ok(d1 - d0 < 0.008, `${b} ${name} 아래 마디 끝이 공 모양이 아니다(${d0.toFixed(4)} ~ ${d1.toFixed(4)})`);
+      assert.ok(Math.abs(u1 - d0) < 0.004, `${b} ${name} 두 공의 크기가 다르다(${u1.toFixed(4)} · ${d0.toFixed(4)})`);
+    }
+  }
+});
+
+test("긴소매 팔꿈치도 위아래가 같은 공이다 — 옷 두께를 옆으로만 부풀리면 공이 납작해져 소매가 톱니처럼 맞물렸다(2026-12-30)", () => {
+  const far = (k: { build(): unknown }, y0: number, dir: 1 | -1): [number, number] => { const p = (k.build() as Built).attributes.position.array; let lo = 9, hi = 0; for (let i = 0; i < p.length; i += 3) { const y = (p[i + 1] - y0) * dir; if (y < 0.004 || y > 0.09) continue; const d = Math.hypot(p[i], y, p[i + 2]); lo = Math.min(lo, d); hi = Math.max(hi, d); } return [lo, hi]; };
+  let long = 0;
+  for (const b of ["m", "f"] as const) for (const slot of ["top", "vest"] as const) for (const w of wearsOf(slot)) {
+    const o: Outfit = { ...BARE[b], top: ["tee", 1], vest: ["none", 0], [slot]: [w.key, 1] }, a = armKits(o, 1), [u0, u1] = far(a.up, -ARM.up, -1), [d0, d1] = far(a.low, 0, 1);
+    if (u1 > 0.0425) long++;
+    assert.ok(u1 - u0 < 0.004 && d1 - d0 < 0.004, `${b} ${slot} ${w.key} 팔꿈치가 공 모양이 아니다(위 ${u0.toFixed(4)}~${u1.toFixed(4)} · 아래 ${d0.toFixed(4)}~${d1.toFixed(4)})`);
+    assert.ok(Math.abs(u1 - d1) < 0.002, `${b} ${slot} ${w.key} 두 공의 크기가 다르다`);
+  }
+  assert.ok(long >= 12, `긴소매를 보지 않았다(${long})`);
 });

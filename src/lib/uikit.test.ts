@@ -65,12 +65,12 @@ test("칩이 이모지를 직접 찍지 않는다 — 섬 · 게임 허브 둘 �
   // 사냥 카드 — 이모지(슬라임 = 🟢) 대신 몬스터 도트
 });
 
-test("탭 머리글 — 기록·계획·게임은 TabHeader, 독립 일기는 자체 제목을 쓴다", () => {
+test("탭 머리글 — 일기·기록·계획·게임이 모두 TabHeader 하나를 쓴다", () => {
   const page = code("app/page.tsx");
   const arcade = code("components/GameArcade.tsx");
   const emblems = [...`${page}\n${arcade}`.matchAll(/<TabHeader emblem="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(emblems.sort(), ["game", "plan", "records"]);
-  assert.match(page, /visited.has\("diary"\)[\s\S]*?<DecoBook/);
+  assert.deepEqual(emblems.sort(), ["game", "plan", "records", "records"]); // 일기도 기록과 같은 스크랩북 엠블럼
+  assert.match(page, /visited.has\("diary"\)[\s\S]{0,400}?<TabHeader [^>]*title="일기"[^>]*titleAs="p"[\s\S]{0,200}?<DecoBook/);
   // 하위 화면에 sr-only h1 이 있는 탭(기록·계획)은 제목을 p 로 — h1 이 두 개가 되면 안 된다
   for (const e of ["records", "plan"]) assert.match(page, new RegExp(`<TabHeader emblem="${e}"[^>]*titleAs="p"`), `${e} 머리글이 h1 을 하나 더 만든다`);
   assert.ok(!/game-hub-header/.test(arcade), "게임 허브가 옛 카드 머리를 쓴다");

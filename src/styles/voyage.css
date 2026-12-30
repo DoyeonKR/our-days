@@ -263,7 +263,7 @@
 .voy-duel-result.is-win .voy-duel-badge { background: rgba(255, 224, 122, .22); color: #ffe07a; }
 .voy-duel-sub { font-size: 13px; font-weight: 700; opacity: .86; }
 .voy-duel-rec { font-size: 12px; opacity: .74; font-variant-numeric: tabular-nums; }
-.voy-duel-result table { width: 100%; border-collapse: collapse; font-size: 14px; } .voy-duel-result th, .voy-duel-result td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, .12); } .voy-duel-result thead th { border-top: 0; font-size: 12px; opacity: .75; } .voy-duel-result tbody th { text-align: left; font-weight: 600; opacity: .8; } .voy-duel-result td { font-weight: 800; font-variant-numeric: tabular-nums; } .voy-duel-result td.is-hi { color: #ffe07a; }
+.voy-duel-result table { width: 100%; border-collapse: collapse; font-size: 14px; } .voy-duel-result th, .voy-duel-result td { padding: 6px 4px; border-top: 1px solid rgba(255, 255, 255, .12); } .voy-duel-result thead th { border-top: 0; font-size: 12px; opacity: .75; } .voy-duel-result tbody th { text-align: left; font-weight: 600; opacity: .8; white-space: nowrap; } .voy-duel-result td { font-weight: 800; font-variant-numeric: tabular-nums; } .voy-duel-result td.is-hi { color: #ffe07a; }
 /* 대결 2분할 중엔 위 칩 줄 · 닻 버튼만 숨기고, 미끼 버튼은 작게 남겨 대결 중에도 미끼를 바꿀 수 있게 */
 .voy-shell.is-duel .voy-top { justify-content: flex-end; }
 .voy-shell.is-duel .voy-top .voy-chips, .voy-shell.is-duel .voy-dest, .voy-shell.is-duel .voy-side.is-fish, .voy-shell.is-duel .voy-dock .voy-round:not(.is-bait) { display: none; }
@@ -282,7 +282,7 @@
 .voy-shell.is-duel .voy-card .voy-note-sub { display: none; }
 .voy-duel-tag { justify-self: start; padding: 2px 9px; border-radius: 99px; background: rgba(255, 158, 194, .22); border: 1px solid rgba(255, 158, 194, .5); color: #ffd6e6; font-size: 11px; font-weight: 900; }
 .voy-duel-tag.is-off { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); color: #c7d9e8; }
-.voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 158px); font-size: 13px; }
+/* 점수판 아래 끝이 174px — 158px 일 땐 '완벽한 챔질!'이 점수판에 걸쳤다(2026-12-30) */ .voy-shell.is-duel .voy-toast { left: 8px; right: 8px; top: calc(var(--game-safe-top, 0px) + 182px); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .voy-duel-count, .voy-duel-board strong, .voy-duel-board > b.is-hot, .voy-duel-peer-catch, .voy-duel-delta, .voy-duel-split.is-up, .voy-duel-split.is-down, .voy-duel-turn, .voy-duel-split, .voy-duel-heat { animation: none; } }
 
 /* 대결 놀이(2026-12-29 · lib/duelplay) — 먹물 판(누르기를 안 막는다) · 왼쪽 반 위의 한 줄 · 오른쪽 아래 단추 하나(문어 던지기 ↔ 막기) */
@@ -294,6 +294,8 @@
 @keyframes voy-duel-ink { from { transform: scale(.35); } }
 .voy-duel-line { position: absolute; z-index: 6; left: 25%; top: calc(var(--game-safe-top, 0px) + 182px); transform: translateX(-50%); width: max-content; max-width: calc(50% - 12px); margin: 0; padding: 6px 12px; border-radius: 14px; background: rgba(8, 38, 60, .86); border: 1px solid rgba(255, 255, 255, .28); color: #fff; font-size: 13px; line-height: 1.3; font-weight: 800; text-align: center; word-break: keep-all; pointer-events: none; animation: voy-duel-linein .2s ease-out; }
 /* 역전 · 막판 띠와 같은 자리다 — 띠가 지나가는 동안 그 아래로 비킨다 */ .voy-shell:has(.voy-duel-turn) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 276px); }
+/* 점수판 밑의 글은 늘 위에서부터 띠(역전 · 막판) → 가운데 글(완벽한 챔질!) → 내 쪽 한 줄 — 같이 떠도 겹치지 않는다(2026-12-30) */
+.voy-shell.is-duel:has(.voy-duel-turn) .voy-toast { top: calc(var(--game-safe-top, 0px) + 276px); } .voy-shell:has(.voy-toast) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 226px); } .voy-shell:has(.voy-toast):has(.voy-duel-turn) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 320px); }
 @keyframes voy-duel-linein { from { opacity: 0; translate: 0 8px; } }
 .voy-duel-line.is-gold { background: linear-gradient(135deg, #ffe07a, #ffad5c); border-color: #fff3c4; color: #2f1b00; } .voy-duel-line.is-good { background: rgba(21, 128, 61, .92); border-color: rgba(143, 240, 181, .75); } .voy-duel-line.is-bad { background: rgba(200, 44, 44, .94); border-color: rgba(255, 190, 190, .8); } .voy-duel-line.is-ink { background: rgba(24, 18, 44, .94); border-color: rgba(190, 176, 240, .6); } .voy-duel-line.is-stuck { background: rgba(168, 58, 8, .95); border-color: rgba(255, 214, 150, .85); }
 .voy-duel-act { position: absolute; z-index: 6; right: 14px; bottom: calc(var(--game-safe-bottom, 0px) + 112px); width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .92); background: radial-gradient(circle at 35% 28%, #a478e8, #5a35a8 72%); color: #fff; display: grid; place-content: center; justify-items: center; gap: 0; padding: 0; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 8px 20px rgba(0, 12, 30, .4); }
@@ -310,7 +312,7 @@
 .voy-duel-how { position: absolute; z-index: 7; left: 50%; top: calc(42% + 96px); transform: translateX(-50%); display: grid; gap: 6px; width: max-content; max-width: calc(100% - 24px); pointer-events: none; } .voy-duel-how span { padding: 7px 14px; border-radius: 99px; background: rgba(8, 38, 60, .86); border: 1px solid var(--edge); color: #fff; font-size: 13px; line-height: 1.35; text-align: center; } .voy-duel-how b { color: #ffe07a; }
 .voy-shell.aqua-shell > .voy-duel-how { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .voy-duel-inkbox canvas.is-hit, .voy-duel-line, .voy-duel-act.is-block.is-now, .voy-duel-act.is-ripe { animation: none; } }
-@media (max-height: 480px) and (orientation: landscape) { /* 왼쪽 위엔 낚시 안내가 있어 가운데 금 쪽에 붙인다 */ .voy-duel-line { left: auto; right: calc(50% + 8px); max-width: calc(50% - 200px); transform: none; top: calc(var(--game-safe-top, 0px) + 120px); } .voy-shell:has(.voy-duel-turn) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 190px); } .voy-duel-act { width: 72px; height: 72px; bottom: calc(var(--game-safe-bottom, 0px) + 84px); } .voy-duel-act img { width: 36px; height: 36px; } .voy-duel-pic { width: 40px; height: 40px; } .voy-duel-how { top: calc(48% + 62px); left: calc(50% + 8px); transform: none; max-width: calc(50% - 20px); } /* 던지기 단추(가운데 왼쪽)를 가리지 않게 오른쪽 반으로 */ }
+@media (max-height: 480px) and (orientation: landscape) { /* 왼쪽 위엔 낚시 안내가 있어 가운데 금 쪽에 붙인다 */ .voy-duel-line { left: auto; right: calc(50% + 8px); max-width: calc(50% - 200px); transform: none; top: calc(var(--game-safe-top, 0px) + 120px); } .voy-shell:has(.voy-duel-turn) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 190px); } .voy-shell.is-duel:has(.voy-duel-turn) .voy-toast { top: calc(var(--game-safe-top, 0px) + 190px); } .voy-shell:has(.voy-toast) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 176px); } .voy-shell:has(.voy-toast):has(.voy-duel-turn) .voy-duel-line { top: calc(var(--game-safe-top, 0px) + 234px); } .voy-duel-act { width: 72px; height: 72px; bottom: calc(var(--game-safe-bottom, 0px) + 84px); } .voy-duel-act img { width: 36px; height: 36px; } .voy-duel-pic { width: 40px; height: 40px; } .voy-duel-how { top: calc(48% + 62px); left: calc(50% + 8px); transform: none; max-width: calc(50% - 20px); } /* 던지기 단추(가운데 왼쪽)를 가리지 않게 오른쪽 반으로 */ }
 @media (max-height: 600px) and (orientation: portrait) { .voy-duel-how { top: calc(42% + 80px); } }
 
 /* 바다에서 만나기 몸짓 · 축하하기(2026-12-18) */
@@ -376,6 +378,10 @@
   .voy-duel-invite.is-compact { top: calc(var(--game-safe-top, 0px) + 56px); transform: none; }
   .voy-duel-ask { top: calc(var(--game-safe-top, 0px) + 56px); }
   .voy-duel-result { max-height: calc(100% - 16px); overflow-y: auto; padding: 10px 14px; gap: 6px; } .voy-duel-result > strong { font-size: 21px; }
+  /* 결과 — 왼쪽에 승패, 오른쪽에 표, 단추는 아래 한 줄(2026-12-30). 한 줄로 세우면 화면 높이를 다 써 '닫기 · 다시 겨루기' 아래가 잘렸다. 더 낮은 화면이면 단추 줄이 바닥에 붙어 남는다 */
+  .voy-duel-result:has(> table) { max-width: min(660px, calc(100% - 24px)); grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); align-content: center; align-items: center; gap: 4px 18px; }
+  .voy-duel-result:has(> table) > * { grid-column: 1; } .voy-duel-result:has(> table) > table { grid-column: 2; grid-row: 1 / span 5; font-size: 13px; } .voy-duel-result :is(th, td) { padding: 4px; }
+  .voy-duel-result:has(> table) > :last-child { grid-column: 1 / -1; position: sticky; bottom: 0; margin-top: 4px; }
   /* 안내 — 왼쪽 끝, 점수판(아래 끝 114px) 밑에 좁게 세운다. 94px 가운데일 땐 점수판에 가려 '던지기를 누른 채…'가 안 읽혔고, 점수판 바로 밑 가운데는 내 얼굴 자리다(2026-12-29) */
   .voy-shell.is-duel .voy-hint, .voy-shell.is-duel .voy-hint.is-reel { top: calc(var(--game-safe-top, 0px) + 118px); bottom: auto; left: 12px; transform: none; max-width: clamp(96px, calc(25% - 56px), 180px); padding: 7px 11px; border-radius: 14px; text-align: left; }
   /* 신청 · 연결 중 칸, '역전!' · '막판' 띠가 떠 있는 동안엔 같은 자리의 안내를 잠깐 걷는다(입질은 그대로 뜬다) */

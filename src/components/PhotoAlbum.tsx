@@ -91,16 +91,16 @@ export function ClotheslineStatus({
   return (
     <div
       aria-busy={busy}
-      className="mb-4 overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-amber-50 to-rose-50 p-4 shadow-[var(--shadow-sm)] ring-1 ring-amber-200/70 dark:from-amber-950/40 dark:to-rose-950/30 dark:ring-amber-700/30"
+      className="mb-4 overflow-hidden rounded-[var(--radius-card)] bg-card p-4 shadow-[var(--shadow-sm)] ring-1 ring-line"
     >
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-300 text-ink shadow-[var(--shadow-sm)]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose/12 text-rose-deep">
           <Icon name="house" size={20} filled />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-extrabold text-ink">홈 사진 빨랫줄</p>
-            <span className="rounded-full bg-white/75 px-2.5 py-1 text-xs font-black text-amber-800 ring-1 ring-amber-200 dark:bg-black/20 dark:text-amber-200 dark:ring-amber-700/40">
+            <span className="rounded-full bg-glass px-2.5 py-1 text-xs font-bold text-ink ring-1 ring-line">
               {automatic ? "최근 사진 자동" : `${count}/${HUNG_MAX}장 선택`}
             </span>
           </div>
@@ -111,7 +111,7 @@ export function ClotheslineStatus({
           </p>
         </div>
       </div>
-      <div className="mt-3 flex min-h-7 flex-wrap items-center justify-between gap-2 border-t border-amber-200/70 pt-3 dark:border-amber-700/30">
+      <div className="mt-3 flex min-h-7 flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <SaveStatus feedback={feedback} />
         {feedback.phase === "idle" && (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
@@ -123,7 +123,7 @@ export function ClotheslineStatus({
             type="button"
             onClick={onReset}
             disabled={busy}
-            className="tap ml-auto rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-amber-900 ring-1 ring-amber-200 disabled:cursor-wait disabled:opacity-50 dark:bg-black/20 dark:text-amber-100 dark:ring-amber-700/40"
+            className="tap ml-auto rounded-full bg-glass px-3 py-1.5 text-xs font-bold text-ink ring-1 ring-line disabled:cursor-wait disabled:opacity-50"
           >
             최근 사진 자동으로
           </button>
@@ -614,14 +614,14 @@ export default function PhotoAlbum({
 
   return (
     <section className="mx-auto max-w-md px-5 pb-28 pt-4">
-      {/* 보이는 제목은 없다 — 위 세그먼트가 이미 '사진'이라고 말한다(DecoBook 주석 참고). */}
+      {/* 보이는 제목은 없다 — 위 세그먼트가 이미 '사진'이라고 말한다(제목을 두 겹으로 찍지 않는다). */}
       <h1 className="sr-only">사진첩</h1>
       {coupleId && (loading || upload || photos.length > 0) && (
         <div className="mb-4 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => void openTrash()}
-            className="tap rounded-full bg-glass px-3 py-2 text-xs font-bold text-muted ring-1 ring-line"
+            className="tap flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-glass px-3 py-2 text-xs font-bold text-muted ring-1 ring-line"
           >
             <Icon name="trash" size={13} /> 휴지통
           </button>

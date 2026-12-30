@@ -509,10 +509,8 @@ export default function DecoBook({
   );
 
   return (
-    <section className="mx-auto max-w-md px-5 pb-28 pt-4">
-      {/* 보이는 제목은 없다 — 바로 위 세그먼트가 이미 '일기'라고 말한다(오늘 로그와 같은 방식).
-          예전엔 '우리의 기록 → [세그먼트] → 우리의 기록 / 일기장' 으로 제목이 두 겹이었고, 뷰마다
-          서체·크기도 달랐다(일기장 24px 본문체 · 사진첩 30px 픽셀체) [2026-09-23 리뷰]. */}
+    <section className="mx-auto max-w-md px-5 pb-28">
+      {/* 보이는 제목은 탭 머리글(page.tsx 의 TabHeader)이 맡는다 — 여기 또 찍으면 두 겹이 된다 */}
       <h1 className="sr-only">일기장</h1>
       {/* 빈 목록일 땐 카드 안의 '첫 일기 쓰기'가 같은 일을 한다 — 버튼 두 개를 겹쳐 두지 않는다 */}
       {coupleId && (loading || loadFailed || entries.length > 0) && (
@@ -826,6 +824,7 @@ function DecoCard({
           "--muted": "#93818b",
           "--rose": "#ff5f97",
           "--rose-deep": "#e5407a",
+          "--accent-ink": "#7c2342", // 강조 글씨(요일 · 태그 · 댓글 이름) — 빠져 있어 어두운 화면에서 밝은 종이 위에 연분홍으로 떴다(2026-12-30)
           "--glass": "rgba(255,255,255,0.66)",
           "--line": "rgba(229,64,122,0.14)",
         } as React.CSSProperties

@@ -196,3 +196,13 @@ test("함께 탭은 서로 말 걸기(쿡)와 연결만 — 액자·기분·질�
     assert.ok(!together.includes(moved), `${moved} 가 다시 함께 탭에 붙었다 — 홈 '오늘의 우리'·🔔·기록 › 추억으로 옮긴 것이다`);
   }
 });
+
+test("일기 탭도 다른 탭과 같은 머리글을 단다 — 위에 세그먼트가 없어 무슨 화면인지 말해 주는 게 없었다(2026-12-30)", () => {
+  const at = page.indexOf('visited.has("diary")'), part = page.slice(at, page.indexOf("<DecoBook", at));
+  assert.match(part, /<TabHeader [^>]*title="일기"[^>]*titleAs="p"/, "h1 은 DecoBook 의 sr-only 하나다");
+});
+
+test("홈 사진 빨랫줄 칸은 앱의 카드 색을 쓴다 — 어두운 화면에서 혼자 검붉었다(2026-12-30)", () => {
+  const src = code("components/PhotoAlbum.tsx"), i = src.indexOf("홈 사진 빨랫줄"), part = src.slice(i - 900, i + 1600);
+  assert.ok(i > 0); assert.doesNotMatch(part, /amber-|from-|dark:/); assert.match(part, /bg-card/);
+});

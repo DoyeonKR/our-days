@@ -84,7 +84,7 @@ test("겨루는 동안과 결과 창 위에는 남의 소식 · 축하 단추 ·
   assert.ok(hear.length > 200 && !/\bsay\(/.test(hear), "남의 말 · 자랑은 say 를 바로 부르지 않는다");
   assert.match(hear, /if \(busy\) logChat\(h\.n, h\.line\);[^\n]*else if \(!h\.far\) setCheer/, "겨루는 동안 온 자랑은 채팅 기록에 남는다");
   assert.match(game, /\{cheer && !dueling && !duelDone && <button type="button" className="voy-cheer"/, "대결 전에 떠 있던 축하 단추도 걷는다");
-  assert.match(game, /const fishCoachOn = fishCoach && [^;]*&& !dueling && !duelDone;/, "낚시 안내는 결과를 닫은 뒤에");
+  assert.match(game, /const fishCoachOn = fishCoach && [^;]*&& !dueling && !duelDone && !duelAsk;/, "낚시 안내는 결과를 닫은 뒤에");
   assert.match(game, /if \(duelK !== "idle" \|\| !heldNews\.current\) return;[^\n]*heldNews\.current = null; say\(h\.text, h\.big\);/, "들고 있던 소식은 결과를 닫으면 한 번만");
 });
 
@@ -105,4 +105,31 @@ test("둘로 나눈 화면에서만 뱃전 거품을 잘게 찢고, 상대 카�
   assert.match(ocean, /vec2 br=vec2\(1\.,0\.\); ?if\(uClose>\.5\)/);
   assert.match(scene, /const sx = f\.x - cam2Boat\.x, sz = f\.z - cam2Boat\.y; cam2Pos\.x \+= sx; cam2Pos\.z \+= sz; cam2Look\.x \+= sx; cam2Look\.z \+= sz;/);
   assert.ok(scene.indexOf("cam2Boat.set(f.x, f.z)") > scene.indexOf("const sx = f.x - cam2Boat.x"), "옮긴 뒤에 자리를 적는다");
+});
+
+test("낚시 설명이 떠 있어도 대결 신청이 앞에 보이고, 설명은 비켜 있는 동안 키보드를 막지 않는다(2026-12-30)", () => {
+  assert.match(game, /duelAsk = duelK === "asking" \|\| duelK === "asked" \|\| duelK === "linking"/);
+  assert.match(game, /const coachOn = coach && !duelAsk && !dueling && !duelDone;/);
+  assert.match(game, /\{coachOn && ready && !newcomer && <GameCoach id="voyage_v1"/);
+  assert.match(game, /const fishCoachOn = [^;]*!duelAsk;/);
+  assert.equal(game.split("coach: coachOn || fishCoachOn").length - 1, 2, "키보드 막기도 보이는 설명만 본다");
+});
+
+test("점수판 밑의 글은 띠 → 가운데 글 → 내 쪽 한 줄 순서로 서로 안 겹친다(세로 · 가로)", () => {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, ""), top = (sel: string) => [...plain.matchAll(new RegExp(sel.replace(/[.:()]/g, "\\$&") + " \\{[^}]*?top: calc\\(var\\(--game-safe-top, 0px\\) \\+ (\\d+)px", "g"))].map((m) => +m[1]);
+  const toast = top(".voy-shell.is-duel .voy-toast"), toastUnder = top(".voy-shell.is-duel:has(.voy-duel-turn) .voy-toast"), line = top(".voy-shell:has(.voy-toast) .voy-duel-line"), lineUnder = top(".voy-shell:has(.voy-toast):has(.voy-duel-turn) .voy-duel-line");
+  assert.deepEqual([toast.length, toastUnder.length, line.length, lineUnder.length], [2, 2, 2, 2], "세로 하나 · 가로 하나씩");
+  // 점수판 아래 끝: 세로 174 · 가로 112, 띠 아래 끝: 세로 262 · 가로 183, 가운데 글 높이 38(화면에서 잰 값)
+  [[174, 262], [112, 183]].forEach(([board, band], i) => { assert.ok(toast[i] >= board + 4); assert.ok(toastUnder[i] >= band + 4); assert.ok(line[i] >= toast[i] + 40); assert.ok(lineUnder[i] >= toastUnder[i] + 40); });
+});
+
+test("가로 화면의 결과 창은 두 칸으로 눕고 단추는 창 아래에 붙어 늘 눌린다", () => {
+  assert.match(css, /\.voy-duel-result:has\(> table\) \{[^}]*grid-template-columns: minmax\(0, ?\.7fr\) minmax\(0, ?1fr\)/);
+  assert.match(css, /\.voy-duel-result[^{]*> :last-child[^{]*\{[^}]*position: sticky;[^}]*bottom: 0/);
+});
+
+test("밤 대결 — 등불 하나를 상대 화면을 그리는 동안만 상대 배로 옮겼다가 되돌린다(내 쪽만 밝았다)", () => {
+  const scene = duel29("./voyage3d/scene.ts"), others = duel29("./voyage3d/others.ts");
+  assert.match(others, /lampAt\(/); const at = scene.indexOf("others.lampAt(foeLamp)"), draw = scene.indexOf("renderer.render(scene, cam2)", at), back = scene.indexOf("lamp.position.copy(myLamp)", draw);
+  assert.ok(at > 0 && draw > at && back > draw, "옮기고 → 그리고 → 되돌린다");
 });

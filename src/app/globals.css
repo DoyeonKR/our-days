@@ -576,7 +576,7 @@ body {
 .bucket-v2 button:disabled { opacity: .5; cursor: wait; }
 .activity-row-v2 { min-height: 64px; padding: 14px 10px; border-bottom: 1px solid var(--line); border-radius: 8px; }
 .activity-row-v2.is-new { border-left: 3px solid var(--brand-solid); }
-@media (max-width: 359px) { .tab-header-v2 { gap: 8px; padding: 12px 8px; } .tab-header-v2 .tab-header-emblem { width: 52px; height: 52px; } .segmented-v2-option { gap: 4px; } }
+@media (max-width: 359px) { .tab-header-v2 { gap: 8px; padding: 12px 8px; } .tab-header-v2 .tab-header-emblem { width: 52px; height: 52px; } /* 네 글자 이름(버킷리스트)이 칸 가장자리에 닿지 않게 */ .segmented-v2-option { gap: 3px; font-size: 13px; letter-spacing: -.02em; } }
 @media (prefers-reduced-motion: reduce) { .segmented-v2 > span[aria-hidden] { transition: none; } }
 
 /* 대표사진 — 페이지 맨 위에만 깔리고 아래로 사라진다(2026-11-05).

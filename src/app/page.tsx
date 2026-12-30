@@ -1587,16 +1587,22 @@ export default function Home() {
         )}
 
         {visited.has("diary") && (
-          <div hidden={view !== "diary"} className="reading">
-            <DecoBook
-              coupleId={coupleId}
-              myUserId={myUserId}
-              myName={me}
-              partnerName={partnerName}
-              onConnect={goHomePoke}
-              composeReq={diaryComposeReq}
-              focusReq={diaryFocus}
-            />
+          <div hidden={view !== "diary"}>
+            {/* 일기가 따로 탭이 된 뒤로 위에 세그먼트가 없다 — 다른 탭과 같은 머리글을 단다(2026-12-30) */}
+            <div className="mx-auto max-w-md px-5 pt-8">
+              <TabHeader emblem="records" eyebrow="우리가 쓰는 하루" title="일기" sub="오늘을 쓰고, 서로의 하루를 읽어요." titleAs="p" />
+            </div>
+            <div className="reading">
+              <DecoBook
+                coupleId={coupleId}
+                myUserId={myUserId}
+                myName={me}
+                partnerName={partnerName}
+                onConnect={goHomePoke}
+                composeReq={diaryComposeReq}
+                focusReq={diaryFocus}
+              />
+            </div>
           </div>
         )}
 

@@ -284,3 +284,11 @@ test("게임 허브 — 카드 글씨는 그림 위 흰 글씨이고, 어두운 
   // 할 일 버튼은 흰 면 + 어두운 글씨
   assert.match(rule(".game-mode-cta"), /background: #fff/);
 });
+
+test("일기 카드 — 어두운 테마에서도 밝은 종이 위 글씨는 읽힌다(요일 · 태그 · 댓글 이름이 1.5:1 이었다, 2026-12-30)", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "components", "DecoBook.tsx"), "utf8");
+  const val = (k: string) => src.match(new RegExp(`"--${k}": "(#[0-9a-f]{6})"`))?.[1] ?? "";
+  const papers = [...src.matchAll(/cls: "bg-\[(#[0-9a-f]{6})\]"/g)].map((m) => m[1]);
+  assert.equal(papers.length, 6, "종이색 여섯");
+  for (const k of ["ink", "accent-ink"]) { assert.ok(val(k), `카드가 --${k} 를 밝은 종이용으로 다시 정해야 한다`); for (const p of papers) assert.ok(contrast(hex(val(k)), hex(p)) >= AA, `--${k} 가 ${p} 위에서 흐리다`); }
+});

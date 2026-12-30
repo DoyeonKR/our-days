@@ -126,3 +126,9 @@ test("움직임 줄이기 — 습관 화면은 반복 애니메이션이 없고 
     for (const m of src.matchAll(/(\S*)transition-all/g)) assert.equal(m[1], "motion-safe:", `${f}: ${m[0]}`);
   }
 });
+
+test("좁은 폰(320px)에서도 습관 이름이 잘리지 않는다 — 자리가 모자라면 연속 기록 칩이 아래로 내려간다(2026-12-30)", () => {
+  const src = readFileSync(new URL("../components/HabitBoard.tsx", import.meta.url), "utf8");
+  assert.match(src, /line-clamp-2 text-sm font-bold text-ink">\{h\.name\}/); assert.doesNotMatch(src, /truncate[^"]*">\{h\.name\}/);
+  assert.match(src, /flex min-w-0 flex-1 flex-wrap/);
+});

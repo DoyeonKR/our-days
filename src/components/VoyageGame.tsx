@@ -260,7 +260,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
     const first = window.setTimeout(tick, 0), id = window.setInterval(tick, 700);
     return () => { window.clearTimeout(first); window.clearInterval(id); };
   }, [duelWatch, seaApi]);
-  const fishingNow = seen.mode === "fish", duelK = D.duel.state.k, duelPeer = "peer" in D.duel.state ? D.duel.state.peer : "", dueling = duelK === "count" || duelK === "play" || duelK === "end", duelDone = duelK === "done";
+  const fishingNow = seen.mode === "fish", duelK = D.duel.state.k, duelPeer = "peer" in D.duel.state ? D.duel.state.peer : "", dueling = duelK === "count" || duelK === "play" || duelK === "end", duelDone = duelK === "done", duelAsk = duelK === "asking" || duelK === "asked" || duelK === "linking";
   const duelRef = useRef(D); useEffect(() => { duelRef.current = D; duelingRef.current = dueling || duelDone; });
   useEffect(() => { if (duelK !== "idle" || !heldNews.current) return; const h = heldNews.current; heldNews.current = null; say(h.text, h.big); }, [duelK, say]);
   const lateSaid = useRef(""), earlySaid = useRef(""), hookAt = useRef<number | null>(null);
@@ -501,8 +501,9 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   useEffect(() => { if (sheet !== "boats" || !tryBoat) return; game.current?.showcase(true); game.current?.setBoat(tryBoat); }, [gen]); // eslint-disable-line react-hooks/exhaustive-deps -- 새로 지었을 때만
   const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready, gen]);
   const openShop = () => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
-  const fishCoachOn = fishCoach && !coach && seen.mode === "fish" && seen.phase === "idle" && !covered && !dueling && !duelDone; /* 대결 · 받쳐 주는 중엔 안 띄운다(시간이 가는 판을 가린다). 결과 창도 가리지 않는다 — 닫은 뒤에 띄운다 */
-  const live = useRef({ press, lift, seen, sheet, coach: coach || fishCoachOn, covered }); useEffect(() => { live.current = { press, lift, seen, sheet, coach: coach || fishCoachOn, covered }; });
+  const coachOn = coach && !duelAsk && !dueling && !duelDone; // 대결 신청(15초)이 오면 비켜 있다가 끝나면 다시 뜬다 — 신청 칸이 설명 뒤에 깔려 못 보고 지나갔다(2026-12-30). 안 보이는 동안엔 키보드도 막지 않는다
+  const fishCoachOn = fishCoach && !coach && seen.mode === "fish" && seen.phase === "idle" && !covered && !dueling && !duelDone && !duelAsk; /* 대결 · 받쳐 주는 중엔 안 띄운다(시간이 가는 판을 가린다). 결과 창도 가리지 않는다 — 닫은 뒤에 띄운다 */
+  const live = useRef({ press, lift, seen, sheet, coach: coachOn || fishCoachOn, covered }); useEffect(() => { live.current = { press, lift, seen, sheet, coach: coachOn || fishCoachOn, covered }; });
   useEffect(() => {
     let space = false; // 스페이스를 누른 채 창을 떠나면(blur) keyup 이 안 온다 — 그때 뗀 것으로(2026-12-21, 예전엔 릴이 계속 감기고 장면은 잡은 채로 남았다)
     const keys = new Set<string>(), apply = () => { const g = game.current; if (!g) return; const has = (...k: string[]) => k.some((x) => keys.has(x)), x = (has("ArrowRight", "d", "ㅇ") ? 1 : 0) - (has("ArrowLeft", "a", "ㅁ") ? 1 : 0); if (live.current.seen.mode === "fish") { g.lean(x); return; } g.helm({ steer: x, gas: has("ArrowUp", "w", "ㅈ") ? 1 : has("ArrowDown", "s", "ㄴ") ? -1 : 0, boost: has("Shift") }); };
@@ -687,7 +688,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
       <FishCoopHelp coop={C.coop} onAccept={C.accept} onDecline={C.decline} onFinish={C.finish} />
       {ready && newcomer && <BodyPick game={game.current} couple={!!coupleId} onPick={pickBody} onClose={onClose} />}
       {fishCoachOn && ready && !newcomer && <GameCoach id="voyage_fish_v1" title="낚시" steps={FISH_COACH} fixed onDone={() => setFishCoach(false)} />}
-      {coach && ready && !newcomer && <GameCoach id="voyage_v1" title="바다 여행" steps={coupleId ? COACH_DUO : COACH} fixed onDone={() => setCoach(false)} />}
+      {coachOn && ready && !newcomer && <GameCoach id="voyage_v1" title="바다 여행" steps={coupleId ? COACH_DUO : COACH} fixed onDone={() => setCoach(false)} />}
     </div>
   );
 }

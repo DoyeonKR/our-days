@@ -103,6 +103,9 @@ export class Others {
   seen: { t: string; x: number; z: number; h: number; v: number; len: number; beam: number; pod: boolean; hp?: number }[] = [];
   /** 대결 상대 사람의 자리와 던지는 쪽(물 위 평면) — 없으면 null */
   focus() { return this.focusAt; }
+  private fboat: BoatModel | null = null;
+  /** 대결 상대 배의 등불 자리 — 밤 대결에서 상대 쪽 반을 그리는 동안 등불 빛을 이리로 옮긴다(2026-12-30) */
+  lampAt(out: T.Vector3) { const m = this.focusAt && this.fboat; return m ? m.root.localToWorld(out.copy(m.lamp)) : null; }
   /** 대결 상대의 왼손 자리 — 아직 안 그렸으면 null */
   palm(out: T.Vector3) { return this.fh && this.focusAt ? this.fh.palm(out) : null; }
   /** 대결 상대의 왼 팔꿈치 */
@@ -209,7 +212,7 @@ export class Others {
   /** 낚시하는 사람의 자리 · 던지는 쪽, 그리고 낚싯줄 · 찌 — 대결 상대는 화면 나누기용 자리도 남긴다. 줄 · 찌는 사람마다 따로(바다에서 낚시하는 사람 모두) */
   private place(s: Slot, h: Hero, act: OtherAct | null, t: number, yAt: Y, focus: boolean) {
     h.root.updateWorldMatrix(true, false); h.root.getWorldPosition(V); W.set(1, 0, 0).transformDirection(h.root.matrixWorld); W.y = 0; W.normalize();
-    if (focus) { const f = this.fa; f.x = V.x; f.y = V.y; f.z = V.z; f.dx = W.x; f.dz = W.z; this.focusAt = f; }
+    if (focus) { this.fboat = s.boat; const f = this.fa; f.x = V.x; f.y = V.y; f.z = V.z; f.dx = W.x; f.dz = W.z; this.focusAt = f; }
     const gear = focus ? this.fg : (s.gear ??= this.makeGear());
     const P = act?.phase; if (!P || P === "idle" || P === "landed" || P === "lost") return;
     if (P === "power") { gear.cast = 6 + Math.max(0, Math.min(1, act.power)) * 16; return; }

@@ -184,8 +184,10 @@ export default function HabitBoard({
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose/12 text-rose-deep">
                         <HabitIcon k={h.icon} size={20} />
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-ink">{h.name}</span>
+                      {/* 이름이 먼저다 — 좁으면 연속 기록 칩이 이름 아래로 내려간다. 한 줄에 다 세우면 320px 에서 '물 마…'로 잘렸다(2026-12-30) */}
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+                      <span className="min-w-0 flex-1 basis-24">
+                        <span className="line-clamp-2 text-sm font-bold text-ink">{h.name}</span>
                         <span className="block text-xs text-muted">
                           {targetLabel(h)} · {modeLabel(h.mode)}
                           {h.target_kind === "weekly" ? ` · 이번 주 ${weekDone}/${h.target_count}` : ""}
@@ -194,6 +196,7 @@ export default function HabitBoard({
                       <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold ${streak.count ? "bg-rose/12 text-rose-deep" : "bg-glass text-muted"}`}>
                         <Icon name="flame" size={13} />
                         {streakLabel(streak)}
+                      </span>
                       </span>
                       <button onClick={() => openEdit(h)} aria-label={`${h.name} 고치기`} className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted">
                         <Icon name="pencil" size={16} />

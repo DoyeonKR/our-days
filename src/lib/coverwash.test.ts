@@ -44,7 +44,7 @@ test("머리글에 바탕색 띠가 없고, 사진 위 글씨는 어떤 사진�
   assert.match(bare, /\.tab-header-v2 \.eyebrow \{[^}]*color: var\(--ink\)/);
   assert.match(bare, /\.tab-header-v2 \.tab-header-sub \{[^}]*color: var\(--ink\)/);
   const uses = page.match(/<TabHeader /g) ?? [];
-  assert.equal(uses.length, 2, "기록·계획은 공용 머리글, 일기는 일기장 자체 머리글을 쓴다");
+  assert.equal(uses.length, 3, "일기·기록·계획이 같은 공용 머리글을 쓴다(일기는 2026-12-30 부터 — 자체 머리글이라 했지만 화면엔 안 보이는 제목뿐이었다)");
 });
 
 test("실계정 리뷰 잠금 — 섬 머리글 한 줄 · 영어 머리말 없음 · 머리글 불투명 · 일정이 기본", () => {
