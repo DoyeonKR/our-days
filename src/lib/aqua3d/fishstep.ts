@@ -403,7 +403,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     if (tall !== 1 && !own) { const k = tall + (1 - tall) * c.ground; c.y = WORLD.floor + (c.y - WORLD.floor) * k; c.dy *= k; }
     if (deep !== 1 && !own) { c.z *= deep; c.dz *= deep; }
     // 모래사장 단계 — 길을 물가에서 자르지 않고 그 높이의 물 폭에 맞춰 가로로 줄인다(shoreSquash). 쉬러 올라가는 포유류는 쉬는 만큼 풀어 준다
-    if (b.shore && !own) { const sw = (m.swim ??= swimStateOf(m)); const sh = b.shore, L2 = m.length; shoreSquash(c, L2, wide, (yy, zz) => sh(yy - L2 * 0.2, zz) - L2 * 0.45, sw.haul && !sw.float ? Math.max(sw.rest, c.land ?? 0) : 0, hall ? Math.min(hall.r + L2 * 0.275 + 0.1, roomX(L2 / 2, wide) + 0.15 * wide) : undefined); }
+    if (b.shore && !own) { const sw = (m.swim ??= swimStateOf(m)); const sh = b.shore, L2 = m.length; shoreSquash(c, L2, wide, (yy, zz) => sh(yy - L2 * 0.2, zz) - L2 * 0.45, sw.haul && !sw.float ? Math.max(sw.rest, c.land ?? 0, c.pass ?? 0) : 0, hall ? Math.min(hall.r + L2 * 0.275 + 0.1, roomX(L2 / 2, wide) + 0.15 * wide) : undefined); }
     // 행사 손님 — 제 길(물가까지 줄인 뒤)과 왼쪽 유리 밖 한 점을 w 로 섞는다. 왼쪽은 어느 단계든 물이다(모래사장은 오른쪽).
     //   높이 · 깊이는 제 길 그대로라 그 높이로 옆에서 헤엄쳐 들어오고 나간다. 머리 방향은 섞은 자리의 빠르기(들어올 땐 오른쪽, 나갈 땐 왼쪽)
     if (m.visit) visitBlend(c, m.length, wide, m.visit);
@@ -455,7 +455,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     // 바위 위에서 쉬는 포유류는 바위에서 떨어지지 않게 밀지 않고, 넓은 해변 위에 완전히 올라선 뒤(lk > 0.85)에는 수평(x, z)으로만 부드럽게 비켜 엉킴을 막는다(y 는 0)
     //   남기는 몫은 0.1초에 0.35 배다(2026-12-29) — 예전엔 프레임마다 0.35 배라 초당 60장 폰에서는 비켜난 만큼이 바로 사라져 겹친 채로 남았다
     const landKeep = dt > 0 ? Math.pow(0.35, Math.min(dt, 0.25) * 10) : 1;
-    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? landKeep : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
+    for (let k = 0; k < n; k++) { const st = fishes[k].swim!; if (st.haul && (st.rest > 0 || (b.courses[k].land ?? 0) > 0 || (b.courses[k].pass ?? 0) > 0)) { const lk = Math.max(st.rest, b.courses[k].land ?? 0, b.courses[k].pass ?? 0), onBeach = !!b.beach && !st.float && lk > 0.85, keepXZ = onBeach ? landKeep : 1 - lk, keepY = 1 - lk; off[k * 3] *= keepXZ; off[k * 3 + 1] *= keepY; off[k * 3 + 2] *= keepXZ; } }
   }
   // 3) 모래에 앉히기 · 터널 · 돔 밖에 두기
   const hallTop = hall ? WORLD.floor + hall.h * tall : 0;
@@ -482,7 +482,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
       if (mz > 0) z = Math.max(-mz, Math.min(mz, z));
     }
     // 모래사장 경사 — 물가(shore) 안쪽에서만. 머리(몸 반)까지 모래에 안 닿게, 쉬러 올라가는 포유류는 쉬는 만큼 풀어 준다
-    if (b.shore) { const lim = b.shore(y - L * 0.2, z) - L * 0.45, give = fishes[k].swim!.haul && !fishes[k].swim!.float ? Math.max(fishes[k].swim!.rest, c.land ?? 0) : 0; if (x > lim) x = lim + (x - lim) * give; }
+    if (b.shore) { const lim = b.shore(y - L * 0.2, z) - L * 0.45, give = fishes[k].swim!.haul && !fishes[k].swim!.float ? Math.max(fishes[k].swim!.rest, c.land ?? 0, c.pass ?? 0) : 0; if (x > lim) x = lim + (x - lim) * give; }
     // 모래사장 위(2026-11-26 · 2026-12-02) — 땅 위 길(habits 의 land)은 쉼터 앞뒤 자리 모래 높이를 따른다. 수평 비켜남(off)이 건조 모래 밖(물가 절벽)으로 밀면 원래 자리(c.x, c.z)로 되돌려 허공에 뜨지 않게 한다
     if ((c.land ?? 0) > 0 && fishes[k].swim!.haul && !fishes[k].swim!.float && b.shore) { const lk = c.land!; if (lk > 0.55 && w.heightAt(x, z) < tallY(5.45, tall)) { x = c.x; z = c.z; } const gap = c.y - w.heightAt(c.x, c.z); y += lk * (w.heightAt(x, z) + gap - (c.y + (off ? off[k * 3 + 1] : 0))); }
     FP.roll = 0;
@@ -493,7 +493,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     // 모래 위로(2026-11-19) — 헤엄치는 몸(바닥에 안 앉은 몸)은 머리 · 가운데 · 꼬리 밑 모래보다 몸 두께만큼 위에. 길이 비탈 · 모래사장 쪽으로 낮게 지나가도
     //   머리가 모래에 박히지 않는다(예전엔 몸 가운데만 물가 선으로 묶었다). 밀어내기(resolveContacts 의 ground)는 그 뒤 남은 겹침만 받는다
     // 쉼터로 오가는 포유류도 다 올라설 때까지(rest 0.97) 모래 위에 둔다(2026-11-20 — 예전엔 0.3 부터 꺼서 모래사장 경사 속을 몸길이 넘게 지나갔다)
-    if (c.ground < 0.5 && !fishes[k].swim!.den && !(fishes[k].swim!.haul && (fishes[k].swim!.rest > 0.97 || (c.land ?? 0) > 0.5))) {
+    if (c.ground < 0.5 && !fishes[k].swim!.den && !(fishes[k].swim!.haul && (fishes[k].swim!.rest > 0.97 || (c.land ?? 0) > 0.5 || (c.pass ?? 0) > 0.6))) {
       const hl = hyp3(c.dx, dy, c.dz) || 1, ux = c.dx / hl, uy = dy / hl, uz = c.dz / hl, ha = L * 0.42, clear = L * 0.1;
       let lift = 0;
       for (let t = -1; t <= 1; t += 0.5) lift = Math.max(lift, w.heightAt(x + ux * ha * t, z + uz * ha * t) + clear - (y + uy * ha * t));
@@ -564,7 +564,7 @@ export function stepFish(swimmers: Iterable<[number, StepFish]>, schools: Readon
     P[k * 3] = c.x + st.cx; P[k * 3 + 1] = c.y + st.cy; P[k * 3 + 2] = c.z + st.cz;
     // 보정 고르기 · 몸 닿기(resolveContacts)가 해변 경사 뒤로 밀지 않게 물가(shore) 안쪽을 다시 지킨다(2026-12-02)
     if (b.shore) {
-      const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0) : 0;
+      const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0, c.pass ?? 0) : 0;
       const lim = b.shore(P[k * 3 + 1] - Lk * 0.2, P[k * 3 + 2]) - Lk * 0.45;
       if (P[k * 3] > lim) { P[k * 3] = lim + (P[k * 3] - lim) * give; st.cx = P[k * 3] - c.x; }
     }
@@ -644,7 +644,7 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
       // 수면 — 쉼터(모래사장 · 바위 위)로 오르는 포유류가 아니면 물 위로 안 나간다(목표가 이미 그 위면 거기까지)
       if (!(st.haul && st.rest > 0)) { const top = Math.max(tallY(4.7, tall) - L * 0.2, ty); if (by > top) by = top; }
       // 물가 — 목표와 같은 식(쉬러 오르는 포유류는 쉬는 만큼 풀어 준다), 수영 개체(give=0)는 해변 뒤로 절대 못 넘어간다
-      if (b.shore) { const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0) : 0, lim = b.shore(by - L * 0.2, bz) - L * 0.45; if (bx > lim) bx = give > 0 ? Math.max(lim + (bx - lim) * give, Math.min(bx, tx)) : lim; }
+      if (b.shore) { const give = st.haul && !st.float ? Math.max(st.rest, c.land ?? 0, c.pass ?? 0) : 0, lim = b.shore(by - L * 0.2, bz) - L * 0.45; if (bx > lim) bx = give > 0 ? Math.max(lim + (bx - lim) * give, Math.min(bx, tx)) : lim; }
       // 터널 · 돔 — 몸이 지난 프레임에 그 위에 있었으면 위에 남기고(옆으로 밀면 한 번에 둘레를 건너뛴다), 옆에 있었으면 지난 몸 쪽으로 둘레를 따라 민다.
       //   목표 쪽(가운데 — 방향이 뒤집힌다)이 아니라 몸 쪽으로 정해서 이어진다. 9 · 11단계 바닥 물고기의 길이 돔 한가운데를 지나 목표가 돔 둘레를 건너뛰어도 몸은 둘레를 돌아간다
       if (hall && by - L * 0.16 < hallTop) {
@@ -697,7 +697,8 @@ function bodyFollow(n: number, fishes: StepFish[], b: StepBuffers, dt: number, w
         // 헤엄치는 몸 — 몸 자리 모래 위로(목표가 모래에서 떠 있던 만큼, 몸길이 0.3 배까지)
         // 올리는 몫은 한 프레임에 최고 빠르기의 1.5 배까지 — 늦게 따라오던 몸이 모래사장 둑(위로 늘린 수조에선 거의 벽)에 닿아 둑을 타고 솟구치지 않게
         //   목표가 이미 모래 속이면(먹으러 가다 쉼터 쪽으로 섞인 포유류 — 길 쪽 문제) 몸도 목표만큼만 — 몸이 따로 모래 위로 솟구치지 않게
-        const clear = Math.min(ty - w.heightAt(tx, tz), L * 0.3), floor = w.heightAt(bx, bz) + clear;
+        //   물가 줄을 타고 턱을 넘는 몸은 누운 몸 두께까지만(2026-12-30 — 목표가 아직 깊은 물 위라 몸길이 0.3 배로 띄워 턱에서 한 번 폴짝 떴다)
+        const clear = Math.min(ty - w.heightAt(tx, tz), L * (0.3 - (0.3 - 0.12 * st.thick) * (st.haul ? c.pass ?? 0 : 0))), floor = w.heightAt(bx, bz) + clear;
         if (by < floor) by = Math.min(floor, Math.max(by, st.by) + 1.5 * vmax * dt);
       }
       // 지킨 뒤의 빠르기로 — 막힌 쪽으로 빠르기가 쌓이지 않게

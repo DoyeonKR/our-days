@@ -200,7 +200,9 @@ void main(){
     vec3 R=reflect(-V,n);R.y=abs(R.y);
     c=mix(c,aquaSkyLight(R,sunDir)*(1.-.35*murk),F);
     c+=aquaGlint(R,sunDir)*(1.-murk);
-    if(seaShore>.5&&seaFine>.5&&seaDep<1.6)c=mix(c,vec3(.90,.95,.97),aquaFoam(tWave,seaP.xz,seaS,seaDep,time)*.85);
+    // shore foam sits on the sand only (the terrain writes alpha .5): it used to paint every body just under the surface white. A body keeps a thin line where it breaks the water
+    if(seaShore>.5&&seaFine>.5&&seaDep<1.6){float onSand=1.-smoothstep(.6,.9,texture2D(tColor,uv).a);
+      c=mix(c,vec3(.90,.95,.97),onSand>.01?aquaFoam(tWave,seaP.xz,seaS,seaDep,time)*.85*onSand:(1.-smoothstep(0.,.05,seaDep))*.45);}
   }
   if(bloom>.5)c+=texture2D(tGlow,uv).rgb*(1.-.65*murk);
   c*=lightMul;

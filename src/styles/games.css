@@ -1880,6 +1880,37 @@ li.fish-size-row { border-top: 1px solid rgba(255,255,255,.09); }
 /* 한눈에(2026-11-13) — 장비 단계 표시 · 그다음 단계 한 줄 */
 .fish-step { margin-left: 6px; color: #7dd3fc; font-size: 12px; font-family: var(--font-micro); line-height: 18px; font-weight: 600; }
 .aqua-note.fish-later { margin-top: 8px; }
+/* 장비 한 가지(2026-12-30, README 10.131) — 지금 → 다음을 크게, 늘어나는 몫은 노란 막대, 단계는 그림 한 줄 */
+.gear-show { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 4px; }
+.gear-show.is-top { grid-template-columns: minmax(0, 1fr); }
+.gear-item { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.gear-pic { display: grid; place-items: center; width: 100%; height: 116px; margin-bottom: 8px; padding: 6px; border-radius: 18px; background: radial-gradient(90% 90% at 50% 30%, rgba(125, 211, 252, .2), rgba(125, 211, 252, .05)); }
+.gear-item.is-next .gear-pic { background: radial-gradient(90% 90% at 50% 30%, rgba(253, 230, 138, .34), rgba(253, 230, 138, .07)); box-shadow: inset 0 0 0 1px rgba(253, 230, 138, .35); }
+.gear-pic .fish-gear-img { min-height: 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+.gear-item small { color: #a9c9de; font-size: 12px; line-height: 18px; }
+.gear-item.is-next small { color: #fde68a; }
+.gear-item strong { max-width: 100%; font-size: 15px; line-height: 21px; }
+.gear-to { display: grid; place-items: center; margin-top: -48px; color: #fde68a; }
+.gear-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 14px; }
+.gear-bars li { display: grid; grid-template-columns: 74px minmax(0, 1fr) 92px; align-items: center; gap: 8px; color: #a9c9de; font-size: 13px; line-height: 18px; }
+.gear-bars li > span { white-space: nowrap; }
+.gear-bars li > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.gear-bars strong { color: #fde68a; }
+.gear-bars i { position: relative; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.gear-bars i > * { position: absolute; inset: 0 auto 0 0; border-radius: 99px; transition: width .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .gear-bars i > * { transition: none; } }
+.gear-bars i > b { background: #fcd34d; }
+.gear-bars i > em { background: #38bdf8; }
+.gear-card .aqua-btn.is-wide { margin-top: 14px; min-height: 48px; font-size: 15px; }
+.gear-card .aqua-btn.is-main:disabled { opacity: 1; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .18); color: #d6e6f1; }
+.gear-done { margin-top: 14px; color: #fde68a; font-size: 13px; line-height: 20px; text-align: center; }
+.gear-steps { display: grid; gap: 6px; margin-top: 12px; }
+.gear-steps button { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, .06); }
+.gear-steps .fish-gear-img { min-height: 0; opacity: .6; }
+.gear-steps .is-past .fish-gear-img { opacity: .28; }
+.gear-steps .is-now { box-shadow: inset 0 0 0 2px #38bdf8; }
+.gear-steps .is-now .fish-gear-img, .gear-steps .is-pick .fish-gear-img { opacity: 1; }
+.gear-steps .is-pick { box-shadow: inset 0 0 0 2px #fcd34d; }
 /* 머리 줄 — 제목은 한 줄로 두고 긴 설명은 아랫줄로 내린다(설명이 길면 '미끼' 제목이 한 글자씩 세로로 꺾였다) */
 .aqua-card header { flex-wrap: wrap; row-gap: 2px; }
 .aqua-card header > strong { flex: none; white-space: nowrap; }

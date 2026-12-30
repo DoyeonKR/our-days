@@ -18,6 +18,7 @@ import { BOSS_PHASE_NAME, bossPhase } from "@/lib/fishing";
 import { BAITS, BAIT_COLLECT_NOTE, DEPTH_NAMES, familyDepth, JUNKS, SINKERS, REELS, NETS, RODS, SPOTS, STAT_CAP, STAT_INFO, STAT_KEYS, WATER_NAME, baitStock, castMaxMeters, catchTable, familyBaitTier, junkChance, type FishSpot, type FishStat, type FishingState, type MethodKey } from "@/lib/fishing";
 import { dailyGoals, goalTotal, nextGoals, type FishGoal } from "@/lib/fishinggoals";
 import { CloseButton } from "@/components/AppButtons";
+import Icon from "@/components/Icon";
 import { FishArt } from "@/components/AquaArt";
 import { BOSS_DUO, bossArt, bossDuo, type BossHit } from "@/lib/fishingworld";
 import { BOSS_CALL_DAY_CAP, BOSS_CALL_MAX } from "@/lib/bosscall";
@@ -39,30 +40,46 @@ export function GearPic({ k, label }: { k: string; label: string }) {
   return <span className="aqua-decor-temp" aria-hidden>{label.slice(0, 3)}</span>;
 }
 
-function GearList<T extends { key: string; name: string; price: number }>({ title, desc, list, cur, coins, busy, stat, onBuy }: {
-  title: string; desc: string; list: readonly T[]; cur: number; coins: number; busy: boolean; stat: (x: T) => string; onBuy: () => void;
+/** 장비 막대 하나 — part 0 ~ 1(맨 끝 단계가 1), text 는 옆에 쓰는 값 */
+type GearBar<T> = { label: string; part: (x: T) => number; text: (x: T) => string };
+
+/** 장비 한 가지(2026-12-30 새로 짬) — 작은 아이콘 두 줄에 글자뿐이라 무엇이 좋아지는지 안 보였다.
+ *  지금 것과 다음 것을 크게 나란히 · 늘어나는 몫은 막대로 · 전체 단계는 그림 한 줄(누르면 미리 견줘 본다). 사는 건 바로 다음 단계뿐이다 */
+function GearList<T extends { key: string; name: string; price: number }>({ title, desc, list, cur, coins, busy, stat, bars, onBuy }: {
+  title: string; desc: string; list: readonly T[]; cur: number; coins: number; busy: boolean; stat: (x: T) => string; bars: readonly GearBar<T>[]; onBuy: () => void;
 }) {
+  const [pick, setPick] = useState<number | null>(null);
+  const now = list[cur], last = cur + 1 >= list.length, at = pick != null && pick > cur && pick < list.length ? pick : last ? cur : cur + 1, view = list[at];
   return (
-    <section className="aqua-card">
+    <section className="aqua-card gear-card">
       <header><strong>{title} <span className="fish-step">{cur + 1}/{list.length}단계</span></strong><small>{desc}</small></header>
-      {/* 한눈에(2026-11-13) — 지금 쓰는 것과 다음에 살 것만 줄로, 그 뒤 단계는 이름만 한 줄(잠긴 줄이 버튼처럼 늘어서 있었다) */}
-      <ul className="aqua-shop is-flat">
-        {list.map((x, i) => (i < cur || i > cur + 1) ? null : (
+      <div className={`gear-show ${last ? "is-top" : ""}`}>
+        <div className="gear-item"><span className="gear-pic"><GearPic k={now.key} label={now.name} /></span><small>쓰는 중</small><strong>{now.name}</strong></div>
+        {!last && <>
+          <span className="gear-to" aria-hidden><Icon name="chevronRight" /></span>
+          <div className="gear-item is-next"><span className="gear-pic"><GearPic k={view.key} label={view.name} /></span><small>{at === cur + 1 ? "다음 단계" : `${at - cur}단계 뒤`}</small><strong>{view.name}</strong></div>
+        </>}
+      </div>
+      <ul className="gear-bars">
+        {bars.map((b) => { const a = b.part(now) * 100, z = b.part(view) * 100; return (
+          <li key={b.label}><span>{b.label}</span><i aria-hidden><b style={{ width: `${z}%` }} /><em style={{ width: `${a}%` }} /></i><span>{b.text(now)}{!last && <> → <strong>{b.text(view)}</strong></>}</span></li>
+        ); })}
+      </ul>
+      {last ? <p className="gear-done">가장 좋은 {title}까지 다 갖췄어요</p>
+        : at > cur + 1 ? <ActionButton wide onClick={() => setPick(null)}>앞 단계부터 사요 · 돌아가기</ActionButton>
+        : <ActionButton main wide disabled={busy || coins < view.price} onClick={onBuy}>
+            {coins < view.price ? "하트가 모자라요" : "사서 바로 쓰기"} <span className="aqua-price"><Coin /> {view.price.toLocaleString()}</span>
+          </ActionButton>}
+      <ol className="gear-steps" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
+        {list.map((x, i) => (
           <li key={x.key}>
-            <span className="aqua-shop-pic"><GearPic k={x.key} label={x.name} /></span>
-            <span className="min-w-0 flex-1">
-              <strong>{x.name}</strong>
-              <small>{stat(x)}</small>
-            </span>
-            {i <= cur ? <small>{i === cur ? "쓰는 중" : "지나옴"}</small> : i === cur + 1 ? (
-              <ActionButton disabled={busy || coins < x.price} onClick={onBuy}>
-                <span className="aqua-price"><Coin /> {x.price.toLocaleString()}</span>
-              </ActionButton>
-            ) : null}
+            <button type="button" className={`tap ${i < cur ? "is-past" : i === cur ? "is-now" : i === at ? "is-pick" : ""}`} aria-pressed={i === at} disabled={i < cur} onClick={() => setPick(i > cur + 1 ? i : null)}
+              aria-label={`${i + 1}단계 ${x.name} · ${stat(x)} · ${i < cur ? "지나옴" : i === cur ? "쓰는 중" : `${x.price.toLocaleString()} 하트`}`}>
+              <GearPic k={x.key} label={x.name} />
+            </button>
           </li>
         ))}
-      </ul>
-      {cur + 2 < list.length && <p className="aqua-note fish-later">그다음: {list.slice(cur + 2).map((x) => x.name).join(" → ")}</p>}
+      </ol>
     </section>
   );
 }
@@ -74,10 +91,14 @@ export function FishGear({ fs, coins, busy, today, sinker, onBuyRod, onBuyNet, o
 }) {
   return (
     <>
-      <GearList title="낚싯대" desc="힘과 줄 다루기가 올라요" list={RODS} cur={fs.rod} coins={coins} busy={busy} stat={(x) => `힘 +${x.power} · 줄 다루기 +${x.line} · 최대 ${Math.round(castMaxMeters(RODS.indexOf(x), fs.stats.power))}m`} onBuy={onBuyRod} />
-      {onBuySinker && <GearList title="봉돌" desc="무거울수록 미끼가 깊이 내려가요 · 심해 낚시는 3배" list={SINKERS} cur={sinker ?? 0} coins={coins} busy={busy} stat={(x) => `${x.reach >= 1000 ? "어디든" : `${x.reach}m`}까지`} onBuy={onBuySinker} />}
-      {onBuyReel && <GearList title="심해 릴" desc="심해 낚시에서 더 빨리 감기고 초록 칸이 넓어요" list={REELS} cur={reel ?? 0} coins={coins} busy={busy} stat={(x) => { const i = REELS.findIndex((r) => r.key === x.key); return i ? `감기 +${i * 12}% · 초록 칸 +${i * 4}` : "기본"; }} onBuy={onBuyReel} />}
-      <GearList title="뜰채" desc={onBuySinker ? "포획 확률이 올라요 · 뜰채 낚시에서 그물이 넓어져요" : "수조에 담길 확률이 올라요"} list={NETS} cur={fs.net} coins={coins} busy={busy} stat={(x) => `포획 +${x.catch}`} onBuy={onBuyNet} />
+      <GearList title="낚싯대" desc="힘과 줄 다루기가 올라요" list={RODS} cur={fs.rod} coins={coins} busy={busy} stat={(x) => `힘 +${x.power} · 줄 다루기 +${x.line} · 최대 ${Math.round(castMaxMeters(RODS.indexOf(x), fs.stats.power))}m`} onBuy={onBuyRod} bars={[
+        { label: "힘", part: (x) => (x.power + 3) / 28, text: (x) => `+${x.power}` },
+        { label: "줄 다루기", part: (x) => (x.line + 3) / 28, text: (x) => `+${x.line}` },
+        { label: "던지는 거리", part: (x) => castMaxMeters(RODS.indexOf(x), fs.stats.power) / castMaxMeters(RODS.length - 1, fs.stats.power), text: (x) => `${Math.round(castMaxMeters(RODS.indexOf(x), fs.stats.power))}m` },
+      ]} />
+      {onBuySinker && <GearList title="봉돌" desc="무거울수록 미끼가 깊이 내려가요 · 심해 낚시는 3배" list={SINKERS} cur={sinker ?? 0} coins={coins} busy={busy} stat={(x) => `${x.reach >= 1000 ? "어디든" : `${x.reach}m`}까지`} onBuy={onBuySinker} bars={[{ label: "깊이", part: (x) => (SINKERS.findIndex((v) => v.key === x.key) + 1) / SINKERS.length, text: (x) => (x.reach >= 1000 ? "어디든" : `${x.reach}m`) }]} />}
+      {onBuyReel && <GearList title="심해 릴" desc="심해 낚시에서 더 빨리 감기고 초록 칸이 넓어요" list={REELS} cur={reel ?? 0} coins={coins} busy={busy} stat={(x) => { const i = REELS.findIndex((r) => r.key === x.key); return i ? `감기 +${i * 12}% · 초록 칸 +${i * 4}` : "기본"; }} onBuy={onBuyReel} bars={[{ label: "감는 빠르기", part: (x) => (REELS.findIndex((v) => v.key === x.key) + 1) / REELS.length, text: (x) => `+${REELS.findIndex((v) => v.key === x.key) * 12}%` }]} />}
+      <GearList title="뜰채" desc={onBuySinker ? "포획 확률이 올라요 · 뜰채 낚시에서 그물이 넓어져요" : "수조에 담길 확률이 올라요"} list={NETS} cur={fs.net} coins={coins} busy={busy} stat={(x) => `포획 +${x.catch}`} onBuy={onBuyNet} bars={[{ label: "포획", part: (x) => (x.catch + 4) / 34, text: (x) => `+${x.catch}` }]} />
       <section className="aqua-card">
         <header><strong>미끼</strong><small>한 번 던질 때마다 1회{onBuySinker ? "(심해는 2회)" : ""} · 비싼 미끼는 귀한 물고기와 도감 · 랭킹을 위한 것이에요</small></header>
         <ul className="aqua-shop is-flat">

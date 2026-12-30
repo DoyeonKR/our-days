@@ -2,6 +2,7 @@
  *  · 배는 오가는 배(SeaLife)의 원본 · 남는 배를 빌려 쓴다 — 셰이더를 따로 짜지 않는다(§10.55).
  *  · 사람은 내 캐릭터와 같은 재질(heroSkin)이라 새 셰이더가 없다. 몸은 한 프레임에 하나만 짓는다(멈칫 방지).
  *  · 가까운 boats 척만, 그중 300m 안의 heroes 명만 사람을 태운다. 남의 배와는 부딪히지 않는다(그림일 뿐). */
+import { Cord, cordMaterial } from "./cord.ts";
 import * as T from "three";
 import { untoned } from "./post.ts";
 import type { Outfit } from "../voyagewear.ts";
@@ -22,7 +23,7 @@ export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kin
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
   act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
-type Gear = { line: T.Line; bob: T.Mesh; cast: number };
+type Gear = { cord: Cord; line: T.Mesh; bob: T.Mesh; cast: number };
 type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; fresh: boolean; gun?: Gun | null; /** 돛을 접은 몫 · 낚시하는 쪽 난간을 내린 몫(0 ~ 1) */ furl: number; rail: number; /** 대결 상대라 가까이 보는 모델로 바꾼 배인가 — 빌린 배가 아니라 내려놓을 때 치운다 */ own?: boolean };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
@@ -88,10 +89,10 @@ export class Others {
   private slots = new Map<string, Slot>();
   private life: SeaLife; private mat: T.Material; private warm: (o: T.Object3D) => void; private warmed = false;
   /** 대결 상대의 낚싯줄 · 찌 */
-  private line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), new T.LineBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.75 }));
+  private cord = new Cord(14, cordMaterial(0xf4f1e8, 0.8, 1.8)); private line = this.cord.mesh;
   private bob = new T.Mesh(new T.SphereGeometry(0.13, 12, 8), new T.MeshStandardMaterial({ color: 0xff5a3c, roughness: 0.5 }));
   /** 대결 상대 줄 · 찌(던진 거리까지) — 매 프레임 새 객체를 만들지 않게 하나를 둔다 */
-  private fg: Gear = { line: this.line, bob: this.bob, cast: 12 };
+  private fg: Gear = { cord: this.cord, line: this.line, bob: this.bob, cast: 12 };
   private fa = { x: 0, y: 0, z: 0, dx: 0, dz: 0 }; private focusAt: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
   /** 이번 프레임에 그린 대결 상대 사람(가라앉아 숨었으면 null) */
   private fh: Hero | null = null;
@@ -118,7 +119,7 @@ export class Others {
     const h = this.fh, f = this.focusAt; if (!h || !f) return false;
     FROM.set(f.x + f.dx * LIFT.out + f.dz * LIFT.side, 0, f.z + f.dz * LIFT.out - f.dx * LIFT.side); FROM.y = Math.max(yAt(FROM.x, FROM.z), f.y - LIFT.deck);
     h.root.localToWorld(handSpot(len, out)); hoistPath(FROM, out.x, out.y, out.z, tt, lively, out);
-    if (lively && tt < HOIST_S && h.rod.visible) { const tip = h.root.localToWorld(TIP.copy(h.tip)), g = this.line.geometry.getAttribute("position") as T.BufferAttribute; g.setXYZ(0, tip.x, tip.y, tip.z); g.setXYZ(1, out.x, out.y, out.z); g.needsUpdate = true; this.line.visible = true; }
+    if (lively && tt < HOIST_S && h.rod.visible) { const tip = h.root.localToWorld(TIP.copy(h.tip)); this.cord.hang(tip.x, tip.y, tip.z, out.x, out.y, out.z); this.line.visible = true; }
     return true;
   }
 
@@ -220,12 +221,12 @@ export class Others {
     let r = gear.cast * fly; if (P === "fight") r *= 0.55 + 0.45 * (1 - Math.min(1, act.tension));
     const bx = V.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = V.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
     const sea = yAt(bx, bz), by = P === "fly" ? tip.y + Math.sin(fly * Math.PI) * 3 + fly * (sea - tip.y) : sea + 0.06 - dip;
-    gear.bob.position.set(bx, by, bz); const g = gear.line.geometry.getAttribute("position") as T.BufferAttribute; g.setXYZ(0, tip.x, tip.y, tip.z); g.setXYZ(1, bx, by, bz); g.needsUpdate = true;
+    gear.bob.position.set(bx, by, bz); gear.cord.hang(tip.x, tip.y, tip.z, bx, by, bz, P === "fight" ? 0.12 * (1 - Math.min(1, act.tension)) : P === "fly" ? 0.4 : 0.9, sea + 0.03);
     gear.bob.visible = true; gear.line.visible = h.rod.visible; // 몸짓 중 대를 내려놓으면 줄도 거둔다
   }
   private makeGear(): Gear {
-    const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), this.line.material), bob = new T.Mesh(this.bob.geometry, this.bob.material);
-    line.frustumCulled = false; line.visible = bob.visible = false; this.root.add(line, bob); return { line, bob, cast: 12 };
+    const cord = new Cord(8, this.cord.mesh.material), line = cord.mesh, bob = new T.Mesh(this.bob.geometry, this.bob.material);
+    line.frustumCulled = false; line.visible = bob.visible = false; this.root.add(line, bob); return { cord, line, bob, cast: 12 };
   }
   /** 바다 어디에 있든 보이게(2026-12-22) — 배를 그리지 않는 사람은 그 사람 쪽에 '이름 · 거리' 이름표를 세운다. 멀면 그 방향 FAR_TAG_AT 에(그 거리의 배는 점보다 작다).
       섬 · 내 배에 가리지 않게 깊이를 보지 않는다. 옷 갈아입기 · 대결 중엔 거둔다 */

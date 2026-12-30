@@ -380,7 +380,9 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number } = {
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         { float dd=aquaDepth01(vAquaW.y),under=smoothstep(.01,-.10,vAquaW.y-aquaTop);
           vec3 cs=aquaCaustic3(aquaDrop(vAquaW),aquaTime,dd*2.4)*aquaClarity*under*smoothstep(.1,.8,vAquaN.y);
-          totalEmissiveRadiance+=diffuseColor.rgb*cs*vec3(1.75,1.78,1.62)*(1.15-.45*dd); }`);
+          totalEmissiveRadiance+=diffuseColor.rgb*cs*vec3(1.75,1.78,1.62)*(1.15-.45*dd); }`)
+      // 모래 표식(2026-12-30) — 불투명이라 알파는 화면에 안 쓰인다. 마지막 그리기(post.ts)가 이 값으로 '모래 위의 물'에만 물가 거품을 그린다
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n        gl_FragColor.a=.5;");
   };
   const terrain = new T.PlaneGeometry(beach ? BEACH_MESH_X + 5 : 10, 6, bed.nx, bed.nz); terrain.rotateX(-Math.PI / 2);
   if (beach) terrain.translate((BEACH_MESH_X - 5) / 2, 0, 0);

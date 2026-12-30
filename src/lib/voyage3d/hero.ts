@@ -95,7 +95,7 @@ export class Hero {
       case "fly": pitch = o.t < 0.2 ? 0.1 : 0.42; torso = o.t < 0.3 ? 0.3 : 0.06; twist = o.t < 0.3 ? 0.25 : -0.1; rate = o.t < 0.25 ? 26 : 6; bow = o.t < 0.16 ? -0.85 : 0; break;
       case "wait": pitch = 0.5 + breathe * 2; headP = 0.1; break;
       case "bite": pitch = 0.36; torso = 0.13; headP = 0.15; crouch = 0.05; bow = 0.5; rate = 16; break;
-      case "fight": { const pump = o.hold ? 0.13 * Math.sin(t * 5.2) : 0; pitch = 0.92 + pump - (o.surge ? 0.3 : 0); yaw = o.lean * 0.75; torso = -0.14 - 0.24 * o.tension + (o.surge ? 0.12 : 0); twist = o.lean * 0.4; crouch = 0.1 + 0.07 * o.tension; hipX = -0.07 - 0.07 * o.tension; bow = 0.35 + 0.95 * o.tension; rate = 11; break; }
+      case "fight": { const pump = o.hold ? 0.13 * Math.sin(t * 5.2) : 0; pitch = 0.92 + pump - (o.surge ? 0.3 : 0); yaw = o.lean * 0.75; /* 2026-12-30 온몸으로 버틴다 — 꼿꼿이 서서 대도 거의 안 휘어 줄다리기로 안 보였다 */ torso = -0.2 - 0.3 * o.tension + (o.surge ? 0.16 : 0); twist = o.lean * 0.5; crouch = 0.13 + 0.09 * o.tension; hipX = -0.09 - 0.09 * o.tension; bow = 0.62 + 0.72 * o.tension + (o.surge ? 0.12 : 0); rate = 11; break; }
       case "landed": if (o.haul && o.t < 0.6) { /* 뽑아 올리기 — 낚싯대를 치켜들고 몸을 젖힌다. 손은 아직 낚싯대에 */ pitch = 1.5; torso = -0.2; twist = -0.1; crouch = 0.04; bow = 0.75 * Math.max(0, 1 - o.t / 0.6); rate = 15; break; } show = 1; pitch = 1.3; torso = -0.05; crouch = 0; rate = 7; break;
       case "lost": pitch = 0.75; torso = 0.16; headP = 0.32; crouch = 0.03; rate = 5; break;
       default: pitch = 0.78 + breathe * 2; headP = 0.04;
