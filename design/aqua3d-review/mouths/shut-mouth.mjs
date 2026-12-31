@@ -45,6 +45,8 @@ export function shut({P, N, U, J, W, I}, spec, lum = null) {
   // 입술 점은 위아래가 따로 있어야 한다 — 같은 점을 두 쪽이 쓰면 갈라 준다
   const twin = new Map(); tri = [];
   for (let i = 0; i < keep.length; i += 4) for (let e = 0; e < 3; e++) { const v = keep[i + e], s = keep[i + 3]; if (!s) { tri.push(v); continue; } const had = side.get(v); if (had === undefined) { side.set(v, s); tri.push(v); } else if (had === s) tri.push(v); else { let t = twin.get(v); if (t === undefined) { t = mid(v, v, 0); twin.set(v, t); side.set(t, s); } tri.push(t); } }
+  // weld — 그림이 갈리는 자리의 겹친 점(자리는 같고 번호만 다른 점)이 한쪽만 턱을 따라 돌면 그 사이가 실처럼 벌어진다. 같은 자리면 같은 턱으로 친다(2026-12-31, 새로 다물릴 것만 — 이미 구운 45모습은 그대로)
+  if (spec.weld) { const at = new Map(), key = (i) => [0, 1, 2].map((c) => Math.round(p[i * 3 + c] / L * 2e4)).join(); for (const [v, k] of side) { const q = key(v), had = at.get(q); at.set(q, had === undefined || had === k ? k : 0); } for (const v of new Set(tri)) if (!side.has(v)) { const k = at.get(key(v)); if (k) side.set(v, k); } }
   // 돌리기 — 아래턱은 올리고 위턱은 내린다. 입꼬리 뒤로는 서서히 풀린다(위턱은 목덜미까지 길게)
   const rot = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a); return [hx + (x - hx) * c - (y - hy) * s, hy + (x - hx) * s + (y - hy) * c]; };
   const angle = (x, y, s) => { const wl = tl * ease(hx - len * 0.55, hx + len * 0.2, x), wu = tu * ease(hx - len * 1.1, hx + len * 0.3, x); if (s) return s > 0 ? wu : wl; return mix(wl, wu, ease(hy - len * 0.2, hy + len * 0.2, y)); };
@@ -128,9 +130,10 @@ export async function shutGLB(bytes, spec, key = '') {
 }
 
 const OPEN = '34241e8a';
+const OPEN_BOSS = '5f18aa2b'; // 주인 모델의 벌린 원본(2026-12-31)
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), fi = a.indexOf('--from'), from = fi >= 0 ? a.splice(fi, 2)[1] : null, [out, ...keys] = a, here = 'design/aqua3d-review/mouths', all = JSON.parse(readFileSync(`${here}/shut.json`, 'utf8')); mkdirSync(out, {recursive: true});
   const lf = `${out}/lines.json`, lines = existsSync(lf) ? JSON.parse(readFileSync(lf, 'utf8')) : {};
-  for (const k of keys.length ? keys : Object.keys(all)) { if (!all[k]) throw Error(k + ' — shut.json 에 없다'); const src = from ? readFileSync(`${from}/${k}.glb`) : execFileSync('git', ['show', `${OPEN}:public/aqua/models/fish/${k}.glb`], {maxBuffer: 1 << 26}), r = await shutGLB(src, all[k], k); writeFileSync(`${out}/${k}.glb`, r.glb); lines[k] = r.seam; console.log(k, `벌어진 각 ${r.gape.toFixed(1)}°`, `뗀 세모 ${r.gone}`, r.shaped ? '폭 손질 구움' : '폭 손질 없음', `점 ${r.verts} · 세모 ${r.tris}`, `${Math.round(src.length / 1024)}KB → ${Math.round(r.glb.length / 1024)}KB`, JSON.stringify(r.seam)); }
+  for (const k of keys.length ? keys : Object.keys(all)) { if (!all[k]) throw Error(k + ' — shut.json 에 없다'); const src = from ? readFileSync(`${from}/${k}.glb`) : execFileSync('git', ['show', k.startsWith('boss_') ? `${OPEN_BOSS}:public/aqua/models/boss/${k}.glb` : `${OPEN}:public/aqua/models/fish/${k}.glb`], {maxBuffer: 1 << 26}), r = await shutGLB(src, all[k], k); writeFileSync(`${out}/${k}.glb`, r.glb); lines[k] = r.seam; console.log(k, `벌어진 각 ${r.gape.toFixed(1)}°`, `뗀 세모 ${r.gone}`, r.shaped ? '폭 손질 구움' : '폭 손질 없음', `점 ${r.verts} · 세모 ${r.tris}`, `${Math.round(src.length / 1024)}KB → ${Math.round(r.glb.length / 1024)}KB`, JSON.stringify(r.seam)); }
   writeFileSync(lf, JSON.stringify(lines, null, 1) + '\n');
 }

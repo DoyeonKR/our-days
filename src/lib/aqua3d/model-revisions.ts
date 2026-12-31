@@ -915,7 +915,7 @@ export const FISH_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.free
 /** 주인 모델(public/aqua/models/boss/, 2026-11-15) — 같은 규칙(바이트 해시) */
 export const BOSS_MODEL_REVISIONS: Readonly<Record<string,string>> = Object.freeze({
  boss_sanho:'5b3b0689fe1e',boss_geomeun:'81d8ca8c1e26',
- boss_dolsoe:'844c8fa32d18',boss_neuti:'e6da56a6d9dc',boss_hongryeon:'4b09503df509',boss_dammit:'c8fed40e46c0',boss_gwihyang:'4ad28529c4dd',boss_eunjasa:'2c24c2e81775',boss_geurimja:'a16e740447bb',boss_eoreum:'af3155940cc6',boss_dodam:'a8d77be48104',boss_munji:'f90d6f1c01a1',
+ boss_dolsoe:'844c8fa32d18',boss_neuti:'e6da56a6d9dc',boss_hongryeon:'4b09503df509',boss_dammit:'c8fed40e46c0',boss_gwihyang:'57850ceb5160',boss_eunjasa:'2c24c2e81775',boss_geurimja:'a16e740447bb',boss_eoreum:'af3155940cc6',boss_dodam:'a8d77be48104',boss_munji:'f90d6f1c01a1',
  boss_baetmeori:'c1251a3ba7a1',boss_darwin:'113f22397c7d',boss_byeol:'2668f7b63515',boss_bingbyeok:'7494b3af02f7',boss_pokpung:'d24304b5a103',
 });
 export function bossRevisionQuery(key:string):string {

@@ -589,6 +589,12 @@ html:has(.aqua-shell), html:has(.aqua-shell) body { background: #03121f !importa
 .aqua-3d-quality-note span { color: #c0deda; }
 .aqua-webgl canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .aqua-3d-guide { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 4px 9px; border-radius: 20px; background: #032633b8; color: #d6eef0; font-size: 12px; font-family: var(--font-micro); line-height: 18px; pointer-events: none; white-space: nowrap; }
+/* 해변 보기 — 화면 밖에 올라와 있는 동물 쪽을 가리킨다(누르면 그쪽으로 옆걸음). 바닥 안내 줄 · 손님 알약보다 위, 양 끝 */
+.aqua-shore-go { position: absolute; z-index: 6; bottom: 92px; display: flex; align-items: center; gap: 4px; min-height: 44px; max-width: 46%; padding: 0 12px; border-radius: 22px; background: rgba(3, 38, 51, .72); color: #eef9ff; font-size: 15px; font-family: var(--font-body); font-weight: 700; line-height: 24px; box-shadow: 0 4px 14px rgba(3, 32, 46, .28); }
+.aqua-shore-go[data-side="left"] { left: 10px; padding-left: 8px; }
+.aqua-shore-go[data-side="right"] { right: 10px; padding-right: 8px; }
+.aqua-shore-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aqua-shore-go svg { flex: none; }
 .aqua-3d-error { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: #073949ed; color: #eaf6ff; font-size: 12px; font-family: var(--font-micro); line-height: 18px; text-align: center; }
 .aqua-3d-decor-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .aqua-3d-decor-list .aqua-btn { min-height: 34px; padding: 0 8px; font-size: 12px; font-family: var(--font-micro); line-height: 18px; white-space: normal; }

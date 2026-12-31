@@ -14,7 +14,7 @@ import { MOUTHS, mouthOf } from "./mouths.ts";
 
 // 입(2026-12-29) [사용자: "이빨과 입을 같은컴포넌트를 돌려쓰는 느낌이야" · "기본 형상이 입을 벌리고 있는 형상으로 모델링이 되어있는거야 … 그 기본 상태에서 또 벌리는 형태야"]
 const LINES = JSON.parse(readFileSync("src/lib/aqua3d/mouth-lines.json", "utf8")) as Record<"shut" | "drawn", Record<string, [number, number][]>>;
-const SHUT = Object.keys(LINES.shut), file = (key: string) => `public/aqua/models/fish/${key}.glb`;
+const SHUT = Object.keys(LINES.shut), file = (key: string) => `public/aqua/models/${key.startsWith("boss_") ? "boss" : "fish"}/${key}.glb`; /* 주인 모델은 boss 폴더(2026-12-31) */
 // 턱으로 물지 않는 사냥꾼 — 두족류는 팔로 감싸고, 게는 집게로, 황아귀는 원래 이빨이 드러난 채 산다
 const NO_JAW = /octopus|squid|kraken|crab|lobster|goosefish/;
 

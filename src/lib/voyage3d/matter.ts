@@ -12,8 +12,10 @@ export function kindOf(c: T.Color, hex?: number): number { if (hex !== undefined
 
 /** 장면이 정해 주는 것(하늘 · 안개 · 무늬 그림) — 재질을 처음 그리기 전에 채운다 */
 export const stage: { uniforms: Record<string, T.IUniform> } = { uniforms: {} };
+/* 먼 섬의 공기 — 하늘빛으로 다 칠하지 않는다(2026-12-31). 예전엔 1.5km 에서 96% 가 수평선 하늘빛이라, 20 ~ 60% 만 흐린 뒤쪽 먼 산(farland)에
+   섬 모양의 허연 구멍이 뚫려 보였다. 맑은 날엔 섬이 먼 산보다 흐려지지 않고, 물에 닿는 밑동만 옅어진다. 비 오는 날은 예전처럼 묻히되, 묻히는 색을 먼 산과 같게(하늘빛 62% · uMid 38%) 해 산 앞에 밝은 섬이 떠 보이지 않는다. 사라지는 일은 수평선이 맡는다(islands 의 horizon) */
 const AIR = /* glsl */`
-{ vec3 air=vWp-cameraPosition; float ad=length(air); float af=1.-exp(-pow(ad/uHaze,1.35)); af=max(af,smoothstep(.45,1.,ad/uFar)*.96); air/=max(ad,.001); gl_FragColor.rgb=mix(gl_FragColor.rgb,skyBase(normalize(vec3(air.x,max(air.y,.012),air.z))),clamp(af,0.,1.)); }
+{ vec3 air=vWp-cameraPosition; float ad=length(air); float af=1.-exp(-pow(ad/uHaze,1.35)); float wet=smoothstep(.5,.95,uCover),out1=smoothstep(.45,1.,ad/uFar); af*=1.-(1.-wet)*.55*af; af+=(1.-af)*out1*(mix(.08,.88,wet)+mix(.55,.08,wet)*exp(-max(vWp.y,0.)/12.)); air/=max(ad,.001); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(skyBase(normalize(vec3(air.x,mix(max(air.y,.012),.05+max(air.y,0.),out1),air.z))),uMid,.38*out1),clamp(af,0.,1.)); }
 #include <tonemapping_fragment>`;
 const BUMP = /* glsl */`
 vec3 bumped(vec3 n,float h,float far){ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition); vec3 r1=cross(py,n),r2=cross(n,px); float det=dot(px,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(mix(n,normalize(abs(det)*n-g),far)); }`;

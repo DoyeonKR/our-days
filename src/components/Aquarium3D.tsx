@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloseButton } from "@/components/AppButtons";
+import Icon from "@/components/Icon";
 import type { TankHandle, TankView } from "@/lib/aqua3d/scene";
 import { fishArtKey, fishName } from "@/lib/aquarium";
 import { isFishModelApproved } from "@/lib/aqua3d/quality";
 import { BEACH_VIEW_TIER, DOME_TIER, TUNNEL_TIER } from "@/lib/aqua3d/tiers";
+import { emptyNews, shoreGuide, sideLabel, type ShoreNews } from "@/lib/aqua3d/shorenews";
 import { useBackClose } from "@/lib/useBackClose";
 
 /** 사진 도구는 누를 때 받는다(공유 · 카드 그리기) — 수조 화면 첫 조각을 키우지 않게 */
@@ -20,6 +22,18 @@ const RECOVER_WINDOW_MS = 10 * 60 * 1000;
 /** feedSignal: 먹이를 줄 때마다 바뀌는 값(횟수 · 시각). 바뀌면 수조의 feed 를 부른다(feedX = 수조 가로 위치, 없으면 가운데) */
 const MEAL_SEEN_KEY = "ourdays:aqua:mealSeen";
 const storedMealSeen = () => { try { return Number(localStorage.getItem(MEAL_SEEN_KEY)) || 0; } catch { return 0; } };
+
+/** 해변 보기 양 끝의 안내 — 화면 밖에 올라와 있는 동물(shorenews.ts). 누르면 그쪽으로 옆걸음한다 */
+function ShoreSides({ news, fish, onGo }: { news: ShoreNews; fish: TankView["aquarium"]["fish"]; onGo: (side: -1 | 1) => void }) {
+  return <>{([-1, 1] as const).map((side) => {
+    const s = side < 0 ? news.left : news.right;
+    if (!s.n) return null;
+    const who = fish.find((f) => f.id === s.id), label = sideLabel(s, who && fishName(who));
+    return <button key={side} type="button" className="aqua-shore-go" data-side={side < 0 ? "left" : "right"} aria-label={`해변 ${side < 0 ? "왼쪽" : "오른쪽"}에 ${label}마리 · 그쪽으로 가기`} onClick={() => onGo(side)}>
+      {side < 0 && <Icon name="chevronLeft" size={16} />}<span>{label}</span>{side > 0 && <Icon name="chevronRight" size={16} />}
+    </button>;
+  })}</>;
+}
 
 export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feedSignal, feedX, replaySignal, onReplay, replaying, replayNote, people, onPhoto, hero = false, onOpenFull }: { view: TankView;
   onFish: (id: number) => void; onDecor: (id: number) => void; onPlace: (x: number, y: number) => void;
@@ -47,6 +61,8 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const [close, setClose] = useState(false);
   // 전체 보기에서 수조 칸의 높이를 수조 모양에 맞춘다 — 가로로 긴 수조는 세로 화면에서 띠가 되고 위아래가 검게 비었다(0.8 = 예전 4:5 보다 길어지지 않게, 2.4 까지 납작하게)
   const [shape, setShape] = useState<number | null>(null);
+  // 해변 보기 — 화면 밖 어느 쪽에 누가 올라와 있나(2026-12-31, shorenews.ts)
+  const [shore, setShore] = useState<ShoreNews>(emptyNews);
   // 전체 보기 — 아이폰 사파리엔 요소 전체 화면이 없어서 화면 위에 펼치는 방식이 기본이고, 되는 브라우저는 진짜 전체 화면까지 쓴다
   const [full, setFull] = useState(false);
   // 자유 시점(2026-11-27) — 수조 뷰를 360° 가깝게 자유롭게 회전·상하·줌. 전체 화면 · 홈 히어로에선 기본 켜짐
@@ -149,6 +165,7 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
           place: (x,y) => latest.current.onPlace(x,y), error: msg => { if (!cancelled) setError(msg); },
           ready: () => { if (!cancelled) setReady(true); },
           shape: (r) => { if (!cancelled) setShape(r); },
+          shore: (n) => { if (!cancelled) setShore(n); },
           lost: () => { lostAt = Date.now(); recover(); },
           restored: () => { lostAt = 0; window.clearTimeout(timer); },
           photoCam: () => { for (const fn of camListeners.current) fn(); },
@@ -168,6 +185,7 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const spots = !hero && !full && !photo && !given.editing && given.aquarium.tank >= BEACH_VIEW_TIER;
   const spot = view.tunnel ? "in" : view.beach ? "beach" : close ? "all" : "sea";
   const SPOTS: readonly (readonly ["sea" | "in" | "beach" | "all", string])[] = [["sea", "바다 창"], ...(canTunnel ? [["in", given.aquarium.tank >= DOME_TIER ? "돔 안" : "터널 안"] as const] : []), ["beach", "해변"], ["all", "바다 전체"]];
+  const goShore = useCallback((side: -1 | 1) => { controller.current?.shoreGo(side); }, []);
   const goSpot = (k: "sea" | "in" | "beach" | "all") => { setMenu(false); setOutside(k !== "in"); setBeachView(k === "beach"); setClose(k === "all"); };
   const menuItems: { key: ViewKey; label: string }[] = [
     ...(live && !view.tunnel ? [{ key: "free" as const, label: freeCam ? "자유 시점 끄기" : "자유 시점 (상하·회전·줌)" }] : []),
@@ -225,7 +243,8 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
       <span>원본과의 유사도 검수를 통과한 모델만 표시해요.<br/>보유 물고기는 그대로이며 아래 목록에서 확인할 수 있어요.</span>
     </div>}
     {view.editing && !error && <p className="aqua-hint">{view.preview ? "미리보기 · 아래에서 회전·크기를 조절하고 확정하세요" : view.placing ? "바닥을 눌러 장식을 미리 놓아 보세요" : "장식을 눌러 선택하세요"}</p>}
-    {chrome && !view.editing && ready && !error && !replaying && <span className="aqua-3d-guide" aria-hidden>{view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "끌어서 한 바퀴 둘러보기 · 물고기를 누르면 그쪽을 봐요" : "끌어서 둘러보기 · 물고기를 누르면 올려다봐요") : (hero ? "옆으로 밀면 돌아봐요 · 두 손가락으로 가까이" : freeCam || full ? "드래그로 자유 회전 · 두 손가락/휠로 확대·축소" : close ? "좌우로 드래그해 둘러보기" : "물고기를 누르면 다가가요 · 끌어서 둘러보기")}</span>}
+    {chrome && view.beach && !view.editing && ready && !error && !replaying && <ShoreSides news={shore} fish={given.aquarium.fish} onGo={goShore} />}
+    {chrome && !view.editing && ready && !error && !replaying && <span className="aqua-3d-guide" aria-hidden>{view.beach && shoreGuide(shore) ? shoreGuide(shore) : view.tunnel ? (given.aquarium.tank >= DOME_TIER ? "끌어서 한 바퀴 둘러보기 · 물고기를 누르면 그쪽을 봐요" : "끌어서 둘러보기 · 물고기를 누르면 올려다봐요") : (hero ? "옆으로 밀면 돌아봐요 · 두 손가락으로 가까이" : freeCam || full ? "드래그로 자유 회전 · 두 손가락/휠로 확대·축소" : close ? "좌우로 드래그해 둘러보기" : "물고기를 누르면 다가가요 · 끌어서 둘러보기")}</span>}
   </div>
   </>;
 }

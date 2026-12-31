@@ -64,3 +64,5 @@ V4 GLB 는 boss_geomeun 과 뼈 10개 이름 · 길이 정규화 · 앞 방향(+
 | sanho 산호 여왕 | 바다거북 빌더 + 등 위 산호(`boss-refs/coral-crown.mjs`) — `node design/aqua3d-review/galapagos/sculpt/turtles-build.mjs boss_sanho --out design/aqua3d-review/out/boss_sanho`. 뼈가 바다거북이라 `turtle.ts` 가 `seaturtlemotion.ts` 로 넘긴다 |
 
 다시 넣을 때: GLB 를 `public/aqua/models/boss/` 로 복사하고 `model-revisions.ts` 의 BOSS_MODEL_REVISIONS(sha256 앞 12자)를 고친 뒤 `bosslook` · `bossart` · `crownseat` 테스트. 그림이 512px 를 넘으면 테스트가 막는다.
+
+**입 다물리기(2026-12-31)** — boss_gwihyang(돌아온 은빛)은 시트대로 입을 벌린 채 지어져 있었다. 벌린 원본은 git `5f18aa2b` 의 `public/aqua/models/boss/boss_gwihyang.glb` 다. 값은 `mouths/shut.json`, 굽기는 `node design/aqua3d-review/mouths/shut-mouth.mjs <나올 폴더> boss_gwihyang`(원본은 도구가 그 커밋에서 꺼낸다). 구운 뒤 리비전과 `src/lib/aqua3d/mouth-lines.json` 의 선을 같이 고친다. 다문 것을 또 다물리지 않는다.
