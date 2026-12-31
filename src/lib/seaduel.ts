@@ -77,10 +77,10 @@ export type RoomMsg = { k: "d"; a: "ask" | "yes" | "no"; t: string; to: string; 
 export type DuelMsg =
   /** e — 시작 신호를 내는 쪽의 셈이 시작된 뒤 흐른 ms(옛 앱은 안 싣는다).
    *  v(g · p · q) — '대결 놀이(duelplay)를 알고 켜 두었다' + 내 낚시터 key. 둘 다 실어 보내야 켜진다 — 옛 앱은 안 싣고, 받아도 모른다 */
-  | { k: "g"; e?: number; v?: string; /** a: 1 — 던지는 것 넷(duelplay 의 KINDS)을 안다. 둘 다 실어 보내야 넷을 쓰고, 아니면 문어만(2026-12-29) */ a?: 1; /** f: 1 — 튕겨 쳐내기(duelguard)를 안다. 둘 다 실어 보내야 그렇게 막고, 아니면 때맞춰 누르기 */ f?: 1 }
+  | { k: "g"; e?: number; v?: string; /** a: 1 — 던지는 것 넷(duelplay 의 KINDS)을 안다. 둘 다 실어 보내야 넷을 쓰고, 아니면 문어만(2026-12-29) */ a?: 1; /** f: 2 — 튕겨 쳐내기(duelguard)를 안다. 둘 다 실어 보내야 그렇게 막고, 아니면 때맞춰 누르기. 1 은 2026-12-31 에 조금 쉽게 하기 전의 표라 모르는 것으로 친다 */ f?: 2 }
   /** 핑(q = 보낸 쪽 시계 ms) · 핑 답(q 를 그대로 · e = 답하는 쪽의 셈 시작부터 흐른 ms, 아직 셈 전이면 -1) */
-  | { k: "p"; q: number; v?: string; a?: 1; f?: 1 }
-  | { k: "q"; q: number; e: number; v?: string; a?: 1; f?: 1 }
+  | { k: "p"; q: number; v?: string; a?: 1; f?: 2 }
+  | { k: "q"; q: number; e: number; v?: string; a?: 1; f?: 2 }
   /** e — 이 단계에 들어선 뒤 흐른 ms(옛 앱은 안 싣는다) */
   | { k: "m"; p: number; w: number; n: number; h: 0 | 1; l: number; e?: number }
   /** j — 뜰채로 건진 뛰는 물고기의 번호(duelplay). 점수는 똑같이 더하고, 손에 들지는 않는다 */
@@ -108,7 +108,7 @@ export function readRoom(m: unknown, me: string): RoomMsg | null {
 export function readDuel(m: unknown, known: (family: string, species?: string) => boolean): DuelMsg | null {
   if (!m || typeof m !== "object") return null; const o = m as Record<string, unknown>;
   if (o.k === "x") return o.f === 1 ? { k: "x", f: 1 } : { k: "x" };
-  const v = typeof o.v === "string" && KEY.test(o.v) ? { v: o.v, ...(o.a === 1 ? { a: 1 as const } : {}), ...(o.f === 1 ? { f: 1 as const } : {}) } : {};
+  const v = typeof o.v === "string" && KEY.test(o.v) ? { v: o.v, ...(o.a === 1 ? { a: 1 as const } : {}), ...(o.f === 2 ? { f: 2 as const } : {}) } : {};
   if (o.k === "g") { const e = num(o.e, 0, 600000); return e === null ? { k: "g", ...v } : { k: "g", e, ...v }; }
   if (o.k === "p") { const q = num(o.q, 0, 1e15); return q === null ? null : { k: "p", q, ...v }; }
   if (o.k === "q") { const q = num(o.q, 0, 1e15), e = num(o.e, -1, 600000); return q === null || e === null ? null : { k: "q", q, e, ...v }; }
@@ -269,7 +269,7 @@ export class Duel {
     const t = (raw as { t?: unknown }).t;
     if (t !== undefined) { if (t !== s.peer) return; this.signed = true; } else if (this.signed) return; else this.tainted = true;
     this.seen = now;
-    if ((m.k === "g" || m.k === "p" || m.k === "q") && m.v !== undefined) this.agree(m.v, now, m.a === 1, m.f === 1);
+    if ((m.k === "g" || m.k === "p" || m.k === "q") && m.v !== undefined) this.agree(m.v, now, m.a === 1, m.f === 2);
     if (m.k === "i" || m.k === "b") { if (s.k === "play") this.play.hear(m, this.clock(now)); return; }
     if (m.k === "g") {
       if (s.k === "linking" && !s.host) { this.state = { k: "count", id: s.id, peer: s.peer, host: false, from: now }; this.base = now; this.baseBy = "none"; }
@@ -354,7 +354,7 @@ export class Duel {
   clock(now: number): number { const s = this.state; return s.k === "play" ? (now - s.from) / 1000 : -1; }
   /** 지금 내 낚시터(놀이를 꺼 두었으면 null) — 부르는 쪽이 시계마다 알려 준다 */
   stand(spot: string | null, kinds = false, flicks = false) { this.spot = spot; this.kinds = kinds; this.flicks = flicks; }
-  private know(): { v?: string; a?: 1; f?: 1 } { return this.plus === null ? {} : { v: this.plus, ...(this.more ? { a: 1 as const } : {}), ...(this.swat ? { f: 1 as const } : {}) }; }
+  private know(): { v?: string; a?: 1; f?: 2 } { return this.plus === null ? {} : { v: this.plus, ...(this.more ? { a: 1 as const } : {}), ...(this.swat ? { f: 2 as const } : {}) }; }
   /** 상대도 놀이를 안다 — 둘 다 켜 두었으면 켠다. 물고기는 시작 신호를 내는 쪽의 낚시터 것(두 사람이 낚시터 경계에 나뉘어 있어도 같게) */
   private agree(theirs: string, now: number, kinds: boolean, flicks: boolean) {
     const s = this.state; if (this.plus === null || this.play.on || (s.k !== "linking" && s.k !== "count" && s.k !== "play")) return;

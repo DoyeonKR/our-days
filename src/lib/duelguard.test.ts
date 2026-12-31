@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BACK, bendAt, FLICK_MS, Flicks, guardOf, judge, LATE_S, NOTICE_S, TIMING, type Dir, type Guard } from "./duelguard.ts";
 import { HOLD_S, KINDS, Play, readPlay, TOSS_S, tossAt, type Kind } from "./duelplay.ts";
+import { readDuel } from "./seaduel.ts";
 
 function rng(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
 const each = (f: (g: Guard, kind: Kind) => void, n = 60) => { for (const kind of KINDS) { const r = rng(kind.length * 977 + 5); for (let i = 0; i < n; i++) f(guardOf(r, kind), kind); } };
@@ -63,16 +64,23 @@ test("말 — 헛친 쪽 · 쳐낸 때를 읽고, 이상한 값은 버린다", (
   assert.deepEqual(readPlay({ k: "b", n: 2, e: 21300, g: 1 }), { k: "b", n: 2, e: 21300, g: 1 }); assert.deepEqual(readPlay({ k: "b", n: 2, e: 21300, g: 2, d: 2 }), { k: "b", n: 2, e: 21300, g: 2, d: 2 }); assert.deepEqual(readPlay({ k: "b", n: 2, g: 2, d: 99 }), { k: "b", n: 2, g: 2, d: 0 }); assert.deepEqual(readPlay({ k: "b", n: 2, g: 7 }), { k: "b", n: 2 });
 });
 
+test("표가 다른 앱과는 튕기지 않는다 — 2026-12-31 전의 표(f: 1)는 모르는 것으로 치고, 둘 다 누르기로 막는다", () => {
+  const read = (f: number) => { const m = readDuel({ k: "g", e: 0, v: "harbor", a: 1, f }, () => true); return m?.k === "g" ? m.f : null; };
+  assert.equal(read(2), 2); assert.equal(read(1), undefined); assert.equal(read(3), undefined);
+});
+
 /* 손 모형 — 사람을 잰 것이 아니라 가정이다(방향을 보고 고르는 데 0.43초 · 릴을 감으며 하는 몫 0.08 · 튕기고 화면에 닿는 데 0.15). 값을 바꾸면 난이도가 얼마나 움직이는지 보려는 자 */
 function hand(kind: Kind, h: { rt: number; sd: number; dual: number; err: number; rev: number; revErr: number; two: number; aim: number }, n = 6000): number {
   const u = rng(31 + kind.length), g = (m: number, d: number) => m + d * Math.sqrt(-2 * Math.log(u() + 1e-12)) * Math.cos(6.283185 * u()); let ok = 0;
   for (let i = 0; i < n; i++) { const G = guardOf(u, kind), pick = (d: Dir, e: number): Dir => (u() < e ? "down" : d); let t = G.show + Math.max(0.2, g(h.rt + h.dual, h.sd)) + 0.15 + (kind === "eel" ? h.rev : 0); if (kind === "puff") t = Math.max(t, g((G.best[0] + G.best[1]) / 2 + 0.01, h.aim)); let r = judge(G, 0, pick(G.way[0], kind === "eel" ? h.revErr : h.err), t); if (r === "next") r = judge(G, 1, pick(G.way[1], h.err), t + Math.max(0.1, g(h.two, 0.05))); if (r === "caught" || r === "away") ok++; }
   return ok / n;
 }
-test("어려운 정도 — 보통 손은 둘에 하나 남짓, 익숙한 손은 열에 여덟 넘게, 마구 튕기면 하나도 못 막는다", () => {
+/* 2026-12-31 목표를 옮겼다 [사용자: "대결시막는게 너무 어려워 난이도 조금만 내려줘"] — 둘에 하나쯤 막는 손이 '보통'에서 '조금 느린 손'이 됐다 */
+test("어려운 정도 — 조금 느린 손이 둘에 하나쯤, 보통 손은 넷에 셋쯤, 익숙한 손은 열에 여덟 넘게, 마구 튕기면 하나도 못 막는다", () => {
   const all = (h: Parameters<typeof hand>[1]) => KINDS.map((k) => hand(k, h)), mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
-  const mid = all({ rt: 0.43, sd: 0.08, dual: 0.08, err: 0.06, rev: 0.15, revErr: 0.16, two: 0.24, aim: 0.075 }), pro = all({ rt: 0.36, sd: 0.06, dual: 0.03, err: 0.03, rev: 0.07, revErr: 0.06, two: 0.18, aim: 0.05 });
-  assert.ok(mean(mid) > 0.5 && mean(mid) < 0.66, `보통 ${mean(mid).toFixed(2)}`); for (const [i, k] of KINDS.entries()) assert.ok(mid[i] > 0.42 && mid[i] < 0.76, `${k} ${mid[i].toFixed(2)}`); assert.ok(mean(pro) > 0.8, `익숙 ${mean(pro).toFixed(2)}`);
+  const mid = all({ rt: 0.43, sd: 0.08, dual: 0.08, err: 0.06, rev: 0.15, revErr: 0.16, two: 0.24, aim: 0.075 }), pro = all({ rt: 0.36, sd: 0.06, dual: 0.03, err: 0.03, rev: 0.07, revErr: 0.06, two: 0.18, aim: 0.05 }), under = all({ rt: 0.48, sd: 0.09, dual: 0.1, err: 0.08, rev: 0.17, revErr: 0.18, two: 0.27, aim: 0.1 });
+  assert.ok(mean(under) > 0.42 && mean(under) < 0.56, `조금 느린 손 ${mean(under).toFixed(2)}`); for (const [i, k] of KINDS.entries()) assert.ok(under[i] > 0.35 && under[i] < 0.64, `조금 느린 손 ${k} ${under[i].toFixed(2)}`);
+  assert.ok(mean(mid) > 0.7 && mean(mid) < 0.83, `보통 ${mean(mid).toFixed(2)}`); for (const [i, k] of KINDS.entries()) assert.ok(mid[i] > 0.68 && mid[i] < 0.85, `${k} ${mid[i].toFixed(2)}`); assert.ok(mean(pro) > 0.8, `익숙 ${mean(pro).toFixed(2)}`);
   const u = rng(7); for (const kind of KINDS) for (let i = 0; i < 500; i++) { const p = toss(kind, 1, `id${i}`); for (let t = 20.06; t < 20 + TOSS_S; t += 0.12) p.flick((["left", "up", "right", "down"] as Dir[])[Math.floor(u() * 4)], t); assert.equal(p.inn!.block, null, `${kind} ${i}`); }
   assert.ok(Object.values(HOLD_S).every((s) => s <= 7));
 });

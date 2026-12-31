@@ -11,11 +11,13 @@ const WAYS: readonly Dir[] = ["left", "up", "right"];
 export const BACK: Readonly<Record<Dir, Dir>> = { left: "right", right: "left", up: "down", down: "up" };
 /** 던진 뒤 초 — show 휘기 시작하고 화살표가 뜨는 때 · from ~ to 쳐낼 수 있는 때 · best 금빛(받아 낸다). to 는 맞는 때(1.7초)보다 0.2초 앞 — 막았다는 소식이 상대 화면에서 맞기 전에 닿게 */
 export type Timing = { show: number; from: number; best: readonly [number, number]; to: number };
+/* 2026-12-31 조금 쉽게 [사용자: "대결시막는게 너무 어려워 난이도 조금만 내려줘"] — 화살표를 0.05 ~ 0.08초 먼저 띄우고(늘 더 안 막히던 게 · 장어를 더) 금빛을 0.03초, 복어의 칸을 0.05초 넓혔다. 닫히는 때는 그대로다(더 늦추면 소식이 맞은 뒤에 닿는다).
+ *  이 표를 바꾸면 말의 표시(seaduel 의 f)도 올린다 — 두 사람이 다른 표로 겨루지 않게 */
 export const TIMING: Readonly<Record<Kind, Timing>> = {
-  ink: { show: 0.81, from: 0.95, best: [1.2, 1.4], to: 1.5 },
-  crab: { show: 0.57, from: 0.8, best: [1.2, 1.4], to: 1.5 },
-  eel: { show: 0.67, from: 0.85, best: [1.2, 1.4], to: 1.5 },
-  puff: { show: 0.67, from: 1.27, best: [1.27, 1.43], to: 1.43 },
+  ink: { show: 0.76, from: 0.92, best: [1.17, 1.4], to: 1.5 },
+  crab: { show: 0.5, from: 0.8, best: [1.17, 1.4], to: 1.5 },
+  eel: { show: 0.59, from: 0.81, best: [1.17, 1.4], to: 1.5 },
+  puff: { show: 0.67, from: 1.25, best: [1.25, 1.46], to: 1.46 },
 };
 /** 이보다 먼저 튕긴 것은 못 본 척한다 — 날아오는 줄 모르고 움직이던 손가락이다 */
 export const NOTICE_S = 0.35;
