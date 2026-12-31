@@ -80,7 +80,7 @@ export const SUN_DIR = new T.Vector3(-0.42, 0.62, -0.66).normalize();
  *  aquaSlope: 큰 너울 · 중간 · 잔물결 세 겹을 다른 쪽으로 흘린다. far(0~1)면 잔물결부터 사라진다(멀리서 반짝이 잡음이 되지 않게) */
 export const WAVE_GLSL = `vec2 aquaSlope(sampler2D m,vec2 p,float t,float far){vec2 a=texture2D(m,p/${(WAVE_TILE * 2.7).toFixed(2)}+vec2(.011,.006)*t).rg-.5;vec2 b=texture2D(m,vec2(p.y,-p.x)/${WAVE_TILE.toFixed(2)}+vec2(-.022,.017)*t).rg-.5;vec2 c=texture2D(m,p/${(WAVE_TILE * 0.36).toFixed(2)}+vec2(.051,-.043)*t).rg-.5;
 return a*.34+vec2(-b.y,b.x)*.30*(1.-far*.6)+c*.20*(1.-far);}
-vec3 aquaSkyLight(vec3 r,vec3 sun){float h=clamp(r.y,0.,1.);vec3 c=mix(vec3(.80,.90,.95),vec3(.22,.46,.74),pow(h,.55));float d=max(dot(r,sun),0.);return c+vec3(1.,.92,.78)*(pow(d,8.)*.18+pow(d,64.)*.5);}
+vec3 aquaSkyLight(vec3 r,vec3 sun){float h=clamp(r.y,0.,1.);vec3 c=mix(vec3(.70,.86,.96),vec3(.14,.41,.77),pow(h,.52));float d=max(dot(r,sun),0.);return c+vec3(1.,.92,.78)*(pow(d,8.)*.18+pow(d,64.)*.5);}
 vec3 aquaGlint(vec3 r,vec3 sun){float d=max(dot(r,sun),0.);return vec3(1.,.94,.82)*(pow(d,420.)*5.+pow(d,90.)*.35);}
 float aquaFoam(sampler2D m,vec2 p,vec2 s,float dep,float t){float nz=texture2D(m,p*.052+vec2(.006,-.004)*t).b;float lace=texture2D(m,p*.23+s*.12+vec2(.01,.004)*t).a*.65+texture2D(m,p.yx*.51-s*.1).a*.35;
 float cr=fract(dep*1.9+t*.16+nz*1.7);float crest=smoothstep(0.,.10,cr)*(1.-smoothstep(.10,.46,cr))*smoothstep(1.25,.25,dep);

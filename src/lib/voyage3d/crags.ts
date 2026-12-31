@@ -22,6 +22,8 @@ const ROCK: Partial<Record<Biome, Rock>> = {
   reef: { bed: 4.4, dip: 2.6, step: 0.9, rib: 3.8, ribAt: 12, out: 2, block: 2.7, chip: 1.4, crack: 8, deep: 2, column: 0, du: 0.85, into: 0.24 },
   basalt: { bed: 7.5, dip: 2.4, step: 0.96, rib: 3, ribAt: 19, out: 1.6, block: 0, chip: 2.6, crack: 0, deep: 1.1, column: 2.3, du: 0.52, into: 0.2 },
   ice: { bed: 9, dip: 5, step: 0.85, rib: 4.2, ribAt: 17, out: 2.2, block: 6.2, chip: 3, crack: 13, deep: 4.4, column: 0, du: 1.1, into: 0.085 },
+  /* 용궁사(2026-12-31) — 절벽이 아니라 파도에 깎인 낮고 검은 갯바위가 층층이 올라간다. 이 섬만 빠져 있어 갈색 비탈에 사진을 붙인 판으로 보였다 */
+  temple: { bed: 3.1, dip: 1.8, step: 0.88, rib: 4.2, ribAt: 12, out: 2.3, block: 4.2, chip: 1.6, crack: 9.5, deep: 2.2, column: 0, du: 1.05, into: 0.2 },
   abyss: { bed: 4.8, dip: 6, step: 0.8, rib: 4.4, ribAt: 9.5, out: 1.6, block: 2.4, chip: 1.7, crack: 7, deep: 2.4, column: 0, du: 0.8, into: 0.3 },
 };
 /** 곳마다 제 바위(2026-12-30) — 단양 · 화천 · 문섬 · 울릉도가 같은 회갈색 층으로 보였다. 문섬 = 주상절리, 단양 = 얇게 켜켜이 쌓인 석회암, 화천 = 큰 덩어리 화강암. 울릉도는 cliff 그대로 */

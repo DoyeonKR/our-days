@@ -13,6 +13,8 @@ export const TUNNEL_R = 4.2;
 export const TUNNEL_H = 3.2;
 /** 대수족관의 앞뒤 깊이 배율 — 수조 · 바닥 · 물고기 길 · 장식 자리가 모두 이 배율로 깊어진다 */
 export const TUNNEL_DEEP = 2.4;
+/** 유리 바깥에 모래가 닿는 두께 — 이 안쪽 모래는 그리지 않고(habitat.cutTunnel) 같은 자리에 흙벽을 세운다 */
+export const TUNNEL_SKIN = 0.16;
 // 단계별 볼거리는 tiers.ts 한곳(화면도 읽는다 — three 없이)
 import { TUNNEL_TIER } from "./tiers.ts";
 export { DOME_TIER, TUNNEL_TIER, WHALE_TIER } from "./tiers.ts";
@@ -28,7 +30,7 @@ export function tunnelObstacles(deep: number, tall: number): Obstacle[] {
 
 export type Tunnel = { root: T.Group; dispose: () => void; animate: (t: number) => void; /** 안에서 볼 때는 밖에서만 보이는 겉(glasshouse)을 숨긴다 */ setInside: (on: boolean) => void };
 
-export function makeTunnel(deep: number): Tunnel {
+export function makeTunnel(deep: number, /** 바깥 모래 높이(월드) — 주면 유리 밑동에 모래가 쌓인 흙벽을 세운다 */ ground?: (x: number, z: number) => number): Tunnel {
   const root = new T.Group();
   root.name = "tunnel-aquarium";
   const { front, back } = tunnelSpan(deep), L = front - back, mid = (front + back) / 2, R = TUNNEL_R, floor = WORLD.floor;
@@ -91,7 +93,7 @@ export function makeTunnel(deep: number): Tunnel {
   }
 
   // 바닥 길 — 어두운 돌판 · 양옆의 푸른 빛 띠(관람객 길) · 밑동을 받치는 낮은 벽
-  const walk = new T.PlaneGeometry(R * 1.7, L);
+  const walk = new T.PlaneGeometry(R * 2, L);
   walk.rotateX(-Math.PI / 2);
   const strip = new T.BoxGeometry(0.14, 0.06, L);
   const curb = new T.BoxGeometry(0.28, 0.5, L);
@@ -111,14 +113,33 @@ export function makeTunnel(deep: number): Tunnel {
     put(curb, metal, s * (R + 0.02), floor + 0.17);
   }
 
+  // 끝 벽과 출입문(2026-12-31) — 뒤가 뚫려 있어 밖에서 보면 관 속이 앞은 짙은 길 · 뒤는 모래로 뚝 갈라져 보였다. 실제 해저터널처럼 벽 속으로 이어진다
+  const arch = (w: number, tall: number) => { const c = new T.Shape(); c.moveTo(-w, 0); c.lineTo(-w, tall - w); c.absarc(0, tall - w, w, Math.PI, 0, true); c.lineTo(w, 0); return new T.ShapeGeometry(c, 16); };
+  const bulk = new T.CircleGeometry(R + 0.05, 40, 0, Math.PI), trim = arch(1.32, 3.1), door = arch(1.12, 2.86), doorLight = new T.MeshBasicMaterial({ color: 0xf3c98a });
+  geometries.push(bulk, trim, door); materials.push(doorLight);
+  // 문은 안에서만 — 바깥 위에서 보면 유리에 붙은 흰 딱지로 보였다
+  const doorway: T.Mesh[] = [];
+  for (const [g, mat, y, z] of [[bulk, stone, 0, 0.05], [trim, metal, 0.32, 0.09], [door, doorLight, 0.32, 0.12]] as const) { const m = new T.Mesh(g, mat); m.position.set(0, floor + y, back + z); m.raycast = () => {}; root.add(m); if (g !== bulk) { m.name = "tunnel-door"; m.visible = false; doorway.push(m); } }
+
+  // 흙벽(2026-12-31) — 모래가 유리에 기대 쌓인 단면. 없으면 안에서 볼 때 모래판 밑이 뚫려 보인다
+  if (ground) {
+    const Q = R + TUNNEL_SKIN, n = 32, rows = 4, k = R / TUNNEL_H, up = (x: number, z: number) => Math.max(0, (ground(x, z) - floor) * k), p: number[] = [], ix: number[] = [];
+    for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const z = back + (i / n) * L, a = Math.asin(Math.min(0.9, (up(s * Q, z) + 0.03) / Q)); for (let j = 0; j <= rows; j++) p.push(s * Q * Math.cos(a * j / rows), floor + Q * Math.sin(a * j / rows), z); }
+    for (let s = 0; s < 2; s++) for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const o = (s * (n + 1) + i) * (rows + 1) + j; ix.push(o, o + 1, o + rows + 1, o + 1, o + rows + 2, o + rows + 1); }
+    const b = p.length / 3, h = floor + Math.max(up(-Q * 0.9, back), up(0, back), up(Q * 0.9, back)); p.push(-Q, floor, back - 0.02, Q, floor, back - 0.02, -Q, h, back - 0.02, Q, h, back - 0.02); ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+    const wall = new T.BufferGeometry(); wall.setAttribute("position", new T.Float32BufferAttribute(p, 3)); wall.setIndex(ix); wall.computeVertexNormals();
+    const soil = new T.MeshBasicMaterial({ color: 0x3f4636, side: T.DoubleSide }); geometries.push(wall); materials.push(soil);
+    const m = new T.Mesh(wall, soil); m.name = "tunnel-soil"; m.raycast = () => {}; root.add(m);
+  }
+
   // 밖에서만 보이는 겉(2026-12-30, README 10.136) — 어두운 갈비뼈만 보이면 물속에 놓인 용수철 같았다
-  const house = tunnelHouse(R + 0.12, floor, TUNNEL_H, back, front, 3.4);
+  const house = tunnelHouse(R + 0.12, floor, TUNNEL_H, back, front, 3.4, time);
   root.add(house.root);
 
   return {
     root,
     animate(t) { time.value = t; },
-    setInside(on) { house.root.visible = !on; ribs.visible = on; },
+    setInside(on) { house.root.visible = !on; ribs.visible = on; for (const m of doorway) m.visible = on; },
     dispose() { house.dispose(); geometries.forEach((g) => g.dispose()); materials.forEach((m) => m.dispose()); root.removeFromParent(); },
   };
 }

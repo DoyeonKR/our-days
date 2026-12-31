@@ -11,7 +11,7 @@ const C = (h: number) => new T.Color(h), SKIN = { rock: C(0x887766), dark: C(0x4
 const walls = PLACES.filter((p) => hasCrag(p.biome)).map((p) => ({ p, w: cragWall(p, true, SKIN)! }));
 
 test("벼랑이 있는 자리는 모두 벽을 두르고, 삼각형 수에 상한이 있다", () => {
-  assert.deepEqual(walls.map((x) => x.p.key).sort(), ["abyss", "galapagos", "hwacheon", "ocean", "reef", "sanriver", "sejong"]);
+  assert.deepEqual(walls.map((x) => x.p.key).sort(), ["abyss", "galapagos", "hwacheon", "ocean", "palace", "reef", "sanriver", "sejong"]);
   for (const { p, w } of walls) { const g = w.geo, tri = (g.index ?? g.attributes.position).count / 3; assert.ok(tri > 1500 && tri < 24_000, `${p.key} ${tri}`); for (const v of g.attributes.position.array) assert.ok(Number.isFinite(v), `${p.key} 에 깨진 점`); }
 });
 

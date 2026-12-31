@@ -4,8 +4,8 @@ import { PERFECT_HOOK, castBoost, castCurve, castMeters, castRange, castRating, 
 import { deepBand, deepQuality, deepTune, startDeep, stepDeep, type Deep, type DeepTune } from "./fishingmodes.ts";
 
 export type RoundPhase = "idle" | "power" | "fly" | "wait" | "bite" | "fight" | "landed" | "lost";
-export type LostWhy = "early" | "late" | "snapped" | "slack" | "escaped" | "beyond";
-export const LOST_LINE: Readonly<Record<LostWhy, string>> = { early: "앗, 너무 일렀어요. 찌가 쑥 잠길 때 채요", late: "늦었어요. 미끼만 먹고 갔어요", snapped: "줄이 끊어졌어요. 장력 막대가 노랗거나 빨개지면 천천히 돌리거나 잠깐 쉬어요", slack: "릴을 3초 넘게 안 돌려서 바늘이 빠졌어요", escaped: "너무 오래 버텨 놓쳤어요(2분이 넘었어요)", beyond: "아직 힘에 부치는 물고기예요. 능력치와 낚싯대를 올리면 끌어올릴 수 있어요" };
+export type LostWhy = "early" | "late" | "snapped" | "slack" | "escaped" | "ran" | "beyond";
+export const LOST_LINE: Readonly<Record<LostWhy, string>> = { early: "앗, 너무 일렀어요. 찌가 쑥 잠길 때 채요", late: "늦었어요. 미끼만 먹고 갔어요", snapped: "줄이 끊어졌어요. 장력 막대가 노랗거나 빨개지면 천천히 돌리거나 잠깐 쉬어요", slack: "릴을 3초 넘게 안 돌려서 바늘이 빠졌어요", escaped: "너무 오래 버텨 놓쳤어요(2분이 넘었어요)", ran: "물고기가 줄을 다 끌고 달아났어요. 멀어질 때는 초록 빠르기로 계속 감아요", beyond: "아직 힘에 부치는 물고기예요. 능력치와 낚싯대를 올리면 끌어올릴 수 있어요" };
 /** aim — 던진 방향(몸 앞 기준 라디안) · side — 물고기가 달아나는 쪽(-1 ~ 1, 낚싯대를 반대로 눕히면 줄이 편하다) */
 export type Round = { phase: RoundPhase; t: number; power: number; score: number; meters: number; aim: number; wait: number; nibbles: number[]; dip: number; biteMs: number; perfect: boolean; fight: Fight | null; tune: DeepTune | null; /** 릴 돌리기 힘겨루기(2026-12-19) — 심해 낚시의 stepDeep. fight 는 이걸 옮겨 적은 그림용 값 */ deep: Deep | null; /** 고른 초당 바퀴(감기 · 풀기) */ reel: { spin: number; back: number }; /** 휘는 힘(-1~1 · 돌린 방향) — 바나나킥 그림 */ curve: number; side: number; lean: number; quality: number; why: LostWhy | null; seed: number; hits: number; /** 바나나킥 — 힘 꼭대기에서 놓았다(휘어 날아가고 더 멀리) */ kick: boolean; /** 힘겨루기에서 가장 가까이 끌어온 거리 · 그 뒤로 못 줄인 시간(가망 없는 싸움을 일찍 끝낸다) */ best?: number; stall?: number };
 export const idleRound = (): Round => ({ phase: "idle", t: 0, power: 0, score: 0, meters: 0, aim: 0, wait: 0, nibbles: [], dip: 0, biteMs: 0, perfect: false, fight: null, tune: null, side: 0, lean: 0, quality: 0, why: null, seed: 0, hits: 0, kick: false, deep: null, reel: { spin: 0, back: 0 }, curve: 0 });
@@ -98,7 +98,7 @@ export function stepRound(r: Round, dt: number, o: { hold: boolean; lean: number
       if (deep.status === "on" && stall >= STALL_S) return lose({ ...r, deep, fight, reel, side, best, stall }, "beyond");
       if (deep.status === "on") return { ...r, t, deep, fight, reel, side, lean: 0, best, stall };
       if (deep.status === "landed") return { ...r, phase: "landed", t: 0, deep, fight, reel, side, quality: deepQuality(deep) };
-      return lose({ ...r, deep, fight, reel, side }, deep.status);
+      /* escaped 는 두 까닭이다 — 2분이 넘었거나 줄 끝까지 끌고 갔거나. 예전엔 몇 초 만에 달아나도 "2분이 넘었어요"라고 했다(2026-12-31) */ return lose({ ...r, deep, fight, reel, side }, deep.status === "escaped" && deep.depth >= 1.25 ? "ran" : deep.status);
     }
     case "landed": case "lost": return { ...r, t };
     default: return r;

@@ -150,10 +150,12 @@ const GROW_S = 1, GROW_WAIT = 8, HANDOFF_S = 1;
 /** 맨몸 가리기(2026-12-29) — 물 · 배경은 바로 그리고 '준비하고 있어요'는 모델이 다 올 때까지, 많아야 OPEN_WAIT_MS 띄운다. 그 뒤에 오는 물고기는 커지며 나타난다. BARE_DRESS_MS 가 지나도 안 오면 임시 몸에 피부 그림을 입혀 보이고, 그마저 안 오면 BARE_LAST_MS 에 그대로 보인다 */
 const OPEN_WAIT_MS = 3000, BARE_DRESS_MS = 9000, BARE_LAST_MS = 15000, BARE_FROM = 0.55;
 /** 고른 몸을 가리는 장식의 불투명도 · 모래사장 쉼터를 앞유리 쪽으로 미는 몫(앞뒤 반폭 대비) — 2026-11-17 */
-export const OCCLUDE_ALPHA = 0.22, BEACH_REST_FRONT = -0.5, ABOVE_ELEV = 0.42, BEACH_OVER_EL = 0.4;
+export const OCCLUDE_ALPHA = 0.22, BEACH_REST_FRONT = -0.5, ABOVE_ELEV = 0.42, BEACH_OVER_EL = 0.27;
 /** 해변 보기의 내려다보는 각(rad) — 넓어진 모래사장과 정면으로 춤추는 캐릭터를 편하게 본다 */
 // 2026-12-30 — 위에서 내려다본 마른 모래만 화면에 가득했다(물가 · 드나드는 동물이 안 보였다). 물 쪽에 비스듬히 서서 물속 턱 · 물가 · 모래를 한 화면에 담는다
-export const BEACH_VIEW_ELEV = 0.25, BEACH_VIEW_YAW = 0.52;
+/** 바다 전체 보기의 칸을 세로로 얼마나 더 키우나 · 눈높이(2026-12-31) — 위에 하늘과 구름이 들어온다. 당겨 보면 눈높이는 예전 자리(물속 한가운데)로 내려온다 — 바닥 · 터널을 가까이 볼 수 있게. 해변이 없는 단계(하늘이 없다)는 예전 그대로 */
+export const OVER_TALL = 1.24, OVER_LOOK = 1.5;
+export const BEACH_VIEW_ELEV = 0.17, BEACH_VIEW_YAW = 0.52;
 /** 창 보기(수조 v2) — 시야각 · 한가운데 깊이에서 담는 물기둥 높이의 몫 · 내려다보는 각(모래사장이 있으면 물 위 해변이 걸리게 조금 더) · 보는 높이(수조 안 좌표) · 수조 칸 모양(가로 ÷ 세로) */
 export const WIN_FOV = 50, WIN_SPAN = 0.92, WIN_EL = 0.04, WIN_EL_BEACH = 0.1, WIN_LOOK = 0.3, WIN_LOOK_BEACH = 0.9, WIN_SHAPE = 0.8;
 /** 터널 · 돔이 있는 바다는 창을 조금 낮춰 바닥의 건물이 온전히 들어오게(2026-12-30) */
@@ -1217,8 +1219,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 터널 — 대수족관에서만, 넓힌 폭을 따라 길이가 바뀐다
     // 단계별 볼거리 — 고래 9 · 터널 10 · 돔 11(tunnel.ts 의 기준값 한곳). 정어리 떼(8)는 2026-11-18 걷었다 [사용자: "수조안의 작은 물고기떼 형상도 없애"]
     const wantTunnel=habitatTier>=TUNNEL_TIER&&habitatTier<DOME_TIER,wantDome=habitatTier>=DOME_TIER,wantWhale=FAR_WHALE_ON&&habitatTier>=WHALE_TIER;
-    if(tunnel&&!wantTunnel){release(tunnel.root);tunnel.dispose();tunnel=null;topologyChanged=true;}
-    if(wantTunnel&&!tunnel){tunnel=makeTunnel(deep);scene.add(tunnel.root);topologyChanged=true;}
+    if(tunnel&&(!wantTunnel||tunnel.root.userData.tall!==tall)){release(tunnel.root);tunnel.dispose();tunnel=null;topologyChanged=true;}
+    if(wantTunnel&&!tunnel){tunnel=makeTunnel(deep,habitat?.heightAt);tunnel.root.userData.tall=tall;scene.add(tunnel.root);topologyChanged=true;}
+    habitat?.cutTunnel(tunnel?tunnelSpan(deep).back:null);
     const domeKey=`${wide},${deep},${tall}`;
     if(dome&&(!wantDome||dome.root.userData.key!==domeKey)){release(dome.root);dome.dispose();dome=null;topologyChanged=true;}
     if(wantDome&&!dome){const th=HABITAT_THEMES[clamp(habitatTier-1,0,HABITAT_THEMES.length-1)];dome=makeDome({front:3*deep,wide,top:tallY(5.6,tall),water:th.water,high:th.top,art:9,scenery:()=>habitatScenery(habitat)});dome.root.userData.key=domeKey;scene.add(dome.root);topologyChanged=true;}
@@ -1329,11 +1332,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const overEl=win?(habitat?.beachRest?WIN_EL_BEACH+(WIN_EL_SHORE-WIN_EL_BEACH)*shoreK:WIN_EL):!inTunnel&&!inDome?clamp(.5*(1-camera.aspect*(11.8*tall)/(10*wide)),habitat?.beachRest?BEACH_OVER_EL:.08,.55):0; // 모래사장이 있으면 해변 윗면(물 위)이 보이게 조금 더 내려다본다 — 수평에 가까우면 앞 절벽이 쉬는 펭귄 · 물범을 가린다
     overK=dt>0?overK+(1-overK)*Math.min(1,dt*2):1;
     // 수조 칸의 모양 — 화면 비율과 상관없이 정한다(화면이 이 값으로 칸을 바꾸면 위의 내려다보기 각이 바뀌니 둘이 서로를 흔들지 않게). 0.3 rad 내려다볼 때의 앞모습 + 여유
-    if(!inTunnel&&!inDome){const r=win?WIN_SHAPE:(10*wide*1.04)/((11.8*tall*Math.cos(.3)+6*deep*Math.sin(.3))*1.08);if(Math.abs(r-shapeSent)>.02){shapeSent=r;events.shape?.(r);}}
+    if(!inTunnel&&!inDome){const r=win?WIN_SHAPE:(10*wide*1.04)/((11.8*tall*Math.cos(.3)+6*deep*Math.sin(.3))*1.08*(habitat?.beachRest?OVER_TALL:1));if(Math.abs(r-shapeSent)>.02){shapeSent=r;events.shape?.(r);}}
     {const far=Math.max(habitat?.sea.shore?SEA_FAR:110,camD+(4+SEA_EXT.z)*deep+40);if(Math.abs(camera.far-far)>1){camera.far=far;camera.updateProjectionMatrix();}}
     {const beachRightW=(habitat?.beachRest?.right??5)*wide;panReach=Math.max(0,5*wide+.3-camD*half*camera.aspect*.96);panRight=Math.max(panReach,beachRightW+.6-camD*half*camera.aspect*.96);panPerPx=2*camD*half*camera.aspect/Math.max(1,canvas.clientWidth);}
     // 해변 보기(2026-12-30) — 끌면 해변을 따라 옆으로 걷는다(pan 이 곧 보는 자리의 x). 들어올 때 물가 앞에 서고, 나가면 보던 바다로 돌아간다
-    const beachNow=!!state.beach&&!state.editing&&!inTunnel&&!inDome&&!!habitat?.beachRest,beachD=clamp(1.5*wide/(half*Math.min(1.15,camera.aspect))*userZoom,8,90);let beachZ=0;
+    const beachNow=!!state.beach&&!state.editing&&!inTunnel&&!inDome&&!!habitat?.beachRest,beachD=clamp(1.35*wide/(half*Math.min(1.15,camera.aspect))*userZoom,8,90);let beachZ=0;
     if(beachNow&&habitat?.beachRest){beachZ=3*deep*BEACH_REST_FRONT*.27;const sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),beachZ):3.2*wide,rx=(habitat.beachRest.right??habitat.beachRest.x)*wide,home=Math.min(sx+1.2*wide,(sx+rx)*.5);
       panReach=-(home-1.8*wide);panRight=Math.max(home,rx-.8*wide);panPerPx=2*beachD*half*camera.aspect/Math.max(1,canvas.clientWidth);if(beachPan===null){beachPan=pan;pan=home;}}
     else if(beachPan!==null){pan=beachPan;beachPan=null;}
@@ -1407,7 +1410,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     const near0=Math.min(camD*(shotAng!==null&&meal&&!mealLeft?(meal.bout?1.5:.9):.65),Math.max(3.6,focusLen*3.4)),near=near0+(beachD-near0)*beachK*(1-mealK);let dist=camD+(near-camD)*focusK;const heroK=hero.k*(1-focusK);if(heroK>0){const q=1-(1-hero.r)*heroK,lim=Math.min(dist,Math.max(3*deep+3,winD)*q*.6);dist=Math.max(lim,dist-camD*(1-q));} // 다가간 채 손으로 확대하면 그 거리의 0.6배까지만 — 동물이 화면을 덮지 않게
     // 사진 모드 확대(밖) — 앞유리 안으로는 못 들어간다(photo.ts photoDistance). 안개도 이 거리를 따라간다
     if(photoOn&&!inTunnel)dist=photoDistance({dist,zoom:photoZoom,angle:camA,deep,following:focusK>.5});
-    lookAt.set(camX,tallY(win?(habitat?.beachRest?WIN_LOOK_BEACH+(WIN_LOOK_SHORE-WIN_LOOK_BEACH)*shoreK:WIN_LOOK)-(tunnel||dome?HALL_LOOK*(1-shoreK):0):-.1,tall),0).lerp(focusLook,focusK);
+    lookAt.set(camX,tallY(win?(habitat?.beachRest?WIN_LOOK_BEACH+(WIN_LOOK_SHORE-WIN_LOOK_BEACH)*shoreK:WIN_LOOK)-(tunnel||dome?HALL_LOOK*(1-shoreK):0):habitat?.beachRest?-.1+(OVER_LOOK+.1)*clamp((userZoom-.45)/.55,0,1):-.1,tall),0).lerp(focusLook,focusK);
     if(heroK>0){lookAt.y+=(hero.y-lookAt.y)*heroK;lookAt.z+=(hero.z-lookAt.z)*heroK;}
     // 안개 끝은 늘린 깊이만큼 뒤로(2026-11-23) — 앞뒤로 늘린 수조는 뒤쪽 최대 37% 가 안개 색에 묻혀 그쪽 물고기가 사라졌다. 깊이 1 이면 예전 그대로
     if(scene.fog instanceof T.Fog){scene.fog.near=dist-2;scene.fog.far=dist+9+3*Math.max(0,deep-1);}

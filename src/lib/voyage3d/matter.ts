@@ -118,9 +118,9 @@ export function leafMat(soft: boolean): T.MeshStandardMaterial {
 #endif
  transformed.xz+=vec2(sin(uTime*${glslRate(1.6)}+ph),cos(uTime*${glslRate(1.25)}+ph*1.3))*.028*min(position.y,4.); }`); let f = swap(s.fragmentShader, "#include <color_fragment>", /* glsl */`
 #include <color_fragment>
-{ vec4 l=texture2D(uLeaf,vM.xy); vec2 dx=dFdx(vM.xy)*1024.,dy=dFdy(vM.xy)*1024.; float lv=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=l.a*(1.+lv*.22);
+{ vec4 l=texture2D(uLeaf,vM.xy,-1.); vec2 dx=dFdx(vM.xy)*1024.,dy=dFdy(vM.xy)*1024.; float lv=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy)))); float a=l.a*(1.+max(0.,lv-1.)*.16);
 ${soft ? " a=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.); if(a<.02)discard; diffuseColor.a=a;" : " diffuseColor.a=a;"}
- mS=l.r; diffuseColor.rgb*=(.42+1.06*l.r)*mix(.66,1.12,clamp(vM.z,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.1,.6),l.g*.55); }`);
+ /* clumps of leaves catch the light differently: three crossed waves about a metre long */ float cl=sin(vWp.x*3.1+vWp.z*2.3)*sin(vWp.y*4.3+vWp.x*1.7)+.6*sin(vWp.z*5.7-vWp.y*6.1+vWp.x*3.3); mS=l.r; diffuseColor.rgb*=(.24+1.4*l.r)*mix(.6,1.14,clamp(vM.z,0.,1.))*(1.+.2*cl); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.1,.6),l.g*.55); }`);
     f = swap(f, "#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal=normalize(vNormal);"); s.fragmentShader = swap(f, "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*vec3(.92,1.,.42)*(1.-uNight)*(1.-uCover*.68)*(.09+.68*pow(max(dot(e,uDir),0.),2.6))*mS*vM.z; }"); };
   return m;
 }

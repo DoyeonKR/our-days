@@ -88,3 +88,8 @@ test("leaves are curved midrib meshes and scene cleanup includes particles and i
   assert.match(scene, /o instanceof T.InstancedMesh\)o.dispose\(\)/);
   assert.doesNotMatch(scene, /backdrop=makeDecor/);
 });
+
+test("물 밑 모래에는 이랑이 있고, 마른 모래 · 둑에는 없고, 한 화소보다 가늘면 사라진다", () => {
+  const src = readFileSync(new URL("./habitat.ts", import.meta.url), "utf8"), line = src.split("\n").find(l => l.includes("float rk="))!;
+  assert.match(line, /1\.-smoothstep\(\.7,2\.1,fwidth\(rq\)\)/); assert.match(line, /\(1\.-steep\)/); assert.match(line, /smoothstep\(\.10,-\.30,hw\)/);
+});

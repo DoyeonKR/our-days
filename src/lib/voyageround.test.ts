@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SPOTS, rollCatch, startSpin, stepSpin, type CastSpin, type FishCatch } from "./fishing.ts";
-import { BITE_MIN_MS, FLY_S, charge, idleRound, isKick, release, reelBand, stepReel, stepRound, strike, type Round } from "./voyageround.ts";
+import { BITE_MIN_MS, FLY_S, LOST_LINE, charge, idleRound, isKick, release, reelBand, stepReel, stepRound, strike, type Round } from "./voyageround.ts";
 
 /* 2026-12-19 [사용자: "낚시는 우리 심해낚시랑 비슷하게 릴 돌리는 방식으로 변경 … 던지기도 동글동글 스와이프해서 던졌던 방식으로"] —
  * 예전 시험(누르고 떼기 · 낚싯대 눕히기 · 힘 꼭대기에서 놓기)은 그 조작이 없어져 릴 돌리기 · 돌려 던지기 시험으로 바꿨다 */
@@ -63,4 +63,12 @@ test("지금 눌러요! 입질 챔질 보장(2026-12-21) — 최소 700ms 입질
   assert.match(gameSrc, /onLostPointerCapture: \(\) => \{ drag\.current = null; \}/, "포인터 캡처 풀림 시 drag 정리");
   assert.match(gameSrc, /onPointerDown=\{phase === "bite" \? \(e\) => \{ e\.stopPropagation\(\); press\(\); \}/, "'지금 눌러요!' 배너 직접 탭");
   assert.match(cssSrc, /\.voy-hint\.is-bite \{[^}]*pointer-events: auto;/, "'지금 눌러요!' 클릭/터치 허용");
+});
+test("놓친 까닭을 맞게 말한다 — 줄을 다 끌고 간 것과 2분이 넘은 것은 다르다(2026-12-31)", () => {
+  const c = fish(31); let r = cast(31), g = 0; while (r.phase !== "bite" && g++ < 900) r = stepRound(r, 1 / 30, { hold: false, lean: 0, catch: c, line: 4 });
+  r = strike(stepRound(r, 0.1, { hold: false, lean: 0, catch: c, line: 4 }), c, eff); assert.equal(r.phase, "fight");
+  const step = (q: Round) => stepRound(q, 1 / 30, { hold: true, lean: 0, catch: c, line: 4, spin: 0.01, back: 0 });
+  let far: Round = { ...r, deep: { ...r.deep!, depth: 1.249, diveLeft: 1 } }; for (let i = 0; i < 40 && far.phase === "fight"; i++) far = step(far);
+  assert.equal(far.why, "ran"); assert.ok(far.deep!.t < 10); assert.doesNotMatch(LOST_LINE.ran, /2분/);
+  const old = step({ ...r, deep: { ...r.deep!, depth: 0.6, t: 119.99 } }); assert.equal(old.why, "escaped"); assert.match(LOST_LINE.escaped, /2분/);
 });

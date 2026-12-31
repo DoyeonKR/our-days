@@ -53,6 +53,15 @@ export function foamTile(b: Baker, size = 512): T.WebGLRenderTarget {
    float blot=fbp(vec3(vUv,.4),5.)*1.3+.5; float big=fbp(vec3(vUv,.9),2.)*1.5+.5; float gr=1.-c; gl_FragColor=clamp(vec4(net,blot,gr,big),0.,1.); }`);
   b.draw(t, m); m.dispose(); return t;
 }
+/** 물속 빛 그물 — R 굵은 그물 · G 잔 그물 · B 거품 레이스(값이 고르게 퍼져 있어 1 - 양 에서 자르면 그만큼 덮인다). 그물 둘을 다른 빠르기로 흘려 작은 쪽을 고르면 그물이 끊임없이 다시 짜인다(2026-12-31 — 닻을 내린 물이 거품 무늬를 써서 이끼 낀 얼룩처럼 보였다) */
+export function lightNetTile(b: Baker, size = 512): T.WebGLRenderTarget {
+  const t = tile(size, T.UnsignedByteType), m = pass(/* glsl */`${HASH}
+   float web(vec2 p,float n,float z){ p*=n; vec2 i=floor(p),f=p-i; float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec2 o=vec2(float(x),float(y)); vec3 h=h33(vec3(md(vec3(i+o,0.),n).xy,z)); float d=length(o+h.xy-f); if(d<a){ b=a; a=d; } else if(d<b)b=d; } return b-a; }
+   void main(){ vec2 w=vec2(fbp(vec3(vUv,.15),4.),fbp(vec3(vUv,.65),4.)); float a=1.-clamp(web(vUv+w*.06,6.,3.)*1.7,0.,1.),c=1.-clamp(web(vUv+w.yx*.045,9.,5.)*1.7,0.,1.);
+   float l1=1.-clamp(web(vUv+w*.07,8.,7.)*1.35,0.,1.),l2=1.-clamp(web(vUv+w.yx*.05,18.,11.)*1.35,0.,1.),l3=1.-clamp(web(vUv+w*.02,40.,13.)*1.35,0.,1.);
+   gl_FragColor=vec4(a*a,c*c,smoothstep(.34,.98,l1*.5+l2*.34+l3*.22+w.x*.22),1.); }`);
+  b.draw(t, m); m.dispose(); return t;
+}
 /** 재질 결 — R 나뭇결(가로로 길다) · G 고운 얼룩 · B 짠 천 · A 바위 · 흙 결. 높이로도 쓴다 */
 export function matterTile(b: Baker, size = 1024): T.WebGLRenderTarget {
   const t = tile(size, T.UnsignedByteType, 8), m = pass(/* glsl */`${HASH}
@@ -68,7 +77,7 @@ export function matterTile(b: Baker, size = 1024): T.WebGLRenderTarget {
 /** 잎 다발 넷(2 × 2) — 넓은잎 · 솔잎 · 야자 잎 · 풀잎(버들). R 밝기 · G 누런 기 · A 모양. 카드 한 장이 잎 수십 장으로 보인다 */
 export function leafTile(b: Baker, size = 1024): T.WebGLRenderTarget {
   const t = tile(size, T.UnsignedByteType, 4), m = pass(/* glsl */`${HASH}
-   vec4 broad(vec2 p){ vec4 o=vec4(.4,.3,0.,0.); for(int i=0;i<120;i++){ vec3 h=h33(vec3(float(i),3.,1.)),k=h33(vec3(float(i),9.,2.)); float a=h.x*6.2832,r=sqrt(h.y)*.385; vec2 c=.5+vec2(cos(a),sin(a))*r; float q=a+(k.x-.5)*2.6; vec2 d=p-c; d=vec2(dot(d,vec2(cos(q),sin(q))),dot(d,vec2(-sin(q),cos(q)))); float L=.05+.022*k.y,u=d.x/L; if(abs(u)<1.){ float w=L*.5*(1.-u*u)*(1.-.25*u); if(abs(d.y)<w){ float f=float(i)/120.; o=vec4(.3+.42*f+.2*k.z-.16*smoothstep(.12,0.,abs(d.y)/w)+(d.y>0.?.09:-.05),k.y*k.y,0.,1.); } } } return o; }
+   vec4 broad(vec2 p){ vec4 o=vec4(.4,.3,0.,0.); for(int i=0;i<84;i++){ vec3 h=h33(vec3(float(i),3.,1.)),k=h33(vec3(float(i),9.,2.)); float a=h.x*6.2832,r=pow(h.y,.62)*.4; vec2 c=.5+vec2(cos(a),sin(a))*r; float q=a+(k.x-.5)*2.6; vec2 d=p-c; d=vec2(dot(d,vec2(cos(q),sin(q))),dot(d,vec2(-sin(q),cos(q)))); float L=.072+.03*k.y,u=d.x/L; if(abs(u)<1.){ float w=L*.5*(1.-u*u)*(1.-.25*u); if(abs(d.y)<w){ float f=float(i)/84.; o=vec4(.3+.42*f+.2*k.z-.16*smoothstep(.12,0.,abs(d.y)/w)+(d.y>0.?.09:-.05),k.y*k.y,0.,1.); } } } return o; }
    vec4 pine(vec2 p){ vec4 o=vec4(.4,.2,0.,0.); for(int i=0;i<34;i++){ vec3 h=h33(vec3(float(i),21.,4.)); float a=h.x*6.2832,r=sqrt(h.y)*.33; vec2 c=.5+vec2(cos(a)*1.08,sin(a)*.86)*r; vec2 d=p-c; float l=length(d),R=.105+.04*h.z; if(l<R){ float an=atan(d.y,d.x)+h.z*9.; float n=30.,cell=fract(an/6.2832*n),id=mod(floor(an/6.2832*n),n); vec3 k=h33(vec3(id,float(i),6.)); if(l<R*(.62+.38*k.x)&&abs(cell-.5)<mix(.5,.15,smoothstep(0.,.8,l/R))) o=vec4(.3+.35*float(i)/34.+.28*k.y+.12*l/R,k.z*.5,0.,1.); } } return o; }
    vec4 palm(vec2 p){ float v=abs(p.y-.5),u=p.x; float len=.45*pow(max(0.,sin(3.1416*clamp(u*.93+.05,0.,1.))),.62); float s=(u-v*.62)*34.,c=abs(fract(s)-.5),id=floor(s); float k=h12(vec2(id,p.y>.5?1.:2.)); float L=len*(.86+.14*k); float a=(v<L&&c<.4*(1.-pow(v/max(L,.001),2.2))+.04)?1.:0.; if(v<.012*(1.2-u))a=1.; if(u<.015||u>.985)a=0.; return vec4(.45+.3*k+.2*(.5-c)-.25*smoothstep(.04,0.,v),.25+.5*k*smoothstep(.5,1.,v/max(L,.001)),0.,a); }
    vec4 blade(vec2 p){ vec4 o=vec4(.5,.4,0.,0.); for(int i=0;i<34;i++){ vec3 h=h33(vec3(float(i),41.,8.)),k=h33(vec3(float(i),43.,8.)); float H=.55+.42*h.y,v=p.y/H; if(v<1.){ float x=.12+.76*h.x+(h.z-.5)*.34*v*v; float w=.0125*(1.-v*v)*(.7+.6*k.x)+.0012; if(abs(p.x-x)<w&&p.x>.02&&p.x<.98) o=vec4(.34+.34*v+.3*k.y,k.z*(.3+.7*v),0.,1.); } } return o; }

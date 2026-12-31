@@ -8,7 +8,7 @@ import { makeCliffKeeper, type CliffKeeper } from "./cliffkeeper.ts";
 import { makeSeaside } from "./seaside.ts";
 import { shoreLitter } from "./shoreline.ts";
 import { SEA_EXT, seaAxes } from "./tiers.ts";
-import { tankDeep } from "./tunnel.ts";
+import { DOME_TIER, TUNNEL_H, TUNNEL_R, TUNNEL_SKIN, TUNNEL_TIER, tankDeep } from "./tunnel.ts";
 import { bubbleStream } from "./bubbles.ts";
 import {sampledBed,seabedRelief} from './seabed.ts';
 
@@ -317,7 +317,7 @@ export function tankBed(tier: number, beach: boolean | "hall") {
   for (let j = 0; j <= bed.nz; j++) { const top = bed.sample(6.3, -3 + (j * 6) / bed.nz); for (let i = 0; i < cols; i++) if (-5 + (i * (BEACH_MESH_X + 5)) / bed.nx > 5.05) { const k = j * cols + i; bed.values[k] = Math.max(bed.values[k], top); } }
   return bed;
 }
-export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: number) => number;
+export type Habitat = { root: T.Group; floor: T.Mesh; heightAt: (x: number, z: number) => number; /** 터널 자리의 모래를 비운다 — back = 터널 뒤 끝 z, null 이면 다시 채운다 */ cutTunnel: (back: number | null) => void;
   /** 물고기를 가까이 따라갈 때(0 ~ 1) — 뒤 물에 비스듬한 굵은 빛줄기와 느린 얼룩을 드러낸다. 전체 보기(0)는 그대로다(2026-12-22: 따라가면 배경이 빈 파랑이었다. 작은 부유물은 켜도 안 보여 굵은 것으로 바꿨다) */ setNear: (k: number) => void;
   /** 모래사장(8단계부터) — 높이 y(월드)의 물가 가로 위치(월드). 모래사장이 없으면 없다 */ shoreX?: (y: number, z?: number) => number;
   /** 모래사장 위 쉼터 — 포유류가 눕는 자리(월드 x · 꼭대기 높이는 root 안 BEACH_TOP · 오른쪽 끝 right) */ beachRest?: { x: number; top: number; right?: number }; /** 물이 찬 상자(root 안) — 장면이 늘린 크기로 바꿔 후처리(post.setSea)에 넘긴다. loss = 바닥에서 잃는 빛 */ sea: { top: number; shore: boolean; loss: readonly [number, number, number] }; /** 수조 밖 바다 · 하늘의 물빛(해변 단계) */ setSeaColors: (deep: T.Color, shallow: T.Color) => void; setWater: (cleanliness: number) => void; animate: (seconds: number) => void; dispose: () => void };
@@ -347,7 +347,11 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
   //  ④ 물 밑엔 빛 그물(CAUSTIC_GLSL) — 물고기 · 장식과 같은 무늬라 몸 위로 이어서 지나간다. 깊이에 따른 푸른빛은 후처리(post.ts)가 모든 물건에 같이 건다
   //  가파른 면(둑 — 바위로 덮인다)은 짙은 바위빛이라 바위 틈으로 보여도 모래 벽이 아니다. 셰이더 원문은 ASCII 만
   const sand = new T.MeshStandardMaterial({ color: theme.sand, map: sandTex.map, bumpMap: sandTex.bump, bumpScale: .35, roughness: .95 });
+  // 터널 속에는 모래가 없다(2026-12-31) — 뒤로 갈수록 높아지는 모래가 유리를 뚫고 들어와 바닥 길을 반이나 덮었다. (반지름, 뒤 끝 z), 반지름 0 이면 안 자른다
+  const cutAt = { value: new T.Vector2(0, 0) }, cuts = artTier >= TUNNEL_TIER && artTier < DOME_TIER;
+  sand.customProgramCacheKey = () => `aqua-sand-${cuts ? "tunnel" : "whole"}`; // 글자가 같은 함수라 단계를 넘길 때 옛 프로그램을 다시 쓰지 않게
   sand.onBeforeCompile = shader => {
+    if (cuts) shader.uniforms.aquaTunnel = cutAt;
     shader.uniforms.aquaTime = time;
     shader.uniforms.aquaClarity = WATER_LIGHT.aquaClarity;
     bindWater(shader.uniforms);
@@ -357,18 +361,27 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
         vAquaW=(modelMatrix*vec4(position,1.)).xyz;
         vMapUv=vAquaW.xz*${SAND_TILE}; vBumpMapUv=vMapUv;`)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 aquaS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));vAquaN=normalize(normal/aquaS);");
-    shader.fragmentShader = `varying vec3 vAquaW; varying vec3 vAquaN; uniform float aquaTime; uniform float aquaClarity; uniform float aquaShore; float aquaFilm=0.; float aquaWet=0.; vec2 aquaRip=vec2(0.);\n${CAUSTIC_GLSL}\n${SWASH_GLSL}\n${shader.fragmentShader}`
-      .replace("#include <color_fragment>", `#include <color_fragment>
+    shader.fragmentShader = `varying vec3 vAquaW; varying vec3 vAquaN; uniform float aquaTime; uniform float aquaClarity; uniform float aquaShore;${cuts ? " uniform vec2 aquaTunnel;" : ""} float aquaFilm=0.; float aquaWet=0.; vec2 aquaRip=vec2(0.);\n${CAUSTIC_GLSL}\n${SWASH_GLSL}\n${shader.fragmentShader}`
+      .replace("#include <color_fragment>", `#include <color_fragment>${cuts ? `
+        if(vAquaW.z>aquaTunnel.y&&length(vec2(vAquaW.x,(vAquaW.y-(${WORLD.floor.toFixed(3)}))*${(TUNNEL_R / TUNNEL_H).toFixed(4)}))<aquaTunnel.x)discard;` : ""}
         float hw=vAquaW.y-aquaTop;
         vec3 wide1=texture2D(aquaWaveMap,vAquaW.xz*.021).rgb;float wide2=texture2D(aquaWaveMap,vAquaW.xz*.083+.31).b;
         vec3 coarse=texture2D(map,vMapUv*.29+vec2(.37,.71)).rgb;
         diffuseColor.rgb*=mix(vec3(1.),coarse*1.75,.45)*mix(.80,1.14,wide1.b)*mix(.90,1.08,wide2);
         float dryK=aquaShore*smoothstep(.0,.35,hw);
         float ph=vAquaW.z*2.5+(wide1.r-.5)*9.+(wide2-.5)*4.+vAquaW.x*.22;
+        // dry sand: paler and less yellow than the seabed, with the slopes of the dunes turning away from the light
+        float duneSun=dot(normalize(vAquaN),normalize(vec3(-.62,.62,.38)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(dot(diffuseColor.rgb,vec3(.33,.5,.17))),diffuseColor.rgb,.70)*vec3(1.02,.985,.95)*mix(.56,1.04,smoothstep(.12,.80,duneSun)),dryK);
         float am=mix(.34,.10,dryK)*smoothstep(.30,.62,wide2+.15);
         aquaRip=vec2(cos(ph)*.12,cos(ph)+.35*cos(ph*2.+.6))*am;
         diffuseColor.rgb*=1.-.10*(1.-dryK)*(.5-.5*sin(ph))*am*2.;
         float steep=1.-smoothstep(.50,.74,vAquaN.y);
+        // ripple marks of the seabed: narrow crests and wide troughs that wander and fork, in patches; gone before they get finer than a pixel
+        float rq=vAquaW.z*8.6+vAquaW.x*2.3+(wide1.r-.5)*24.+(wide2-.5)*6.5,rs=sin(rq*.5),rh=1.-abs(rs);
+        float rk=(1.-smoothstep(.7,2.1,fwidth(rq)))*(1.-steep)*smoothstep(.10,-.30,hw)*mix(.35,1.,smoothstep(.34,.60,wide1.g));
+        aquaRip+=vec2(.27,1.)*cos(rq*.5)*(-rs/(abs(rs)+.12))*.42*rk;
+        diffuseColor.rgb*=1.+(rh*rh-.30)*.50*rk;
         vec3 bank=mix(vec3(.16,.16,.15)*(.6+.8*wide2),diffuseColor.rgb*vec3(.58,.55,.50),smoothstep(-.25,.0,hw));
         diffuseColor.rgb=mix(diffuseColor.rgb,bank,steep*aquaShore);
         if(aquaShore>.5&&hw>-.5){
@@ -379,9 +392,11 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
           float dry=smoothstep(hi+.05,hi+.34,hw)*(1.-steep);
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.42,1.36,1.24),dry);
           diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.585,.56),max(aquaWet,smoothstep(-.5,.0,hw)*(1.-over)*.35));
-          float l1=texture2D(aquaWaveMap,vAquaW.xz*.21+vec2(.012,.0)*aquaTime).a,l2=texture2D(aquaWaveMap,vAquaW.zx*.47-vec2(.0,.016)*aquaTime).a;
+          vec2 fq=vAquaW.xz+(vec2(wide2,texture2D(aquaWaveMap,vAquaW.zx*.19).b)-.5)*2.6;
+          float l1=texture2D(aquaWaveMap,fq*.37+vec2(.012,.0)*aquaTime).a,l2=texture2D(aquaWaveMap,fq.yx*.83-vec2(.0,.016)*aquaTime).a;
+          float torn=smoothstep(.36,.66,texture2D(aquaWaveMap,vAquaW.xz*.13+vec2(.006,-.004)*aquaTime).b*.6+wide2*.4);
           float lace=l1*.6+l2*.4,edge=exp(-pow((hw-sw+.02)/(.022+.02*wide2),2.)),back=smoothstep(sw-.26,sw-.02,hw)*aquaFilm;
-          float foam=over*(1.-steep)*clamp(edge*(.60+.60*lace)+back*smoothstep(.20,.70,lace)*.72,0.,1.);
+          float foam=over*(1.-steep)*clamp(edge*(.40+.75*lace)*(.62+.38*torn)+back*smoothstep(.34,.80,l1*l2*1.6)*(.18+.62*torn),0.,1.);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.95,.96),foam*.92);aquaFilm*=1.-foam;
         }`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -593,8 +608,8 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
   // 수면 밑면(2026-12-05) — 물속에서 올려다보는 면만. 위에서 보는 수면은 후처리(post.ts)가 굴절 · 하늘 비침까지 그린다.
   //  물결의 기울기(waves.ts)로 시선을 꺾어 본다: 가파르게 올려다보면 하늘이 보이고(스넬의 창), 비스듬하면 물속을 비추는 거울이다 — 물결이 일렁일 때마다 그 경계가 부서져 빛 조각이 된다(sparkle)
   const water = new T.ShaderMaterial({ transparent: true, side: T.BackSide, forceSinglePass: true, depthWrite: false, uniforms: { aquaTime: time, aquaWaveMap: { value: waterMaps().wave }, sunDir: { value: SUN_DIR }, tint: { value: new T.Color(theme.top) }, low: { value: new T.Color(theme.water) } },
-    vertexShader: "varying vec3 vWorld;uniform float aquaTime;void main(){vec3 p=position;p.z+=sin(p.x*2.4+aquaTime*1.1)*.016+cos(p.y*3.2-aquaTime*.85)*.012+sin((p.x+p.y)*4.6+aquaTime*1.6)*.006;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec3 vWorld;uniform float aquaTime;uniform sampler2D aquaWaveMap;uniform vec3 sunDir;uniform vec3 tint;uniform vec3 low;
+    vertexShader: "varying vec3 vWorld;varying vec2 vEdge;uniform float aquaTime;void main(){vEdge=uv;vec3 p=position;p.z-=.16*smoothstep(.95,1.,uv.y);p.z+=sin(p.x*2.4+aquaTime*1.1)*.016+cos(p.y*3.2-aquaTime*.85)*.012+sin((p.x+p.y)*4.6+aquaTime*1.6)*.006;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: `varying vec3 vWorld;varying vec2 vEdge;uniform float aquaTime;uniform sampler2D aquaWaveMap;uniform vec3 sunDir;uniform vec3 tint;uniform vec3 low;
       ${WAVE_GLSL}
       void main(){
         vec3 v=normalize(cameraPosition-vWorld);float dist=length(cameraPosition-vWorld),far=smoothstep(16.,90.,dist);
@@ -608,7 +623,9 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
         vec3 mirror=mix(low*1.1,tint*.72,smoothstep(.25,.8,h+s.x*.25));
         float sparkle=pow(clamp(dot(normalize(vec3(s.x,.42,s.y)),normalize(vec3(-sunDir.x,.5,-sunDir.z))),0.,1.),22.);
         vec3 c=mix(mirror,skyC,win)+mix(tint,vec3(1.,1.,.96),.6)*sparkle*.75;
-        float alpha=clamp(.93+win*.03+sparkle*.1,0.,.97); // 열린 바다(2026-12-24) — 창 밖(비스듬히 본 수면)은 물속을 비추는 거울이라 뒤 하늘이 비치면 안 된다. 예전 값(.50 · 멀수록 .72 배)은 먼 수면 뒤로 밝은 하늘이 새어 수평으로 흰 띠가 섰다
+        // water swallows contrast with distance: the ceiling melts into the blue before its mesh ends, instead of stopping at a ruled line
+        float melt=max(smoothstep(.34,.90,vEdge.y),smoothstep(.34,.06,vEdge.x))*smoothstep(6.,26.,dist);c=mix(c,mix(low,tint,.46)*1.02,melt);
+        float alpha=clamp(.93+win*.03+sparkle*.1+melt*.04,0.,.97); // 열린 바다(2026-12-24) — 창 밖(비스듬히 본 수면)은 물속을 비추는 거울이라 뒤 하늘이 비치면 안 된다. 예전 값(.50 · 멀수록 .72 배)은 먼 수면 뒤로 밝은 하늘이 새어 수평으로 흰 띠가 섰다
         gl_FragColor=vec4(c,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -799,7 +816,7 @@ export function makeHabitat(tierInput: number, opts: { anisotropy?: number; stil
   if (!BUILTIN_PROPS) for (const o of [...root.children]) if (BUILTIN_PROP_NAMES.includes(o.name)) { root.remove(o); o.traverse((m) => { if (m instanceof T.Mesh || m instanceof T.Points) { m.geometry.dispose(); } }); }
   // 깊이에 따라 잃는 빛 — 큰 수조일수록 깊다. 붉은빛이 먼저 사라진다. 2026-12-30 — .92 · .40 · .20 은 바닥 모래 · 물고기 색을 회녹색으로 죽였다(맑은 얕은 바다가 아니라 흐린 물) → 붉은빛을 덜 잃는다
   const depthK = Math.min(1.6, .28 + .28 * axes.tall), loss = [.60 * depthK, .24 * depthK, .13 * depthK] as const;
-  return { root, floor, heightAt, sea: { top: SURFACE_Y, shore: !!beach, loss }, setSeaColors(deep, shallow) { seaside?.setColors(deep, shallow); }, ...(beach ? { shoreX, beachRest: { x: 5.8, top: BEACH_TOP, right: BEACH_RIGHT_X } } : {}), setWater(cleanliness) {
+  return { root, floor, heightAt, cutTunnel(back) { cutAt.value.set(back === null ? 0 : TUNNEL_R + TUNNEL_SKIN, back ?? 0); }, sea: { top: SURFACE_Y, shore: !!beach, loss }, setSeaColors(deep, shallow) { seaside?.setColors(deep, shallow); }, ...(beach ? { shoreX, beachRest: { x: 5.8, top: BEACH_TOP, right: BEACH_RIGHT_X } } : {}), setWater(cleanliness) {
     // 물이 갈리는 동안 프레임마다 불린다 — 색을 새로 만들지 않는다(2026-11-12)
     const murk=clamp((60-cleanliness)/100,0,.55);
     backdrop.uniforms.murk.value=murk;

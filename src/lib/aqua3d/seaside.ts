@@ -6,6 +6,7 @@
  *   ④ 바다 단면 — 앞유리와 나란한 자리에서 잘린 물. 옆으로 갈수록 어둠에 묻힌다
  *  전부 움직이지 않는 그물 + 물 시계로 도는 셰이더라 프레임마다 CPU 일이 없다. 셰이더 원문은 ASCII 만. */
 import * as T from "three";
+import { duneRise, makeDuneGrass } from "./dunes.ts";
 import { WORLD, clamp } from "./world.ts";
 import { SUN_DIR, WAVE_GLSL, waterMaps } from "./waterlight.ts";
 
@@ -17,9 +18,20 @@ export const SEA_FAR = 320;
 export const SKY_VERT = "varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}";
 export const SKY_FRAG = `varying vec3 vDir;uniform vec3 sunDir;uniform vec3 room;uniform sampler2D tWave;uniform float aquaTime;
 ${WAVE_GLSL}
+float skyPuff(vec2 p){return texture2D(tWave,p*vec2(6.,.52)).b*.48+texture2D(tWave,p*vec2(16.,1.37)+.37).b*.28+texture2D(tWave,p*vec2(39.,3.3)+.11).b*.16+texture2D(tWave,p*vec2(97.,8.1)+.23).b*.08;}
 void main(){vec3 d=normalize(vDir);vec3 c=aquaSkyLight(vec3(d.x,max(d.y,0.),d.z),sunDir);
 if(d.y>.015){vec2 q=d.xz/(d.y+.16);float n=texture2D(tWave,q*.055+vec2(.0011,.0004)*aquaTime).b*.6+texture2D(tWave,q*.15-vec2(.0016,.0003)*aquaTime).b*.28+texture2D(tWave,q*.41).b*.12;
 float k=smoothstep(.50,.74,n)*smoothstep(.015,.2,d.y);c=mix(c,mix(vec3(.86,.91,.95),vec3(1.06,1.05,1.02),smoothstep(.55,.85,n)),k*.75);}
+// horizon cumulus bank: the beach camera only sees the first few degrees above the sea, where the layer above is squashed into haze.
+c=mix(c,vec3(.17,.43,.78),smoothstep(-.02,.26,d.y)*.80);
+if(d.y>0.&&d.y<.30){
+// az in turns, whole repeats per turn: no seam behind the viewer. az2 is the same angle cut on the other side, for the pixels on the cut.
+float az=atan(d.x,-d.z)*.15915494,az2=atan(-d.x,d.z)*.15915494+.5;if(fwidth(az)>fwidth(az2)+.001)az=az2;az+=aquaTime*.000143;
+float h1=texture2D(tWave,vec2(az,.37)).b*.62+texture2D(tWave,vec2(az*4.+.4,.81)).b*.38;
+float H=mix(.030,.205,smoothstep(.36,.66,h1));vec2 p=vec2(az,d.y*3.1);
+float n=skyPuff(p);float n2=skyPuff(p+vec2(.0025,.055));
+float t=d.y/H;float k=smoothstep(.0,.055,n-mix(.30,.70,t))*smoothstep(.002,.022,d.y)*(1.-smoothstep(.85,1.15,t));
+float lit=clamp(.34+(n-n2)*4.6+t*.52,0.,1.);c=mix(c,mix(vec3(.52,.62,.74),vec3(1.10,1.08,1.04),lit),k*.94);}
 c+=vec3(1.,.95,.82)*smoothstep(.9992,.9997,dot(d,sunDir))*2.;
 float low=smoothstep(-.16,-.30,d.y);c=mix(c,room,low);
 gl_FragColor=vec4(c,1.);
@@ -30,7 +42,7 @@ gl_FragColor=vec4(c,1.);
 /** 물가 거품 · 얕은 물 — 수조 안(post.ts)과 같은 식. dep = 그 자리 물 깊이(월드) */
 export const SEA_VERT = `attribute float aDepth;attribute float aFront;varying vec3 vW;varying float vDep;uniform float uFrontZ;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vDep=aDepth;if(aFront>.5&&cameraPosition.z>uFrontZ)w.y=-1e5;gl_Position=projectionMatrix*viewMatrix*w;}`;
-export const SEA_FRAG = `varying vec3 vW;varying float vDep;uniform sampler2D tWave;uniform float aquaTime;uniform vec3 sunDir;uniform vec3 deep;uniform vec3 shallow;
+export const SEA_FRAG = `varying vec3 vW;varying float vDep;uniform sampler2D tWave;uniform float aquaTime;uniform vec3 sunDir;uniform vec3 deep;uniform vec3 shallow;uniform float uFar0;
 ${WAVE_GLSL}
 void main(){vec3 V=cameraPosition-vW;float dist=length(V);V/=dist;if(V.y<0.)discard;float far=smoothstep(14.,90.,dist);
 vec2 s=aquaSlope(tWave,vW.xz,aquaTime,far);vec3 n=normalize(vec3(-s.x*.75,1.,-s.y*.75));
@@ -40,7 +52,8 @@ vec3 c=mix(body,aquaSkyLight(R,sunDir),F);a=max(a,F);
 c+=aquaGlint(R,sunDir);
 float foam=aquaFoam(tWave,vW.xz,s,vDep,aquaTime)*step(-.02,vDep);
 c=mix(c,vec3(.90,.95,.97),foam*.85);a=max(a,foam*.85)*smoothstep(-.06,.0,vDep);
-float h=smoothstep(${SEA_HAZE[0].toFixed(1)},${SEA_HAZE[1].toFixed(1)},dist);c=mix(c,aquaSkyLight(vec3(-V.x,0.,-V.z),sunDir),h);a=mix(a,1.,h);
+// the whole-sea view stands far back: measure the haze from where the sea starts, not from the camera, or the entire surface washes out.
+float back=max(0.,cameraPosition.z-uFar0);float h=smoothstep(${SEA_HAZE[0].toFixed(1)}+back,${SEA_HAZE[1].toFixed(1)}+back,dist);c=mix(c,aquaSkyLight(vec3(-V.x,0.,-V.z),sunDir),h);a=mix(a,1.,h);
 gl_FragColor=vec4(c,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -82,13 +95,18 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   };
   // 수조 뒤(z < -3)의 둑 비탈(수조 v2 다듬기, 2026-12-24) — 암벽 자리의 높이 차가 그대로 뒤로 이어져 물속에서 보면 곧게 선 평평한 모래 벽이었다.
   //  뒤로 갈수록 옆(x)으로 넓게 고르게 해 완만한 비탈로 푼다. 수조 바로 뒤(d = 0)는 그대로라 암벽과 이어진다. 먼 바다(ext)에서만
-  const outside = (x: number, z: number) => {
+  const slope = (x: number, z: number) => {
     if (!opts.ext || z >= -3) return outsideRaw(x, z);
     const w = Math.min((-3 - z) * sz * 0.5, 30) / sx / 3;
     if (w < 1e-4) return outsideRaw(x, z);
     let s = 0; for (let i = -3; i <= 3; i++) s += outsideRaw(x + i * w, z) * (4 - Math.abs(i));
     return s / 16;
   };
+  // 해변 뒤 모래언덕(2026-12-31, dunes.ts) — 수조 밖(z < -3)만. 앞 수조 끝이 뭍인 자리에서만 솟는다
+  const land = (x: number) => { const h = bed(clamp(x, -5, beachRight), -3) - top; return clamp(h / 0.16, 0, 1) * (1 - clamp((x - beachRight) * sx / 9, 0, 1)); };
+  /* 옆으로 고르게 푼 뭍 — 암벽 끝에서 언덕이 칼로 자른 듯 서지 않게 6칸(월드)에 걸쳐 낮아진다 */
+  const inland = (x: number) => { let s = 0; for (let i = -3; i <= 3; i++) s += land(x - (2 - i) * 1.7 / sx); return (s / 7) ** 1.5; };
+  const outside = (x: number, z: number) => (z >= -3 ? slope(x, z) : slope(x, z) + duneRise(x * sx, (-3 - z) * sz, inland(x)) / sy);
 
   // ① 하늘
   const sky = new T.Mesh(new T.IcosahedronGeometry(1, 3), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: true, fog: false, uniforms: { sunDir: { value: SUN_DIR }, room: { value: room }, tWave: { value: wave }, aquaTime: time }, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG }));
@@ -114,7 +132,7 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("aDepth", new T.Float32BufferAttribute(dep, 1)); g.setAttribute("aFront", new T.Float32BufferAttribute(front, 1)); g.setIndex(idx);
   const seaMat = new T.ShaderMaterial({ transparent: true, depthWrite: true, side: T.DoubleSide, forceSinglePass: true, fog: false,
-    uniforms: { tWave: { value: wave }, aquaTime: time, sunDir: { value: SUN_DIR }, deep: { value: new T.Color(0x0a3a55) }, shallow: { value: new T.Color(0x4db8d4) }, uFrontZ: { value: 3 * sz } }, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG });
+    uniforms: { tWave: { value: wave }, aquaTime: time, sunDir: { value: SUN_DIR }, deep: { value: new T.Color(0x0a3a55) }, shallow: { value: new T.Color(0x4db8d4) }, uFrontZ: { value: 3 * sz }, uFar0: { value: 3 * sz + 28 } }, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG });
   const sea = new T.Mesh(g, seaMat); sea.name = "open-sea"; sea.frustumCulled = false; sea.raycast = () => {}; sea.renderOrder = 1;
   group.add(sea);
 
@@ -131,6 +149,7 @@ export function makeSeaside(opts: { bed: (x: number, z: number) => number; top: 
   const bar = new T.BufferGeometry(); bar.setAttribute("position", new T.Float32BufferAttribute(q, 3)); bar.setAttribute("uv", new T.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); bar.setIndex(qi); bar.computeVertexNormals();
   const spit = new T.Mesh(bar, sand); spit.name = "sand-spit"; spit.raycast = () => {};
   group.add(spit);
+  if (opts.ext) group.add(makeDuneGrass({ ground: outside, land, x0: 1.5, x1: spitEnd, scale: opts.scale, time, sand: (opts.sand as T.MeshStandardMaterial).color }));
 
   // ④ 바다 단면 — 앞유리와 나란히(확장 해변 앞 가장자리는 수면 아래로 잠겨 바다 단면 뒤로 매끈히 숨는다)
   //  2026-12-22 — 물빛 한 장이라 해변을 위에서 보면 모래 앞에 회청색 벽이 선 것처럼 보였다. 잘린 자리의 모래 높이(aBed)를 기둥마다 실어 그 아래는 모래층, 위만 물로 그린다(그리기 1번 그대로)

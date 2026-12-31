@@ -19,7 +19,7 @@ export const HOP_SLOT_S = 6, HOP_ODDS = 0.7;
 export function seeded(key: string): () => number { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 export type WhaleModel = { root: T.Group; move: (time: number, effort: number) => void };
 export class SeaLife {
-  root = new T.Group(); private strips: { mesh: T.Mesh; lane: Lane | null }[] = []; private flowU = { uT: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) } }; private boats = new Map<number, BoatModel>(); private met = new Map<number, number>();
+  root = new T.Group(); private strips: { mesh: T.Mesh; lane: Lane | null }[] = []; private flowU = { uT: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) }, uNet: { value: null as T.Texture | null } }; private boats = new Map<number, BoatModel>(); private met = new Map<number, number>();
   /* 오가는 배는 종류마다 한 척만 짓고(크루즈는 개발 PC 에서도 61ms) 나머지는 그 배를 복사한다(0.1ms 안). 멀어진 배는 버리지 않고 남겨 다시 쓴다.
      원본은 앱을 열 때 모두 짓는다(prime). 1,400m 안에서 짓는 줄은 그래도 빠진 종류가 있을 때의 안전망이다 [사용자: "낚시할떄 렉걸리지는 부분좀 없애줘"] */
   private proto = new Map<string, BoatModel>(); private spare = new Map<string, BoatModel[]>(); warm: ((o: T.Object3D) => void) | null = null;
@@ -27,9 +27,13 @@ export class SeaLife {
   /** 놓인 물길을 따라 흐르는 물살 */
   course: Lane[] = []; whales: WhaleModel[] = []; private slot: (string | null)[] = [null, null]; private saw = new Set<string>(); private forced: Whale | null = null; private last = { x: 0, z: 0, heading: 0 }; ferries: Ferry[] = [];
   private spray: Spray; private low: boolean; private on: { meet: (boat: string) => void; whale: () => void };
-  constructor(spray: Spray, low: boolean, on: { meet: (boat: string) => void; whale: () => void }) {
-    this.spray = spray; this.low = low; this.on = on;
-    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.flowU, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: T.DoubleSide, vertexShader: `attribute vec3 aA; varying vec3 vA; varying float vD; void main(){ vA=aA; vD=length((modelViewMatrix*vec4(position,1.)).xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vA; varying float vD; uniform float uT; uniform vec3 uTint; void main(){ float x=abs(vA.x); float s=fract((vA.y+x*13.)/26.-uT*.62); float ch=smoothstep(.0,.05,s)*smoothstep(.44,.36,s)*smoothstep(.8,.7,x); float tail=smoothstep(.0,.4,s)*smoothstep(1.,.4,s)*smoothstep(.8,.5,x); float side=smoothstep(.8,.86,x)*smoothstep(1.,.94,x)*(.6+.4*sin(vA.y*.34-uT*${glslRate(7)})); float a=(ch*.78+side*.75+tail*.16+.14*smoothstep(1.,.6,x))*vA.z*mix(.3,1.,smoothstep(8.,34.,vD)); if(a<.01)discard; gl_FragColor=vec4(mix(vec3(.25,.95,1.),vec3(.93,1.,1.),ch)*(uTint*.6+.4),a);
+  constructor(spray: Spray, net: T.Texture, low: boolean, on: { meet: (boat: string) => void; whale: () => void }) {
+    this.spray = spray; this.flowU.uNet.value = net; this.low = low; this.on = on;
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.flowU, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, side: T.DoubleSide, vertexShader: `attribute vec3 aA; varying vec3 vA; varying float vD; void main(){ vA=aA; vD=length((modelViewMatrix*vec4(position,1.)).xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vA; varying float vD; uniform float uT; uniform vec3 uTint; uniform sampler2D uNet; void main(){ float x=abs(vA.x);
+ // running water, not a painted arrow: foam lace stretched along the flow, thicker inside arrow-shaped pulses so the way it runs still reads
+ float n=texture2D(uNet,vec2(vA.x*1.7,vA.y*.052-uT*${glslRate(0.84, 1)})).b*.62+texture2D(uNet,vec2(vA.x*.9+.37,vA.y*.021-uT*${glslRate(0.34, 1)})).b*.38;
+ float s=fract((vA.y+x*13.)/26.-uT*.62); float ch=smoothstep(.0,.1,s)*smoothstep(.56,.26,s)*smoothstep(.92,.6,x); float side=smoothstep(.62,.88,x)*smoothstep(1.,.9,x)*(.75+.25*sin(vA.y*.34-uT*${glslRate(7)})); float need=ch*.66+side*.42+.2*smoothstep(1.,.5,x);
+ float fo=smoothstep(1.-need,1.36-need,n); float a=(fo*(.5+.4*ch)+.2*smoothstep(1.,.5,x))*vA.z*mix(.45,1.,smoothstep(8.,34.,vD)); if(a<.01)discard; gl_FragColor=vec4(mix(vec3(.12,.62,.7),vec3(.95,1.,1.),fo)*(uTint*.62+.34),a);
 #include <colorspace_fragment>
 
 }` });
