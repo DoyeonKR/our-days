@@ -95,7 +95,7 @@ test("한 방 — 사람 상한은 그대로(넘치면 늦게 온 사람부터 �
   assert.equal(SHARD_CAP, 8); assert.equal(HEAR_RANGE, BOAT_RANGE);
   assert.ok(sea.includes("if (!peer || !e || tooFar(peer) || now - (heardE.get(o.t) ?? 0) < HEAR_EVERY_MS) return;"), "몸짓");
   assert.ok(sea.includes("if ((!said && !b) || (said && tooFar(peer))) return;"), "말은 가까이서만 · 자랑은 거리와 상관없이");
-  assert.ok(sea.includes("return !!me && Math.hypot(p.track.shown.x - me.pos.x, p.track.shown.z - me.pos.z) > HEAR_RANGE;"), "내 자리를 모르면 듣는다");
+  assert.ok(sea.includes("const q = p.at(); return !!me && Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > HEAR_RANGE;"), "내 자리를 모르면 듣는다");
   // 먼 사람의 자랑엔 축하 단추를 띄우지 않는다 — 축하 말이 거기까지 안 닿는데 '보냈어요'라고 하지 않게
   assert.ok(sea.includes("...(b && tooFar(peer) ? { far: true } : {})"));
   assert.ok(src("../components/VoyageGame.tsx").includes("if (!h.far) setCheer({ t: h.t, n: h.n, id: Date.now() });"));

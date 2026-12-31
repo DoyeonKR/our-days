@@ -10,8 +10,8 @@ const V = src("../components/VoyageGame.tsx"), OLD = src("../components/FishingG
 test("대결 중 — 결과 카드엔 닻 올리기가 없고, 아래 줄 닻 버튼은 한 번 더 묻는다", () => {
   assert.match(V, /const duelLive = duelK === "linking" \|\| duelK === "count" \|\| duelK === "play" \|\| duelK === "end"/);
   // 실패 카드 · 결과 카드 셋 모두 대결 중엔 주 버튼 하나만
-  assert.equal((V.match(/\{duelLive \? <ActionButton main wide onClick=\{again\}>/g) ?? []).length, 3);
-  assert.match(V, /className="voy-round" onClick=\{\(\) => void sailSafe\(\)\}><AnchorIcon \/><small>닻 올리기/);
+  assert.equal((V.match(/\{stay \? <ActionButton main wide onClick=\{again\}>/g) ?? []).length, 3); assert.ok(V.includes("const stay = duelLive || seated;"), "대결 중 · 남의 배에 탄 동안엔 이 화면이 닻을 올리지 않는다");
+  assert.match(V, /className="voy-round" style=\{seated \? \{ visibility: "hidden" \} : undefined[^}]*\} onClick=\{\(\) => void sailSafe\(\)\}><AnchorIcon \/><small>닻 올리기/);
   assert.match(V, /const sailSafe = async \(\) => \{ if \(duelLive && !\(await ask\(/);
   assert.ok(!/className="voy-round" onClick=\{sailOn\}/.test(V), "아래 줄 닻 버튼이 묻지 않고 바로 떠난다");
 });

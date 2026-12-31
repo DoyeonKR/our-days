@@ -86,7 +86,7 @@ test("낚시 중 · 움직임 줄이기 — 널빤지와 큰 물방울이 화면
 test("보호 — 주인 겨루기 · 돕는 중 · 대결 · 옷 갈아입기 · 가라앉는 중엔 닿아도, 소식이 와도 아무 일 없다 · 자동 항해도", () => {
   const scene = readFileSync(new URL("./voyage3d/scene.ts", import.meta.url), "utf8"), safe = /const ramSafe = \(\) => ([^;]+);/.exec(scene)?.[1] ?? "";
   for (const k of ["gunGuard", "duelSpec", "dressing", "showing", "sinkT >= 0", '"landed"']) assert.ok(safe.includes(k), k);
-  assert.ok(scene.includes("if (!ramOn || auto || ramSafe() || !others.root.visible) { bumper.rest(); return; }"), "내 화면에서 닿은 것");
+  assert.ok(scene.includes("if (!ramOn || auto || tow || ramSafe() || !others.root.visible) { bumper.rest(); return; }"), "내 화면에서 닿은 것");
   assert.ok(scene.includes("if (auto || ramSafe() || !bumper.fresh(e.from, t)) return false;"), "소식으로 받힌 것");
 });
 

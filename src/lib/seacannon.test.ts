@@ -49,8 +49,8 @@ test("배마다 체력 — 비싼 배일수록 많다. 고쳐지는 데 걸리�
 test("체력 소식 — 위치 소식의 q 한 칸(백분율)으로만 나간다. 자리 값(p)의 모양은 그대로라 옛 화면이 배를 놓치지 않는다", () => {
   const sea = bare(src("./useSea.ts")), room = bare(src("./searoom.ts")), sc = bare(src("./voyage3d/scene.ts")), ot = bare(src("./voyage3d/others.ts")), vg = bare(src("../components/VoyageGame.tsx"));
   assert.ok(room.includes("if (!Array.isArray(v) || v.length !== 4 ||"), "옛 화면은 자리 값이 네 칸이 아니면 버린다 — p 는 늘리지 않는다");
-  assert.ok(sea.includes('const q = gunOn && typeof me.hp === "number" ? me.hp : undefined, d = q !== undefined && q < 100 ? me.wd ?? "" : "", mark = q === undefined ? "" : `${q}${d}`;'), "스위치가 꺼져 있으면 싣지 않는다"); assert.ok(sea.includes('const hpDue = q !== undefined && mark !== hpSent && mono - hpAt > 800, qq = q !== undefined ? { q, ...(d ? { d } : {}) } : {};'), "구멍 자리(d)는 다쳤을 때만 싣는다");
-  assert.ok(sea.includes("|| !!me.pod !== podSent || hpDue))") && sea.includes("else if (!go && (moving || hpDue))"), "서 있는 배(닻 · 낚시)도 체력이 바뀌면 한 번 보낸다");
+  assert.ok(sea.includes('const q = gunOn && !me.rider && typeof me.hp === "number" ? me.hp : undefined, d = q !== undefined && q < 100 ? me.wd ?? "" : "", mark = q === undefined ? "" : `${q}${d}`;'), "스위치가 꺼져 있으면 싣지 않는다"); assert.ok(sea.includes('const hpDue = q !== undefined && mark !== hpSent && mono - hpAt > 800, qq = q !== undefined ? { q, ...(d ? { d } : {}) } : {};'), "구멍 자리(d)는 다쳤을 때만 싣는다");
+  assert.ok(sea.includes("|| !!me.pod !== podSent || hpDue))") && sea.includes("else if (!go && !me.rider && (moving || hpDue))"), "서 있는 배(닻 · 낚시)도 체력이 바뀌면 한 번 보낸다");
   assert.ok(sea.includes('{ const q = readPct(ox.q); if (q !== null) { peer.hp = q; peer.wd = q >= 100 ? "" : readWounds(ox.d) ?? ""; } }'), "받은 값은 0~100 정수만"); assert.ok(sea.includes("peer.sk = { at: sent - r.e, roll: r.r }; peer.hp = 0;"));
   assert.ok(sea.includes("hpSent = \"\";"), "새로 온 사람에게도 한 번 더");
   assert.ok(sc.includes("hull: Hull = newHull(0, false, boatHp(boat.key))") && sc.includes("boat = b; hull = hullSwap(hull, boatHp(b.key));"), "체력은 타는 배가 정한다 · 갈아타면 비율 유지");
@@ -91,10 +91,10 @@ test("받은 포탄 — 아는 사람이 · 아는 사람(또는 나)에게 · �
 test("장면 — 체력과 가라앉기는 맞은 사람만 정하고, 안 맞는 때가 정해져 있다", () => {
   const sc = bare(src("./voyage3d/scene.ts"));
   assert.ok(sc.includes('const gunSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || hullSafe(hull, t) || inHarbor(s.x, s.z) || (mode === "fish" && round.phase === "landed");'));
-  assert.ok(sc.includes('const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;'), "쏘는 건 항해 중에만");
+  assert.ok(sc.includes('const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec || (!!ride && ride.drive)'), "쏘는 건 항해 중에만 · 둘이 타면 옆 사람만");
   // 도전 횟수 · 저장이 걸린 판(주인 · 받쳐 주기 · 이무기의 못)은 화면이 알려 준다 — 쏘지도 맞지도 않는다
   const shell = src("../components/VoyageGame.tsx");
-  assert.ok(shell.includes("const gunGuard = !!raidKey || C.helping || pond || R.opening || BR.landing;"));
+  assert.ok(shell.includes("const gunGuard = !!raidKey || !!T.view || C.helping || pond || R.opening || BR.landing;"), "대물에 끌려가는 동안도(2026-12-31) — 바위를 피하느라 못 피한다");
   assert.ok(shell.includes("g.setCannon(gunRef.current); g.setGunGuard(guardRef.current);"), "장면을 다시 지어도 보호가 이어진다");
   assert.ok(sc.includes("if (e.mine && e.hit) { gunHit(e.from, K); return; }"), "나를 겨눈 명중만 내 몸을 깎는다"); assert.ok(sc.includes("hull = hullHit(hull, t, K.dmg);"), "깎이는 칸 수는 쏜 대포가 정한다");
   assert.ok(sc.includes('if (fishing) { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; }'), "낚시 중이면 닻을 올린 것과 같은 정리 뒤 가라앉는다");
@@ -110,5 +110,5 @@ test("낚시 판 규칙은 대포를 모른다 · 소리를 내지 않는다", (
   for (const f of ["./voyageround.ts", "./fishingmodes.ts"]) assert.equal(/cannon|seacannon|gun/i.test(bare(src(f))), false, f);
   for (const f of ["./seacannon.ts", "./voyage3d/cannon.ts"]) assert.equal(/Audio|\.play\(|AudioContext|\.mp3|\.ogg|\.wav/.test(src(f)), false, f);
   const game = src("../components/VoyageGame.tsx"); assert.equal(/new Audio|AudioContext/.test(game), false);
-  assert.ok(game.includes("{seen.gunHp >= 0 && <button type=\"button\" className={`voy-cannon"), "스위치가 꺼지면 버튼도 없다");
+  assert.ok(game.includes("{seen.gunHp >= 0 && !(ride && ride.drive) && <button type=\"button\" className={`voy-cannon"), "스위치가 꺼지면 버튼도 없다");
 });

@@ -100,7 +100,7 @@ test("대결 상대 배 — 가까이 보는 모델로 바꾸고 돛을 접고 �
   assert.match(others, /if \(o\.t === cap\.focus && !s\.own\) this\.closeUp\(s, o\.b\);/);
   assert.match(others, /private closeUp\(s: Slot, key: string\) \{\n\s+const old = s\.boat, nb = makeBoat\(key\);/);
   assert.match(others, /this\.untrim\(s\);[^\n]*this\.life\.give\(old\);/, "빌린 배는 처음 모양으로 돌려준다");
-  assert.match(others, /if \(s\.own\) disposeTree\(s\.boat\.root\); else this\.life\.give\(s\.boat\);/);
+  assert.match(others, /if \(s\.own\) disposeTree\(s\.boat\.root\); else if \(!s\.seat\) this\.life\.give\(s\.boat\);/);
   assert.match(others, /this\.trim\(s, o\.s === "fish" \|\| isFocus \|\| !!o\.fishing\?\.\(\), isFocus, dt, !!cap\.still\);/, "낚시하는 배는 돛을 접는다");
   const drop = others.slice(others.indexOf("private drop(tag: string, s: Slot) {"));
   assert.ok(drop.indexOf("this.untrim(s);") > 0 && drop.indexOf("this.untrim(s);") < drop.indexOf("this.life.give(s.boat)"));

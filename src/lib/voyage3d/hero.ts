@@ -31,7 +31,7 @@ function bend(l: Limb, a: T.Vector3, b: T.Vector3, pole: T.Vector3) {
   const c = Math.max(-1, Math.min(1, (l.l1 ** 2 + d ** 2 - l.l2 ** 2) / (2 * l.l1 * Math.max(d, 1e-4)))), h = l.l1 * Math.sqrt(1 - c * c); K.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); const e = A.copy(a).addScaledVector(D, l.l1 * c).addScaledVector(K, h);
   l.up.position.copy(a); l.up.quaternion.setFromUnitVectors(DOWN, B.copy(e).sub(a).normalize()); const end = K.copy(a).addScaledVector(D, d); l.low.position.copy(e); l.low.quaternion.setFromUnitVectors(DOWN, B.copy(end).sub(e).normalize()); l.end.position.copy(end);
 }
-export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; /** 낚아 올리는 중(줄다리기를 이겨 건질 때) — 처음 0.6초는 낚싯대를 치켜들어 물고기를 뽑아 올린다 */ haul?: boolean; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 웃는다 */ glad?: boolean;
+export type HeroState = { mode: "helm" | "fish"; pose: HelmPose; phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number; surge: boolean; steer: number; speed: number; boost: boolean; show: number; /** 낚아 올리는 중(줄다리기를 이겨 건질 때) — 처음 0.6초는 낚싯대를 치켜들어 물고기를 뽑아 올린다 */ haul?: boolean; time: number; /** 옷 고르는 중 — 카메라를 보고 편하게 선다 */ model?: boolean; /** 남의 배에 얻어 탄 사람 — 낚싯대 없이 편하게 선다(lib/seacrew) */ rider?: boolean; /** 웃는다 */ glad?: boolean;
   /** 몸짓(seaphrases.EMOTES) — 시작한 지 t 초. 낚싯줄을 당기는 동안(던지기 · 입질 · 싸움 · 끌어올림)엔 하지 않는다 */ emote?: { k: EmoteKey; t: number; /** 움직임 줄이기 — 흔들지 않고 그 자세로 멈춰 선다 */ still?: boolean; /** 물고기 들기 — 든 물고기 그림 열쇠(/aqua/fish/<열쇠>.webp) */ card?: string } | null;
   /** 대결 놀이의 몸짓(2026-12-29) — 왼손과 몸만 쓴다. 오른손은 낚싯대를 놓지 않아 낚는 중에도 한다 */ antic?: Antic | null };
 /** a 에서 b 까지 매끄럽게 0 → 1 */
@@ -89,7 +89,7 @@ export class Hero {
   /** pull — 줄이 당기는 방향(주인공 좌표). dt 초 */
   update(o: HeroState, dt: number, pull: T.Vector3) {
     const s = this.s, go = (k: keyof typeof s, v: number, r: number) => { s[k] += (v - s[k]) * (1 - Math.exp(-dt * r)); }, t = o.time, fish = o.mode === "fish", breathe = Math.sin(t * 1.7) * 0.012;
-    const model = !!o.model; let pitch = 0.62 + breathe * 2, yaw = 0, torso = 0, twist = -0.18, crouch = 0.02, hipX = 0, headP = 0.02, rate = 9, bow = 0, show = 0;
+    const model = !!o.model || !!o.rider; let pitch = 0.62 + breathe * 2, yaw = 0, torso = 0, twist = -0.18, crouch = 0.02, hipX = 0, headP = 0.02, rate = 9, bow = 0, show = 0;
     if (model) { pitch = 1.36; twist = 0; torso = 0; crouch = 0.006; hipX = 0; headP = 0.0; rate = 12; } else if (fish) switch (o.phase) {
       case "power": pitch = 1.15 + 1.35 * o.power; torso = -0.1 - 0.16 * o.power; twist = -0.28 - 0.3 * o.power; crouch = 0.05 * o.power; rate = 13; bow = -0.25 * o.power; break;
       case "fly": pitch = o.t < 0.2 ? 0.1 : 0.42; torso = o.t < 0.3 ? 0.3 : 0.06; twist = o.t < 0.3 ? 0.25 : -0.1; rate = o.t < 0.25 ? 26 : 6; bow = o.t < 0.16 ? -0.85 : 0; break;
@@ -129,7 +129,7 @@ export class Hero {
     // 다리
     for (const [i, z] of LEG_Z) { const hip = at(HP, 0, -0.04, z), foot = row ? FT.set(0.62, 0.12, z * 1.7) : model ? FT.set(i ? -0.02 : 0.045, 0.085, z * 1.35) : FT.set(i ? -0.14 - (fish ? 0.05 : 0) - 0.2 * jolt : 0.13, 0.085, z * 1.55); bend(this.legs[i], hip, foot, PL.set(1, 0.15, z * 2)); this.legs[i].end.rotation.set(0, i ? 0.2 : -0.12, row ? 0.5 : 0); }
     // 낚싯대 · 팔
-    const R = at(RS, -0.005, SHOULDER.y + lift, this.wide), L = at(LS, -0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish && E < 0.4;
+    const R = at(RS, -0.005, SHOULDER.y + lift, this.wide), L = at(LS, -0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish && E < 0.4 && !o.rider;
     const dir = DIR.set(Math.cos(s.pitch) * Math.cos(s.yaw), Math.sin(s.pitch), Math.cos(s.pitch) * Math.sin(s.yaw)), base = at(BASE, 0.27 - 0.12 * Math.max(0, s.pitch - 1), 0.08 + 0.16 * Math.max(0, s.pitch - 1), 0.07);
     if (holdFish > 0.02) { /* 잡은 물고기를 두 손으로 드는 동안 낚싯대는 오른쪽 겨드랑이에 끼워 등 뒤로 넘긴다 — 예전엔 아무도 안 잡은 채 몸 옆 허공에 서 있었다(2026-12-22) */ base.lerp(TMP.set(0.05, 1.2 - s.crouch, 0.19), holdFish); dir.lerp(TMP.set(-0.7, 0.66, 0.27), holdFish).normalize(); }
     this.rod.position.copy(base); this.rod.quaternion.setFromUnitVectors(B.set(1, 0, 0), dir); // 손잡이 축은 +X

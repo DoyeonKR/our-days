@@ -24,7 +24,11 @@ import { Wreck } from "./wreck.ts";
 import { FIX_STEP_S, addWound, crashLoss, hullBump, hullFix, hullFrom, listOf, mendWounds, ramLoss, sagOf } from "../seawreck.ts";
 import { Bumper, Lurch, RAM_HARD, RAM_FERRY_S, RAM_SOFT, boatMass, newTouch, packRam, ramPower, ramPush, ramShare, ramSpin, touch } from "../seabump.ts";
 import { Spray, Wake, makeGulls, makeProps, makeRain } from "./fx.ts";
-import { Crew, crewSpot, type CrewAct } from "./crew.ts";
+import { besideOf, sideOf, type Ride } from "../seacrew.ts";
+import { laneStep, newLane, planHaul, TOW_V, towArc, towAt, towBump, towSlip, type Haul } from "../seatow.ts";
+import { seaNow } from "../searoom.ts";
+import { TowRocks } from "./towrocks.ts";
+import { Crew, crewSpot, rideSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
 import { Peg, type Shelf } from "./peg.ts";
 import type { Outfit } from "../voyagewear.ts";
@@ -37,7 +41,7 @@ import { Beacon } from "./beacon.ts";
 import { Flag, SeaPlay } from "./seaplay.ts";
 import { decoOf, type DecoItem } from "../sealog.ts";
 import { Surge } from "./surge.ts";
-import { Others, SINK_S, otherCap, type OtherAct, type OtherSrc } from "./others.ts";
+import { type Mate, Others, SINK_S, otherCap, type OtherAct, type OtherSrc } from "./others.ts";
 import { anticOf } from "../duelplay.ts";
 import type { EmoteKey } from "../seaemotes.ts";
 import { makeOcean } from "./ocean.ts";
@@ -52,7 +56,7 @@ import { waterAt } from "./waters.ts";
 import { loopRate } from "./sealoop.ts";
 
 export type Hud = { mode: "sail" | "fish"; x: number; z: number; heading: number; speed: number; top: number; fuel: number; combo: number; comboLeft: number; air: number; rush: number; drift: number; place: string | null; school: boolean; canAnchor: boolean; dest: string | null; destDist: number; destAngle: number; round: Round; aim: number; wind: { angle: number; power: number }; hour: number; crates: { x: number; z: number }[]; bottle: { x: number; z: number } | null; shoals: { x: number; z: number }[]; /** cannon (null = switched off): my hull, reload 0..1, whether I cannot be hit right now, who the gun is on */ gun: { hp: number; max: number; /** 구멍 자리(seawreck) */ holes: string; load: number; safe: boolean; to: string | null; dist: number } | null; fps: number; ratio: number; ready: boolean };
-export type VoyageEvents = { hud: (h: Hud) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => boolean | void; /** cannon - fired / my shot landed / I was hit / missed / bounced off / sunk / back at the harbor */ gun?: (e: GunEvent) => void; /** 배끼리 부딪혔다(lib/seabump) — who 상대 이름표(null 이면 여객선) · mine 내가 들이받았나 · hard 세게 */ ram?: (e: { who: string | null; mine: boolean; hard: boolean; /** 부서졌으면 남은 체력 · 가득 찬 체력(seawreck) */ hp?: number; max?: number }) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off" | "lost") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
+export type VoyageEvents = { hud: (h: Hud) => void; /** 끌려가는 동안 i 번째 바위를 지났다 — hit 부딪혔나(키를 잡은 화면만) */ tow?: (e: { i: number; hit: boolean }) => void; ring: (combo: number) => void; crate: (id: number) => void; /** 떠다니는 유리병을 건졌다 */ bottle: (id: string) => void; found: (key: string) => void; jump: (air: number) => void; meet: (boat: string) => void; whale: () => void; turbo: () => void; stream: () => void; crash: (hard: number) => void; /** 큰 파도 — 온다(어느 쪽에서) · 타 넘었다 · 끄떡없다 · 가라앉는다 · 출발점으로 돌아왔다 */ surge: (e: SurgeEvent) => void; /** 같은 바다 사람에게 알릴 일(큰 파도가 왔다 · 가라앉기 시작했다 — 2026-12-18 화면 맞추기) */ share?: (e: SeaShare) => boolean | void; /** cannon - fired / my shot landed / I was hit / missed / bounced off / sunk / back at the harbor */ gun?: (e: GunEvent) => void; /** 배끼리 부딪혔다(lib/seabump) — who 상대 이름표(null 이면 여객선) · mine 내가 들이받았나 · hard 세게 */ ram?: (e: { who: string | null; mine: boolean; hard: boolean; /** 부서졌으면 남은 체력 · 가득 찬 체력(seawreck) */ hp?: number; max?: number }) => void; /** 자동 항해 — 닿음 · 막힘 · 손으로 몰아 꺼짐 */ auto?: (e: "arrive" | "stuck" | "off" | "lost") => void; phase: (r: Round, was: Round["phase"]) => void; lost: () => void; restored: () => void };
 export type SurgeEvent = { kind: "come"; side: "left" | "right" | "ahead" | "behind"; safe: boolean } | { kind: "ride" | "shrug" | "sink" | "back" };
 /** 가라앉는 데 걸리는 시간(초) — 끝나면 출발점에서 다시 나온다 */
 export { SINK_S };
@@ -146,7 +150,9 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   let gunOn = false, gunGuard = false /* the shell says: owner fight, helping, the pond - neither shoot nor be hit */, hull: Hull = newHull(0, false, boatHp(boat.key)), gunAt = -99, gunPick: { t: string; dist: number; v: number } | null = null, gunPickAt = -9, sunkBy: string | null = null, myGun: Gun | null = null, gunFor: BoatModel | null = null, smokeAt = 0, hurtAt = 0, scar = Math.PI /* where the last hit came from, boat-local: the wound smokes there */, G: GunKind = gunSpec(start.gun), tryG: GunKind | null = null /* the picker shows a gun I may not own yet */; const gunV = new T.Vector3(), gunV2 = new T.Vector3();
   /* 부서진 배(2026-12-30, lib/seawreck) — wounds 구멍 자리 · wreck 그 겉모습 · list 기운 각 · sag 내려앉은 깊이. 체력은 우리 항구에서만 찬다 */
   let wounds = "", wreck: Wreck | null = null, wreckFor: BoatModel | null = null, list = 0, sag = 0, fixAt = 0, crashAt = -9, ramHurt = false; if (start.wreck) { hull = hullFrom(hull, start.wreck.pct); wounds = start.wreck.w; }
-  const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec;
+  const gunBusy = () => !gunOn || gunGuard || mode !== "sail" || sinkT >= 0 || !!dressing || showing || !!duelSpec || (!!ride && ride.drive) /* 둘이 타면 대포는 옆 사람이 쏜다 */;
+  /** 겨눌 수 있는 배 — 같은 배에 탄 짝은 뺀다 */
+  const foes = () => [...others.everyone().values()].filter((p) => p.t !== ride?.t);
   const gunWhy = (): GunNo | null => (gunBusy() ? "busy" : inHarbor(s.x, s.z) ? "harbor" : t - gunAt < G.reload ? "reload" : null);
   /* not hit while: owner fight / helping / pond (gunGuard), duel, wardrobe, boat picker, already sinking, just respawned, home harbor, holding a landed fish */
   const gunSafe = () => gunGuard || !!duelSpec || !!dressing || showing || sinkT >= 0 || hullSafe(hull, t) || inHarbor(s.x, s.z) || (mode === "fish" && round.phase === "landed");
@@ -185,7 +191,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   const zap = (K: GunKind, p: { x: number; y: number; z: number }) => { if (start.reduced) return; if (K.shot === "beam") { spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0xff5a8a, 3); spray.puff(p.x, p.y + 1, p.z, 4, 0.8, 1, 1.4, 0xf0c8d4, 1.6); } else if (K.shot === "bolt") { spray.sparkle(p.x, p.y + 0.8, p.z, 18, 0x8ff0ff, 3.4); spray.jet(p.x, p.y + 0.8, p.z, 0, 0.3, 0, 8, 9, 2, 0.8, 0.2, 2, 0xd8fbff); } else if (K.shot === "shell" || K.shot === "rocket") { spray.sparkle(p.x, p.y + 1.2, p.z, 14, 0xff7a2c, 4.4); spray.puff(p.x, p.y + 1, p.z, low ? 3 : 5, 3, 2, 0.5, 0xff8a30, 1.6, 1); spray.puff(p.x, p.y + 1.6, p.z, low ? 4 : 8, 2.4, 2.1, 3, 0x322c2a, 1.8, 0.95); } };
   function fire(): { ok: true; to: string | null; hit: boolean } | { ok: false; why: GunNo } {
     const why = gunWhy(); if (why) return { ok: false, why };
-    const K = G, tg = pickTarget(s, [...others.everyone().values()], K.range), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v, K);
+    const K = G, tg = pickTarget(s, foes(), K.range), to = tg?.t ?? null; let hit = !!tg && Math.random() < hitOdds(tg.dist, tg.v, K);
     if (on.share?.({ k: "f", v: to, h: hit, g: K.key }) === false) hit = false; /* nobody heard it - only a splash here */
     gunAt = t; hull = hullFired(hull); const o = to ? others.where(to) : null, yaw = o ? Math.atan2(o.z - s.z, o.x - s.x) : s.heading, free = { x: s.x + Math.cos(s.heading) * GUN_FREE_M, y: 0, z: s.z + Math.sin(s.heading) * GUN_FREE_M };
     myGun?.aim(wrap(yaw - s.heading), true); myGun?.kick(); const from = myGun ? myGun.muzzle(gunV) : gunV.set(s.x, s.y + 1.5, s.z);
@@ -229,7 +235,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (ferry) { const theirs = (Math.cos(ferry.heading) * tch.nx + Math.sin(ferry.heading) * tch.nz) * ferry.speed, into = theirs - (s.vx * tch.nx + s.vz * tch.nz);
       if (into > RAM_SOFT && bumper.fresh(`f${ferry.id}`, t, RAM_FERRY_S)) { if (!start.reduced) life.knock(ferry.id, -tch.nx, -tch.nz, ramPower(into) * 0.6); rammed(null, into, tch.nx, tch.nz, tch.x, tch.z, 1, theirs < into / 2, boat.len, 0.6); } else press(dt, into, 1); }
     /* 자동 항해는 섬을 돌아가는 길만 안다 — 길에 선 배에 막히지 않게 지나간다(예전 그대로) */
-    if (!ramOn || auto || ramSafe() || !others.root.visible) { bumper.rest(); return; }
+    if (!ramOn || auto || tow || ramSafe() || !others.root.visible) { bumper.rest(); return; }
     const mass = boatMass(boat.len, model.beam); bumper.begin();
     for (const o of others.seen) {
       const on2 = touch(s.x, s.z, s.heading, boat.len, model.beam, o.x, o.z, o.h, o.len, o.beam, tch, bumper.ghost(o.t) ? 2 : 0); if (!bumper.live(o.t, on2)) continue;
@@ -241,7 +247,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   }
   /* 소식으로 온 충돌 — me 면 내가 받힌 것. a 는 받힌 배(e.to)가 밀리는 쪽 */
   function ramNews(e: { from: string; to: string; me: boolean; into: number; a: number }): boolean {
-    if (!ramOn || !others.root.visible) return false; const nx = Math.cos(e.a), nz = Math.sin(e.a), k = ramPower(e.into);
+    if (!ramOn || tow || !others.root.visible) return false; const nx = Math.cos(e.a), nz = Math.sin(e.a), k = ramPower(e.into);
     if (e.me) {
       if (auto || ramSafe() || !bumper.fresh(e.from, t)) return false; const o = others.seen.find((q) => q.t === e.from), at = rim(Math.atan2(-nz, -nx) - s.heading, 1);
       if (!start.reduced) others.knock(e.from, -nx, -nz, k, 0); rammed(e.from, e.into, nx, nz, at.x, at.z, o ? ramShare(boatMass(boat.len, model.beam), boatMass(o.len, o.beam)) : 0.5, -(s.vx * nx + s.vz * nz) > e.into / 2, o?.len); return true;
@@ -252,6 +258,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     if (far < 400) clash(v.x - nx * r, v.z - nz * r, nx, nz, e.into, v.len, v.beam, Math.max(0, 0.35 - far / 200)); return true;
   }
   function gunHit(by: string, K: GunKind) {
+    if (seated()) return; // 배는 키를 잡은 화면의 것이다 — 체력은 그 화면이 알려 준다
     if (gunSafe()) { if (!start.reduced) spray.sparkle(s.x, s.y + 2, s.z, 12, 0xbfe8ff, 2.6); on.gun?.({ kind: "safe", by, gun: K.key }); return; }
     const src = others.where(by); scar = src ? Math.atan2(src.z - s.z, src.x - s.x) - s.heading : Math.PI; const at = rim(scar, 1);
     hull = hullHit(hull, t, K.dmg); wounds = addWound(wounds, scar, K.dmg / hull.max); boom(at, true, true); zap(K, at); if (!start.reduced) planks.burst(at.x, at.y + 0.4, at.z, Math.cos(scar + s.heading), Math.sin(scar + s.heading), low ? 5 : 8, 0.5, model.beam * 0.3, Math.min(1, boat.len / 40), model.chips);
@@ -285,7 +292,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       /* only boats that are drawn (others.seen: near, not sinking) and only while the others are shown at all */
       if (others.root.visible) for (const o of others.seen) if (typeof o.hp === "number" && o.hp > 0 && o.hp < 40 && Math.hypot(o.x - s.x, o.z - s.z) < 320) { const w = holeAt(others.wreckOf(o.t)); spray.puff(w ? w.x : o.x - Math.sin(o.h) * o.beam * 0.3, w ? w.y : 1.1 + o.len * 0.1, w ? w.z : o.z + Math.cos(o.h) * o.beam * 0.3, o.hp < 20 ? 3 : 2, 0.45, 1.1 + o.len * 0.04, 2.6, o.hp < 20 ? 0x222226 : 0x4c4c52, 1.7, 0.9); }
     }
-    if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, [...others.everyone().values()], G.range); }
+    if (t - gunPickAt > 0.2) { gunPickAt = t; gunPick = gunBusy() || inHarbor(s.x, s.z) ? null : pickTarget(s, foes(), G.range); }
   }
   function gunDraw(dt: number) {
     { const want = (tryG ?? G).key; if (gunFor !== model || myGun?.kind !== want) { gunFor = model; myGun = mountGun(model.root, want); } } if (myGun) { myGun.root.visible = gunOn || !!tryG; myGun.step(dt); }
@@ -348,14 +355,16 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   function anchor(force = false): boolean { if (mode !== "sail" || (!force && speedOf(s) > 3.2)) return false; const p = placeAt(s.x, s.z); if (!p) return false; if (force) s = { ...s, vx: 0, vz: 0, boosting: false }; place = p; mode = "fish"; if (chase) autoStop("off"); /* 닻을 내리면 따라가기는 끝난다 — 낚시를 마치고 닻을 올렸을 때 혼자 떠나지 않게 */ setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; helm = { steer: 0, gas: 0, boost: false }; const want = Math.atan2(p.z - s.z, p.x - s.x), a = wrap(want - Math.PI / 2), b = wrap(want + Math.PI / 2); side = Math.abs(wrap(a - s.heading)) < Math.abs(wrap(b - s.heading)) ? 1 : -1; turnTo = side > 0 ? a : b; spray.burst(s.x + Math.cos(s.heading) * model.bow * 0.8, 0.1, s.z + Math.sin(s.heading) * model.bow * 0.8, 24, 5, 0.6); orbit = { yaw: 0, pitch: 0, idle: 9 }; hudAt = last; on.hud(hud()); return true; }
   function weigh() { mode = "sail"; round = idleRound(); setFish(null); hold = false; turnTo = null; hudAt = last; on.hud(hud()); }
   if (start.resume) { const r = start.resume; s = { ...r.sail, fuel: Math.min(boat.tank, r.sail.fuel) }; mode = r.mode; side = r.side; aim = r.aim; round = r.round; place = placeAt(s.x, s.z); bobAt.set(s.x, 0, s.z); if (r.dest) course(r.dest); if (r.auto && r.dest) { auto = true; autoChk = { t: 0, d: Infinity, tries: 0 }; } if (r.sink && r.mode === "sail") { sinkT = r.sink.t; sinkRoll = r.sink.roll; } }
-  const castYaw = () => s.heading + side * Math.PI / 2 + aim, castDist = () => 7 + 17 * round.score;
+  const castYaw = () => s.heading + side * Math.PI / 2 * (1 - 0.5 * towK) /* 뱃머리까지 다 돌면 카메라가 조타실 뒤에 갇힌다 — 반만 */ + aim * (1 - towK) + (tow ? tow.h.d * 6 / tow.h.r * towK : 0), castDist = () => 7 + 17 * round.score;
 
   function step(dt: number) {
     t += dt; now = start.now(); seaStep(dt);
     gunStep(dt);
     if (t - slowAt > 0.5) { slowAt = t; hour = dressing ? 9.6 : gameHourOf(now); wx = dressing ? null : start.wx(); wind = windAt(now); if (first) wxk = swellK(wx); setPalette(pal, hour, wx); isles.cull(camera.position.x, camera.position.z, level > 1 ? 0.5 : 1); }
     const water = { t: seaT, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale();
-    if (mode === "sail" && sinkT >= 0) sinkStep(dt);
+    if (seated()) rideStep(dt);
+    else if (mode === "sail" && sinkT >= 0) sinkStep(dt);
+    else if (mode === "sail" && tow?.steer) towStep(tow.h, dt);
     else if (mode === "sail") {
       if (auto && sinkT < 0) autoStep(dt);
       if (seaJump) { seaJump = false; if (s.air <= 0) s = { ...s, y: yAt(s.x, s.z), vy: 0 }; }
@@ -372,11 +381,13 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
       surgeTick(dt);
     } else {
       s = { ...s, vx: s.vx * Math.exp(-dt * 2.5), vz: s.vz * Math.exp(-dt * 2.5), y: yAt(s.x, s.z), vy: 0, air: 0, yaw: 0, boosting: false, fuel: Math.min(boat.tank, s.fuel + dt), combo: 0 }; s.x += s.vx * dt; s.z += s.vz * dt; if (turnTo !== null) s.heading += wrap(turnTo - s.heading) * ease(dt, 1.7);
+    }
+    if (mode === "fish") {
       const was = round.phase, kS = reelSpin * reelK(dt), kB = reelBack * reelK(dt), [inS, inB] = duelSpec?.turn?.(kS, kB, dt, round) ?? [kS, kB]; round = stepRound(round, dt, { hold, lean, catch: target ? pending : null, line: line0, spin: inS, back: inB }); { const k = reelK(dt); reelSpin -= reelSpin * k; reelBack -= reelBack * k; reelSpan = Math.max(0, reelSpan - dt); } if (round.phase !== was) changed(was);
       surge.fade();
     }
     const hit = surge.step(dt, s.x, s.z, camera.position.x, camera.position.z, (x, y, z, big) => spray.burst(x, y, z, big ? 16 : 6, big ? 6 : 3.5, big ? 1.3 : 0.9));
-    if (hit && mode === "sail" && sinkT < 0) {
+    if (hit && mode === "sail" && sinkT < 0 && !seated()) {
       const v = surgeVerdict(boat, s.heading, hit.from), dx = -Math.cos(hit.from), dz = -Math.sin(hit.from); shake = Math.max(shake, v === "ride" ? 0.4 : 0.7);
       for (const o of [0.4, 0, -0.4]) spray.burst(s.x + Math.cos(s.heading) * boat.len * o, s.y + 0.6, s.z + Math.sin(s.heading) * boat.len * o, 22, 7, 1.1);
       if (v === "ride") { s = { ...s, air: 1 / 60, vy: 4.5 + SURGE.height * 0.5, y: s.y + 0.05, vx: s.vx + dx * 2, vz: s.vz + dz * 2 }; on.surge({ kind: "ride" }); }
@@ -440,6 +451,67 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     spray.sparkle(s.x, 1.2, s.z, 24, 0xbfe8ff, 4); on.surge({ kind: "back" });
   }
   let pending: Parameters<typeof stepRound>[2]["catch"] = null, paused = false;
+  /** 같이 타기(lib/seacrew) — 한 배에 탄 사람. 배는 키를 잡은 화면만 움직이고, 탄 사람 화면은 그 배의 자리 · 닻 · 체력을 그대로 따른다.
+   *  mine — 남의 배에 타 있는 동안 치워 둔 내 배(배 · 체력 · 구멍). 내리면 그대로 돌아온다 */
+  let ride: Ride | null = null, mine: { boat: string; hull: typeof hull; wounds: string } | null = null, rideAt = -9;
+  const mateCap: Mate = { t: "", root: rig, model, drives: false, side: 1, h: 0, v: 0, gone: false }, seated = () => !!ride && !ride.drive;
+  const mateNow = () => { if (!ride) return null; mateCap.t = ride.t; mateCap.model = model; mateCap.drives = !ride.drive; mateCap.side = side; mateCap.h = s.heading; mateCap.v = speedOf(s); mateCap.gone = sinkT > 0.9; return mateCap; };
+  function setRide(r: Ride | null) {
+    const was = ride; if (r && was && was.t === r.t && was.drive === r.drive && was.own === r.own && was.boat === r.boat) { ride = r; return; }
+    helm = { steer: 0, gas: 0, boost: false };
+    if (r) {
+      if (!was) { rideAt = t; if (!r.own) mine = { boat: boat.key, hull, wounds }; }
+      if (!r.drive) { autoStop("off"); course(null); turnTo = null; }
+      const p = r.drive ? null : others.where(r.t); if (!was && p) { s = { ...s, x: p.x, z: p.z, heading: p.h, vx: 0, vz: 0, vy: 0, air: 0, boosting: false }; wake.clear(); first = true; }
+      ride = r; if (boat.key !== r.boat) setBoat(r.boat); hudAt = last; on.hud(hud()); return;
+    }
+    if (!was) return; ride = null; if (sinkT >= 0 && !was.drive) sinkT = -1;
+    if (!was.own && mine) {
+      const own = boatOf(mine.boat), len = boat.len, fish = mode === "fish", at = besideOf({ x: s.x, z: s.z, h: s.heading }, (len + own.len) * (fish ? 0.55 : 0.4) + 1.5, (x, z) => groundAt(x, z) < -1.2, fish);
+      s = { ...s, x: at.x, z: at.z, vx: 0, vz: 0, vy: 0, air: 0, boosting: false }; setBoat(mine.boat); hull = mine.hull; wounds = mine.wounds; mine = null; wake.clear(); first = true; rideAt = t;
+    }
+    hudAt = last; on.hud(hud());
+  }
+  /* 끌려가는 대물(2026-12-31) — 키를 잡은 화면은 정해진 길을 따라가며 옆으로만 비킨다. 낚는 화면은 배를 따라가고(rideStep) 줄이 뱃머리 쪽으로 돈다. 규칙은 lib/seatow */
+  let tow: { h: Haul; steer: boolean } | null = null, towK = 0, lane = newLane(), towRocks: TowRocks | null = null, towSplash = 0; const towP = { x: 0, z: 0, h: 0 }, towF = { x: 0, z: 0 };
+  function setTow(h: Haul | null, steer: boolean) {
+    if (!h) { const was = tow; tow = null; if (was?.steer && sinkT < 0) { s = { ...s, vx: s.vx * 0.3, vz: s.vz * 0.3 }; if (!anchor(true)) { hudAt = last; on.hud(hud()); } } return; }
+    if (tow) return; if (steer) { if (mode === "fish") weigh(); if (auto) autoStop("off"); helm = { steer: 0, gas: 0, boost: false }; }
+    lane = newLane(); tow = { h, steer }; if (!towRocks) { towRocks = new TowRocks(); scene.add(towRocks.root); } hudAt = last; on.hud(hud());
+  }
+  /** 지금 자리에서 끌려갈 길 — 닻을 내린 채 손이 비었을 때만 */
+  function towPlan(seed: number, dev = false): Haul | null { const p = placeAt(s.x, s.z); return !p || sinkT >= 0 || (!dev && (mode !== "fish" || round.phase !== "idle" || seated() || duelSpec)) ? null : planHaul({ x: s.x, z: s.z, h: s.heading }, zoneOf(p), { len: boat.len, wide: model.beam }, (x, z) => groundAt(x, z) < -1.4, seed, seaNow()); }
+  function towStep(h: Haul, dt: number) {
+    const arc = towArc(h, seaNow()), L = laneStep(h, lane, arc, helm.steer, dt); lane = L.lane; towAt(h, arc, lane.u, towP);
+    const out = h.o + (h.d * arc) / h.r, v = TOW_V * Math.min(1, arc / 6 + 0.05), vx = Math.cos(towP.h) * v + Math.cos(out) * lane.v, vz = Math.sin(towP.h) * v + Math.sin(out) * lane.v;
+    s = { ...s, x: towP.x, z: towP.z, vx, vz, heading: s.heading + wrap(Math.atan2(vz, vx) - s.heading) * ease(dt, arc < 0.05 ? 0 : 4), y: yAt(towP.x, towP.z), vy: 0, air: 0, yaw: 0, boosting: false, combo: 0 }; const p = placeAt(s.x, s.z); if (p) place = p;
+    if (!L.passed) return; const bx = s.x + Math.cos(s.heading) * model.bow * 0.7, bz = s.z + Math.sin(s.heading) * model.bow * 0.7;
+    if (L.hit) { spray.pop(bx, bz, 3.4, 18); ripple(bx, bz, 4.4); shake = Math.max(shake, start.reduced ? 0.1 : 0.5); if (!start.reduced) { const a = out + (lane.v < 0 ? Math.PI : 0); lurch.kick(Math.cos(a), Math.sin(a), s.heading, 1, boat.len); } } else spray.pop(bx, bz, 1.4, 7);
+    on.tow?.({ i: L.passed, hit: !!L.hit });
+  }
+  /** 낚는 화면 — 짝이 바위를 지났다는 소식: 부딪히면 줄이 튕기고, 피하면 물고기가 지친다 */
+  function towNews(hit: boolean) {
+    if (!tow || tow.steer) return; round = hit ? towBump(round) : towSlip(round); if (!hit) return;
+    const a = s.heading, bx = s.x + Math.cos(a) * model.bow * 0.7, bz = s.z + Math.sin(a) * model.bow * 0.7; spray.pop(bx, bz, 3.4, 18); ripple(bx, bz, 4.4); shake = Math.max(shake, start.reduced ? 0.1 : 0.4); if (!start.reduced) lurch.kick(-Math.sin(a), Math.cos(a), a, 1, boat.len);
+  }
+  /** 두 화면 다 — 바위 · 앞에서 끌고 가는 물고기의 물보라 */
+  function towDraw(dt: number) {
+    towK += ((tow ? 1 : 0) - towK) * ease(dt, 1.8); if (towK < 0.002) towK = 0; towRocks?.step(tow?.h ?? null, seaNow(), dt, t, yAt, (x, z, r) => { spray.pop(x, z, 1.6 + r * 0.6, 9); ripple(x, z, 3); });
+    others.pull = tow?.steer && ride ? towF : null; if (!tow) { towRocks?.fish(null, 0, dt, t, yAt); return; }
+    const fd = model.bow + 10 + Math.sin(t * 0.7) * 1.5, fa = s.heading + tow.h.d * (fd / 2) / tow.h.r + Math.sin(t * 1.3) * 0.1; if (tow.steer) { towF.x = s.x + Math.cos(fa) * fd; towF.z = s.z + Math.sin(fa) * fd; } else { towF.x = bobAt.x; towF.z = bobAt.z; }
+    towRocks?.fish(towF, s.heading + (tow.h.d * fd) / tow.h.r + Math.sin(t * 1.3 + 0.8) * 0.22, dt, t, yAt); if (towArc(tow.h, seaNow()) < 0.5) return; towSplash -= dt; if (towSplash > 0) return; towSplash = 0.17; spray.pop(towF.x, towF.z, 1.5 + Math.random(), 6); if (Math.random() < 0.4) ripple(towF.x, towF.z, 3.4);
+  }
+  /** 탄 사람의 한 칸 — 키를 잡은 화면이 보낸 배의 자리 · 닻 · 체력 · 가라앉음을 따라 한다 */
+  function rideStep(dt: number) {
+    const p = ride && others.where(ride.t); if (!ride || !p) return;
+    s = { ...s, x: p.x, z: p.z, heading: p.h, vx: Math.cos(p.h) * p.v, vz: Math.sin(p.h) * p.v, y: yAt(p.x, p.z), vy: 0, air: 0, yaw: 0, boosting: false, fuel: boat.tank, combo: 0 };
+    const pl = placeAt(s.x, s.z); if (pl && pl !== place && !found.has(pl.key)) { found.add(pl.key); on.found(pl.key); } place = pl;
+    if (typeof p.hp === "number" && p.hp !== Math.round(hullPct(hull))) hull = hullFrom(hull, p.hp); if (p.wd !== undefined && p.wd !== wounds) wounds = p.wd;
+    if (p.sk && !p.sk.gone && sinkT < 0) { if (mode === "fish") weigh(); sinkT = 0; sinkRoll = p.sk.roll > 0 ? 1 : -1; }
+    if (sinkT >= 0) { sinkT = Math.min(SINK_S, sinkT + dt); if (sinkT >= SINK_S && !p.sk) { sinkT = -1; tilt.pitch = 0; tilt.roll = 0; wake.clear(); first = true; spray.sparkle(s.x, 1.2, s.z, 24, 0xbfe8ff, 4); } return; }
+    if (ride.anchored && mode === "sail" && place) { mode = "fish"; setTimeout(() => calm(warmHidden), 1500); round = idleRound(); aim = 0; turnTo = null; side = sideOf(place, { x: s.x, z: s.z, h: s.heading }); orbit = { yaw: 0, pitch: 0, idle: 9 }; hudAt = last; on.hud(hud()); }
+    else if (!ride.anchored && mode === "fish" && round.phase === "idle") weigh();
+  }
   /** 이번 칸에 릴을 감은 · 푼 각도(라디안) — 화면의 다이얼이 넣고 다음 칸이 쓴다 */
   let reelSpin = 0, reelBack = 0, reelSpan = 0;
   /** 한 프레임에 모인 각도를 그 프레임의 잘게 나눈 칸(1/60초)들에 고르게 나눈다 — 첫 칸에 몰면 빠르기가 부풀어 줄이 끊어졌다. 프레임이 0.1초 넘게 밀리면 각도도 같은 비율로 줄인다 */
@@ -478,14 +550,16 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   function place3d(dt: number) {
     const y = s.y + (s.air > 0 ? 0 : surge.troughAt(s.x, s.z)), len = boat.len, hx = Math.cos(s.heading), hz = Math.sin(s.heading), fl = s.air > 0, e0 = len * 0.36, bw = model.beam * 0.42, a0 = yAt(s.x + hx * e0, s.z + hz * e0), a1 = yAt(s.x - hx * e0, s.z - hz * e0), b0 = yAt(s.x - hz * bw, s.z + hx * bw), b1 = yAt(s.x + hz * bw, s.z - hx * bw), v = speedOf(s), k = Math.min(1, v / boat.speed);
     const trim = (boat.key === "speed" ? 0.13 : boat.key === "raft" ? 0.02 : 0.045) * k * (s.boosting ? 1.5 : 1), wantP = fl ? Math.max(-0.28, Math.min(0.3, s.vy * 0.05)) : Math.atan2(a0 - a1, e0 * 2) + trim, wantR = Math.atan2(b0 - b1, bw * 2) * 0.8 + s.yaw * k * (boat.len > 15 ? -0.07 : 0.2) ; tilt.pitch += (wantP - tilt.pitch) * ease(dt, fl ? 3 : len > 15 ? 2.2 : 6); tilt.roll += (wantR - tilt.roll) * ease(dt, len > 15 ? 2 : 5);
-    rig.position.set(s.x, fl ? y : (a0 + a1) / 2 * 0.6 + y * 0.4, s.z); planks.step(dt, yAt); lurch.step(dt); { const pct = gunOn && !dressing && !showing ? hullPct(hull) : 100; list += (listOf(wounds, pct) * (mode === "fish" ? 0.4 : 1) - list) * ease(dt, 1.6); sag += (sagOf(pct, boat.len) - sag) * ease(dt, 1.2); }
+    rig.position.set(s.x, fl ? y : (a0 + a1) / 2 * 0.6 + y * 0.4, s.z); planks.step(dt, yAt); lurch.step(dt); towDraw(dt); { const pct = gunOn && !dressing && !showing ? hullPct(hull) : 100; list += (listOf(wounds, pct) * (mode === "fish" ? 0.4 : 1) - list) * ease(dt, 1.6); sag += (sagOf(pct, boat.len) - sag) * ease(dt, 1.2); }
     rig.rotation.set(tilt.roll + lurch.r + list, -s.heading, tilt.pitch + lurch.p, "YZX"); if (!fl) rig.position.y -= sag;
     /* 가라앉기 — 처음 1.4초에 옆으로 뒤집히고, 뱃머리를 조금 들며 점점 빨리 물속으로 */
     if (sinkT >= 0) { const k = Math.min(1, sinkT / SINK_S), r = Math.min(1, sinkT / 1.4), roll = r * r * (3 - 2 * r) * 1.35 * sinkRoll; rig.position.y -= k * k * (boat.len * 0.35 + 3.5); rig.rotation.x += roll; rig.rotation.z += Math.min(1, sinkT / 2.5) * 0.45; }
     if (wreckFor !== model) { wreck = new Wreck(hulkOf(model)); wreckFor = model; } wreck!.set(wounds, gunOn && !dressing && !showing ? hullPct(hull) : 100); wreck!.place();
     for (const r of model.spin) r.rotation.y = t * 2.4; model.sails.forEach((m, i) => { const base = boat.key === "raft" ? Math.PI / 2 : 0, rel = wrap(wind.angle - s.heading); m.rotation.y = base + (SLOOP.has(boat.key) ? Math.max(-0.5, Math.min(0.5, Math.sin(rel) * 0.6)) : Math.sin(t * 2.3 + i) * 0.07); m.scale.z = (SLOOP.has(boat.key) ? (Math.sin(rel) >= 0 ? 1 : -1) : 1) * (0.75 + wind.power * 0.4 + Math.sin(t * 3 + i) * 0.05);  }); furl += ((mode === "fish" ? 1 : 0) - furl) * ease(dt, 2.2); furlSails(model, furl);
     const w = t * (1.5 + Math.min(2.2, v * 0.2)) * 1.6, on2 = mode === "sail" ? Math.min(1, 0.25 + v * 0.12) : 0; model.oars.forEach((m) => { if (model.pose === "row" || m.userData.side) { const sd = (m.userData.side as number) ?? 1; m.rotation.set(sd * (0.2 + Math.cos(w) * 0.14 * on2) - (mode === "fish" ? sd * 0.5 : 0), Math.sin(w) * 0.5 * on2 * sd, 0); } else m.rotation.set(0.06, 0, Math.sin(w) * 0.26 * on2 + (mode === "fish" ? -0.9 : 0)); });
-    const spot = model.spot, fishing = mode === "fish" || !!dressing; seat(fishing ? tmp.set(spot.x, spot.y, (dressing ? Math.max(0, spot.z - 0.42) : spot.z) * side) : model.helm, fishing ? -(side * Math.PI / 2 + aim) : 0); if (dressing) { turned += dt; if (turned > 3) turn *= Math.exp(-dt * 1.2); heroSeat.rotation.y = -(side * Math.PI / 2) + turn + (dressing === "back" ? Math.PI * 0.8 : -0.32) + Math.sin(t * 0.35) * 0.14; } heroSeat.visible = true; crew.landed = round.phase === "landed"; crew.update(dt, t, mode === "fish" && !dressing && !showing ? crewSpot(boat.key, side, crewAt) : null, -(side * Math.PI / 2 + aim * 0.5), !!start.reduced); for (const o of model.oars) o.visible = !crew.root.visible; /* 세워 둔 상앗대 · 노가 상대가 설 자리를 지난다 */ rig.updateMatrixWorld();
+    const spot = model.spot, fishing = mode === "fish" || !!dressing; seat(fishing ? tmp.set(spot.x, spot.y, (dressing ? Math.max(0, spot.z - 0.42) : spot.z) * side) : model.helm, fishing ? -(side * Math.PI / 2 + aim) : 0);
+    if (ride && !dressing) { const hop = start.reduced ? 1 : Math.min(1, (t - rideAt) / 0.55); if (!ride.drive) { if (fishing) crewSpot(boat.key, side, heroSeat.position); else { rideSpot(boat.key, heroSeat.position); heroSeat.rotation.y = start.reduced ? 0 : Math.sin(t * 0.27) * 0.35; } } heroSeat.position.y += Math.sin(hop * Math.PI) * 0.55; }
+    if (dressing) { turned += dt; if (turned > 3) turn *= Math.exp(-dt * 1.2); heroSeat.rotation.y = -(side * Math.PI / 2) + turn + (dressing === "back" ? Math.PI * 0.8 : -0.32) + Math.sin(t * 0.35) * 0.14; } heroSeat.visible = true; crew.landed = round.phase === "landed"; crew.update(dt, t, mode === "fish" && !dressing && !showing && !ride ? crewSpot(boat.key, side, crewAt) : null, -(side * Math.PI / 2 + aim * 0.5), !!start.reduced); for (const o of model.oars) o.visible = !crew.root.visible; /* 세워 둔 상앗대 · 노가 상대가 설 자리를 지난다 */ rig.updateMatrixWorld();
     if (sinkT >= 0) overboard();
     // 찌
     const dir = castYaw(), cx = Math.cos(dir), cz = Math.sin(dir), origin = heroSeat.getWorldPosition(tmp2), D = castDist(), P = round.phase; let pullK = 0.5;
@@ -502,7 +576,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     // 사람
     const inv = hero.root.worldToLocal(tmp.copy(bob.visible || P === "landed" ? bobAt : tmp.set(origin.x + cx * 6, origin.y - 1, origin.z + cz * 6))).sub(hero.tip).normalize(); if (P === "power" || P === "idle") inv.set(0.1, -1, 0); show = P === "landed" ? Math.min(1, Math.max(0, (round.t - 0.55) / 0.5)) : 0;
     const playing = duelSpec?.play?.() ?? null;
-    const hs: HeroState = { mode: fishing ? "fish" : "helm", pose: model.pose, phase: P, t: round.t, power: round.power, tension: round.fight?.tension ?? 0, hold, lean: round.phase === "fight" ? lean : 0, surge: !!round.fight && round.fight.surgeLeft > 0 && round.fight.event === "surge", steer: helm.steer, speed: v, boost: s.boosting, show, haul: P === "landed" && hoist && !start.reduced, time: t, model: !!dressing, emote: myEmote ? { k: myEmote.k, t: t - myEmote.at, still: !!start.reduced, card: myEmote.a } : null, antic: playing && !start.reduced ? anticOf(playing.T, playing.out, playing.inn, playing.mine, playing.inn0) : null }; hero.update(hs, dt, inv); hero.root.updateMatrixWorld(true);
+    const hs: HeroState = { mode: fishing || seated() ? "fish" : "helm", rider: seated() && !fishing, pose: model.pose, phase: P, t: round.t, power: round.power, tension: round.fight?.tension ?? 0, hold, lean: round.phase === "fight" ? lean : 0, surge: !!round.fight && round.fight.surgeLeft > 0 && round.fight.event === "surge", steer: helm.steer, speed: v, boost: s.boosting, show, haul: P === "landed" && hoist && !start.reduced, time: t, model: !!dressing, emote: myEmote ? { k: myEmote.k, t: t - myEmote.at, still: !!start.reduced, card: myEmote.a } : null, antic: playing && !start.reduced ? anticOf(playing.T, playing.out, playing.inn, playing.mine, playing.inn0) : null }; hero.update(hs, dt, inv); hero.root.updateMatrixWorld(true);
     // 줄
     /* haul — 낚아 올리는 0.9초는 줄이 낚싯대 끝에서 물고기 입까지 팽팽하다(예전엔 줄 없이 물고기만 날아왔다). cut — 줄이 끊기면 끊긴 끝이 낚싯대로 튕겨 돌아오고 찌는 물에 남는다. 놓친 뒤에도 줄은 낚싯대에 달려 있다(예전엔 줄 · 찌가 통째로 사라졌다) */
     const tip = hero.root.localToWorld(tmp.copy(hero.tip)), haul = P === "landed" && hoist && round.t < HOIST_S && !!fishObj && !start.reduced, cut = P === "lost" && round.why === "snapped" && lostWas === "fight" && !start.reduced, tied = bob.visible && !cut; line.visible = mode === "fish" && hero.rod.visible && (bob.visible || P === "idle" || P === "power" || P === "lost" || haul); if (line.visible) { let ex = tied ? bob.position.x : tip.x, ey = tied ? bob.position.y + 0.26 * bobK : tip.y - 0.75, ez = tied ? bob.position.z : tip.z; if (haul) { landPath(round.t, fishAt, true); ex = fishAt.x; ey = fishAt.y + 0.05; ez = fishAt.z; } else if (cut) { const u = Math.min(1, round.t / 0.5), k = u * u * (3 - 2 * u), sw = Math.sin(t * 3.1) * 0.06 * k; ex = lostAt.x + (tip.x + sw - lostAt.x) * k; ez = lostAt.z + (tip.z - lostAt.z) * k; ey = lostAt.y + 0.2 + (tip.y - 0.55 - lostAt.y - 0.2) * k + Math.sin(u * Math.PI) * 1.7; } const sag = tied ? pullK * Math.min(3, Math.hypot(ex - tip.x, ez - tip.z) * 0.16, Math.max(0, tip.y - ey) * 0.28) : 0; for (let i = 0; i < LN; i++) { const u = i / (LN - 1), x = tip.x + (ex - tip.x) * u, z = tip.z + (ez - tip.z) * u, yy = tip.y + (ey - tip.y) * u - Math.sin(u * Math.PI) * sag; cord.set(i, x, tied ? Math.max(yy, Math.min(tip.y, bob.position.y) + 0.03) : yy, z); } cord.lay(); line.material.userData.px.value = P === "fight" ? 2.1 + lineHot * 0.9 : 1.5; if (!bob.visible && !haul && !cut) { bob.position.set(ex, ey - 0.05, ez); bob.rotation.set(0, 0, Math.sin(t * 2) * 0.2); bob.visible = true; } }
@@ -576,7 +650,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
     setFoe(duelSpec?.fish?.() ?? null);
     const foePlay = duelSpec?.play?.() ?? null;
-    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, antic: foePlay ? anticOf(foePlay.T, foePlay.inn, foePlay.out, foePlay.theirs, foePlay.out0, true) : null, holds: !!foeWant, got: !!foeObj, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
+    others.update(otherSrc(), Date.now(), dt, seaT, s, yAt, pal.night, { ...otherCap(level), hide: !!dressing, mate: mateNow(), gun: gunOn, aim: gunPick?.t ?? null, focus: duelSpec?.tag ?? null, act: (tg) => duelSpec?.act(tg) ?? null, antic: foePlay ? anticOf(foePlay.T, foePlay.inn, foePlay.out, foePlay.theirs, foePlay.out0, true) : null, holds: !!foeWant, got: !!foeObj, still: !!start.reduced, quiet: mode === "fish" && round.phase !== "idle" });
     foeBig += (foeCatch(dt) - foeBig) * ease(dt, 5);
     gunDraw(dt);
     beacon.update(dest ? zoneOf(dest) : null, s, t, mode === "fish" || !!dressing, !!start.reduced);
@@ -599,7 +673,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const near = dressing ? DRESS[dressing][0] - 0.5 : 0.12, nearer = camera.near !== near; camera.near = near; // 옷장에선 앞을 가리는 난간을 잘라 낸다
     if (dressing) { const o = heroSeat.getWorldPosition(seatW), a = s.heading + side * Math.PI / 2, [d, up, at, f] = DRESS[dressing]; tmp.set(o.x + Math.cos(a) * d, o.y + up, o.z + Math.sin(a) * d); tmp2.set(o.x, o.y + at, o.z); wantFov = f; fov = f; rate = 6; }
     else if (showing) { if (!start.reduced) look0 += dt * 0.28; /* 움직임 줄이기면 배 고르기 화면이 돌지 않는다 */ const a = s.heading + 2.5 + look0, d = portrait ? boat.len * 2.6 + 5.2 : boat.len * 2.1 + 5.5; tmp.set(s.x + Math.cos(a) * d, boat.len * 0.42 + 2.4, s.z + Math.sin(a) * d); tmp2.set(s.x, boat.len * 0.13 + 0.6, s.z); wantFov = 46; rate = 7; if (tryG && myGun) { /* gun picker: come in close on the gun, from ahead of the bow (the crew stands behind it) with a slow sway */ myGun.root.getWorldPosition(gunV2); const k = myGun.root.scale.x, d2 = 2.6 + k * 4.2, a2 = s.heading + 0.95 + Math.sin(look0 * 1.3) * 0.4; tmp.set(gunV2.x + Math.cos(a2) * d2, gunV2.y + 0.9 + k * 1.5, gunV2.z + Math.sin(a2) * d2); tmp2.set(gunV2.x, gunV2.y + k * 0.6 + d2 * 0.1, gunV2.z); /* aim a little above it: the gun sits clear of the chips at the top */ } }
-    else if (mode === "sail") { const a = s.heading + orbit.yaw, d = c.dist * (portrait ? 0.9 : 0.92) * (1 + Math.min(0.16, v * 0.005)), h = c.high * (portrait ? 0.86 : 0.9) * (1 + orbit.pitch), /* 2026-12-30 — 세로 화면에서 배가 화면 폭의 4할뿐이라 내 배 · 내 캐릭터가 작은 점이었다. 가까이 붙어 주인공으로 */ drift = -s.yaw * 0.12; tmp.set(s.x - Math.cos(a + drift) * d, Math.max(0.9, s.y * 0.5 + h), s.z - Math.sin(a + drift) * d); tmp2.set(s.x + Math.cos(a) * c.dist * 0.55, c.look + s.y * 0.6, s.z + Math.sin(a) * c.dist * 0.55); wantFov += start.reduced ? Math.min(2, v * 0.05) : Math.min(13, v * 0.34) + rush * 9; /* 움직임 줄이기면 빠를 때 화면이 넓어지지 않는다 */ rate = 5.5; }
+    else if (mode === "sail") { /* 끌려가는 동안엔 도는 쪽을 미리 내다본다 — 길이 휘어 바위가 화면 밖에서 튀어나왔다 */ const pull = tow?.steer ? towK : 0, a = s.heading + orbit.yaw + (tow?.steer ? tow.h.d * 8.5 / tow.h.r * towK : 0), d = c.dist * (1 + pull * 0.12) * (portrait ? 0.9 : 0.92) * (1 + Math.min(0.16, v * 0.005)), h = c.high * (1 + pull * 0.3) * (portrait ? 0.86 : 0.9) * (1 + orbit.pitch), /* 2026-12-30 — 세로 화면에서 배가 화면 폭의 4할뿐이라 내 배 · 내 캐릭터가 작은 점이었다. 가까이 붙어 주인공으로 */ drift = -s.yaw * 0.12; tmp.set(s.x - Math.cos(a + drift) * d, Math.max(0.9, s.y * 0.5 + h), s.z - Math.sin(a + drift) * d); tmp2.set(s.x + Math.cos(a) * c.dist * 0.55, c.look + s.y * 0.6, s.z + Math.sin(a) * c.dist * 0.55); wantFov += start.reduced ? Math.min(2, v * 0.05) : Math.min(13, v * 0.34) + rush * 9; /* 움직임 줄이기면 빠를 때 화면이 넓어지지 않는다 */ rate = 5.5; }
     else {
       const o = heroSeat.getWorldPosition(seatW), a0 = castYaw(), a = a0 + orbit.yaw, P = round.phase;
       if (split !== splitWas) { splitWas = split; first = true; arc = 0; } /* 화면을 나누거나 합칠 땐 카메라를 한 번에 옮긴다 — 뒤 ↔ 앞을 미끄러지면 주인공을 뚫고 지나간다 */
@@ -721,22 +795,22 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   raf = requestAnimationFrame((at) => { last = at; fpsAt = at; frame(at + 16.7); });
   return {
     /* 따라가는 중엔 키를 놓는 것(0, 0 — 지도 · 만나기 창을 열 때 화면이 보낸다)으로는 끄지 않는다. 그 사람이 어디쯤인지 창을 열어 보다가 꺼지면 안 된다. 실제로 키 · 가속을 잡으면 꺼진다 */
-    helm: (h: Partial<Helm>) => { if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off"); else { autoBoost = !!h.boost; return; } } helm = { ...helm, ...h }; },
+    helm: (h: Partial<Helm>) => { if (seated()) return; if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off"); else { autoBoost = !!h.boost; return; } } helm = { ...helm, ...h }; },
     /** 자동 항해 켜기 · 끄기 — 가는 곳(course)이 있어야 켜진다 */
     /** 사람 따라가기 — at 은 그 사람의 지금 자리를 주는 함수(null 을 주면 끈다). 항해 중일 때만 켜진다. 목적지 물길은 거둔다 */
-    follow: (at: (() => { x: number; z: number } | null) | null) => { if (!at) { if (chase) autoStop("off"); return false; } const p = at(); if (!p || mode !== "sail" || sinkT >= 0) return false; if (chase) chase = null; course(null); auto = true; autoEnd = null; autoBoost = false; chase = { at, way: [], i: 0, planned: p, t: 0, chk: { t: 0, x: s.x, z: s.z, tries: 0 } }; chasePlan(p); return true; },
+    follow: (at: (() => { x: number; z: number } | null) | null) => { if (!at) { if (chase) autoStop("off"); return false; } const p = at(); if (!p || seated() || mode !== "sail" || sinkT >= 0) return false; if (chase) chase = null; course(null); auto = true; autoEnd = null; autoBoost = false; chase = { at, way: [], i: 0, planned: p, t: 0, chk: { t: 0, x: s.x, z: s.z, tries: 0 } }; chasePlan(p); return true; },
     following: () => !!chase,
-    autoSail: (on: boolean) => { if (!on) { autoStop("off"); return false; } if (!dest || mode !== "sail" || sinkT >= 0) return false; chase = null; auto = true; autoEnd = null; autoBoost = false; autoChk = { t: 0, d: Math.hypot(zoneOf(dest).x - s.x, zoneOf(dest).z - s.z), tries: 0 }; return true; },
+    autoSail: (on: boolean) => { if (seated()) return false; if (!on) { autoStop("off"); return false; } if (!dest || mode !== "sail" || sinkT >= 0) return false; chase = null; auto = true; autoEnd = null; autoBoost = false; autoChk = { t: 0, d: Math.hypot(zoneOf(dest).x - s.x, zoneOf(dest).z - s.z), tries: 0 }; return true; },
     autoOn: () => auto,
     /** 같은 바다 사람의 큰 파도 — 가까우면 같은 파도를 같이 맞는다(내 파도 차례는 미룬다) */
-    joinSurge: (x: number, z: number, from: number, age: number) => { if (mode !== "sail" || surge.active || sinkT >= 0 || dressing || Math.hypot(x - s.x, z - s.z) > 240) return false; surge.spawn(x, z, from); if (age > 0) surge.step(Math.min(age, 3), s.x + 9999, s.z + 9999, s.x + 9999, s.z + 9999, () => {}); surgeIn = Math.max(surgeIn, surgeWait(false, Math.random())); return true; }, look: (dx: number, dy: number) => { if (dressing) { turn += dx * 0.011; turned = 0; return; } if (mode === "fish" && (round.phase === "idle" || round.phase === "power")) { aim = Math.max(-1.15, Math.min(1.15, aim + dx * 0.0045)); return; } orbit.yaw += dx * 0.006; orbit.pitch = Math.max(-0.65, Math.min(1.6, orbit.pitch + dy * 0.005)); orbit.idle = 0; },
+    joinSurge: (x: number, z: number, from: number, age: number) => { if (mode !== "sail" || tow || surge.active || sinkT >= 0 || dressing || Math.hypot(x - s.x, z - s.z) > 240) return false; surge.spawn(x, z, from); if (age > 0) surge.step(Math.min(age, 3), s.x + 9999, s.z + 9999, s.x + 9999, s.z + 9999, () => {}); surgeIn = Math.max(surgeIn, surgeWait(false, Math.random())); return true; }, look: (dx: number, dy: number) => { if (dressing) { turn += dx * 0.011; turned = 0; return; } if (mode === "fish" && (round.phase === "idle" || round.phase === "power")) { aim = Math.max(-1.15, Math.min(1.15, aim + dx * 0.0045)); return; } orbit.yaw += dx * 0.006; orbit.pitch = Math.max(-0.65, Math.min(1.6, orbit.pitch + dy * 0.005)); orbit.idle = 0; },
     /** 배 고르는 창 — 배를 화면 위쪽에 놓고 둘러 본다 */
     showcase: (v: boolean) => { if (v && !showing) look0 = 0; showing = v; first = first || v; },
     /** 옷장 — 배 위에 선 사람을 가까이서 본다. 끌면 돈다 */
     dress: (f: Focus | null) => { if (f && !dressing) { first = true; turn = 0; turned = 9; } if (!f && dressing) first = true; if (!!f !== !!dressing) slowAt = -9; dressing = f; },
     /** 옷장 칸에 걸 작은 그림 한 장 */
     snap: (o: Outfit, s: Shelf) => peg.ask(o, s), unsnap: () => peg.clear(),
-    course, rings: () => rings.filter((_, i) => !passed.has(i)), setBoat, anchor, weigh, setLook: (o: Outfit) => { const was = hero; hero = new Hero(o, heroMat); heroSeat.add(hero.root); heroSeat.remove(was.root); was.dispose(); },
+    course, rings: () => rings.filter((_, i) => !passed.has(i)), setBoat: (key: string) => { if (mine) mine = { ...mine, boat: key, hull: hullSwap(mine.hull, boatHp(boatOf(key).key)) }; else { setBoat(key); if (ride) ride = { ...ride, boat: boat.key }; } }, /** 한 배에 탄다 · 키를 넘긴다 · 내린다(null) — 규칙은 lib/seacrew */ ride: setRide, riding: () => ride, /** 끌려가는 대물 — 길(null 이면 끝) · 내가 키를 잡았나 */ tow: setTow, towPlan, towNews, towing: () => !!tow, /** 개발용 — 다음 바위와 지금 자리 */ towLook: () => tow && ({ arc: towArc(tow.h, seaNow()), u: lane.u, i: lane.i, d: tow.h.d }), anchor: (force = false) => !seated() && anchor(force), weigh, setLook: (o: Outfit) => { const was = hero; hero = new Hero(o, heroMat); heroSeat.add(hero.root); heroSeat.remove(was.root); was.dispose(); },
     /** 새로 지을 때 이어 갈 것 */
     snapshot: (): VoyageSnap => ({ sail: s, mode, side, aim, round, dest: dest?.key ?? null, ...(auto ? { auto: true } : {}), ...(sinkT >= 0 ? { sink: { t: sinkT, roll: sinkRoll > 0 ? 1 : -1 } } : {}) }),
     /** 함께 끌어올리는 상대 — 차림만 주면 미리 지어 두고, 몸짓을 주면 배에 올라탄다 */

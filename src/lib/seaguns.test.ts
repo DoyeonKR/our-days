@@ -164,7 +164,7 @@ test("연결 — 대포 종류는 presence 와 쏜 소식에 실리고, 다른 �
   assert.ok(ot.includes('const gk = o.g ?? "wood"; if (s.gun === undefined || s.gun?.kind !== gk) s.gun = mountGun(m.root, gk);'), "다른 배의 대포는 그 사람의 종류로");
   assert.ok(bt.includes("gunMount(spec.key, far)") && !bt.includes("makeGun"));
   assert.ok(sc.includes("G: GunKind = gunSpec(start.gun)") && sc.includes(" G = n; }, tryGun:") && sc.includes("tryGun: (k: string | null) => { tryG = k ? gunSpec(k) : null; }"));
-  assert.ok(sc.includes("pickTarget(s, [...others.everyone().values()], K.range)") && sc.includes("hitOdds(tg.dist, tg.v, K)") && sc.includes('t - gunAt < G.reload ? "reload"') && sc.includes("(t - gunAt) / G.reload"));
+  assert.ok(sc.includes("pickTarget(s, foes(), K.range)") && sc.includes("hitOdds(tg.dist, tg.v, K)") && sc.includes('t - gunAt < G.reload ? "reload"') && sc.includes("(t - gunAt) / G.reload"));
   assert.ok(sc.includes('if (K.shot !== "beam" && e.age >= K.fly)') && sc.includes("shots.fire(from, aim, off, K.fly - age, K.fly, done, K.shot);") && sc.includes("new Beams(low ? 3 : 6, !!start.reduced)"));
   assert.ok(sc.includes("myGun.root.visible = gunOn || !!tryG;"), "고르는 창에서는 스위치가 꺼져 있어도 보인다");
   assert.ok(vg.includes("gun: gunNow.current, hp: h.gun ? hpPct(h.gun.hp, h.gun.max) : undefined, wd: h.gun?.holes };") && vg.includes("gun: gunNow.current, look:") && vg.includes("useEffect(() => { gunNow.current = myGun; game.current?.setGun(myGun); }, [myGun, ready]);"));

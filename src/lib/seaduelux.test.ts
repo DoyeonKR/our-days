@@ -48,7 +48,7 @@ test("신청 거절 vs 시간 초과 사유를 가르고, 신청 카운트다운
 });
 
 test("레벨 미달 낚시터 · 경계 밖 상대 차단 + 카운트다운 중 던지기 차단 + 대결 중 협동 뜰채 충돌 차단", () => {
-  assert.match(game, /if \(!p \|\| !seaApi\.current\.here\(t\) \|\| !h \|\| !fishSpotAt\(h\.x, h\.z\)\) return false; if \(lockedRef\.current\) return false; const q = p\.track\.shown; if \(!fishSpotAt\(q\.x, q\.z\)\) return false;/);
+  assert.match(game, /if \(!p \|\| !seaApi\.current\.here\(t\) \|\| !h \|\| !fishSpotAt\(h\.x, h\.z\)\) return false; if \(lockedRef\.current\) return false; const q = p\.at\(\); if \(!fishSpotAt\(q\.x, q\.z\)\) return false;/);
   assert.match(game, /function duelAnchor\(\): boolean \{ const g = game\.current, h = hud\.current; if \(!g \|\| !h \|\| lockedRef\.current\) return false;/);
   assert.match(game, /duelRef\.current\.duel\.state\.k === "count"\) return;/);
   assert.match(game, /if \(duelK !== "count"\) return;[\s\S]*?again\(\)/);
@@ -109,7 +109,7 @@ test("둘로 나눈 화면에서만 뱃전 거품을 잘게 찢고, 상대 카�
 
 test("낚시 설명이 떠 있어도 대결 신청이 앞에 보이고, 설명은 비켜 있는 동안 키보드를 막지 않는다(2026-12-30)", () => {
   assert.match(game, /duelAsk = duelK === "asking" \|\| duelK === "asked" \|\| duelK === "linking"/);
-  assert.match(game, /const coachOn = coach && !duelAsk && !dueling && !duelDone;/);
+  assert.match(game, /const coachOn = coach && !duelAsk && !dueling && !duelDone && !crewAsk;/);
   assert.match(game, /\{coachOn && ready && !newcomer && <GameCoach id="voyage_v1"/);
   assert.match(game, /const fishCoachOn = [^;]*!duelAsk;/);
   assert.equal(game.split("coach: coachOn || fishCoachOn").length - 1, 2, "키보드 막기도 보이는 설명만 본다");

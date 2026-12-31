@@ -77,7 +77,7 @@ test("같은 바다의 몸짓 · 큰 파도 · 가라앉기 — 숫자만 싣고
   assert.match(sea, /if \(link\.send\(\{ \.\.\.packAct\(a, act \? now - act\.since : 0\), t: tag, w: now, f: fishing \? 1 : 0 \}\)\)/);
   assert.match(scene, /surge\.spawn\(s\.x, s\.z, from\); on\.share\?\.\(\{ k: "g", x: s\.x, z: s\.z, f: from \}\);/);
   assert.match(scene, /on\.share\?\.\(\{ k: "k", r: sinkRoll > 0 \? 1 : -1 \}\)/);
-  assert.match(scene, /joinSurge: \(x: number, z: number, from: number, age: number\) => \{ if \(mode !== "sail" \|\| surge\.active/);
+  assert.match(scene, /joinSurge: \(x: number, z: number, from: number, age: number\) => \{ if \(mode !== "sail" \|\| tow \|\| surge\.active/);
   // 대결 밖에서도 낚는 사람의 몸짓 · 줄 · 찌가 보인다
   assert.match(others, /const act = fish \? \(isFocus \? cap\.act\?\.\(o\.t\) \?\? null : null\) \?\? o\.act\?\.\(\) \?\? null : null;/);
   assert.match(others, /if \(isFocus \|\| act\) this\.place\(s, s\.hero, act, t, y, isFocus\)/);
@@ -124,7 +124,7 @@ test("자동 항해 — 손으로 몰면 꺼지고, 큰 파도엔 뱃머리를 �
   assert.deepEqual(autoTarget([{ x: 1, z: 2, a: 0 }], new Set([0]), { x: 9, z: 9 }), { aim: { x: 9, z: 9 }, end: true });
   const scene = src("./voyage3d/scene.ts"), game = src("../components/VoyageGame.tsx");
   // 다시 고정(2026-12-22) — 손으로 몰면 꺼지는 것은 그대로다. 사람을 따라가는 중(chase)에 키를 놓는 것(0, 0 — 창을 열 때 화면이 보낸다)만 예외로 뒀다(seafollow.test.ts)
-  assert.ok(scene.includes('helm: (h: Partial<Helm>) => { if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off");'));
+  assert.ok(scene.includes('helm: (h: Partial<Helm>) => { if (seated()) return; if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off");'));
   assert.match(scene, /if \(mode !== "sail"\) \{ autoStop\("off"\); return; \}/);
   assert.match(scene, /face = surge\.standing \? surge\.from : null/);
   assert.match(scene, /dest: dest\?\.key \?\? null, \.\.\.\(auto \? \{ auto: true \} : \{\}\)/, "그래픽을 새로 지어도 자동 항해가 이어진다");

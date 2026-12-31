@@ -45,11 +45,11 @@
 .voy-anchor em { font-style: normal; font-size: 12px; padding: 3px 8px; border-radius: 99px; background: #0f6f80; color: #fff; }
 @keyframes voy-rise { from { opacity: 0; translate: 0 16px; } }
 .voy-slow { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 178px); transform: translateX(-50%); padding: 8px 16px; border-radius: 99px; background: var(--glass); font-weight: 700; white-space: nowrap; }
-.voy-toast { position: absolute; z-index: 7; left: 14px; right: 76px; top: calc(var(--game-safe-top, 0px) + 188px + var(--voy-drop, 0px)); width: fit-content; margin: 0 auto; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; text-align: center; pointer-events: none; animation: voy-rise .25s ease-out; }
+.voy-toast { position: absolute; z-index: 7; text-wrap: balance; left: 14px; right: 76px; top: calc(var(--game-safe-top, 0px) + 188px + var(--voy-drop, 0px)); width: fit-content; margin: 0 auto; padding: 9px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-weight: 800; text-align: center; pointer-events: none; animation: voy-rise .25s ease-out; }
 .voy-toast.is-big { font-size: 21px; font-weight: 900; padding: 12px 24px; color: #ffe98a; }
 /* 찌가 물에 있는 동안(날아감 · 기다림 · 입질 · 줄다리기)의 알림은 낚시터 이름 옆 오른쪽 위로 — 가운데에 두면 찌 · 물고기 바로 위를 2초쯤 덮었다(2026-12-22). 세로 화면 · 혼자 낚시만(대결 · 가로는 자기 자리 규칙이 있다) */
 @media (orientation: portrait) { .voy-shell.is-lineout:not(.is-duel) .voy-toast { top: calc(var(--game-safe-top, 0px) + 62px + var(--voy-drop, 0px)); left: calc(100% - 130px); right: 12px; margin: 0 0 0 auto; padding: 8px 12px; font-size: 14px; } } /* 왼쪽 끝 = 낚시터 이름 칸이 가장 넓을 때의 오른쪽 끝(100% - 138px) + 8px — 긴 알림도 이름 칸을 덮지 않고 아래로 줄을 바꾼다 */
-.voy-hint { position: absolute; z-index: 4; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 168px); transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-size: 15px; font-weight: 800; text-align: center; pointer-events: none; }
+.voy-hint { position: absolute; z-index: 4; text-wrap: balance; left: 50%; bottom: calc(var(--game-safe-bottom, 0px) + 168px); transform: translateX(-50%); width: max-content; max-width: 92%; padding: 8px 18px; border-radius: 99px; background: var(--glass); border: 1px solid var(--edge); font-size: 15px; font-weight: 800; text-align: center; pointer-events: none; }
 .voy-hint.is-bite { background: #ff4f4f; font-size: 26px; padding: 12px 30px; bottom: 20%; pointer-events: auto; cursor: pointer; touch-action: manipulation; box-shadow: 0 6px 22px rgba(255, 50, 50, .45); animation: voy-bite .22s infinite alternate; }
 .voy-hint.is-bite:active { scale: .94; }
 .voy-hint.is-surge { background: #d93636; font-size: 18px; } .voy-hint.is-jump { background: #17805c; font-size: 18px; } .voy-hint.is-surge-soon { background: #9a4a12; } .voy-hint.is-jump-soon { background: #14614c; }
@@ -174,6 +174,14 @@
 .voy-chip.is-duel:active { transform: scale(.96); }
 .voy-chip.is-duel, .voy-chip.is-duel-hint { display: inline-block; line-height: 32px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 줄 상자 — flex 면 이름 앞뒤 띄어쓰기가 깎인다 */
 .voy-chip.is-duel-hint { border-color: rgba(255, 170, 205, .55); }
+/* 같이 타기(2026-12-31) — 신청 칩 · 대결과 나란한 두 갈래 칩 · 같이 타는 중 칩 · 조이스틱 자리의 판 */
+.voy-chip.is-duel.is-crew-ask { background: linear-gradient(135deg, #7ce7ff, #8df0b4); color: #06283a; }
+.voy-chip.is-duel.is-pair { display: inline-flex; align-items: center; gap: 0; padding: 0 0 0 12px; overflow: hidden; line-height: 1; } .voy-chip.is-pair .voy-duel-n { margin-right: 8px; }
+.voy-chip.is-pair button { min-height: 34px; padding: 0 12px; border-left: 1px solid rgba(42, 16, 32, .28); color: inherit; font: inherit; white-space: nowrap; } .voy-chip.is-pair button:active { background: rgba(255, 255, 255, .3); }
+.voy-chip.is-crew { gap: 0; max-width: 100%; border-color: rgba(125, 231, 255, .75); white-space: nowrap; } .voy-chip.is-crew svg { flex: none; width: 17px; height: 17px; margin-right: 6px; }
+.voy-seat { position: absolute; z-index: 5; left: 14px; bottom: calc(var(--game-safe-bottom, 0px) + 18px); display: grid; gap: 8px; width: 148px; padding: 10px; border-radius: 20px; background: rgba(6, 28, 44, .62); border: 1px solid var(--edge); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); word-break: keep-all; }
+.voy-seat p { margin: 0 2px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.voy-shell.aqua-shell > .voy-crew-sheet { top: calc(var(--game-safe-top, 0px) + 110px + var(--voy-drop, 0px)); }
 .voy-duel-n { display: inline-block; max-width: 7em; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 @media (prefers-reduced-motion: reduce) { .voy-chip.is-duel { animation: none; } }
 /* 부서진 배(2026-12-30) — 남은 체력만큼 칠한 알약. 누르면 고치는 곳(우리 항구 가게)까지 물길을 놓는다 */
@@ -202,6 +210,8 @@
 @media (max-height: 640px) and (orientation: portrait) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 252px + var(--voy-drop, 0px)); grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 60px; height: 60px; } .voy-nav svg { width: 42px; height: 42px; } .voy-nav > b { font-size: 17px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 320px + var(--voy-drop, 0px)); } }
 @media (max-height: 480px) and (orientation: landscape) { .voy-nav { top: calc(var(--game-safe-top, 0px) + 4px + var(--voy-drop, 0px)); left: max(calc(50% - 66px), 300px); transform: none; grid-auto-flow: column; align-items: center; gap: 8px; } .voy-nav > i { width: 54px; height: 54px; } .voy-nav svg { width: 38px; height: 38px; } .voy-nav > b { font-size: 16px; } .voy-shell:has(.voy-nav) .voy-toast { top: calc(var(--game-safe-top, 0px) + 132px + var(--voy-drop, 0px)); } }
 .voy-shell.is-helping > .voy-nav { visibility: hidden; }
+/* 같이 타는 동안은 짝의 말풍선이 화살표 바로 아래에 뜬다 — 거리는 옆으로 옮겨 자리를 비운다(2026-12-31) */
+@media (orientation: portrait) { .voy-shell.is-aboard > .voy-nav { grid-auto-flow: column; align-items: center; gap: 8px; } }
 
 /* 큰 파도에 가라앉는 동안 — 물속처럼 어두워졌다가 출발점에서 다시 밝아진다(SINK_S 4.2초와 짝) */
 .voy-sink { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at 50% 38%, rgb(18 78 108 / .45), rgb(3 16 30 / .96) 70%); opacity: 0; }
@@ -718,3 +728,12 @@
 @media (prefers-reduced-motion: reduce) { .voy-duel-final > i > u { animation: none; } }
 /* 키 작은 폰(320×568) — 알림과, 알림 때문에 50px 내려온 난파선 · 이벤트 칸이 아래 안내 글을 덮었다. 알림이 떠 있는 몇 초 동안 안내 글이 비켜 준다(입질 알림은 그대로) */
 @media (max-height: 640px) and (orientation: portrait) { .voy-shell:not(.is-lineout):not(.is-duel):has(.voy-toast) :is(.voy-slow, .voy-hint:not(.is-bite)) { visibility: hidden; } }
+/* 끌려가는 대물(2026-12-31) — 할 일 한 줄과 피한 수. 조이스틱 · 릴과 겹치지 않게 위쪽 가운데 */
+.voy-tow { position: absolute; z-index: 6; left: 14px; top: calc(var(--game-safe-top, 0px) + 150px + var(--voy-drop, 0px)); display: grid; gap: 2px; width: max-content; max-width: calc(100% - 140px); padding: 9px 16px 10px; border-radius: 20px; background: rgba(6, 28, 44, .74); border: 1px solid var(--edge); color: #fff; pointer-events: none; animation: voy-tow-in .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+.voy-tow b { font-size: 19px; line-height: 1.3; } .voy-tow span { font-size: 13px; line-height: 1.4; opacity: .86; } .voy-tow em { font-size: 13px; line-height: 1.4; font-style: normal; font-weight: 700; color: #ffe08a; font-variant-numeric: tabular-nums; }
+/* 끌려가는 동안엔 바위와 손잡이만 — 길 안내 · 질주 · 메뉴 · 축하 단추는 끝나면 돌아온다 */
+.voy-shell.is-tow :is(.voy-nav, .voy-boost, .voy-cheer, .voy-side, .voy-play) { display: none; }
+.voy-tow.is-line { top: calc(var(--game-safe-top, 0px) + 108px); padding: 6px 12px; border-radius: 99px; } .voy-tow.is-line :is(b, span) { display: none; } .voy-shell.aqua-shell > .voy-tow { padding-bottom: 10px; } .voy-shell.aqua-shell > .voy-tow.is-line { padding-bottom: 6px; }
+@keyframes voy-tow-in { from { opacity: 0; transform: translateY(-10px) scale(.94); } }
+@media (max-height: 480px) and (orientation: landscape) { .voy-tow { top: calc(var(--game-safe-top, 0px) + 56px); } .voy-tow span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .voy-tow { animation: none; } }

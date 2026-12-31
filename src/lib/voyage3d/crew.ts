@@ -23,6 +23,9 @@ export const CREW_AT: Readonly<Record<string, readonly [Spot3, Spot3]>> = {
   yacht: [[2.37, 1.27, 0.62], [3.97, 1.3, -0.62]], speed: [[-2.65, 0.92, 0.55], [-0.95, 0.92, -0.55]], explorer: [[4.98, 2.63, 1.35], [6.62, 3.1, -1.05]], cruise: [[10.38, 4.2, 1.7], [12.02, 4.34, -1.7]],
   duck: [[-1.12, 0.29, 0.3], [-1.12, 0.29, -0.3]], rib: [[-2.05, 0.36, 0.5], [1.02, 0.41, -0.1]], catamaran: [[-4.2, 1.3, 2.62], [-4.2, 1.3, -2.62]], galleon: [[0.75, 1.98, 1.7], [3.4, 2.14, -1.75]], turtle: [[-10.3, 2.29, 1.9], [-7.6, 2.28, -2.0]],
 };
+/** 달리는 동안 얻어 탄 사람이 서는 자리(lib/seacrew) — 위의 두 자리(발밑을 재 둔 자리) 가운데 키를 잡은 사람과 겹치지 않는 쪽 */
+const FORE: ReadonlySet<string> = new Set(["raft", "rowboat", "rib", "turtle"]);
+export const rideSpot = (boat: string, out: T.Vector3) => out.fromArray((CREW_AT[boat] ?? CREW_AT.raft)[FORE.has(boat) || !CREW_AT[boat] ? 1 : 0] as [number, number, number]);
 export const crewSpot = (boat: string, side: 1 | -1, out: T.Vector3) => out.fromArray((CREW_AT[boat] ?? CREW_AT.raft)[side > 0 ? 0 : 1] as [number, number, number]);
 export class Crew {
   root = new T.Group(); act: CrewAct | null = null; /** 물고기가 이미 배에 올라왔다 — 뜰채를 세워 든다(앞에서 보는 화면을 가리지 않게) */ landed = false;

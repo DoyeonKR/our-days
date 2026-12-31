@@ -17,7 +17,7 @@ test("물방울이 튀었다가 물로 떨어지고 2.5초 안에 모두 사라�
 });
 
 test("낚시 장면의 물 튀김은 pop 이고, 미끼가 떨어지면 큰 단추가 미끼 고르기가 된다", () => {
-  const scene = read("src/lib/voyage3d/scene.ts"); assert.equal((scene.match(/spray\.pop\(/g) ?? []).length, 7);
+  const scene = read("src/lib/voyage3d/scene.ts"); assert.equal((scene.match(/spray\.pop\((?:bobAt|g\.position)\./g) ?? []).length, 7, "낚시 일곱 자리(끌려가는 대물의 물 튀김은 따로 센다 — 2026-12-31)");
   const game = read("src/components/VoyageGame.tsx");
   assert.match(game, /const dry = !!blocked && !!fs && !!spot && duelK !== "count" && level >= spot\.minLevel && left <= 0;/);
   assert.match(game, /className="voy-cast is-dry" onClick=\{\(\) => open\("bait"\)\}/);

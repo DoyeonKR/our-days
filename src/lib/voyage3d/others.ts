@@ -9,6 +9,7 @@ import type { Outfit } from "../voyagewear.ts";
 import type { Pos } from "../searoom.ts";
 import { Hero, type HeroState } from "./hero.ts";
 import { furlSails, hulkOf, makeBoat, type BoatModel } from "./boats.ts";
+import { crewSpot, rideSpot } from "./crew.ts";
 import { Wreck } from "./wreck.ts";
 import { listOf, sagOf } from "../seawreck.ts";
 import { disposeTree } from "./kit.ts";
@@ -24,10 +25,11 @@ import { Lurch } from "../seabump.ts";
 
 export type OtherSrc = { t: string; n: string; l: Outfit; b: string; /** gun kind (lib/seaguns) - missing = the first gun */ g?: string; /** hull left, percent 0-100 - missing = unknown (an older screen): no bar */ hp?: number; /** 구멍 자리(lib/seawreck) — 옛 화면은 없다 */ wd?: string; s: "sail" | "fish"; track: { step(now: number, dt: number): Pos };
   /** 바다에서 낚시하는 몸짓(대결 밖에서도 — 2026-12-18) · 가라앉는 중이면 그 진행(초)과 뒤집히는 쪽, 다 가라앉아 집으로 가는 동안은 gone */
+  /** 남의 배에 탔으면 그 배를 모는 사람(lib/seacrew) — 제 배는 그리지 않는다 */ on?: () => string | null;
   act?: () => OtherAct | null; fishing?: () => boolean; /** 고리를 넷 넘게 이어 돌고래가 붙었나 */ pod?: () => boolean; sink?: () => { t: number; roll: number; gone: boolean } | null };
 type Y = (x: number, z: number) => number;
 type Gear = { cord: Cord; line: T.Mesh; bob: T.Mesh; cast: number };
-type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; /** 부딪혀 기우뚱하는 몫(seabump) */ rock: Lurch; fresh: boolean; gun?: Gun | null; /** 돛을 접은 몫 · 낚시하는 쪽 난간을 내린 몫(0 ~ 1) */ furl: number; rail: number; /** 대결 상대라 가까이 보는 모델로 바꾼 배인가 — 빌린 배가 아니라 내려놓을 때 치운다 */ own?: boolean; /** 부서진 겉모습(wreck) · 기운 각 · 내려앉은 깊이 */ wreck?: Wreck; list: number; sag: number };
+type Slot = { boat: BoatModel; hero: Hero | null; look: string; label: T.Sprite; name: string; t: number; bub: T.Sprite | null; until: number; glad: number; em: { k: EmoteKey; at: number; a?: string } | null; gear: Gear | null; pitch: number; roll: number; /** 부딪혀 기우뚱하는 몫(seabump) */ rock: Lurch; fresh: boolean; gun?: Gun | null; /** 돛을 접은 몫 · 낚시하는 쪽 난간을 내린 몫(0 ~ 1) */ furl: number; rail: number; /** 대결 상대라 가까이 보는 모델로 바꾼 배인가 — 빌린 배가 아니라 내려놓을 때 치운다 */ own?: boolean; /** 남의 배에 탄 사람이면 그 배 — boat.root 는 그 배에 붙인 빈 자리다 */ seat?: BoatModel; /** 부서진 겉모습(wreck) · 기운 각 · 내려앉은 깊이 */ wreck?: Wreck; list: number; sag: number };
 /** 사람을 태우는 거리 · 배를 그리는 거리 */
 export const HERO_RANGE = 300, BOAT_RANGE = 800;
 /** 품질 단계(0 좋음 ~ 3 낮음)마다 그리는 남의 배 · 사람 수. 사람은 낮은 단계에서도 가장 가까운 몇은 그린다(2026-12-22) —
@@ -49,7 +51,9 @@ const lookKey = (l: Outfit): string => { let k = LOOK.get(l); if (k === undefine
 /** 대결 상대의 낚시 몸짓(lib/seaduel 의 Motion + 그 단계에 들어선 뒤 시간) */
 export type OtherAct = { phase: RoundPhase; t: number; power: number; tension: number; hold: boolean; lean: number };
 /** 대결 상대를 그리는 법 — focus 는 늘 배 · 사람을 그린다(느린 기기에서도) */
-export type OtherCap = { boats: number; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 대결 상대가 지금 하는 놀이 몸짓 */ antic?: Antic | null; /** 대결 상대가 물고기를 낚아 들고 있나 — 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않고 편하게 선다 */ holds?: boolean; /** 그 물고기 모델이 다 왔나 — 올 때까지는 낚싯대를 치켜든 채 기다린다(빈손을 들지 않는다) */ got?: boolean; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
+/** 나와 한 배에 탄 사람 — 내 배(rig) 위에 그린다. drives = 그 사람이 키를 잡았다 · side = 낚는 뱃전 */
+export type Mate = { t: string; root: T.Object3D; model: BoatModel; drives: boolean; side: 1 | -1; /** 내 배의 뱃머리 · 빠르기 */ h: number; v: number; /** 배가 가라앉는 중 — 사람을 거둔다 */ gone: boolean };
+export type OtherCap = { boats: number; mate?: Mate | null; heroes: number; hide: boolean; /** 대포를 보인다(바다 스위치) */ gun?: boolean; /** 내가 겨눈 배 — 이름표 아래에 체력 막대를 그린다 */ aim?: string | null; focus?: string | null; act?: (tag: string) => OtherAct | null; /** 대결 상대가 지금 하는 놀이 몸짓 */ antic?: Antic | null; /** 대결 상대가 물고기를 낚아 들고 있나 — 모르면(쓰레기 · 세지 않는 물고기) 빈손을 들지 않고 편하게 선다 */ holds?: boolean; /** 그 물고기 모델이 다 왔나 — 올 때까지는 낚싯대를 치켜든 채 기다린다(빈손을 들지 않는다) */ got?: boolean; /** 움직임 줄이기 */ still?: boolean; /** 먼 사람 이름표를 거둔다 — 낚시 판이 도는 동안(가까이 당긴 화면에서 내 캐릭터 · 잡은 물고기를 덮지 않게) */ quiet?: boolean };
 
 /** 말풍선 — 흰 판에 짙은 글씨 + 아래 꼬리(2 · 3단계) */
 function bubbleTag(text: string, big: boolean): T.Sprite {
@@ -92,6 +96,7 @@ export class Others {
   private slots = new Map<string, Slot>();
   private life: SeaLife; private mat: T.Material; private warm: (o: T.Object3D) => void; private warmed = false;
   /** 대결 상대의 낚싯줄 · 찌 */
+  /** 끌려가는 대물 — 같이 탄 짝의 줄은 앞에서 끄는 물고기로 간다 */ pull: { x: number; z: number } | null = null;
   private cord = new Cord(14, cordMaterial(0xf4f1e8, 0.8, 1.8)); private line = this.cord.mesh;
   private bob = new T.Mesh(new T.SphereGeometry(0.13, 12, 8), new T.MeshStandardMaterial({ color: 0xff5a3c, roughness: 0.5 }));
   /** 대결 상대 줄 · 찌(던진 거리까지) — 매 프레임 새 객체를 만들지 않게 하나를 둔다 */
@@ -137,7 +142,7 @@ export class Others {
   /** 그 사람 배의 자리(세상 좌표) — 축포를 띄울 곳. 그리지 않는 사람이면 null */
   spot(tag: string, out: T.Vector3): T.Vector3 | null { const s = this.slots.get(tag); if (!s || !s.boat.root.visible) return null; return s.boat.root.getWorldPosition(out); }
   /** 모든 사람의 지금 자리(그리지 않는 사람도 — 대포가 겨눌 곳 · 포탄이 나오는 곳, 2026-12-23). down 은 가라앉는 중 · 사라진 배 */
-  private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number }>();
+  private pos = new Map<string, { t: string; x: number; z: number; h: number; v: number; down: boolean; hp?: number; wd?: string; sk?: { t: number; roll: number; gone: boolean } | null }>();
   wreckOf(tag: string) { return this.slots.get(tag)?.wreck ?? null; }
   where(tag: string) { return this.pos.get(tag) ?? null; }
   /** 그리고 있는 그 배의 길이(m) — 그리지 않는 배면 돛단배쯤 */
@@ -167,15 +172,19 @@ export class Others {
   update(list: readonly OtherSrc[], now: number, dt: number, t: number, me: { x: number; z: number }, y: Y, night: number, cap: OtherCap) {
     this.root.visible = this.labels.visible = !cap.hide;
     // 자리는 모두 이어 그린다(보이지 않는 사람도 — 다시 보일 때 튀지 않게)
-    const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
+    const at = list.map((o) => ({ o, p: o.track.step(now, dt) })), mate = cap.mate ?? null, aboard: { o: OtherSrc; p: { x: number; z: number; h: number; v: number }; host: string | null }[] = [];
+    // 남의 배에 탄 사람(lib/seacrew) — 제 배는 그리지 않고 모는 사람의 자리를 제 자리로 쓴다. 모는 사람이 아직 안 보이면 예전처럼 제 배로
+    for (let i = at.length - 1; i >= 0; i--) { const e = at[i], on = mate?.t === e.o.t ? null : e.o.on?.() ?? null; if (mate?.t === e.o.t) { aboard.push({ o: e.o, p: mate.drives ? e.p : { x: me.x, z: me.z, h: mate.h, v: mate.v }, host: null }); at.splice(i, 1); } else if (on) { const h = at.find((q) => q.o.t === on) ?? (mate?.t === on ? aboard.find((q) => q.o.t === on) : undefined); if (h && !h.o.on?.()) { aboard.push({ o: e.o, p: h.p, host: on }); at.splice(i, 1); } } }
+    const all = at.map((e) => ({ ...e, d: Math.hypot(e.p.x - me.x, e.p.z - me.z) })), near = all.filter((e) => e.d < BOAT_RANGE).sort((a, b) => a.d - b.d).slice(0, cap.boats);
     // 대결 상대는 멀어도 · 칸이 차도 늘 그린다(맨 앞에 — 사람을 먼저 짓는다)
-    this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.(), hp: e.o.hp });
+    this.pos.clear(); for (const e of all) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: !!e.o.sink?.(), hp: e.o.hp, wd: e.o.wd });
+    for (const e of aboard) this.pos.set(e.o.t, { t: e.o.t, x: e.p.x, z: e.p.z, h: e.p.h, v: e.p.v, down: true, hp: e.o.hp, wd: e.o.wd, sk: e.o.sink?.() ?? null }); // 탄 사람은 겨누지 않는다 — 배를 모는 쪽만
     const fo = cap.focus ? all.find((e) => e.o.t === cap.focus) : undefined; if (fo) { const i = near.indexOf(fo); if (i >= 0) near.splice(i, 1); near.unshift(fo); }
     this.focusAt = null; this.fh = null; this.line.visible = this.bob.visible = false; this.seen = [];
-    const keep = new Set(near.map((e) => e.o.t));
+    const keep = new Set(near.map((e) => e.o.t)); for (const e of aboard) if (e.host === null || keep.has(e.host)) keep.add(e.o.t);
     for (const [tag, s] of this.slots) if (!keep.has(tag)) this.drop(tag, s);
     this.farTags(all, keep, me, y, cap.hide || !!cap.focus || !!cap.quiet);
-    if (cap.hide) { this.aimBar(null); return; }
+    if (cap.hide) { for (const r of this.slots.values()) if (r.seat) r.boat.root.visible = false; this.aimBar(null); return; }
     let built = false, heroes = 0, aimAt: { x: number; y: number; z: number; k: number; hp: number } | null = null;
     for (const { o, p, d } of near) {
       let s = this.slots.get(o.t);
@@ -220,10 +229,34 @@ export class Others {
       if (cap.gun && cap.aim === o.t && typeof o.hp === "number" && o.hp > 0 && s.boat.root.visible) aimAt = { x: lx, y: s.label.position.y - k * 0.66, z: lz, k, hp: o.hp };
       if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(Math.min(2.4, k * 1.7), k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(lx, s.label.position.y + (k + bk) * 0.55, lz); } }
     }
+    for (const e of aboard) built = this.sit(e.o, e.p, e.host, mate, me, built, now, dt, t, y, cap) || built;
     this.aimBar(aimAt);
   }
+  /** 남의 배(또는 내 배)에 탄 사람 — 그 배 위에 사람만 세운다. 말풍선 · 몸짓 · 이름표 · 낚싯줄은 제 배에 있을 때와 같은 칸을 쓴다. 새로 지었으면 true */
+  private sit(o: OtherSrc, p: { x: number; z: number }, host: string | null, mate: Mate | null, me: { x: number; z: number }, built: boolean, now: number, dt: number, t: number, y: Y, cap: OtherCap): boolean {
+    const hs0 = host === null ? null : this.slots.get(host), m = host === null ? mate?.model : hs0?.boat, up0 = host === null ? mate?.root : hs0?.boat.root; let s = this.slots.get(o.t);
+    if (s && (!m || s.seat !== m)) { this.drop(o.t, s); s = undefined; } if (!m || !up0) return false;
+    if (!s) { const root = new T.Group(), label = nameTag(o.n); up0.add(root); s = { boat: { ...m, root, spin: [], sails: [], oars: [], rails: [] }, seat: m, hero: null, look: "", label, name: o.n, t: 0, bub: null, until: 0, glad: 0, em: null, gear: null, pitch: 0, roll: 0, rock: new Lurch(), fresh: true, furl: 0, rail: 0, list: 0, sag: 0 }; this.slots.set(o.t, s); this.labels.add(label); }
+    if (s.name !== o.n) { this.labels.remove(s.label); dropTag(s.label); s.label = nameTag(o.n); s.name = o.n; this.labels.add(s.label); }
+    const d = Math.hypot(p.x - me.x, p.z - me.z), want = d < HERO_RANGE, key = want ? lookKey(o.l) : ""; let made = false;
+    if (s.hero && (!want || s.look !== key)) { s.boat.root.remove(s.hero.root); s.hero.dispose(); s.hero = null; s.look = ""; }
+    if (want && !s.hero && !built) { made = true; s.hero = new Hero(o.l, this.mat); s.look = key; s.t = 0; s.boat.root.add(s.hero.root); }
+    s.boat.root.visible = !(host === null && mate?.gone); if (s.gear) s.gear.line.visible = s.gear.bob.visible = false;
+    const drives = host === null && !!mate?.drives, side = host === null ? mate?.side ?? 1 : 1, k = Math.max(0.5, Math.min(16, (d + 10) * 0.032)); let lx = p.x, ly = (hs0 ? hs0.label.position.y + k * 1.05 : 4), lz = p.z;
+    if (s.hero) {
+      s.t += dt; s.glad = Math.max(0, s.glad - dt); const h = s.hero, fish = o.s === "fish" || !!o.fishing?.(), act = fish ? o.act?.() ?? null : null, up = act?.phase === "landed", hop = cap.still ? 1 : Math.min(1, s.t / 0.55);
+      if (drives) h.root.position.copy(fish ? m.spot : m.helm); else if (fish) crewSpot(m.key, side, h.root.position); else rideSpot(m.key, h.root.position);
+      if (drives && fish) h.root.position.z = Math.abs(m.spot.z) * side; h.root.position.y += Math.sin(hop * Math.PI) * 0.55;
+      h.root.rotation.y = fish ? -side * Math.PI / 2 : drives || cap.still ? 0 : Math.sin(t * 0.31 + 1) * 0.4; // 서서 주위를 둘러본다
+      const hs: HeroState = { mode: fish || !drives ? "fish" : "helm", rider: !fish && !drives, pose: m.pose, phase: act ? act.phase : "idle", t: act ? act.t : s.t, power: act?.power ?? 0, tension: act?.tension ?? 0, hold: act?.hold ?? false, lean: act?.lean ?? 0, surge: false, steer: 0, speed: 0, boost: false, show: up ? Math.min(1, act!.t * 1.5) : 0, time: t + 3, glad: s.glad > 0 || up, emote: s.em ? { k: s.em.k, t: (now - s.em.at) / 1000, still: !!cap.still, card: s.em.a } : null, antic: null };
+      h.update(hs, dt, DOWN); if (act) this.place(s, h, act, t, y, false, host === null ? this.pull : null); if (host === null) { h.root.updateWorldMatrix(true, false); h.root.getWorldPosition(V); lx = V.x; ly = V.y + 2.15 + k * 0.6; lz = V.z; }
+    }
+    s.label.scale.set(k * 4, k, 1); s.label.position.set(lx, ly, lz);
+    if (s.bub) { if (now > s.until) { this.labels.remove(s.bub); dropTag(s.bub); s.bub = null; } else { const bk = Math.max(Math.min(2.4, k * 1.7), k); s.bub.scale.set(bk * 3.4, bk, 1); s.bub.position.set(lx, ly + (k + bk) * 0.55, lz); } }
+    return made;
+  }
   /** 낚시하는 사람의 자리 · 던지는 쪽, 그리고 낚싯줄 · 찌 — 대결 상대는 화면 나누기용 자리도 남긴다. 줄 · 찌는 사람마다 따로(바다에서 낚시하는 사람 모두) */
-  private place(s: Slot, h: Hero, act: OtherAct | null, t: number, yAt: Y, focus: boolean) {
+  private place(s: Slot, h: Hero, act: OtherAct | null, t: number, yAt: Y, focus: boolean, to: { x: number; z: number } | null = null) {
     h.root.updateWorldMatrix(true, false); h.root.getWorldPosition(V); W.set(1, 0, 0).transformDirection(h.root.matrixWorld); W.y = 0; W.normalize();
     if (focus) { this.fboat = s.boat; const f = this.fa; f.x = V.x; f.y = V.y; f.z = V.z; f.dx = W.x; f.dz = W.z; this.focusAt = f; }
     const gear = focus ? this.fg : (s.gear ??= this.makeGear());
@@ -231,7 +264,7 @@ export class Others {
     if (P === "power") { gear.cast = 6 + Math.max(0, Math.min(1, act.power)) * 16; return; }
     const tip = h.root.localToWorld(TIP.copy(h.tip)), fly = P === "fly" ? Math.min(1, act.t / 0.9) : 1;
     let r = gear.cast * fly; if (P === "fight") r *= 0.55 + 0.45 * (1 - Math.min(1, act.tension));
-    const bx = V.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = V.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
+    const bx = to ? to.x : V.x + W.x * r + (P === "fight" ? Math.sin(t * 3.1) * 0.6 : 0), bz = to ? to.z : V.z + W.z * r, dip = P === "bite" ? (Math.sin(t * 17) > 0.2 ? 0.12 : 0) : P === "fight" ? 0.1 : 0;
     const sea = yAt(bx, bz), by = P === "fly" ? tip.y + Math.sin(fly * Math.PI) * 3 + fly * (sea - tip.y) : sea + 0.06 - dip;
     gear.bob.position.set(bx, by, bz); gear.cord.hang(tip.x, tip.y, tip.z, bx, by, bz, P === "fight" ? 0.12 * (1 - Math.min(1, act.tension)) : P === "fly" ? 0.4 : 0.9, sea + 0.03);
     gear.bob.visible = true; gear.line.visible = h.rod.visible; // 몸짓 중 대를 내려놓으면 줄도 거둔다
@@ -264,16 +297,19 @@ export class Others {
   /** 대결 상대의 배는 가까이서 보는 모델로 바꾼다(2026-12-27) — 오가는 배(far)는 난간이 뱃몸과 한 통이라 내릴 수 없고 잔부품도 빠져 있는데, 대결 화면은 상대를 바로 앞에서 본다.
    *  한 번 짓는 값은 대결 3초 세기 동안 치른다. 재질 종류는 내 배와 같아 셰이더를 새로 굽지 않는다. 그림자는 오가는 배처럼 드리우지 않는다 */
   private closeUp(s: Slot, key: string) {
-    const old = s.boat, nb = makeBoat(key); nb.root.traverse((o) => { o.castShadow = false; });
+    const old = s.boat, nb = makeBoat(key); this.clearSeats(old); nb.root.traverse((o) => { o.castShadow = false; });
     if (s.hero) { old.root.remove(s.hero.root); nb.root.add(s.hero.root); } if (s.gun) s.gun.root.visible = false; s.gun = undefined;
     this.untrim(s); s.wreck?.free(); s.wreck = undefined; nb.root.position.copy(old.root.position); nb.root.rotation.copy(old.root.rotation); old.root.visible = true; this.root.remove(old.root); this.life.give(old); this.root.add(nb.root); s.boat = nb; s.own = true;
   }
+  /** 이 배에 탄 사람부터 내린다 — 빌린 배를 돌려줄 때 사람이 붙은 채 남지 않게 */
+  private clearSeats(b: BoatModel) { for (const [tag, r] of [...this.slots]) if (r.seat === b) this.drop(tag, r); }
   private drop(tag: string, s: Slot) {
+    if (s.seat) s.boat.root.removeFromParent(); else this.clearSeats(s.boat);
     this.untrim(s); s.wreck?.free(); s.wreck = undefined;
     if (s.hero) { s.boat.root.remove(s.hero.root); s.hero.dispose(); }
     if (s.bub) { this.labels.remove(s.bub); dropTag(s.bub); }
     if (s.gear) { this.root.remove(s.gear.line, s.gear.bob); s.gear.line.geometry.dispose(); }
-    if (s.gun) s.gun.root.visible = false; s.boat.root.visible = true; this.root.remove(s.boat.root); if (s.own) disposeTree(s.boat.root); else this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
+    if (s.gun) s.gun.root.visible = false; s.boat.root.visible = true; this.root.remove(s.boat.root); if (s.own) disposeTree(s.boat.root); else if (!s.seat) this.life.give(s.boat); this.labels.remove(s.label); dropTag(s.label); this.slots.delete(tag);
   }
   dispose() { for (const [tag, s] of [...this.slots]) this.drop(tag, s); for (const f of this.far.values()) { this.labels.remove(f.label); dropTag(f.label); } this.far.clear(); if (this.hpBar) { for (const b of this.hpBar) { this.labels.remove(b); b.material.dispose(); } this.hpBar = null; } this.line.geometry.dispose(); (this.line.material as T.Material).dispose(); this.bob.geometry.dispose(); (this.bob.material as T.Material).dispose(); }
 }
