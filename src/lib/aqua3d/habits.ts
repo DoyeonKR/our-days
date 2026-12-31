@@ -2,6 +2,7 @@
  *  수조 안의 움직임만 정한다(저장값 · 경제와 무관). 새 계열을 FAMILIES 에 더하면 여기에도 더한다 — habits.test 가 빠진 계열을 잡는다.
  *  물높이는 월드 y(바닥 -5.3, 수면 약 5.5).
  *  모든 계산은 (id, 시각, 몸길이, 옵션) 만으로 정해진다 — 두 사람 기기에서 같은 시각이면 같은 자리다. Math.random 을 쓰지 않는다. */
+import { BEACH_Z0, BEACH_ZK, beachReach, beachShift } from "./beachline.ts";
 import { ACTIVE_SHRIMP } from "../shrimp.ts";
 import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
 import { ACTIVE_IMUGI } from "../imugifamilies.ts";
@@ -1664,19 +1665,19 @@ function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep:
   const beachMax = o.maxX ?? (BEACH_RIGHT_X * scale);
   const lim = beachMax - length * 0.42, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
   const need = length * 0.25 / scale;
-  const zMax = Math.min(1.62, zlRoot, BEACH_Z0 + Math.max(0, (lim / scale - need) - BEACH_DRY_X) / BEACH_ZK);
+  const zMax = Math.min(1.62, zlRoot, beachReach(lim / scale - need - BEACH_DRY_X));
   const zMin = -zlRoot;
   let rx: number, rz: number;
   if (sh === 0) {
     rz = Math.max(zMin, Math.min(zMax, o.z / deep));
-    const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    const xDryMin = (BEACH_DRY_X + beachShift(rz) + need) * scale;
     rx = Math.min(lim, Math.max(xDryMin, Math.max(-lim, o.x)));
   } else {
     // 황금비 기반 2D 엇갈림 분산 — share 번호가 늘어나도 끝 모서리에 몰리지 않고 zMin ~ zMax · xDryMin ~ lim 전체를 고르게 채운다
     const zSpan = Math.max(0.2, zMax - zMin);
     const fracZ = ((sh * 0.61803398875 + 0.17) % 1);
     rz = zMin + (0.06 + 0.88 * fracZ) * zSpan;
-    const xDryMin = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    const xDryMin = (BEACH_DRY_X + beachShift(rz) + need) * scale;
     const lane = (sh % 3) === 1 ? 0.18 : (sh % 3) === 2 ? 0.56 : 0.88;
     rx = Math.min(lim, xDryMin + Math.max(0, lim - xDryMin) * lane);
   }
@@ -1688,14 +1689,14 @@ function beachHome(o: Obstacle, sh: number, length: number, scale: number, deep:
     const dzFam = (hand * pair * Math.min(gap * 0.85, zSpan * deep * 0.34)) / deep;
     const dxFam = (podSlot % 2 === 1 ? -0.25 : 0.35) * gap * (pair > 1 ? 0.7 : 1);
     rz = Math.max(zMin, Math.min(zMax, rz + dzFam));
-    const xDryMinFam = (BEACH_DRY_X + Math.max(0, rz - BEACH_Z0) * BEACH_ZK + need) * scale;
+    const xDryMinFam = (BEACH_DRY_X + beachShift(rz) + need) * scale;
     rx = Math.min(lim, Math.max(xDryMinFam, rx + dxFam));
   }
   BH.x = rx; BH.z = rz; BH.zHi = Math.max(Math.min(-zlRoot, zMax - 0.25) + 0.25, zMax); BH.lim = lim; BH.need = need;
 }
 /** 이 수조 해변의 자리 나누기(beachspots) — fishstep 이 구성이 바뀔 때 한 번 부른다. 마른 모래 범위와 예전 자리(황금비)는 beachHome 과 같은 값 */
 export function planSpots(fish: readonly SpotFish[], o: Obstacle, scale: number, deep: number): Map<number, Spot> {
-  return layoutSpots(fish, (L) => { beachHome(o, 0, L, scale, deep, false, 0, L); const { lim, need, zHi } = BH, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(L / 2) * deep - 0.2) / deep)); return { xMin: (z) => Math.min(lim, (BEACH_DRY_X + Math.max(0, z / deep - BEACH_Z0) * BEACH_ZK + need) * scale), xMax: lim, zMin: -zlRoot * deep, zMax: zHi * deep }; },
+  return layoutSpots(fish, (L) => { beachHome(o, 0, L, scale, deep, false, 0, L); const { lim, need, zHi } = BH, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(L / 2) * deep - 0.2) / deep)); return { xMin: (z) => Math.min(lim, (BEACH_DRY_X + beachShift(z / deep) + need) * scale), xMax: lim, zMin: -zlRoot * deep, zMax: zHi * deep }; },
     (share, L) => { beachHome(o, share, L, scale, deep, false, 0, L); return [BH.x, BH.z * deep]; });
 }
 /** 걷는 길이 비켜 갈 남의 자리 — 제 둘레(물가로 가는 줄 포함)에 있는 것만. 멀리 있는 동물이 늘거나 줄어도 길이 안 바뀐다 */
@@ -1733,7 +1734,7 @@ function strollNow(id: number, seconds: number, length: number, scale: number, o
     from = Math.min(from, seconds); to = Math.max(to, seconds);
     // 몇 번째로 올라왔나 — 창 한가운데가 든 바퀴(같은 창이면 언제 물어도 같다)
     const per = haulPer(denHash((tp ? tp.id : id) + 7)) * (tp?.per ?? 1), n = Math.floor((a + b) / 2 / per + 1000), h = denHash(id * 31 + n * 977 + 5);
-    const need = BH.need, dry = (z: number) => (BEACH_DRY_X + Math.max(0, z / deep - BEACH_Z0) * BEACH_ZK + need) * scale, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
+    const need = BH.need, dry = (z: number) => (BEACH_DRY_X + beachShift(z / deep) + need) * scale, zlRoot = Math.max(0.3, Math.min(2.75, (roomZ(length / 2) * deep - 0.2) / deep));
     const zMin = Math.max(-zlRoot, Math.min(BH.zHi, safeZ > -Infinity ? safeZ + (opts.human ? DODGE_PAD / deep : 0) : -Infinity)) * deep, zMax = Math.max(zMin, BH.zHi * deep), area = { xMin: (z: number) => Math.min(lim, dry(z)), xMax: lim, zMin, zMax };
     const water = (z: number) => { let x = Math.min(lim, dry(z)); const step = 0.04 * scale, x1 = x - 9 * scale; for (; x > x1; x -= step) if (sand(x, z / deep) < FLOAT_Y - 0.02) break; return x; };
     // 물가 앞 마른 자리 — 몸이 물에서 막 나온 데. 너무 물 쪽이면 물결이 덮고, 너무 안쪽이면 기어오르는 길이 길어져 빨리 미끄러진다
@@ -1755,7 +1756,8 @@ export function standPhase(base: number, st: number): number {
   const k = Math.floor(base / Math.PI), x = base / Math.PI - k, a = 0.5 - st / 2, y = x < a ? 0.5 * x / a : x < 1 - a ? 0.5 : 0.5 + 0.5 * (x - (1 - a)) / a;
   return (k + y) * Math.PI;
 }
-export const BEACH_DRY_X = 3.2, BEACH_Z0 = 0.45, BEACH_ZK = 1.25, BEACH_RIGHT_X = 8.4;
+export const BEACH_DRY_X = 3.2, BEACH_RIGHT_X = 8.4;
+export { BEACH_Z0, BEACH_ZK };
 /** 세션마다 달라지는 땅 위 랜덤 씨앗(유진 · 갓파, 2026-12-21) — 열 때마다 · 멈출 때마다 다른 위치 · 방향 · 춤 순서를 고른다 */
 const LAND_SESSION_SALT = (Math.floor(Math.random() * 0x7fffffff) ^ 0x51a3c9e1) >>> 0;
 const landHash = (id: number, seg: number, salt = LAND_SESSION_SALT) => {

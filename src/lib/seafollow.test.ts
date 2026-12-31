@@ -76,8 +76,8 @@ test("장면 — 따라가기는 자동 항해 위에 얹는다 · 손으로 몰
   assert.ok(sc.includes('if (auto) { if (h.steer || h.gas) autoStop("off"); else { autoBoost = !!h.boost; return; } }'));
   assert.ok(sc.includes("if (dressing || showing) { helm = { steer: 0, gas: 0, boost: false }; return; }"), "배 고르기 · 옷 갈아입기 중엔 서 있는다(마지막 키로 혼자 가지 않는다)");
   assert.ok(sc.includes("auto = false; autoEnd = null; chase = null;"), "자동 항해가 꺼지는 모든 길에서 같이 꺼진다");
-  assert.ok(sc.includes('mode = "fish"; if (chase) autoStop("off");'), "닻을 내리면 바로 끝난다 — 자동 항해 걸음은 항해 중에만 돌아서, 그냥 두면 닻을 올릴 때 다시 따라갔다");
-  assert.ok(sc.includes("seaRoute(s, followPoint(s, p, followGap(boat.len)), roomy(groundAt, Math.max(8, boat.len * 0.55))).slice(1)"), "섬을 돌아가는 길 — 물길 고리(점수)는 깔지 않는다");
+  assert.ok(sc.includes('mode = "fish"; if (auto) autoStop("off");'), "닻을 내리면 바로 끝난다 — 자동 항해 걸음은 항해 중에만 돌아서, 그냥 두면 닻을 올릴 때 다시 따라갔다");
+  assert.ok(sc.includes("seaRoute(s, followPoint(s, p, followGap(boat.len)), roomy(seaFloor, Math.max(8, boat.len * 0.55))).slice(1)"), "섬을 돌아가는 길 — 물길 고리(점수)는 깔지 않는다");
   assert.ok(sc.includes("if (!dest || mode !== \"sail\" || sinkT >= 0) return false; chase = null; auto = true;"), "낚시터로 자동 항해를 켜면 따라가기는 내려놓는다");
 });
 

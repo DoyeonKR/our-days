@@ -168,8 +168,8 @@ export function furlSails(m: Pick<BoatModel, "key" | "sails">, f: number) {
 }
 const RAFT_REEF = [1.2, 1.5] as const;
 Object.assign(MAKE, fleet({ kits, hull, planks, sailGeo, bulbs }));
-/** 돛 — 해를 등지면 천이 환하게 비친다 */
-const sheer = (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*(1.-uNight)*(1.-uCover*.7)*(.05+.3*pow(max(dot(e,uDir),0.),2.)); }"); };
+/** 돛 — 해를 등지면 천이 환하게 비친다. 밤엔 뒤에 건 등불도 천을 물들인다(2026-12-31 — 등불 쪽을 보는 주름만 노랗고 나머지는 잿빛이었다) */
+const sheer = (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*(1.-uNight)*(1.-uCover*.7)*(.05+.3*pow(max(dot(e,uDir),0.),2.)); }\n#if NUM_POINT_LIGHTS > 0\n{ vec3 d=pointLights[0].position+vViewPosition; totalEmissiveRadiance+=diffuseColor.rgb*pointLights[0].color*.011/(.22+dot(d,d)); }\n#endif"); };
 export type Mats = { solid: T.Material; cloth: (c: number) => T.Material };
 /** 배의 재질 넷 — 이름이 곧 셰이더 이름이다. 부서진 배(wreck.ts)는 제 구멍 자리를 든 한 벌을 따로 갖는다 */
 const SKIN: Record<string, (u: WreckU, c?: number) => T.MeshStandardMaterial> = {

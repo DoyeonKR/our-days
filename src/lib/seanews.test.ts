@@ -35,7 +35,7 @@ test("낚을 수 없는 곳은 알리지 않는다 · 지금 있는 곳은 한 �
   assert.equal(schoolsNow(now, { x: 0, z: 0 }, () => false).length, 0);
   const line = schoolLine(all, first.key)!;
   assert.ok(line.startsWith(`${all[1].name}에 물고기 떼가 떴어요`) && !line.includes(first.name + "에"));
-  assert.match(schoolLine(all, null)!, /물고기 떼가 떴어요 · [\d.]+(m|km) · \d+분 남음/);
+  assert.match(schoolLine(all, null)!, /물고기 떼가 떴어요\u00a0· [\d.]+(m|km)\u00a0·\u00a0\d+분\u00a0남음/);
   assert.equal(schoolLine([], null), null);
   assert.equal(schoolLine([first], first.key), null, "내가 있는 곳뿐이면 알릴 것이 없다");
   assert.equal(schoolNote([]), null);

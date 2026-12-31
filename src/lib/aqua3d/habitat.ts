@@ -1,3 +1,4 @@
+import { BEACH_Z0, BEACH_ZK, beachShift } from "./beachline.ts";
 import * as T from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { WORLD, clamp, tankTall } from "./world.ts";
@@ -73,11 +74,10 @@ export const beachStart = (beach: boolean | "hall") => beach === "hall" ? BEACH_
 export const BEACH_BANK = 0.45, BEACH_SHELF = 5.35;
 /** 해변은 뒤쪽 오른편 — 앞유리 쪽으로 올수록 물가가 오른쪽으로 물러나 앞유리 앞엔 물만 남는다. 앞에서 보면 물 너머로 오르는 모래사장이 보인다
  *  (2026-12-02 [사용자: "해변쪽좀 어떻게 개선할 수 없을까 ? 너무 좁아터진 느낌이야 애들이 다 엉키고"] — 건조 모래 평지를 넓히고 z 0.45 까지 유지해 개체들이 여유롭게 퍼진다) */
-export const BEACH_Z0 = 0.45, BEACH_ZK = 1.25;
+export { BEACH_Z0, BEACH_ZK, beachShift };
 /** 해변 바깥 확장(2026-12-21 [사용자: "수조에 해변이 너무 비좁을 것 같아"]) — 물속 공간(-5 ~ shore)은 그대로 두고, 건조 모래사장을 수조 오른쪽 바깥 모래톱 쪽으로 넓힌다(3.2 → 8.4, 약 2.9배).
  *  BEACH_RIGHT_X 는 동물 산책 · 쉼터의 오른쪽 끝(root 안), BEACH_MESH_X 는 평탄 모래 그물의 끝(그 너머는 seaside 모래톱이 바다로 낮아진다) */
 export const BEACH_RIGHT_X = 8.4, BEACH_MESH_X = 9.2;
-export const beachShift = (z: number) => Math.max(0, z - BEACH_Z0) * BEACH_ZK;
 const SHELF_SHARE = (BEACH_SHELF - WORLD.floor) / (BEACH_TOP - WORLD.floor);
 export function beachProfile(x: number, x0 = BEACH_X0): number {
   const xa = x0 + BEACH_BANK;

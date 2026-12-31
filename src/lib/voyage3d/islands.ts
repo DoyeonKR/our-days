@@ -1,7 +1,7 @@
 /* 섬 — 땅은 voyage.placeHeight 그대로 올리고(배가 부딪히는 곳과 보이는 곳이 같다), 그 위에 곳마다 다른 것을 세운다. 낚시터 배경 그림의 알아볼 만한 것들이 기준이다. */
 import * as T from "three";
 import { PLACES, fbm, noise2, placeHeight, type Biome, type Place } from "../voyage.ts";
-import { QUAY_Y, quayLine, type QuayLine } from "../quay.ts";
+import { PIER_LEN, QUAY_Y, moleLine, moleSides, pierBoats, quayLine, squidBoats, type QuayLine } from "../quay.ts";
 import { Cards, PLANTS, bamboo, broad, leaf, lumpy, rngOf, type Plant } from "./foliage.ts";
 import { Kit, fade, hullDeck, hullGeo, hullHalf, solid, type HullSpec } from "./kit.ts";
 import { lite, liteGrid, type Swap } from "./lite.ts";
@@ -321,7 +321,7 @@ export function cottage(k: Lit, i: number) {
 const tetra = (k: Lit, x: number, y: number, z: number, s: number, r: number) => { for (const [a, b, c] of [[0, 1, 0], [0.94, -0.33, 0], [-0.47, -0.33, 0.82], [-0.47, -0.33, -0.82]] as const) { const c0 = Math.cos(r), s0 = Math.sin(r); k.solid.as("plaster").rod([x, y, z], [x + (a * c0 - c * s0) * s, y + b * s, z + (a * s0 + c * c0) * s], 0.34 * s, 0xb9b4a8, 0.22 * s, 6).as(null); } };
 /** 방파제 — 낚시 자리 옆으로 굽은 돌둑, 끝에 등대 */
 function breakwater(k: Lit, p: Place, side: 1 | -1, color: number) {
-  const pts: [number, number][] = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = p.face + side * (0.95 - t * 0.5), r = p.r * 0.7 + t * 58; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const pts = moleLine(p, side);
   for (let i = 0; i < 12; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0); k.solid.as("plaster").box(l + 0.4, 9, 4.2, fade(0x6f6b62, 0xbdb7a9, -1, 2), { p: [(x0 + x1) / 2, -2.4, (z0 + z1) / 2], r: [0, -Math.atan2(z1 - z0, x1 - x0), 0] }); for (let j = 0; j < 3; j++) { const t = j / 3, nx = -(z1 - z0) / l * side, nz = (x1 - x0) / l * side; tetra(k, x0 + (x1 - x0) * t + nx * 3.1, 0.1 + (j % 2) * 0.5, z0 + (z1 - z0) * t + nz * 3.1, 1.15, i * 2.1 + j); } }
   const [ex, ez] = pts[12]; set(k, ex, 2, ez, 0); lighthouse(k, color); set(k, 0, 0, 0, 0); return { x: ex, y: 12, z: ez };
 }
@@ -362,9 +362,9 @@ function build(p: Place, ctx: { groundMat: T.Material; cragMat: T.Material; mat:
   const rim = (a: number) => { let r = p.r * 0.2; while (r < p.r * 1.4 && H(Math.cos(a) * r, Math.sin(a) * r) > 0.35) r += 1; return r; };
   const town = (n: number, r0: number, r1: number, spread: number, tall = 0, old = 0) => { for (let i = 0, t = 0; i < n && t < n * 12; t++) { const a = p.face + (rnd() - 0.5) * spread, r = rim(a) * (r0 + (r1 - r0) * rnd()), x = Math.cos(a) * r, z = Math.sin(a) * r, y = H(x, z); if (y < 1.6 || y > 16) continue; set(k, x, y, z, -a + Math.PI / 2 + (rnd() - 0.5) * 0.4, 1.12); under.push([x, z, 6.0, 0.65]); const two = rnd() < tall; if (rngOf(i * 97 + p.seed)() < old) { const f = 1 + 4.6 / r, e = k.solid.base.elements; k.solid.base.elements[13] = k.glow.base.elements[13] = k.leaf.base.elements[13] = seatY(y, H(x * f, z * f), (u, v) => H(e[0] * u + e[8] * v + x, e[2] * u + e[10] * v + z)); cottage(k, i + p.seed); } else house(k, i + p.seed, two ? 2 : 1); i++; } set(k, 0, 0, 0, 0); };
   if (p.biome === "home" || p.biome === "harbor" || p.biome === "squid") {
-    const r = rim(p.face) - 3; set(k, fx * r, 0.75, fz * r, -p.face); pier(k, 25); set(k, 0, 0, 0, 0);
+    const r = rim(p.face) - 3; set(k, fx * r, 0.75, fz * r, -p.face); pier(k, PIER_LEN); set(k, 0, 0, 0, 0);
     town(p.biome === "harbor" ? 30 : p.biome === "home" ? 15 : 14, 0.42, 0.9, p.biome === "harbor" ? 3 : 2.3, 0.35);
-    lamp = breakwater(k, p, 1, p.biome === "home" ? 0xf6f3ea : 0xd84a3a); if (p.biome !== "home") breakwater(k, p, -1, 0xf6f3ea);
+    lamp = breakwater(k, p, 1, p.biome === "home" ? 0xf6f3ea : 0xd84a3a); if (moleSides(p).length > 1) breakwater(k, p, -1, 0xf6f3ea);
     /* 마을 앞 돌 부두 — 배 몇 척은 나무 부두 대신 이 벽에 나란히 댄다 */
     const line = quayLine(p.key), wharf = line && quay(k, line);
     if (line && wharf) {
@@ -372,8 +372,8 @@ function build(p: Place, ctx: { groundMat: T.Material; cragMat: T.Material; mat:
       if (p.biome === "harbor") { wharf(0.36, 3.4); market(k); wharf(0.66, 1.9, QUAY_Y, 1, Math.PI); derrick(k); }
       for (const [i, t] of (p.biome === "home" ? [0.16, 0.36] : [0.14, 0.24, 0.57, 0.78, 0.92]).entries()) { wharf(t, 2.2); gear(k, i); }
     }
-    for (let i = 0; i < (p.biome === "home" ? 1 : 2); i++) { const s = i % 2 ? 1 : -1, d = r + 6.4 + i * 3.6; set(k, fx * d - fz * s * 4.6, 0.1, fz * d + fx * s * 4.6, -p.face + (s > 0 ? 0.04 : Math.PI)); moored(k, [0x3f7fb8, 0xd9603f, 0x3f9a82, 0xe0a43a, 0x4a5f9a][i % 5], p.biome === "squid", i + Math.abs(Math.round(p.seed)) % 3, true); }
-    if (p.biome === "squid") for (let i = 0; i < 4; i++) { const a = p.face + 0.75 + i * 0.45, d = p.r + 58 + i * 14; set(k, Math.cos(a) * d, 0.1, Math.sin(a) * d, i * 1.7, 1.5); moored(k, [0x3f7fb8, 0x3f9a82][i % 2], true, i, false); }
+    for (const [i, b] of pierBoats(p).entries()) { const s = b.side, d = r + b.out; set(k, fx * d - fz * s * 4.6, 0.1, fz * d + fx * s * 4.6, -p.face + (s > 0 ? 0.04 : Math.PI)); moored(k, [0x3f7fb8, 0xd9603f, 0x3f9a82, 0xe0a43a, 0x4a5f9a][i % 5], p.biome === "squid", i + Math.abs(Math.round(p.seed)) % 3, true); }
+    for (const [i, b] of squidBoats(p).entries()) { set(k, b.x, 0.1, b.z, b.turn, 1.5); moored(k, [0x3f7fb8, 0x3f9a82][i % 2], true, i, false); }
     if (p.biome === "home") { const a = p.face - 0.36, q = rim(a) * 0.86, x = Math.cos(a) * q, z = Math.sin(a) * q, yb = H(x, z); set(k, x, yb, z, -a + Math.PI / 2, 1.35); under.push([x, z, 8.5, 0.5]); shop(k, yb); }
     quayLamps(k, p, p.biome === "harbor" ? [-0.84, -0.6, -0.36, -0.12, 0.12, 0.36, 0.6, 0.84] : p.biome === "home" ? [-0.14, 0.14, 0.42] : [-0.65, -0.39, -0.13, 0.13, 0.39, 0.65], rim, H);
   }

@@ -20,26 +20,36 @@ function shoal(a: XZ, b: XZ, ground: Ground): { from: number; to: number } | nul
   for (let i = 0; i <= n; i++) { const p = mix(a, b, i / n); if (ground(p.x, p.z) > SHALLOW) { if (from < 0) from = i / n; to = i / n; } else if (from >= 0) break; }
   return from < 0 ? null : { from, to };
 }
-/** 섬을 비켜 가는 점을 끼운다 — side 를 주면 첫 섬을 그쪽으로만 돈다 */
+/** 그 사이에 얕은 곳이 있는가 — 처음 만나는 데서 바로 그친다 */
+function cut(a: XZ, b: XZ, ground: Ground): boolean {
+  const n = Math.max(1, Math.ceil(gap(a, b) / SCAN)), dx = (b.x - a.x) / n, dz = (b.z - a.z) / n;
+  for (let i = 0; i <= n; i++) if (ground(a.x + dx * i, a.z + dz * i) > SHALLOW) return true;
+  return false;
+}
+/** 섬을 비켜 가는 점을 끼운다 — side 를 주면 첫 섬을 그쪽으로만 돈다. 트인 자리로 나갔는데 길이 안 나면(방파제 안 웅덩이) 그 너머의 다음 트인 자리를 본다.
+ * tries 는 한 길에서 이 함수를 부를 수 있는 횟수 — 갈래가 끝없이 늘지 않게 */
+const TRIES = 160; let tries = 0;
 function around(from: XZ, to: XZ, ground: Ground, deep: number, side: 0 | 1 | -1): XZ[] | null {
-  const hit = shoal(from, to, ground); if (!hit) return [from, to]; if (deep >= 7) return null;
+  const hit = shoal(from, to, ground); if (!hit) return [from, to]; if (deep >= 7 || tries++ > TRIES) return null;
   const m = mix(from, to, Math.max(0.04, Math.min(0.96, (hit.from + hit.to) / 2))), d = gap(from, to) || 1, nx = -(to.z - from.z) / d, nz = (to.x - from.x) / d;
+  let seen = 0; // 이미 가 본 트인 자리(1 = 왼쪽 · 2 = 오른쪽) — 막힌 데를 한 번 지나야 다시 본다
   for (let k = 1; k <= 75; k++) for (const s of side ? [side] : [1, -1]) {
-    const p = { x: m.x + nx * k * 8 * s, z: m.z + nz * k * 8 * s }; if (ground(p.x, p.z) > SHALLOW - 1) continue;
-    const a = around(from, p, ground, deep + 1, 0), b = a && around(p, to, ground, deep + 1, 0); return a && b ? [...a, ...b.slice(1)] : null;
+    const bit = s > 0 ? 1 : 2;
+    const p = { x: m.x + nx * k * 8 * s, z: m.z + nz * k * 8 * s }; if (ground(p.x, p.z) > SHALLOW - 1) { seen &= ~bit; continue; } if (seen & bit) continue;
+    const a = around(from, p, ground, deep + 1, 0), b = a && around(p, to, ground, deep + 1, 0); if (a && b) return [...a, ...b.slice(1)]; seen |= bit; if (tries > TRIES) return null;
   }
   return null;
 }
 /** 줄을 팽팽하게 — 건너뛸 수 있는 점은 빼고, 남은 모서리는 물가에 닿기 직전까지 깎는다 */
 function taut(way: XZ[], ground: Ground): XZ[] {
   let w = way;
-  const skip = (list: XZ[]) => { const out = [list[0]]; for (let i = 0; i < list.length - 1;) { let j = list.length - 1; while (j > i + 1 && shoal(list[i], list[j], ground)) j--; out.push(list[j]); i = j; } return out; };
+  const skip = (list: XZ[]) => { const out = [list[0]]; for (let i = 0; i < list.length - 1;) { let j = list.length - 1; while (j > i + 1 && cut(list[i], list[j], ground)) j--; out.push(list[j]); i = j; } return out; };
   for (let pass = 0; pass < 4; pass++) {
     w = skip(w); if (w.length < 3) break;
     const out = [w[0]];
     for (let i = 1; i < w.length - 1; i++) {
       const a = w[i - 1], p = w[i], b = w[i + 1]; let lo = 0, hi = 0.5;
-      if (!shoal(mix(p, a, hi), mix(p, b, hi), ground)) lo = hi; else for (let k = 0; k < 5; k++) { const u = (lo + hi) / 2; if (shoal(mix(p, a, u), mix(p, b, u), ground)) hi = u; else lo = u; }
+      if (!cut(mix(p, a, hi), mix(p, b, hi), ground)) lo = hi; else for (let k = 0; k < 5; k++) { const u = (lo + hi) / 2; if (cut(mix(p, a, u), mix(p, b, u), ground)) hi = u; else lo = u; }
       if (lo < 0.03) out.push(p); else out.push(mix(p, a, lo), mix(p, b, lo));
     }
     out.push(w[w.length - 1]); w = out;
@@ -48,13 +58,33 @@ function taut(way: XZ[], ground: Ground): XZ[] {
 }
 export const wayLength = (w: readonly XZ[]) => { let n = 0; for (let i = 1; i < w.length; i++) n += gap(w[i - 1], w[i]); return n; };
 
+/** 얕은 데(해안에 닿은 채 · 부두 옆)에서 먼저 나갈 깊은 자리 — 거기까지 지금보다 더 얕아지지 않는 가장 가까운 곳. 이미 깊으면 null.
+ * 얕은 점에서 뻗는 줄은 모두 '막힘'이라, 이게 없으면 길을 못 찾고 곧은 줄로 섬을 들이받았다 */
+function wayOut(p: XZ, floor: Ground): XZ | null {
+  const here = floor(p.x, p.z), lip = Math.max(here, SHALLOW) + 0.3; if (here <= SHALLOW - 1) return null;
+  let spare: XZ | null = null;
+  for (let r = 6; r <= 72; r += 6) {
+    let best: XZ | null = null, low = Infinity;
+    for (let k = 0; k < 24; k++) {
+      const q = { x: p.x + Math.cos(k * Math.PI / 12) * r, z: p.z + Math.sin(k * Math.PI / 12) * r }, g = floor(q.x, q.z); if (g > SHALLOW - 1) continue; spare ??= q; if (g >= low) continue;
+      let clear = true; for (let u = 3; u < r && clear; u += 3) { const m = mix(p, q, u / r); clear = floor(m.x, m.z) <= lip; }
+      if (clear) { best = q; low = g; }
+    }
+    if (best) return best;
+  }
+  return spare;
+}
 /** 자동 이동의 길 — 첫 섬을 왼쪽 · 오른쪽으로 도는 두 길을 모두 팽팽하게 당겨 짧은 쪽을 고른다. 길이 없으면 곧은 줄 */
 export function pilotWay(from: XZ, to: XZ, floor: Ground, room: number): XZ[] {
+  const out = wayOut(from, floor), into = wayOut(to, floor), way = deepWay(out ?? from, into ?? to, floor, room);
+  if (out) way.unshift({ x: from.x, z: from.z }); if (into) way.push({ x: to.x, z: to.z }); return way;
+}
+function deepWay(from: XZ, to: XZ, floor: Ground, room: number): XZ[] {
   const near = (x: number, z: number) => Math.min(Math.hypot(x - from.x, z - from.z), Math.hypot(x - to.x, z - to.z)) < PORT;
   const ground: Ground = (x, z) => near(x, z) ? floor(x, z) : Math.max(floor(x, z), floor(x + room, z), floor(x - room, z), floor(x, z + room), floor(x, z - room));
   const a = { x: from.x, z: from.z }, b = { x: to.x, z: to.z }; if (!shoal(a, b, ground)) return [a, b];
   let best: XZ[] | null = null, long = Infinity;
-  for (const s of [1, -1] as const) { const raw = around(a, b, ground, 0, s); if (!raw) continue; const w = taut(raw, ground), n = wayLength(w); if (n < long) { best = w; long = n; } }
+  for (const s of [1, -1] as const) { tries = 0; const raw = around(a, b, ground, 0, s); if (!raw) continue; const w = taut(raw, ground), n = wayLength(w); if (n < long) { best = w; long = n; } }
   return best ?? [a, b];
 }
 
@@ -100,3 +130,19 @@ export function pilotStep(p: Pilot, s: Sail, boat: Boat, face?: number | null): 
   p.at = wayAt(p.way, s, p.at); const goal = p.way[p.way.length - 1], left = Math.max(p.all - p.at, gap(s, goal));
   return { helm: pilotHelm(s, wayPoint(p.way, p.at + lookAhead(s, boat)), left, boat, face), left, off: gap(s, wayPoint(p.way, p.at)) };
 }
+
+/** 막힘 살피기 — 6초마다 남은 길이 줄었는지 본다. 그대로면 4초 물러났다가 길을 다시 짜고(plan), 두 번 해도 안 되면 멈춘다(stuck).
+ * 긴 배는 뱃머리가 뭍 · 부두에 닿으면 앞으로 밀어서는 돌 자리가 없다. 길을 새로 짜면 d 를 그 길이로 둔다(startWatch) —
+ * 끝없는 값으로 두면 다음 번에 늘 '나아갔다'가 되어 영영 들이받는다. 물러난 만큼 되돌아온 것도 나아간 게 아니다: 새 길에서 60m 넘게 가야 막힘을 푼다 */
+export type Watch = { t: number; all: number; d: number; tries: number; back: number };
+export const startWatch = (all: number, tries = 0): Watch => ({ t: 0, all, d: all, tries, back: 0 });
+export function pilotWatch(c: Watch, dt: number, go: { left: number; off: number }, held: boolean): "go" | "plan" | "stuck" {
+  if (held) c.back = 0; else if (c.back > 0) { c.back -= dt; return c.back > 0 ? "go" : "plan"; }
+  c.t += dt; if (c.t < 6) return "go";
+  const moved = c.d - go.left; c.t = 0; c.d = go.left;
+  if (go.off > 45) return "plan";
+  if (held || c.all - go.left > 60) c.tries = 0; if (held || moved > 6) return "go";
+  if (c.tries++ >= 2) return "stuck"; c.back = 4; return "go";
+}
+/** 물러나는 키 — 뒤로 갈 때는 키가 거꾸로 듣는다 */
+export const backHelm = (h: Helm): Helm => ({ steer: -h.steer, gas: -0.8, boost: false });

@@ -32,11 +32,12 @@ export class SeaFarms {
     for (const o of [this.buoys, this.flags, this.lights]) { o.frustumCulled = false; o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.count = 0; o.visible = false; this.root.add(o); }
     for (let i = 0; i < POOL * FARM_BUOYS; i++) this.buoys.setColorAt(i, this.c.setHex(0xffffff));
   }
-  /** 밭마다 자리를 하나씩 쥔다 — 가까운 셋. 바뀔 때만 줄 색을 다시 칠한다 */
+  /** 밭마다 자리를 하나씩 쥔다 — 늘 가까운 셋. 자리가 없으면 더 먼 밭이 비켜 준다(안 비키면 지나온 길에 따라 눈앞의 밭이 안 보이고, 같은 자리의 두 사람이 다른 바다를 봤다). 바뀔 때만 줄 색을 다시 칠한다 */
   private seat(x: number, z: number) {
     for (let i = 0; i < POOL; i++) { const f = this.slot[i]; if (f && Math.hypot(f.x - x, f.z - z) > FAR + FARM_R + 40) this.slot[i] = null; }
     for (const f of FARMS) {
-      if (this.slot.includes(f) || Math.hypot(f.x - x, f.z - z) > FAR + FARM_R) continue; const i = this.slot.indexOf(null); if (i < 0) return; this.slot[i] = f;
+      const d = Math.hypot(f.x - x, f.z - z); if (d > FAR + FARM_R || this.slot.includes(f)) continue;
+      let i = this.slot.indexOf(null); if (i < 0) { let far = d + 10; for (let j = 0; j < POOL; j++) { const g = this.slot[j]!, e = Math.hypot(g.x - x, g.z - z); if (e > far) { far = e; i = j; } } if (i < 0) continue; } this.slot[i] = f;
       for (let j = 0; j < FARM_BUOYS; j++) { const row = Math.floor(j / (FARM_BUOYS / 5)), lone = hash(f.seed, j, 41) < 0.08 ? 3 : Math.floor(hash(f.seed, row, 43) * ROWS.length); this.buoys.setColorAt(i * FARM_BUOYS + j, this.c.setHex(ROWS[lone])); this.hit[i * FARM_BUOYS + j] = 0; }
       if (this.buoys.instanceColor) this.buoys.instanceColor.needsUpdate = true;
     }

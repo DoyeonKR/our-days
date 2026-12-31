@@ -18,11 +18,11 @@ export function schoolsNow(now: number, at: { x: number; z: number }, open: (p: 
 const far = (m: number) => (m > 950 ? `${(m / 1000).toFixed(1)}km` : `${Math.max(10, Math.round(m / 10) * 10)}m`);
 const mins = (ms: number) => `${Math.max(1, Math.ceil(ms / 60_000))}분`;
 
-/** 알림 한 줄 — 내가 이미 있는 낚시터(here)는 뺀다. 알릴 곳이 없으면 null */
+/** 알림 한 줄 — 내가 이미 있는 낚시터(here)는 뺀다. 알릴 곳이 없으면 null. 폭이 좁아 두 줄이 되면 거리부터 다음 줄로 간다(\u00a0 — 가운뎃점이 줄 맨 앞에 오지 않게) */
 export function schoolLine(list: readonly SchoolNews[], here: string | null): string | null {
   const s = list.find((x) => x.key !== here); if (!s) return null;
   const more = list.filter((x) => x.key !== here).length - 1;
-  return `${s.name}에 물고기 떼가 떴어요 · ${far(s.dist)} · ${mins(s.left)} 남음${more > 0 ? ` (그 밖에 ${more}곳)` : ""}`;
+  return `${s.name}에 물고기 떼가 떴어요\u00a0· ${far(s.dist)}\u00a0·\u00a0${mins(s.left)}\u00a0남음${more > 0 ? ` (그 밖에 ${more}곳)` : ""}`;
 }
 
 /** 지도 아래 한 줄 */
