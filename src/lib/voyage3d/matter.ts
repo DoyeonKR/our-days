@@ -102,6 +102,11 @@ export function groundMat(crag = false): T.MeshStandardMaterial {
  { vec3 o=diffuseColor.rgb; float icy=smoothstep(-.02,.05,o.b-o.r)*smoothstep(.3,.6,o.g); float mac=texture2D(uMatter,vWp.xz*.0047+.61).g,mac2=texture2D(uMatter,vWp.xz*.013+.17).a;
   float meadow=grass*(1.-st)*(1.-icy); c*=mix(vec3(1.),mix(vec3(1.1,1.04,.78),vec3(.74,.88,.84),smoothstep(.3,.7,mac))*(.9+.2*mac2),meadow*.85);
   float bank=st*(1.-smoothstep(1.4,3.4,vWp.y))*(1.-grass)*(1.-icy); float lum=dot(c,vec3(.299,.587,.114)); vec3 stone=lum*vec3(.86,.84,.78)*(.62+.5*mac2); c=mix(c,stone,bank*.75);
+  float dk=st*(1.-grass)*(1.-icy)*(1.-smoothstep(.055,.11,dot(o,vec3(.3,.6,.1))))*(1.-smoothstep(1.3,1.6,o.b/(o.r+.002)))*(1.-smoothstep(1.35,1.7,(o.r+.002)/(o.b+.002)))*${crag ? "0." : "1."};
+  if(dk>.01){ float y=vWp.y; vec2 q0=vWp.zy,q1=vWp.xy+vec2(17.,0.);
+   vec4 gu=mix(texture2D(uMatter,q0*vec2(.041,.006)+.2),texture2D(uMatter,q1*vec2(.041,.006)+.2),wz),la=mix(texture2D(uMatter,q0*vec2(.0031,.047)),texture2D(uMatter,q1*vec2(.0031,.047)),wz),fi=mix(texture2D(uMatter,q0*vec2(.011,.17)+.7),texture2D(uMatter,q1*vec2(.011,.17)+.7),wz);
+   float ban=smoothstep(.36,.6,la.g*.6+fi.g*.4),gul=smoothstep(.26,.62,gu.g); vec3 rk=mix(vec3(2.6,2.35,2.15),vec3(6.2,4.1,2.7),ban)*mix(.34,1.15,gul);
+   float gua=smoothstep(.56,.72,gu.a)*smoothstep(3.,10.,y)*(.35+.65*fi.a); c=mix(c,c*rk,dk); c=mix(c,vec3(.34,.32,.28),gua*dk*.5); mH+=dk*(gu.g*1.8+fi.g*.4); }
   float lip=st*smoothstep(.2,.9,grass+.4)*(1.-smoothstep(.0,.9,vWn.y)); c*=1.-.25*lip*(1.-icy);
   float shore=1.-smoothstep(.35,2.4,vWp.y+(mac-.5)*1.1+(a.a-.5)*.6); float wrack=smoothstep(.42,.74,b.a)*shore*(1.-st)*(1.-icy); c*=mix(1.,.78+.3*mac2,wrack*.65); }
  float wet=1.-smoothstep(.12,1.45,vWp.y+(b.g-.5)*.65+(a.a-.5)*.45); c*=1.-.52*wet; mR=.95-.56*wet; diffuseColor.rgb=c; }`);

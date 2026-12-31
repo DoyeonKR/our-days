@@ -435,7 +435,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   const C = useCoop({ coupleId, who, ready: ready && idle && !masked && !sheet && !coach && !busy && !glDown && !noGl && !dueling && !duelDone && !isNewcomer(st!, who), rootRef: shell, say }), covered = masked || C.helping;
   useEffect(() => { coopRef.current = { ask: (dist) => { if (!duelingRef.current && !bossLive.current) C.ask(dist); }, lost: C.lost }; }); /* 주인과 겨루는 판에도 받쳐 달라고 하지 않는다 — 주인은 '둘이 함께'가 체력을 나눠 깎는 것이다 */
   useEffect(() => { const k = lateCrown.current; if (!k || seen.mode !== "fish" || seen.phase !== "idle" || covered || busy || fish || !game.current) return; lateCrown.current = null; queueMicrotask(() => caught(k.b, k.note)); }, [crownTick, seen.mode, seen.phase, covered, busy, fish, caught, gen]);
-  useEffect(() => { if (C.helping) game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
+  useEffect(() => { if (!C.helping) return; if (!game.current?.following()) game.current?.autoSail(false); game.current?.helm({ steer: 0, gas: 0, boost: false }); }, [C.helping]);
   /* 대포 — 주인과 겨루는 판 · 받쳐 주는 중 · 이무기의 못에서는 쏘지도 맞지도 않는다(도전 횟수 · 저장이 걸린 판을 남이 끊지 못하게) */
   const gunGuard = !!raidKey || !!T.view || C.helping || pond || R.opening || BR.landing; useEffect(() => { guardRef.current = gunGuard; game.current?.setGunGuard(gunGuard); }, [gunGuard]);
   const covers = masked || !!sheet || !!raidKey || C.helping || !!result; useEffect(() => { hiddenSea.current = covers; }, [covers]);
@@ -565,7 +565,7 @@ export default function VoyageGame({ coupleId, myUserId = null, myName = "", onC
   // 배 고르기를 연 채 장면을 새로 지었으면 둘러보기 · 고르던 배를 다시 건다(새 장면은 늘 항해 화면 · 내 배로 시작한다)
   useEffect(() => { if (sheet !== "boats" || !tryBoat) return; game.current?.showcase(true); game.current?.setBoat(tryBoat); }, [gen]); // eslint-disable-line react-hooks/exhaustive-deps -- 새로 지었을 때만
   const looks = st ? wornLooks(st, who) : null, bobber = looks?.bobber.color ?? "#e6242d", cord = looks?.line.color ?? "#ffffff"; useEffect(() => { game.current?.tackle(bobber, cord); }, [bobber, cord, ready, gen]);
-  const openShop = () => { game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
+  const openShop = () => { if (!game.current?.following()) game.current?.autoSail(false); /* 가게를 보는 동안 배가 혼자 떠나지 않게 — 창을 여는 것만으로는 자동 항해가 안 꺼진다 */ game.current?.helm({ steer: 0, gas: 0, boost: false }); setToast(null); setShop(true); }, todo = fs ? fs.points + claimableGoals(fs, today) : 0;
   /* 신청을 보내지도 받지도 못하는 때 — 대결 · 주인 · 줄을 드리운 동안 · 옷장과 배 고르기 */
   const crewStop = Boolean(R.raid) || (duelK !== "idle" && duelK !== "done") || C.helping || pond || sheet === "wear" || sheet === "boats" || seen.phase === "fight" || seen.phase === "fly" || seen.phase === "bite"; useEffect(() => { crewBusy.current = crewStop; }, [crewStop]);
   const seated = !!ride && !ride.drive, crewAsk = crewK === "asking" || crewK === "asked";

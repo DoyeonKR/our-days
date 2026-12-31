@@ -25,6 +25,9 @@ const BREAK_S = 1.6, WASH_S = 6;
 export const TROUGH = { from: 2, deep: 6.5, to: 26, share: 0.3 } as const;
 export const troughShape = (u: number, v: number) => sm(TROUGH.from, TROUGH.deep, u) * (1 - sm(TROUGH.deep + 1.5, TROUGH.to, u)) * (1 - sm(SURGE.width * 0.33, SURGE.width * 0.5, Math.abs(v)));
 
+/** 파도 등성이 단면(0~1) — 앞(+) 거리 u. 벽은 가파르고 등은 완만하다 */
+export const rideShape = (u: number) => sm(PROFILE[0][0], 0.5, u) * (1 - sm(1.5, 6, u));
+
 export type SurgeHit = { lateral: number; from: number };
 
 export class Surge {
@@ -119,6 +122,11 @@ export class Surge {
   troughTo(v: T.Vector4) { v.set(this.at.x, this.at.y, this.dir.x, this.dir.y); return this.troughDepth; }
   /** 그 자리의 골 높이(음수) — 배 · 사진기가 골을 따라 내려앉게 */
   troughAt(x: number, z: number) { const k = this.troughDepth; if (k < 0.01) return 0; const ox = x - this.at.x, oz = z - this.at.y; return -k * troughShape(ox * this.dir.x + oz * this.dir.y, -ox * this.dir.y + oz * this.dir.x); }
+  /** 떠 있는 것이 타고 오르는 높이(m, 바다 위) — 앞의 골에서 내려갔다가 벽을 타고 올라 등으로 미끄러져 내려온다. 부표 밭이 쓴다 */
+  rideAt(x: number, z: number) {
+    const h = this.active ? this.height() : 0; if (h < 0.01) return 0; const ox = x - this.at.x, oz = z - this.at.y, u = ox * this.dir.x + oz * this.dir.y, v = Math.abs(-ox * this.dir.y + oz * this.dir.x);
+    return rideShape(u) * SURGE.height * h * (1 - sm(SURGE.width * 0.3, SURGE.width * 0.5, v)) + this.troughAt(x, z);
+  }
   private height() { return sm(0, 1, this.rise) * (1 - sm(0, BREAK_S, this.gone)); }
   /** 그릴 때 한 번 — 모양을 다시 짓는다. hAt 은 그 자리의 바다 높이(부서진 뒤 거품 자국이 물결을 따라 눕는다) */
   shape(t: number, hAt: (x: number, z: number) => number) {

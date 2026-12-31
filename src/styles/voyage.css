@@ -470,6 +470,21 @@
 .voy-shell.is-look2 .voy-nav > b { font-size: 17px; }
 /* 넓은 화면은 닻 단추를 배 아래로 내린다 — 배를 가리지 않는다(좁은 화면은 키 · 질주 단추와 겹쳐 그대로 둔다) */
 @media (min-width: 640px) { .voy-shell.is-look2 :is(.voy-anchor, .voy-port, .voy-slow) { bottom: calc(var(--game-safe-bottom, 0px) + 104px); } }
+/* 세로 폰(2026-12-31) — 닻 · 가게 단추가 배 뒤쪽과 사람 다리를 덮었다. 멈춰 있을 땐 0 만 뜨는 속도계 자리(키와 질주 사이)를 그대로 쓴다.
+   칸 폭 = 화면 - 키(150) - 질주(112) - 틈. 대포 단추(바닥에서 84px)와 안 닿게 62px 높이. :has 를 모르는 브라우저는 예전 자리 */
+@supports selector(:has(*)) {
+  @media (min-width: 350px) and (max-width: 639px) and (orientation: portrait) {
+    .voy-shell.is-look2 :is(.voy-anchor, .voy-port) { left: calc(50% + 19px); bottom: calc(var(--game-safe-bottom, 0px) + 16px); width: min(132px, calc(100vw - 272px)); height: 62px; }
+    .voy-shell.is-look2 .voy-anchor { justify-content: center; gap: 7px; padding: 0 8px; border-radius: 20px; font-size: 15px; line-height: 1.2; white-space: normal; word-break: keep-all; text-align: left; }
+    .voy-shell.is-look2 .voy-anchor svg { flex: none; }
+    .voy-shell.is-look2 .voy-anchor em { position: absolute; left: 50%; bottom: calc(100% - 9px); transform: translateX(-50%); white-space: nowrap; }
+    .voy-shell.is-look2 .voy-port { gap: 6px; }
+    @media (max-width: 379px) { .voy-shell.is-look2 .voy-anchor { gap: 4px; padding: 0 4px; font-size: 13px; } .voy-shell.is-look2 .voy-anchor svg { width: 18px; height: 18px; } }
+    .voy-shell.is-look2 .voy-port button { flex: 1 1 0; min-width: 0; min-height: 62px; padding: 0 2px; border-radius: 18px; flex-direction: column; justify-content: center; gap: 3px; font-size: 12px; line-height: 1.15; white-space: normal; word-break: keep-all; }
+    .voy-shell.is-look2:has(:is(.voy-anchor, .voy-port)) .voy-meter { visibility: hidden; }
+    .voy-shell.is-look2 .voy-slow { bottom: calc(var(--game-safe-bottom, 0px) + 152px); padding: 6px 13px; font-size: 13px; }
+  }
+}
 /* 손을 떼고 달리는 동안은 곁단추를 흐리게 — 화면을 누르면 바로 돌아온다 */
 /* 윗줄은 낱낱이 흐린다 — 대결 신청 · 만나는 중 알림 칩은 흐려지면 안 된다(줄째 흐리면 되돌릴 수 없다) */
 .voy-shell.is-look2 :is(.voy-side, .voy-chips > .voy-chip) { transition: opacity .6s ease; }
@@ -519,6 +534,8 @@
 /* 낮은 세로 화면(높이 719 이하 — 예전엔 640 이하): 단추가 가로 한 줄이다. 세로 줄이 옆줄로 넘어가면 둘째 줄이 가운데의 닻 단추(윗선 = 아래에서 222px)와 만난다 —
    안전 영역 59/34 · 칩 줄 셋일 때 높이 718 까지 그렇다. 그래서 그 아래 높이는 모두 가로 한 줄로 두고, 칩 줄이 길어져도 닻 단추 위에서 멈춘다 */
 @media (max-height: 719px) and (orientation: portrait) { .voy-side, .voy-shell.is-look2 .voy-side { grid-auto-flow: column; top: min(calc(var(--game-safe-top, 0px) + 204px + var(--voy-drop, 0px)), calc(100% - var(--game-safe-bottom, 0px) - 287px)); } }
+/* 2026-12-31 메뉴가 한 줄로 눕는 높이(641 ~ 719px)에서는 알림(기본 +188px)이 그 줄을 덮었다 — 메뉴 줄(+204 ~ +257) 아래로 내리고, 왼쪽 칩은 알림이 떠 있는 동안 비켜난다 */
+@media (min-height: 641px) and (max-height: 719px) and (orientation: portrait) { .voy-toast { top: calc(var(--game-safe-top, 0px) + 264px + var(--voy-drop, 0px)); right: 14px; } .voy-shell:not(.is-lineout):not(.is-duel):has(.voy-toast) .voy-play { transform: translateY(46px); } /* 응원 단추는 알림 + 80px(위 짝 규칙) — 길 안내 · 대결 · 낚시 중 자리는 제 규칙이 이긴다 */ :where(.voy-shell:not(.is-lineout)) .voy-cheer { top: calc(var(--game-safe-top, 0px) + 344px + var(--voy-drop, 0px)); } }
 /* 2026-12-27 옆 단추가 여섯(일지)이 되어 한 줄(345px)이 좁은 폰(폭 374px 아래)에서는 왼쪽 밖으로, 낮은 가로 화면(폭 640px 아래)에서는 자리 이름 칸 위로 나갔다 — 한 줄은 그대로 두고 단추 폭 · 사이만 줄인다(두 줄로 접으면 방향 화살표를 덮는다) */
 @media (max-height: 719px) and (orientation: portrait) and (max-width: 374px) { .voy-side:not(.is-fish), .voy-shell.is-look2 .voy-side:not(.is-fish) { gap: 5px; } .voy-side:not(.is-fish) button, .voy-shell.is-look2 .voy-side:not(.is-fish) button { width: min(50px, calc((100vw - 58px) / 6)); } }
 @media (max-height: 480px) and (orientation: landscape) and (max-width: 640px) { .voy-side:not(.is-fish), .voy-shell.is-look2 .voy-side:not(.is-fish) { gap: 5px; } .voy-side:not(.is-fish) button, .voy-shell.is-look2 .voy-side:not(.is-fish) button { width: 42px; } }

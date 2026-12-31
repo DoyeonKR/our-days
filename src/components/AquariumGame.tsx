@@ -417,18 +417,18 @@ export default function AquariumGame({ coupleId, myUserId, myName = "", partnerN
       <div role="tabpanel" id={`aqua-panel-${tab}`} aria-labelledby={`aqua-tab-${tab}`}>
       {tab === "tank" && (
         <>
-          {today.length > 0 && (
+          <div ref={stageRef} className={`aqua-stage ${sel && !editing ? "has-card" : ""}`}>
+            <Aquarium3D feedSignal={feedN} feedX={feedSpot(feedN, a.wide)} view={{ aquarium: a, editing, placing: !!placing || moving, selectedFish: selFish, selectedDecor: selDecor, preview: draft, season: { keys: events.map((e) => e.def.key), tints, clock: gameNow, seed: coupleId ?? "" }, light: lights.on }}
+              onFish={id => { if (id < 0) setSelFish(null); else if (selFish !== id) setSelFish(id); }}
+              onDecor={id => { if (!placing && !moving) setSelDecor(id); }} onPlace={onPlaceAt} replaySignal={replay} onReplay={onReplay} replaying={replaying} replayNote={replayNote}
+              people={[myName, partnerName]} onPhoto={setPhotoOpen} />
+          {today.length > 0 && !replaying && !photoOpen && (
             <div className="aqua-today" role="group" aria-label="수조 오늘 할 일">
               {today.map((x) => (
                 <button key={x.key} type="button" className={`tap aqua-today-chip ${x.urgent ? "is-urgent" : ""} is-${x.key}`} disabled={busy} onClick={() => onToday(x.key)}>{x.text}</button>
               ))}
             </div>
           )}
-          <div ref={stageRef} className="aqua-stage">
-            <Aquarium3D feedSignal={feedN} feedX={feedSpot(feedN, a.wide)} view={{ aquarium: a, editing, placing: !!placing || moving, selectedFish: selFish, selectedDecor: selDecor, preview: draft, season: { keys: events.map((e) => e.def.key), tints, clock: gameNow, seed: coupleId ?? "" }, light: lights.on }}
-              onFish={id => { if (id < 0) setSelFish(null); else if (selFish !== id) setSelFish(id); }}
-              onDecor={id => { if (!placing && !moving) setSelDecor(id); }} onPlace={onPlaceAt} replaySignal={replay} onReplay={onReplay} replaying={replaying} replayNote={replayNote}
-              people={[myName, partnerName]} onPhoto={setPhotoOpen} />
           </div>
           {/* 고른 물고기 카드는 수조 바로 아래(2026-11-23) — 목록에서 고르면 수조로 올라가는데(revealTop) 카드가 게이지 · 버튼 아래라 보내기 · 이름 짓기를 하려면 다시 내려가야 했다 */}
           {sel && !editing && <FishCard key={sel.id} f={sel} a={a} seen={seenForms} now={now} who={who} couple={!!coupleId} busy={busy}

@@ -58,7 +58,7 @@ export function placeAt(x: number, z: number): Place | null {
 
 /* ── 땅 높이 ──────────────────────────────────────── */
 
-const hash = (x: number, y: number, s: number) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export const hash = (x: number, y: number, s: number) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export function noise2(x: number, y: number, seed: number): number {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   const a = hash(ix, iy, seed), b = hash(ix + 1, iy, seed), c = hash(ix, iy + 1, seed), d = hash(ix + 1, iy + 1, seed);
@@ -278,17 +278,18 @@ export function seaRoute(from: XZ, to: XZ, ground: Ground, deep = 0): XZ[] {
   for (let k = 1; k <= 60; k++) for (const s of [1, -1]) { const px = x + nx * k * 8 * s, pz = z + nz * k * 8 * s; if (ground(px, pz) > -8 || ground(px + nx * s * 16, pz + nz * s * 16) > -8) continue; const m = { x: px + nx * s * 10, z: pz + nz * s * 10 }; return [...seaRoute(from, m, ground, deep + 1), ...seaRoute(m, to, ground, deep + 1).slice(1)]; }
   return [from, to];
 }
-/** ship 을 주면 그 배에 맞춘다 — 긴 배는 물가에서 더 떨어지고, 크게 도는 배는 고리 사이를 벌린다 */
-export function ringsTo(from: XZ, to: XZ, seed: number, floor: Ground, ship?: Pick<Boat, "len" | "speed" | "turn" | "grip">): Ring[] {
+/** ship 을 주면 그 배에 맞춘다 — 긴 배는 물가에서 더 떨어지고, 크게 도는 배는 고리 사이를 벌린다.
+ * straight 는 자동 이동의 길(seapilot.pilotWay) — 주면 굽이 없이 그 길 위에 곧게 놓는다(2026-12-31, 예전엔 자동으로 가도 굽이를 다 돌았다) */
+export function ringsTo(from: XZ, to: XZ, seed: number, floor: Ground, ship?: Pick<Boat, "len" | "speed" | "turn" | "grip">, straight?: readonly XZ[]): Ring[] {
   if (Math.hypot(to.x - from.x, to.z - from.z) < 90) return [];
   const room = ship ? Math.max(0, ship.len * 0.55 - 5) + Math.max(0, ship.speed - 20) * 1.1 : 0, step = Math.max(46, ship ? ship.speed * (1 / ship.turn + 0.6 / ship.grip) * 1.5 * (1 + Math.max(0, ship.speed - 24) * 0.07) : 0);
   const ground: Ground = room < 1 ? floor : (x, z) => Math.max(floor(x, z), floor(x + room, z), floor(x - room, z), floor(x, z + room), floor(x, z - room));
-  const way = seaRoute(from, to, ground), run = [0]; for (let i = 1; i < way.length; i++) run.push(run[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z));
-  const all = run[run.length - 1], short = all < 60 + step * 2, n = short ? 2 : Math.min(60, Math.floor((all - 60) / step)), gap = (all - 70) / Math.max(1, n), bend = (hash(seed, 1, 2) - 0.5) * Math.min(90, all * 0.22), pts: XZ[] = [];
+  const way = straight ?? seaRoute(from, to, ground), run = [0]; for (let i = 1; i < way.length; i++) run.push(run[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z));
+  const all = run[run.length - 1], short = all < 60 + step * 2, n = short ? 2 : Math.min(60, Math.floor((all - 60) / step)), gap = (all - 70) / Math.max(1, n), bend = straight ? 0 : (hash(seed, 1, 2) - 0.5) * Math.min(90, all * 0.22), sway = straight ? 0 : 1, pts: XZ[] = [];
   let leg = 0, last: XZ = from;
   for (let i = 0; i < n; i++) {
     const at = short ? all * (0.3 + i * 0.26) : 46 + i * gap; while (leg < run.length - 2 && run[leg + 1] < at) leg++;
-    const a = way[leg], b = way[leg + 1], L = run[leg + 1] - run[leg] || 1, u = (at - run[leg]) / L, env = Math.sin(Math.PI * Math.min(1, at / all)), w = bend * env + Math.sin(i * 0.9 + seed % 7) * (ship ? Math.min(13, 260 / ship.speed) : 13) * Math.min(1, env * 2), nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
+    const a = way[leg], b = way[leg + 1], L = run[leg + 1] - run[leg] || 1, u = (at - run[leg]) / L, env = Math.sin(Math.PI * Math.min(1, at / all)), w = bend * env + sway * Math.sin(i * 0.9 + seed % 7) * (ship ? Math.min(13, 260 / ship.speed) : 13) * Math.min(1, env * 2), nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
     // 굽이가 얕은 곳을 지나면 굽이를 줄인다 — 다음 길목까지도 트여 있어야 한다
     for (const k of [1, 0.5, 0.2, 0]) { const p = { x: a.x + (b.x - a.x) * u + nx * w * k, z: a.z + (b.z - a.z) * u + nz * w * k }; if (k && (ground(p.x, p.z) > -5 || shoalOn(last, p, ground) || shoalOn(p, b, ground))) continue; if (ground(p.x, p.z) <= -5) { if (leg && shoalOn(last, p, ground)) pts.push(a); pts.push(p); last = p; } break; }
   }
@@ -372,12 +373,7 @@ export function whalesNear(x: number, z: number, now: number): Whale[] {
 /** 폴스만 둘레인가(2026-12-31) — 여기서 솟는 고래 · 따라오는 돌고래는 그 바다의 종이다. more 만큼 밖에서 미리 받는다 */
 export function inCape(x: number, z: number, more = 0): boolean { const p = placeOf(CAPE_KEY); return !!p && Math.hypot(x - p.x, z - p.z) < 700 + more; }
 
-/** 자동 항해(2026-12-18 [사용자: "맵에서 목표짂으면 자동으로 움직이는것도 구현해줘"]) — 고리(물길)를 차례로 지나 목적지 가운데로 간다.
- *  순수: 지금 자리 · 다음 목표 · 배로 키를 정한다. 크게 꺾어야 하면 줄이고, 가까워지면 늦춰 멈춘다 */
-/** 자동 항해의 다음 목표 — 아직 안 지난 첫 고리, 고리가 다 끝났으면 목적지 가운데(end) */
-export function autoTarget(rings: readonly Ring[], passed: ReadonlySet<number>, zone: XZ): { aim: XZ; end: boolean } {
-  const i = rings.findIndex((_, j) => !passed.has(j)); return i >= 0 ? { aim: rings[i], end: false } : { aim: zone, end: true };
-}
+/** 사람 따라가기의 키(낚시터로 가는 자동 항해는 2026-12-31 부터 seapilot) — 순수: 지금 자리 · 다음 점 · 배로 정한다. 크게 꺾어야 하면 줄이고, 가까워지면 늦춰 멈춘다 */
 export function autoHelm(s: Pick<Sail, "x" | "z" | "heading" | "vx" | "vz">, aim: XZ, end: boolean, boat: Pick<Boat, "speed" | "turn">, face?: number | null): Helm {
   const want = face ?? Math.atan2(aim.z - s.z, aim.x - s.x); let d = want - s.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
   const steer = Math.max(-1, Math.min(1, d * 1.6)), dist = Math.hypot(aim.x - s.x, aim.z - s.z), v = speedOf(s);

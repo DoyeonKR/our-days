@@ -3,9 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  BOATS, HOME_KEY, PLACES, SEA_LOOP_S, WAVES, WHALE_LIFE_S, autoHelm, autoTarget, groundAt, passRing, placeAt, ringMissed, ringReach, ringsTo,
+  BOATS, HOME_KEY, PLACES, SEA_LOOP_S, WAVES, WHALE_LIFE_S, autoHelm, groundAt, passRing, placeAt, ringMissed, ringReach, ringsTo,
   seaClock, speedOf, startPose, startSail, stepSail, swellAt, swellBase, swellK, waveAt, whalesNear, windAt, zoneOf, type Sail,
 } from "./voyage.ts";
+import { newPilot, pilotStep } from "./seapilot.ts";
 import { readAct, readSink, readSurge, packAct } from "./searoom.ts";
 
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -92,26 +93,25 @@ test("같은 바다의 몸짓 · 큰 파도 · 가라앉기 — 숫자만 싣고
 function sail(boatKey: string, to: (typeof PLACES)[number]) {
   const boat = BOATS.find((b) => b.key === boatKey)!, zone = zoneOf(to);
   let s: Sail = startSail(startPose(HOME_KEY), boat);
-  const rings = ringsTo(s, zone, 7 + to.seed * 13, groundAt, boat).slice(0, 60), passed = new Set<number>(), reach = ringReach(boat);
+  const pilot = newPilot(s, zone, groundAt, boat), rings = ringsTo(s, zone, 0, groundAt, boat, pilot.way).slice(0, 60), passed = new Set<number>(), reach = ringReach(boat);
   const dt = 1 / 20, limit = Math.hypot(zone.x - s.x, zone.z - s.z) / boat.speed * 3.2 + 90;
-  let arrived = false, end: { x: number; z: number } | null = null, rings0 = 0, crash = 0;
+  let arrived = false, rings0 = 0, crash = 0, dist = 0;
   for (let t = 0; t < limit; t += dt) {
-    const tg = end ? { aim: end, end: true } : autoTarget(rings, passed, zone);
-    const h = autoHelm(s, tg.aim, tg.end, boat, null);
-    s = stepSail(s, h, boat, { t: t, amp: swellAt(s.x, s.z, null), wind: { angle: 0, power: 0.5 }, ground: groundAt }, dt);
-    if (s.crash > 2) crash++;
+    const o = s; s = stepSail(s, pilotStep(pilot, s, boat, null).helm, boat, { t: t, amp: swellAt(s.x, s.z, null), wind: { angle: 0, power: 0.5 }, ground: groundAt }, dt);
+    dist += Math.hypot(s.x - o.x, s.z - o.z); if (s.crash > 2) crash++;
     rings.forEach((r, i) => { if (passed.has(i) || Math.hypot(r.x - s.x, r.z - s.z) > reach) return; for (let j = 0; j <= i; j++) passed.add(j); s = passRing(s, boat); rings0++; });
     for (let i = 0; i < rings.length; i++) { if (passed.has(i)) continue; if (!ringMissed(rings, i, s)) break; passed.add(i); }
-    if (!end && placeAt(s.x, s.z)?.key === to.key) end = zone;
-    if (end && Math.hypot(end.x - s.x, end.z - s.z) < 16 && speedOf(s) < 3) { arrived = true; break; }
+    if (placeAt(s.x, s.z)?.key === to.key && Math.hypot(zone.x - s.x, zone.z - s.z) < 16 && speedOf(s) < 3) { arrived = true; break; }
   }
-  return { arrived, rings: rings.length, passedRings: rings0, crash, at: s };
+  return { arrived, rings: rings.length, passedRings: rings0, crash, at: s, dist, way: pilot.all };
 }
 test("자동 항해 — 항구에서 낚시터 열일곱 곳 모두, 배 열세 척 모두 닿아 멈춘다", () => {
-  const spots = PLACES.filter((p) => p.key !== HOME_KEY), fails: string[] = []; let rings = 0, through = 0, crashes = 0;
-  for (const b of BOATS) for (const p of spots) { const r = sail(b.key, p); rings += r.rings; through += r.passedRings; crashes += r.crash; if (!r.arrived) fails.push(`${b.key}→${p.key}`); }
+  const spots = PLACES.filter((p) => p.key !== HOME_KEY), fails: string[] = [], round: string[] = []; let rings = 0, through = 0, crashes = 0;
+  for (const b of BOATS) for (const p of spots) { const r = sail(b.key, p); rings += r.rings; through += r.passedRings; crashes += r.crash; if (!r.arrived) fails.push(`${b.key}→${p.key}`); if (r.dist > r.way * 1.12 + 40) round.push(`${b.key}→${p.key} ${Math.round(r.dist)}/${Math.round(r.way)}m`); }
   console.log(`  ${BOATS.length * spots.length}길 · 고리 ${through}/${rings} 지남 · 세게 부딪힘 ${crashes}`);
   assert.deepEqual(fails, []);
+  assert.deepEqual(round, [], "가장 짧은 길을 거의 그대로 간다 — 고리를 쫓아 구불구불 돌지 않는다(2026-12-31)");
+  assert.ok(crashes === 0, "물가에 부딪히지 않는다");
   assert.ok(through / rings > 0.85, "자동으로 가도 고리를 거의 다 지난다");
 });
 
@@ -120,11 +120,10 @@ test("자동 항해 — 손으로 몰면 꺼지고, 큰 파도엔 뱃머리를 �
   const h = autoHelm({ x: 0, z: 0, heading: 0, vx: 0, vz: 0 }, { x: 0, z: 100 }, false, boat); assert.ok(h.steer > 0.9 && h.gas < 1);
   const near = autoHelm({ x: 0, z: 0, heading: 0, vx: 8, vz: 0 }, { x: 9, z: 0 }, true, boat); assert.ok(near.gas < 0.1, "닿기 전에 늦춘다");
   const face = autoHelm({ x: 0, z: 0, heading: 0, vx: 5, vz: 0 }, { x: 100, z: 0 }, false, boat, Math.PI / 2); assert.ok(face.steer > 0.9, "파도 쪽으로 돈다");
-  assert.deepEqual(autoTarget([{ x: 1, z: 2, a: 0 }, { x: 3, z: 4, a: 0 }], new Set([0]), { x: 9, z: 9 }), { aim: { x: 3, z: 4, a: 0 }, end: false });
-  assert.deepEqual(autoTarget([{ x: 1, z: 2, a: 0 }], new Set([0]), { x: 9, z: 9 }), { aim: { x: 9, z: 9 }, end: true });
   const scene = src("./voyage3d/scene.ts"), game = src("../components/VoyageGame.tsx");
-  // 다시 고정(2026-12-22) — 손으로 몰면 꺼지는 것은 그대로다. 사람을 따라가는 중(chase)에 키를 놓는 것(0, 0 — 창을 열 때 화면이 보낸다)만 예외로 뒀다(seafollow.test.ts)
-  assert.ok(scene.includes('helm: (h: Partial<Helm>) => { if (seated()) return; if (auto) { if (("steer" in h || "gas" in h) && !(chase && !h.steer && !h.gas)) autoStop("off");'));
+  // 바꾼 시험(2026-12-31) — 손으로 몰면(키 · 가속이 0 이 아니면) 꺼지는 것은 그대로다. 창을 열 때 화면이 보내는 '키 놓기(0, 0)'로는 이제 자동 항해도 안 꺼진다(채팅을 켜면 배가 섰다)
+  assert.ok(scene.includes('helm: (h: Partial<Helm>) => { if (seated()) return; if (auto) { if (h.steer || h.gas) autoStop("off"); else { autoBoost = !!h.boost; return; } }'));
+  assert.ok(scene.includes("go = pilotStep(pilot ?? autoPlan(z), s, boat, face)"), "키는 시험이 몬 것과 같은 함수가 정한다");
   assert.match(scene, /if \(mode !== "sail"\) \{ autoStop\("off"\); return; \}/);
   assert.match(scene, /face = surge\.standing \? surge\.from : null/);
   assert.match(scene, /dest: dest\?\.key \?\? null, \.\.\.\(auto \? \{ auto: true \} : \{\}\)/, "그래픽을 새로 지어도 자동 항해가 이어진다");

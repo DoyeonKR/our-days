@@ -30,6 +30,7 @@ import { makeLodge, type Lodge } from "./lodge3d.ts";
 import { isHuntCaller } from "../huntcall.ts";
 import { anticAt, anticFree, anticPose, newAnticPose, type Antic, type AnticPose } from "./antics.ts";
 import { calmSpecular, fishShading, makePost, repairNormals, underwaterEnvironment, type Post } from "./post.ts";
+import { makeLandShadow, SHADE_LAYER, type LandShadow } from "./landshadow.ts";
 import { makeGiants, type Giants } from "./giants.ts";
 import { DOME_TIER, TUNNEL_R, TUNNEL_TIER, WHALE_TIER, makeTunnel, tankDeep, tunnelObstacles, tunnelSpan, type Tunnel } from "./tunnel.ts";
 import { bodyShare, SEA, SEA_EXT, seaAxes } from "./tiers.ts";
@@ -156,6 +157,9 @@ export const OCCLUDE_ALPHA = 0.22, BEACH_REST_FRONT = -0.5, ABOVE_ELEV = 0.42, B
 /** 바다 전체 보기의 칸을 세로로 얼마나 더 키우나 · 눈높이(2026-12-31) — 위에 하늘과 구름이 들어온다. 당겨 보면 눈높이는 예전 자리(물속 한가운데)로 내려온다 — 바닥 · 터널을 가까이 볼 수 있게. 해변이 없는 단계(하늘이 없다)는 예전 그대로 */
 export const OVER_TALL = 1.24, OVER_LOOK = 1.5;
 export const BEACH_VIEW_ELEV = 0.17, BEACH_VIEW_YAW = 0.52;
+/** 세로로 긴 화면의 해변(2026-12-31) — 폭을 똑같이 담으려고 물러서면 모래가 화면의 1/4 로 줄고 위는 하늘, 아래는 물만 남았다. 길수록 다가가서(span) 더 내려다보고(elev) 물가를 아래로 내린다(up · back). 화면비 0.8 부터는 0 = 예전 그대로 */
+export const BEACH_TALL = { span: 0.35, elev: 0.07, up: 0.3, back: 0.6 };
+export const beachTall = (aspect: number): number => Math.min(1, Math.max(0, (0.8 - aspect) / 0.17));
 /** 창 보기(수조 v2) — 시야각 · 한가운데 깊이에서 담는 물기둥 높이의 몫 · 내려다보는 각(모래사장이 있으면 물 위 해변이 걸리게 조금 더) · 보는 높이(수조 안 좌표) · 수조 칸 모양(가로 ÷ 세로) */
 export const WIN_FOV = 50, WIN_SPAN = 0.92, WIN_EL = 0.04, WIN_EL_BEACH = 0.1, WIN_LOOK = 0.3, WIN_LOOK_BEACH = 0.9, WIN_SHAPE = 0.8;
 /** 터널 · 돔이 있는 바다는 창을 조금 낮춰 바닥의 건물이 온전히 들어오게(2026-12-30) */
@@ -215,7 +219,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 물 맑기는 모든 재질이 보는 값 하나 — 미리보기(decor-preview)가 탁한 채로 남지 않게 되돌린다
     WATER_LIGHT.aquaClarity.value=1;if(observer)observer.disconnect();intersection?.disconnect();
     for(const off of unbind.splice(0))off();
-    closeWater?.();post?.dispose();envMap?.dispose();habitat?.dispose();releaseWaterMaps();WATER_LIGHT.aquaTop.value=5.56;tunnel?.dispose();dome?.dispose();giants?.dispose();
+    closeWater?.();post?.dispose();envMap?.dispose();landShadow?.dispose();landShadow=null;habitat?.dispose();releaseWaterMaps();WATER_LIGHT.aquaTop.value=5.56;tunnel?.dispose();dome?.dispose();giants?.dispose();
     // 나눠 쓰는 GLB 형상 · 재질은 glb 가 센다(다른 수조 · 미리보기가 곧 다시 쓴다) — 여기선 지우지 않는다
     // ⚠ 단, 이 렌더러가 그것들에 단 dispose 리스너(three 내부 — 형상 · 재질 · 텍스처마다 렌더러의 닫힌 함수)는 renderer.dispose 가 안 뗀다.
     //   캐시가 들고 있는 형상이 닫은 렌더러를 끝까지 붙잡아(수조를 오갈 때마다 하나씩) WebGL 상태 · 프로그램이 통째로 남았다(2026-11-11).
@@ -246,6 +250,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   /** 홈 화면 수조의 눈길 — 몸 목록과 보는 값은 한 번 만들어 다시 쓴다 */
   const gaze=newGaze();
   const hero=newHeroLook(),heroBodies:HeroBody[]=[],heroView:HeroView={x:0,y:0,camD:1,half:.5,aspect:1,reach:0,right:0,floor:0,top:0};
+  let landShadow:LandShadow|null=null;
   const XRAY_LAYER=3,XRAY_SKIP=/^(moray|octopus|squid|giant_squid|kraken|jellyfish)$/;
   let shapeSent=0, overK=1, habitat:Habitat|null=null, habitatTier=0, habitatSink=0, wide=1, wideBase=1, tierX=1, tall=1, pan=0, panReach=0, panRight=0, panPerPx=.02, lastTouch=-99, schools=new Map<number,{leader:number;slot:number}>();
   /** 먹이를 한 장면으로 그린 뒤 거두는 타이머(움직임 줄이기) · 물 속 부유물(murk.ts — 수조 크기가 바뀌면 새로) */
@@ -288,6 +293,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   const swimmers = new Map<number,Swimmer>(), decorations = new Map<number,Decoration>();
   // 고른 물고기를 가리는 장식 흐리게(2026-11-17 [사용자: "포유류는 물 위에서 생활하는데 너무 잘 보이지가 않아 선택을해도 주변 조형물에 가려져"]) —
   //   카메라 → 고른 몸 사이 선분이 장식의 경계 구를 지나면 그 장식만 재질을 복제해 반투명(OCCLUDE_ALPHA)으로, 비키면 천천히 되돌린 뒤 원래 재질로
+  /** 해변 보기에 들어설 때 한 번 — 올라와 있는 동물들 쪽에 선다(2026-12-31, 예전엔 늘 같은 자리라 동물이 화면 밖에 있기도 했다). 가장 가까이 모인 셋의 가운데. 물가가 화면에 남는 자리(home-0.7wide ~ home+0.6wide)에서 볼 수 있으면 거기 머문다. 그 뒤로는 사용자가 끄는 대로다 */
+  const beachMeet=(home:number)=>{const xs:number[]=[],y0=tallY(5.56,tall)+.1;for(const m of swimmers.values())if(m.root.visible&&m.root.position.y>y0)xs.push(m.root.position.x);
+    if(!xs.length)return;xs.sort((a,b)=>a-b);const n=Math.min(3,xs.length);let at=0;for(let i=1;i+n<=xs.length;i++)if(xs[i+n-1]-xs[i]<xs[at+n-1]-xs[at])at=i;const mid=(xs[at]+xs[at+n-1])/2,stay=clamp(mid,home-.7*wide,home+.6*wide);pan=Math.abs(mid-stay)<3?stay:mid;};
   let aboveK=0,beachK=0,beachPan:number|null=null; // beachPan = 해변 보기로 들어오기 전의 pan(나갈 때 돌려준다)
   let devEye:[number[],number[]]|null=null;
   const fadeSeg=new T.Vector3(),fadeTo=new T.Vector3(),fadeC=new T.Vector3(),fadeBox=new T.Box3(),fadeSphere=new T.Sphere();
@@ -1336,9 +1344,9 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     {const far=Math.max(habitat?.sea.shore?SEA_FAR:110,camD+(4+SEA_EXT.z)*deep+40);if(Math.abs(camera.far-far)>1){camera.far=far;camera.updateProjectionMatrix();}}
     {const beachRightW=(habitat?.beachRest?.right??5)*wide;panReach=Math.max(0,5*wide+.3-camD*half*camera.aspect*.96);panRight=Math.max(panReach,beachRightW+.6-camD*half*camera.aspect*.96);panPerPx=2*camD*half*camera.aspect/Math.max(1,canvas.clientWidth);}
     // 해변 보기(2026-12-30) — 끌면 해변을 따라 옆으로 걷는다(pan 이 곧 보는 자리의 x). 들어올 때 물가 앞에 서고, 나가면 보던 바다로 돌아간다
-    const beachNow=!!state.beach&&!state.editing&&!inTunnel&&!inDome&&!!habitat?.beachRest,beachD=clamp(1.35*wide/(half*Math.min(1.15,camera.aspect))*userZoom,8,90);let beachZ=0;
+    const beachNow=!!state.beach&&!state.editing&&!inTunnel&&!inDome&&!!habitat?.beachRest,beachT=beachTall(camera.aspect),beachD=clamp((1.35-BEACH_TALL.span*beachT)*wide/(half*Math.min(1.15,camera.aspect))*userZoom,8,90);let beachZ=0;
     if(beachNow&&habitat?.beachRest){beachZ=3*deep*BEACH_REST_FRONT*.27;const sx=habitat.shoreX?habitat.shoreX(tallY(5.56,tall),beachZ):3.2*wide,rx=(habitat.beachRest.right??habitat.beachRest.x)*wide,home=Math.min(sx+1.2*wide,(sx+rx)*.5);
-      panReach=-(home-1.8*wide);panRight=Math.max(home,rx-.8*wide);panPerPx=2*beachD*half*camera.aspect/Math.max(1,canvas.clientWidth);if(beachPan===null){beachPan=pan;pan=home;}}
+      panReach=-(home-1.8*wide);panRight=Math.max(home,rx-.8*wide);panPerPx=2*beachD*half*camera.aspect/Math.max(1,canvas.clientWidth);const enter=beachPan===null;if(beachPan===null){beachPan=pan;pan=home;}if(enter){beachMeet(home);pan=clamp(pan,-panReach,panRight);}}
     else if(beachPan!==null){pan=beachPan;beachPan=null;}
     // 홈 화면 수조 — 물속에 볼만한 몸이 안 보일 때만 다가간다(herolook.ts). 손을 대면 그 자리에 멈추고 8초 뒤 이어 간다
     const heroCan=!!state.hero&&win&&!state.beach&&!photoOn&&!reduced.matches,heroLive=heroCan&&dt>0&&!start&&!sel&&!meal&&elapsed-lastTouch>8,panWas=pan;
@@ -1378,7 +1386,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     // 2026-11-17 — 바위 · 모래사장(수면 위)에서 쉬는 포유류를 고르면 예전엔 4.6 까지만 봐서 그 아래 물속을 봤다
     // 2026-12-04 — 바닥의 작은 몸(게 · 박쥐물고기)은 보는 높이가 모래 위 0.8 에서 막혀 화면 아래 끝에 걸렸다. 몸이 작을수록 낮게 본다
     if(sel){focusGoal.copy(sel.root.position);const standUp=(sel.course.upright??0)*shownLength(sel)*.38;focusGoal.x=clamp(focusGoal.x,-4.7*wide,habitat?.beachRest?.right?habitat.beachRest.right*wide:4.7*wide);focusGoal.y=clamp(focusGoal.y+standUp,WORLD.floor+.42+.38*Math.min(1,shownLength(sel)/2.5),selBreach?(selBreach.plan.surface+selBreach.plan.peak)/2:Math.max(tallY(4.6,tall),Math.min(sel.root.position.y+.15+standUp,tallY(5.56,tall)+1.6*tall)));focusGoal.z=clamp(focusGoal.z,-zReach,zReach);focusLen=shownLength(sel);}
-    if(beachOn){focusGoal.set(pan,tallY(5.56,tall)-.6,beachZ);focusLen=closeD*.55/3.4;}
+    if(beachOn){focusGoal.set(pan,tallY(5.56,tall)-.6+BEACH_TALL.up*beachT,beachZ-BEACH_TALL.back*beachT);focusLen=closeD*.55/3.4;}
     beachK=dt>0?beachK+((beachOn?1:0)-beachK)*Math.min(1,dt*1.8):beachOn?1:0;
     {const up=(sel&&!state.editing&&sel.root.position.y>tallY(4.4,tall))||beachOn?1:0;aboveK=dt>0?aboveK+(up-aboveK)*Math.min(1,dt*1.8):up;}
     // 사냥 장면 — 먹이 한 마리가 아니라 사냥꾼의 입과 먹이의 가운데를, 둘이 다 들어오는 거리에서, 둘을 잇는 선의 옆에서(hunt.ts 의 huntShot)
@@ -1429,7 +1437,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
       camera.position.set(0,eye,walkZ);
       lookAt.set(Math.sin(yaw)*10,eye+Math.tan(up)*10,walkZ-Math.cos(yaw)*10).lerp(focusLook,focusK*.85);
       if(scene.fog instanceof T.Fog){scene.fog.near=3;scene.fog.far=12+6*deep;}
-    }else{const el=mealK*mealElev+aboveK*ABOVE_ELEV+beachK*(BEACH_VIEW_ELEV-ABOVE_ELEV)+overK*overEl*(1-focusK)*(1-beachK)*(1-mealK),ce=Math.cos(el);camera.position.set(lookAt.x+Math.sin(camA)*camD*scale*ce, lookAt.y+(1+pitch*10)*scale+(meal&&meal.t0>=0?mealK*dist*.07:0)+Math.sin(el)*dist,lookAt.z+Math.cos(camA)*camD*scale*ce);
+    }else{const el=mealK*mealElev+aboveK*ABOVE_ELEV+beachK*(BEACH_VIEW_ELEV+BEACH_TALL.elev*beachT-ABOVE_ELEV)+overK*overEl*(1-focusK)*(1-beachK)*(1-mealK),ce=Math.cos(el);camera.position.set(lookAt.x+Math.sin(camA)*camD*scale*ce, lookAt.y+(1+pitch*10)*scale+(meal&&meal.t0>=0?mealK*dist*.07:0)+Math.sin(el)*dist,lookAt.z+Math.cos(camA)*camD*scale*ce);
       // 두 몸을 보는 장면은 앞유리 아래(바닥 밖의 검은 곳)가 화면에 안 들어오게 카메라와 보는 곳을 같이 올린다
       if(meal&&mealK>.01){const out=camera.position.z-3*deep;if(out>0){const c=camera.position,L=Math.max(.01,c.distanceTo(lookAt)),fx=(lookAt.x-c.x)/L,fy=(lookAt.y-c.y)/L,fz=(lookAt.z-c.z)/L,h=Math.max(.01,Math.hypot(fx,fz));let up=0;
         // 화면 아래 가운데와 두 모서리의 시선이 앞유리를 지나는 높이 — 비스듬히 볼 때는 모서리가 먼저 바닥 밖으로 나간다
@@ -1883,6 +1891,11 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
     for(const m of swimmers.values()){const ud=m.root.userData as {xrayOk?:boolean;xrayOn?:boolean;xrayN?:number};if(ud.xrayOk===undefined)ud.xrayOk=!XRAY_SKIP.test(m.family)&&!/jelly/.test(m.key);
       const on=m.root.visible&&ud.xrayOk,n=m.root.children.length;if(!xrayAll&&ud.xrayOn===on&&ud.xrayN===n)continue;ud.xrayOn=on;ud.xrayN=n;
       m.root.traverse(o=>{if((o as T.Mesh).isMesh){if(on)o.layers.enable(XRAY_LAYER);else o.layers.disable(XRAY_LAYER);}});}
+    // 해변의 그림자(2026-12-31, landshadow.ts) — 카메라가 물 위에 있고 뭍에 누가 있을 때만. 뭍에 오른 만큼(land) 있는 몸만 레이어에 둔다
+    if(habitat?.beachRest){let ashore=0;const seen=camera.position.y>tallY(5.56,tall)&&!inTunnel&&!inDome;
+      for(const m of swimmers.values()){const ud=m.root.userData as {shadeOn?:boolean;shadeN?:number},on=seen&&m.root.visible&&(m.course.land??0)>.3&&m.root.position.y>tallY(5.56,tall)-.2,n=m.root.children.length;if(on)ashore++;if(ud.shadeOn===on&&ud.shadeN===n&&!(on&&xrayAll))continue;ud.shadeOn=on;ud.shadeN=n;
+        m.root.traverse(o=>{if((o as T.Mesh).isMesh){if(on)o.layers.enable(SHADE_LAYER);else o.layers.disable(SHADE_LAYER);}});}
+      if(ashore){landShadow??=makeLandShadow(renderer);landShadow.draw(scene,lookAt,Math.min(26,Math.max(9,camera.position.distanceTo(lookAt)*.62)),habitat.landShade,1);}else habitat.landShade.on.value=0;}
     postNow.setBeachLook(beachK);
     postNow.render(scene,camera,elapsed,{distance:focusDist,strength:focusK>.02?focusK*(inTunnel?.45:.8):0},inTunnel||inDome?undefined:XRAY_LAYER);
     // 첫 장면 알리기 — 모델이 다 온 장을 그린 뒤에(그 전에 알리면 무늬 없는 임시 몸이 보인다). 연결이 느리면 OPEN_WAIT_MS 까지만 기다린다

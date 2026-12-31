@@ -167,7 +167,7 @@ export class SeaPlay {
   /** 줄을 감는 동안 그 자리에 물거품(null = 그만) */
   bubble(id: number | null) { this.bubbling = id; }
   /** 건져 올린 상자가 떠오른다 */
-  raise(x: number, z: number, t: number) { if (!this.chest) { this.chest = makeChest(); this.chest.scale.setScalar(1.5); this.root.add(this.chest); } this.chest.visible = true; this.chestAt = t; this.chestXZ = { x, z }; this.spray.burst(x, 0.2, z, 60, 7, 1.2); this.spray.sparkle(x, 2, z, 40, 0xffd36b, 5); }
+  raise(x: number, z: number, t: number) { if (!this.chest) { this.chest = makeChest(); this.chest.scale.setScalar(1.5); this.root.add(this.chest); } this.chest.visible = true; this.chestAt = t; this.chestXZ = { x, z }; this.spray.breach(x, z, 1, 0, 5, 0.9); this.spray.sparkle(x, 2, z, 40, 0xffd36b, 5); }
 
   /* 이벤트 */
   setEvent(e: SeaEvent | null) {
@@ -279,7 +279,7 @@ export class SeaPlay {
             /* 뛰어오른다 — 머리부터 솟아 몸을 틀며 옆으로 떨어진다(주기의 앞 34%) */
             const b = u / 0.34, in1 = b < 1, h = in1 ? Math.sin(b * Math.PI) : 0;
             w.position.set(wx, base - 3.4 * s + h * 9.4 * s, wz); w.rotation.set(in1 ? b * b * 1.5 : 0, -p.heading, in1 ? 1.1 - b * 1.75 : 0, "YZX"); tail.rotation.z = 0;
-            if (near < 700 && was >= 0 && in1) { if (was / 0.34 < 0.1 && b >= 0.1) this.spray.burst(wx + ch * 3 * s, 0.4, wz + sh * 3 * s, 46, 8, 1.3); if (was / 0.34 < 0.84 && b >= 0.84) { for (const q of [-4, 0, 4]) this.spray.burst(wx + ch * q * s, 0.4, wz + sh * q * s, 60, 13, 1.9); } }
+            if (near < 700 && was >= 0 && in1) { if (was / 0.34 < 0.1 && b >= 0.1) this.spray.breach(wx + ch * 3 * s, wz + sh * 3 * s, ch, sh, 10, 0.8); if (was / 0.34 < 0.84 && b >= 0.84) { for (const q of [-3, 3]) this.spray.breach(wx + ch * q * s, wz + sh * q * s, ch, sh, 13, 1.15); } }
           } else {
             /* 등을 내밀고 숨을 뿜은 뒤, 꼬리를 치켜들고 잠긴다 */
             const up = u < 0.42 ? Math.sin(u / 0.42 * Math.PI) : 0, dive = u > 0.26 && u < 0.5 ? Math.sin((u - 0.26) / 0.24 * Math.PI) : 0;

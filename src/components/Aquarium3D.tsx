@@ -193,11 +193,13 @@ export default function Aquarium3D({ view: given, onFish, onDecor, onPlace, feed
   const chrome = !photo;
   // 2026-12-29 — 수조 v2 때 close 의 뜻이 뒤집혔는데(켜면 '바다 전체 보기') 여기 조건만 옛 뜻으로 남아, 정작 전체 보기에서만 칸이 4:5 로 굳어 아래 4분의 1이 검게 비었다. 창 보기의 모양은 장면이 0.8 로 보낸다(WIN_SHAPE)
   const fitShape = !hero && !full && !photo && !view.tunnel && !view.editing && shape ? Math.min(2.4, Math.max(0.8, shape)) : null;
+  /* 화면 가득(2026-12-31) — 수조가 화면 높이의 53% 뿐이고 위에 머리글까지 네 줄이 쌓여 있었다. 창 · 터널 · 해변은 첫 화면을 꽉 채우고 자리 줄은 그 위에 뜬다. 바다 전체는 납작해서 예전처럼 모양을 따른다 */
+  const tall = !hero && !full && !photo && !view.editing && !(close && !view.tunnel && !view.beach);
   return <>
-    {spots && <div className="aqua-spots" role="radiogroup" aria-label="수조를 보는 자리">
+    {spots && <div className="aqua-spots" data-float={tall || undefined} role="radiogroup" aria-label="수조를 보는 자리">
       {SPOTS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={spot === k} className={`tap ${spot === k ? "is-on" : ""}`} disabled={!live} onClick={() => goSpot(k)}>{label}</button>)}
     </div>}
-    <div ref={shell} className={`aqua-tank aqua-tank-3d ${hero ? "is-hero" : ""} ${freeCam || full ? "is-free-cam" : ""} ${view.editing ? "is-editing" : ""} ${full || photo ? "is-full" : ""} ${photo ? "is-photo" : ""}`} style={fitShape ? { aspectRatio: String(Math.round(fitShape * 100) / 100) } : undefined}>
+    <div ref={shell} className={`aqua-tank aqua-tank-3d ${hero ? "is-hero" : ""} ${freeCam || full ? "is-free-cam" : ""} ${view.editing ? "is-editing" : ""} ${full || photo ? "is-full" : ""} ${photo ? "is-photo" : ""} ${tall ? "is-tall" : ""}`} style={fitShape && !tall ? { aspectRatio: String(Math.round(fitShape * 100) / 100) } : undefined}>
     <div ref={host} className="aqua-webgl" />
     {photo && <AquaPhoto tank={photo.tank} host={photo.host} view={photoView} fishNames={fishNames} people={people ?? []} subscribe={subscribeCam} onExit={exitPhoto} dead={!!photo.dead} onShot={setHasShot} />}
     {/* 보기 메뉴(2026-11-21 리뷰 ⑧) — 전체 보기 · 사진 · 해변 보기 · 밖에서 보기가 버튼 넷으로 수조 위에 흩어져 있었다. 하나로 모은다.

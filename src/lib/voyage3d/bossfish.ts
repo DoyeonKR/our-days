@@ -48,7 +48,7 @@ export class SeaBoss {
     if (!up && !quiet && Math.random() < dt * 1.6) this.ripple(x + Math.cos(dir) * L * 0.4, z + Math.sin(dir) * L * 0.4, L * 0.5);
     const b = n.body; if (!b) return; b.root.visible = up; if (!up) { this.prev = 0; return; }
     const h = L * 0.62 + 0.9, py = Math.sin(u * Math.PI) * h - L * 0.18, fx = x + Math.cos(dir) * (u - 0.5) * L * 1.1, fz = z + Math.sin(dir) * (u - 0.5) * L * 1.1; b.root.position.set(fx, sea + py, fz); b.root.rotation.set(Math.sin(u * Math.PI) * 0.35, -dir, Math.cos(u * Math.PI) * 0.95, "YZX"); b.move(time, 1.5);
-    if (this.prev < 0.06 && u >= 0.06) { this.spray.burst(x, 0.2, z, 60, 7.5, 1); this.spray.sparkle(x, 1.2, z, 18, 0xffe07a, 4); this.ripple(x, z, L * 0.9); } if (this.prev < 0.93 && u >= 0.93) { this.spray.burst(fx, 0.2, fz, 80, 9, 1.2); this.ripple(fx, fz, L); } if (Math.random() < dt * 40) this.spray.emit(fx + (Math.random() - 0.5) * L * 0.5, Math.max(0.4, sea + py), fz + (Math.random() - 0.5), 0, -1, 0, 0.35, 0.7); this.prev = u;
+    if (this.prev < 0.06 && u >= 0.06) { this.spray.breach(fx, fz, Math.cos(dir), Math.sin(dir), L, 0.75); this.spray.sparkle(fx, 1.2, fz, 12, 0xffe07a, 4); this.ripple(fx, fz, L * 0.9); } if (this.prev < 0.93 && u >= 0.93) { this.spray.breach(fx, fz, Math.cos(dir), Math.sin(dir), L, 1.5); this.ripple(fx, fz, L); } if (Math.random() < dt * 40) { const o = (Math.random() - 0.5) * L * 0.7; this.spray.drip(fx + Math.cos(dir) * o, Math.max(0.4, sea + py - L * 0.06), fz + Math.sin(dir) * o + (Math.random() - 0.5) * 0.2, 0.028 + L * 0.002); } this.prev = u;
   }
   /** 확인용 — 지금 뛰게 한다 */
   call() { this.t = LEAP_EVERY; }
