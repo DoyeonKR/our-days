@@ -6,6 +6,7 @@ import { ACTIVE_SHRIMP } from "../shrimp.ts";
 import { GALAPAGOS_FAMILIES } from "../galapagos.ts";
 import { ACTIVE_IMUGI } from "../imugifamilies.ts";
 import { SPOT_FAMILIES } from "../spotfamilies.ts";
+import { CAPE_FAMILIES } from "../capefamilies.ts";
 import type { HaulTempo } from "./haultraits.ts";
 import { buildStroll, readStroll, type StrollPlan, type StrollPose } from "./landstroll.ts";
 import { layoutSpots, type Avoid, type Spot, type SpotFish } from "./beachspots.ts";
@@ -118,6 +119,7 @@ const BASE_HABITS: Readonly<Record<string, FishHabit>> = {
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.habit])),
   // 낚시터마다 더한 113종(2026-12-28)
   ...Object.fromEntries(SPOT_FAMILIES.map((f) => [f.key, f.habit])),
+  ...Object.fromEntries(CAPE_FAMILIES.map((f) => [f.key, f.habit])),
   // 작은 물고기는 무리 지어 위쪽을 빠르게 — 구피 · 은어는 수면 가까이, 테트라는 가운데
   guppy: SCHOOL_TOP,
   tetra: SCHOOL_MID,

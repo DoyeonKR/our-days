@@ -1,0 +1,143 @@
+{
+ "key": "elephant_seal",
+ "sources": [
+  {
+   "url": "https://www.inaturalist.org/photos/115875049",
+   "author": "daver",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/115875068",
+   "author": "daver",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/222549851",
+   "author": "leitchbird",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/246773610",
+   "author": "callumevans",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/455184157",
+   "author": "oscarkokako",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/535193606",
+   "author": "oscarkokako",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/583399391",
+   "author": "jupal04",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/637062663",
+   "author": "andypollard-falklandsnature",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Bull_southern_elephant_seal_close_up_-_DPLA_-_25faa17b1324c40cceea34490f76119d.jpg",
+   "author": "Garst, Warren, 1922-2016, photographer",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0038.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0115.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0119.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0128.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0153.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0194.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0299.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC0562.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:2024_Mirounga_leonina_-_Suedlicher_See-Elefant_-_by_2eight_-_9SC8737.jpg",
+   "author": "Stefan Brending ( 2eight )",
+   "license": "CC BY-SA 3.0 de",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:ANT-VIII_3-118_hg.jpg",
+   "author": "Hannes Grobe",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Jeune_%C3%A9l%C3%A9phant_de_mer.jpg",
+   "author": "Benoit Gineste",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Mirounga_leonina-breast_feeding.jpg",
+   "author": "M. Agin",
+   "license": "CC BY-SA 2.5",
+   "use": "눈으로만"
+  }
+ ],
+ "tris": [
+  7516,
+  6216,
+  2726
+ ],
+ "kb": [
+  182.5,
+  129.5,
+  88.3
+ ],
+ "builder": "node design/aqua3d-review/cape/elephant-seal-build.mjs",
+ "motion": "sealMotion(sealmotion.ts) — 헤엄은 뒷지느러미발 좌우 젓기, 뭍은 배로 기기"
+}

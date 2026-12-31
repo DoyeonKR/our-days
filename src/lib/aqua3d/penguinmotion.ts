@@ -28,6 +28,7 @@ const DOZES: Record<string, Doze> = {
   adelie_penguin: { prone: 1, yaw: [2.35, 1.35, 0.5], pitch: [0.05, 0.3, 0.25] }, // 엎드려 고개를 등에
   chinstrap_penguin: { yaw: [0, 0, 0], pitch: [0, 0, 0], nod: 1 }, // 선 채로 깜빡깜빡
   galapagos_penguin: { lean: 0.3, yaw: [0.25, 0.12, 0], pitch: [-0.55, -0.3, -0.1], open: 1 }, // 구부정하게 날개를 벌리고
+  african_penguin: { prone: 1, yaw: [1.05, 0.55, 0.2], pitch: [-0.1, -0.5, -0.34], open: 0.55 }, // 모래에 배를 깔고 고개를 옆으로 뉘고 날개를 조금 벌려(2026-12-31)
 };
 export function penguinMotion(inner: T.Group, family = ""): (time: number, effort: number, pose?: SwimPose) => void {
   const bone = (n: string) => inner.getObjectByName(n)!, spine = SPINE.map(bone), off = spine.map((b) => b.position.clone()), N = spine.length, rest: T.Vector3[] = []; { const p = new T.Vector3(); spine.forEach((_, i) => { p.add(off[i]); rest.push(p.clone()); }); }

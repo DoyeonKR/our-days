@@ -4057,6 +4057,174 @@
     "fry_sailfin_grouper": {
       "sourceHash": "5d1189c86f3d41dda4c0d07917de723e357e125a80046cc0d302e9ea1c3018f1",
       "sheet": "design/aqua3d-review/spots170/review-galapagos.webp"
+    },
+    "cape_rock_lobster": {
+      "sourceHash": "486854cb536379ff5331d2a189e9f4e2e2aab0d49304020d3e58b31c6c1e15f2",
+      "sheet": "design/aqua3d-review/cape/review-cape_rock_lobster.jpg"
+    },
+    "juv_cape_rock_lobster": {
+      "sourceHash": "b775caf5996c57e37d12c50052b87712b95b6e099458956c6909bab5d3111c80",
+      "sheet": "design/aqua3d-review/cape/review-cape_rock_lobster.jpg"
+    },
+    "fry_cape_rock_lobster": {
+      "sourceHash": "8ee187035db9f1005cbd741a47a1d9701c130711ba1a42c1de60dfc52ce97545",
+      "sheet": "design/aqua3d-review/cape/review-cape_rock_lobster.jpg"
+    },
+    "southern_right_whale": {
+      "sourceHash": "9272e1b5bad020c728006a07c8cc30800996dc203c98077ffdd3c91a902b3ded",
+      "sheet": "design/aqua3d-review/cape/review-southern_right_whale.jpg"
+    },
+    "juv_southern_right_whale": {
+      "sourceHash": "b724c956d37aa1fe12b9630ea4e0f7b963cb532e5be453a766480390689e5d4a",
+      "sheet": "design/aqua3d-review/cape/review-southern_right_whale.jpg"
+    },
+    "fry_southern_right_whale": {
+      "sourceHash": "8dc2e1e6cfcd8477507e60a33d91404b35f10e77b9d03aaa5d6ae5b98babd358",
+      "sheet": "design/aqua3d-review/cape/review-southern_right_whale.jpg"
+    },
+    "common_dolphin": {
+      "sourceHash": "1d0881f9ca646857eb16c17f7498d4e2bf25e5c0ef6d8c5e11d4789bffe8931e",
+      "sheet": "design/aqua3d-review/cape/review-common_dolphin.jpg"
+    },
+    "juv_common_dolphin": {
+      "sourceHash": "72af8b5a3018565c6ce7fffa0304edac4394f340142debdb206b6d30c796cb0a",
+      "sheet": "design/aqua3d-review/cape/review-common_dolphin.jpg"
+    },
+    "fry_common_dolphin": {
+      "sourceHash": "f110cfd3698886e42f957cb08b0e3f73eece2776e14764e04f228e75c83389f6",
+      "sheet": "design/aqua3d-review/cape/review-common_dolphin.jpg"
+    },
+    "elephant_seal": {
+      "sourceHash": "e23149207fb0b130b53f5401e53b9bf6d5a288544444384faffcc84c3ca442a3",
+      "sheet": "design/aqua3d-review/cape/review-elephant_seal.jpg"
+    },
+    "juv_elephant_seal": {
+      "sourceHash": "67e52bfcdf034f5808a426aae0c9b8011bf3c5335dfd0c1034f2c22ca321610b",
+      "sheet": "design/aqua3d-review/cape/review-elephant_seal.jpg"
+    },
+    "fry_elephant_seal": {
+      "sourceHash": "69be794e4ac3644a6ee059a1daf1c77be7d63f6307091d2ad086e79aa13f59ba",
+      "sheet": "design/aqua3d-review/cape/review-elephant_seal.jpg"
+    },
+    "argonaut": {
+      "sourceHash": "683626e1e22eebb43c9b3dfcbcd6fbcdf23d8523dcdc1bf7b6574ad004b35fd9",
+      "sheet": "design/aqua3d-review/cape/review-argonaut.jpg"
+    },
+    "juv_argonaut": {
+      "sourceHash": "78b3bf99eb046ca5c51bce8319a898e652ef023c713bbf55eacf4891234e499f",
+      "sheet": "design/aqua3d-review/cape/review-argonaut.jpg"
+    },
+    "fry_argonaut": {
+      "sourceHash": "15a666e143d1d348c53c134423e976851c37e7031d2b1c640915ac238a8d2511",
+      "sheet": "design/aqua3d-review/cape/review-argonaut.jpg"
+    },
+    "patchwork_cuttlefish": {
+      "sourceHash": "581e8cc6f3df844edc8a448710a20e841408ddcda962bbc99e5f6dc70f7e7759",
+      "sheet": "design/aqua3d-review/cape/review-patchwork_cuttlefish.jpg"
+    },
+    "juv_patchwork_cuttlefish": {
+      "sourceHash": "9cb768303fbc9042bf7f39390aa66a0ab61bd8030d6f2d9ced1e514664ceb1d3",
+      "sheet": "design/aqua3d-review/cape/review-patchwork_cuttlefish.jpg"
+    },
+    "fry_patchwork_cuttlefish": {
+      "sourceHash": "bde6d4dc336181d64fbbb4a1ac09a4cd1f0d48563a82eb14c81273a57a5ce02c",
+      "sheet": "design/aqua3d-review/cape/review-patchwork_cuttlefish.jpg"
+    },
+    "sevengill_shark": {
+      "sourceHash": "996cc660abe7cd7f3fd874b2bdcb142fec5c0bc6a3765806458d6feba0eb599a",
+      "sheet": "design/aqua3d-review/cape/review-sevengill_shark.jpg"
+    },
+    "juv_sevengill_shark": {
+      "sourceHash": "6603df48670977c8a182b7ae23c37f4eda7288a282ca68c2dbb4bee50e7c1fc9",
+      "sheet": "design/aqua3d-review/cape/review-sevengill_shark.jpg"
+    },
+    "fry_sevengill_shark": {
+      "sourceHash": "3fd1aaeef9e7dace915764de6759dd0dd2bc2dbf3d1c9b2bc3633209bc77a2be",
+      "sheet": "design/aqua3d-review/cape/review-sevengill_shark.jpg"
+    },
+    "pyjama_shark": {
+      "sourceHash": "68fc71dc23be57a388e9dab3ea53c848ee916b1685d7780958444b82b90a06b5",
+      "sheet": "design/aqua3d-review/cape/review-pyjama_shark.jpg"
+    },
+    "juv_pyjama_shark": {
+      "sourceHash": "c2aa4592de5ab2dbb0535db7c33995c32781b164f7ea57ff2da1da370bcc2ffa",
+      "sheet": "design/aqua3d-review/cape/review-pyjama_shark.jpg"
+    },
+    "fry_pyjama_shark": {
+      "sourceHash": "7a5ae153728d41c4664a113fe08048081abb135953c3a0fc8e8f33c8f3058837",
+      "sheet": "design/aqua3d-review/cape/review-pyjama_shark.jpg"
+    },
+    "puffadder_shyshark": {
+      "sourceHash": "2a832b48a171eb1a6881a71416c421c0c3431ead51a0f6902ab6b12ff0670442",
+      "sheet": "design/aqua3d-review/cape/review-puffadder_shyshark.jpg"
+    },
+    "juv_puffadder_shyshark": {
+      "sourceHash": "daec1f09b8b8f38dcec6bcb162a865fd38c394ae7458cb4f23b7e60f80819f94",
+      "sheet": "design/aqua3d-review/cape/review-puffadder_shyshark.jpg"
+    },
+    "fry_puffadder_shyshark": {
+      "sourceHash": "b339675422d87f8c3fbd037993696c9622d820b3242a4ad78b7f13f87f245e8f",
+      "sheet": "design/aqua3d-review/cape/review-puffadder_shyshark.jpg"
+    },
+    "thresher_shark": {
+      "sourceHash": "9cb4ff88eada22ab5c791510cb479036885a84b6382530fcabbe8110b7c423b1",
+      "sheet": "design/aqua3d-review/cape/review-thresher_shark.jpg"
+    },
+    "juv_thresher_shark": {
+      "sourceHash": "4676b89ff857335d78901c3ad323d4c593a300be92787891f511fa6fc99c4a3c",
+      "sheet": "design/aqua3d-review/cape/review-thresher_shark.jpg"
+    },
+    "fry_thresher_shark": {
+      "sourceHash": "548d45ec973efdcef5800f85cc83f0302c3c670cc92b07999a4e1a9f11399877",
+      "sheet": "design/aqua3d-review/cape/review-thresher_shark.jpg"
+    },
+    "red_roman": {
+      "sourceHash": "9d48c6579d72a9450a8ae0a3ffad1067a8fd5fb2896fff72359a2e57e5d5a978",
+      "sheet": "design/aqua3d-review/cape/review-red_roman.jpg"
+    },
+    "juv_red_roman": {
+      "sourceHash": "58a45d8850fdc006c33902bda44143aab7745ee822dd990a005e809d2988fd52",
+      "sheet": "design/aqua3d-review/cape/review-red_roman.jpg"
+    },
+    "fry_red_roman": {
+      "sourceHash": "96d7ceaa521ea6bf0ecd256bfd963d91912b501fe2d446a47ad5bac1dc12345c",
+      "sheet": "design/aqua3d-review/cape/review-red_roman.jpg"
+    },
+    "african_penguin": {
+      "sourceHash": "a51cc2159f84db276cc3213bb70e98152ab24ca680c240dffaab30fd3c8905f6",
+      "sheet": "design/aqua3d-review/cape/review-african_penguin.jpg"
+    },
+    "juv_african_penguin": {
+      "sourceHash": "ecb5be2a20b2d40b7ee1debd1761a905fc8bf0068c6f8e487491ee7c148fd97c",
+      "sheet": "design/aqua3d-review/cape/review-african_penguin.jpg"
+    },
+    "fry_african_penguin": {
+      "sourceHash": "c91f800c188548c143727a37b72759375dbe70e38fd1dc5633cfdacb053811e9",
+      "sheet": "design/aqua3d-review/cape/review-african_penguin.jpg"
+    },
+    "clawless_otter": {
+      "sourceHash": "399efcb4a156621a89e2520757a62827214e2ff470d8ba86c20bcee5397ce956",
+      "sheet": "design/aqua3d-review/cape/review-clawless_otter.jpg"
+    },
+    "juv_clawless_otter": {
+      "sourceHash": "d4df7dee5527ed8fa782c93513760564ac44115af68096692e4878cf5dcbee06",
+      "sheet": "design/aqua3d-review/cape/review-clawless_otter.jpg"
+    },
+    "fry_clawless_otter": {
+      "sourceHash": "62cf68ef437bf98ca876df4ec098321801e185d08909d1db44487104adf9b8ee",
+      "sheet": "design/aqua3d-review/cape/review-clawless_otter.jpg"
+    },
+    "basket_star": {
+      "sourceHash": "7fc416d97d80a76aeaf1ac2a8744dec6acf838dfefc8c5499bcb5940a9d96023",
+      "sheet": "design/aqua3d-review/cape/review-basket_star.jpg"
+    },
+    "juv_basket_star": {
+      "sourceHash": "8c03adda42c212f0ef7aec66756fc39938affa00bb37f9b3279430b77ab04d1c",
+      "sheet": "design/aqua3d-review/cape/review-basket_star.jpg"
+    },
+    "fry_basket_star": {
+      "sourceHash": "6c74c042a76eff9b9c73f68c9ea4e6d4e5005b00052890636d2aaced0e886fc8",
+      "sheet": "design/aqua3d-review/cape/review-basket_star.jpg"
     }
   }
 }

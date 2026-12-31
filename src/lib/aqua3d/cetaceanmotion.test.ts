@@ -17,7 +17,7 @@ async function load(key: string) {
 }
 const at = (s: T.Object3D, n: string) => s.getObjectByName(n)!.getWorldPosition(new T.Vector3());
 const span = (a: number[]) => Math.max(...a) - Math.min(...a), mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, DEG = 180 / Math.PI;
-const WHALES = ["bottlenose_dolphin", "spotted_dolphin", "beluga", "orca", "pilot_whale", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "brydes_whale"], ALL = ["manatee", "dugong", ...WHALES];
+const WHALES = ["bottlenose_dolphin", "spotted_dolphin", "beluga", "orca", "pilot_whale", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "brydes_whale", /* 폴스만(2026-12-31) */ "southern_right_whale", "common_dolphin"], ALL = ["manatee", "dugong", ...WHALES];
 /** 꼬리 끝 관절 — 매너티는 꼬리 관절이 따로 없어 주걱 꼬리 뼈(spine_5) */
 const rear = (fam: string) => (fam === "manatee" ? "spine_5" : "tail_1");
 type Pose = { speed: number; turn?: number; amp?: number; arch?: number; ground?: number; dx?: number; dy?: number; dz?: number };

@@ -187,7 +187,7 @@ test("고래 · 돌고래는 모두 물을 뿜는다 — 누르면 늘, 저절�
       assert.ok(Math.abs(blow.size / habit.size - 0.5) < 0.06, `${k} ${blow.size}/${habit.size}`); assert.ok(up / n < 0.13, `${k} 물 위에 ${(100 * up / n).toFixed(0)}%`); }
   }
   // 모양은 실제 대로 — 혹등 · 귀신고래만 두 갈래, 향유고래만 앞으로 기운다, 대왕고래가 가장 높다
-  assert.deepEqual(Object.keys(SPOUTS).filter((k) => SPOUTS[k].twin).sort(), ["gray_whale", "humpback_whale"]); assert.deepEqual(Object.keys(SPOUTS).filter((k) => SPOUTS[k].lean), ["sperm_whale"]);
+  assert.deepEqual(Object.keys(SPOUTS).filter((k) => SPOUTS[k].twin).sort(), ["gray_whale", "humpback_whale", "southern_right_whale"]); assert.deepEqual(Object.keys(SPOUTS).filter((k) => SPOUTS[k].lean), ["sperm_whale"]);
   assert.equal(Object.keys(SPOUTS).sort((a, b) => SPOUTS[b].size - SPOUTS[a].size)[0], "blue_whale");
   assert.ok(scene.includes("if(spout&&!gimSpout.get(m)&&!inTunnel&&!inDome)blowhole(")); assert.ok(scene.includes("postNow.setOver(splash.points)"), "물 위의 물보라는 마지막 그리기 뒤에 — 아니면 바닷물이 덮는다");
 });

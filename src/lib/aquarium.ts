@@ -17,6 +17,7 @@ import { isEventFamily } from "./eventfish.ts";
 import { ACTIVE_SHRIMP } from "./shrimp.ts";
 import { ACTIVE_IMUGI, isImugiFamily } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES } from "./galapagos.ts";
+import { CAPE_FAMILIES, CAPE_ON } from "./capefamilies.ts";
 import { SPOT_FAMILIES, SPOT_KELP, SPOT_PLANKTON } from "./spotfamilies.ts";
 import { mealPairs, nextMealTime, pickMeal } from "./predation.ts";
 import { HUNT_CALLS_PER_DAY, huntCallsLeft, isHuntCaller, noteHuntCall } from "./huntcall.ts";
@@ -181,7 +182,7 @@ const BASE_FAMILIES: readonly AquaFamily[] = [
   { key: "kraken", name: "크라켄", price: 150000, hours: 600, minTank: 6, size: 48, youngName: "새끼", finals: [s("kraken", "크라켄", "태초")] },
 ];
 /** 계열 표 — 새우류 · 갈라파고스 50종 · 이무기의 못 · 낚시터마다 더한 113종(spotfamilies.ts)을 값어치 순서로 끼운다(뒤 계열일수록 비싸다) */
-export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES, ...ACTIVE_IMUGI, ...SPOT_FAMILIES].reduce<AquaFamily[]>((list, f) => {
+export const FAMILIES: readonly AquaFamily[] = [...ACTIVE_SHRIMP, ...GALAPAGOS_FAMILIES, ...ACTIVE_IMUGI, ...SPOT_FAMILIES, ...CAPE_FAMILIES].reduce<AquaFamily[]>((list, f) => {
   const fam: AquaFamily = { key: f.key, name: f.name, price: f.price, hours: f.hours, minTank: f.minTank, size: f.size, youngName: "새끼", finals: [s(f.key, f.name, f.grade)] };
   const i = list.findIndex((x) => x.price > f.price);
   list.splice(i < 0 ? list.length : i, 0, fam);
@@ -194,6 +195,7 @@ export const FISH_BASE_CM: Readonly<Record<string, number>> = {
   ...Object.fromEntries(GALAPAGOS_FAMILIES.map((f) => [f.key, f.cm])),
   ...Object.fromEntries(ACTIVE_IMUGI.map((f) => [f.key, f.cm])),
   ...Object.fromEntries(SPOT_FAMILIES.map((f) => [f.key, f.cm])),
+  ...Object.fromEntries(CAPE_FAMILIES.map((f) => [f.key, f.cm])),
   // 해양 포유류(2026-11-13) — 다 큰 몸길이
   spotted_seal: 160, fur_seal: 150, steller_sea_lion: 280, japanese_sea_lion: 230, sea_otter: 130, otter: 110, orca: 650,
   guppy: 5, tetra: 4, goldfish: 22, betta: 7, angel: 15, clown: 9, discus: 18, koi: 65, ray: 45, arowana: 85,
@@ -258,7 +260,7 @@ export const TANK_GATES: Readonly<Record<number, { level: number; dex: number; b
 export type TankGateCheck = { ok: boolean; items: { label: string; have: number; need: number }[] };
 /** 낚시터 주인 key — fishingworld.ts 의 BOSSES 와 같은 순서 · 같은 목록이어야 한다(models-fix.test 가 맞춰 본다).
  *  값으로 import 하지 않는 이유: fishingworld 가 이 파일의 값(FISH_BASE_CM 등)을 import 한다 — 순환을 만들지 않는다 */
-export const BOSS_KEYS: readonly string[] = ["dolsoe", "neuti", "hongryeon", "dammit", "gwihyang", "eunjasa", "geurimja", "eoreum", "baetmeori", "dodam", "sanho", "geomeun", "munji", "bingbyeok", "byeol", "simyeon", "darwin"];
+export const BOSS_KEYS: readonly string[] = ["dolsoe", "neuti", "hongryeon", "dammit", "gwihyang", "eunjasa", "geurimja", "eoreum", "baetmeori", "dodam", "sanho", "geomeun", "munji", "bingbyeok", "byeol", "simyeon", "darwin", ...(CAPE_ON ? ["pokpung"] : [])];
 /** 잡아 본 주인 수 — 수조 조건(tankGate)과 주인 화면(FishingPanels)이 같이 쓴다(2026-11-11).
  *  예전엔 수조 조건이 저장된 아무 key 나 세고, 주인 화면은 BOSSES 만 세서 둘이 다른 수를 보일 수 있었다(옛 · 모르는 key) */
 export function bossesBeaten(bosses: Readonly<Record<string, { caught?: unknown } | undefined>> | undefined): number {
@@ -1125,7 +1127,7 @@ export const FOOD_BATCH = 3;
 export const FOOD_CARE_H = 3;
 export const FOOD_GROW = 0.02;
 export const foodOf = (key: string) => FOODS.find((x) => x.key === key);
-const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish", "mobula_ray", "salp", "giant_clam", "anchovy", ...SPOT_PLANKTON]);
+const PLANKTON = new Set(["guppy", "tetra", "smelt", "pale_chub", "chinese_minnow", "sweetfish", "jellyfish", "whale_shark", "manta", "megamouth", "starfish", "mobula_ray", "salp", "giant_clam", "anchovy", "basket_star", "southern_right_whale", ...SPOT_PLANKTON]);
 const KELP = new Set(["goldfish", "koi", "crucian", "common_carp", "discus", "angel", "puffer", "sea_turtle", "rising", "sailfin_sandfish", "barred_knifejaw", "dugong", "manatee", "marine_iguana", "grass_carp", "blue_tang", "parrotfish", "bumphead_parrotfish", "pleco", "sally_lightfoot_crab", "antarctic_urchin", ...SPOT_KELP]);
 /** 이 계열이 좋아하는 먹이(별빛은 누구나) */
 export const likedFood = (family: string): string => (PLANKTON.has(family) ? "plankton" : KELP.has(family) ? "kelp" : "shrimp");

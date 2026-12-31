@@ -35,7 +35,7 @@ const SPOTS_B4 = SPOTS.map(beforeSpots);
 const spot = (k: string) => SPOTS.find((s) => s.key === k)!;
 /** 2026-11-14 다시 지은 낚시터 — 용궁사 · 거진항은 전설 · 신화 계열뿐이라 무엇을 낚든 100% 전설이었다. 영웅급 바다 물고기를 기본으로 깔았다(대표 물고기가 바뀐 게 의도) */
 // sejong(남극 세종기지 앞바다, 2026-11-18)은 4차 뒤에 새로 연 낚시터라 4차 전 pool 이 없다
-const REBUILT = new Set(["palace", "starsea", "sejong", "galapagos"]);
+const REBUILT = new Set(["palace", "starsea", "sejong", "galapagos", "falsebay"]); // 폴스만(2026-12-31)도 4차 뒤에 연 곳
 
 test("4차 뒤에도 낚시터의 원래 흔한 물고기가 몫을 지킨다 — 행운 5 · 가장 싼 미끼(열대관 · 항구는 민물새우도)에서 4차 전 몫의 80% 이상", () => {
   const rows: string[] = [];
@@ -108,7 +108,7 @@ test("피라루쿠 · 전기뱀장어 — 생태원에서 쓰는 가장 높은 �
 
 test("때 손님 — 4차 손님은 곁 칸(side)이라 원래 손님의 몫이 그대로다 · 합쳐도 15% 를 넘지 않는다", () => {
   const fourth = TIMED_FISH.filter((t) => t.side);
-  assert.equal(fourth.length, 61, "4차 때 손님 열여덟 + 해양 포유류 셋 + 범고래 + 고래 다섯 · 톱상어 + 남극 세종기지 고래 셋 + 바다코끼리 · 황제펭귄 + 남극 일곱 · 북극곰 + 벨루가 · 큰돌고래 + 매너티 + 갈라파고스 16종 + 듀공(2026-12-28)");
+  assert.equal(fourth.length, 67, "폴스만 6(2026-12-31) + 4차 때 손님 열여덟 + 해양 포유류 셋 + 범고래 + 고래 다섯 · 톱상어 + 남극 세종기지 고래 셋 + 바다코끼리 · 황제펭귄 + 남극 일곱 · 북극곰 + 벨루가 · 큰돌고래 + 매너티 + 갈라파고스 16종 + 듀공(2026-12-28)");
   for (const t of fourth) assert.ok(TIMED_ONLY.has(t.species), `${t.species} 는 pool 밖 손님`);
   assert.ok(TIMED_CHANCE + TIMED_SIDE_CHANCE <= 0.15 + 1e-9);
   const rate = (key: string, when: FishMoment, hitOf: (c: ReturnType<typeof rollCatch>) => boolean) => {
@@ -180,6 +180,7 @@ test("곰치 — 수조 한 프레임(stepFish)에서도 두 곰치가 포개지
 
 test("113종(2026-12-28) — 어느 낚시터든 원래 흔한 물고기가 113종 전 몫의 75% 이상을 지키고, 새 흔한 종은 합쳐 25% 아래 · 하나하나 1% 넘게 잡힌다", () => {
   for (const s of SPOTS) {
+    if (s.key === "falsebay") continue; // 113종 뒤에 새로 연 곳(2026-12-31)
     const min = baitIndex(spotMinBait(s).key), was0 = beforeSpots(s), mine = s.pool.filter(([k]) => ADDED.has(k)).map(([k]) => k);
     // 세종기지 앞바다 · 심해는 넷 — 쓸 만한 실제 사진이 없는 한 종씩을 뺐다(2026-12-28)
     assert.ok(mine.length >= (s.key === "sejong" || s.key === "abyss" ? 4 : 5), `${s.key} 새 종 ${mine.length}`);

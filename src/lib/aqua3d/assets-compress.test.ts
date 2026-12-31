@@ -5,6 +5,7 @@
  * 이 테스트는 (1) 모든 파일이 그 형식인지 (2) 게임과 같은 길(three GLTFLoader + MeshoptDecoder)로 실제로 열리고
  * 뼈 · 가중치 · 배율이 맞는지 본다. 원본과 정점 하나하나 대조는 scripts/aqua-model-verify.mjs(git 의 압축 전 파일이 필요해서 테스트 밖).
  * ⚠ 압축본은 glb.ts 가 loader.setMeshoptDecoder 를 불러야 열린다 — 없으면 GLB 가 전부 실패하고 수조가 코드 모델로만 남는다(조용히). */
+import { CAPE_KEYS } from "../capefamilies.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -15,7 +16,7 @@ import { SPOT_FAMILY_KEYS } from "../spotfamilies.ts";
 
 /** 갈라파고스 새 조각 모델(2026-12-04) — 전용 움직임이 쓰는 관절 수 · 텍스처 크기 */
 // + 긴 몸(2026-12-28, longbody/) — 등뼈 14마디라 18관절, 용 물고기는 수염 · 뒤 지느러미 · 꼬리 부채까지 31관절
-const RIGS = Object.assign({}, ...["galapagos/sculpt/rigs.json", "longbody/rigs.json"].map((f) => JSON.parse(readFileSync(`design/aqua3d-review/${f}`, "utf8")))) as Record<string, { bones: number; texture: number }>;
+const RIGS = Object.assign({}, ...["galapagos/sculpt/rigs.json", "longbody/rigs.json", "cape/rigs.json"].map((f) => JSON.parse(readFileSync(`design/aqua3d-review/${f}`, "utf8")))) as Record<string, { bones: number; texture: number }>;
 const rigOf = (key: string) => RIGS[key] ?? RIGS[key.replace(/^(fry|juv)_/, "")];
 /** 물고기 틀(design/FISH-FRAMEWORK.md, 2026-12-16)로 지은 모델 — 색 · 굴곡 · 광택 그림 세 장을 담는다. 한 장씩의 크기 상한(512)은 다른 모델과 같다. 파일은 130KB 안쪽(slim.mjs). */
 const MAPPED = new Set(["bluefin_tuna", "great_white", "megamouth", "juv_sunfish", "toothfish", "juv_toothfish", "sunfish"]);
@@ -66,7 +67,9 @@ test("수조 GLB 전부 배포 형식(meshopt · 양자화 · 512px 이하 WebP 
   const imugiKeys=['water_imugi','sansin_sturgeon','unmu_trout','yeouiju_goldfish','baengnyeon_koi','geumbi_mandarin','dokkaebi_ricefish','angae_catfish'].flatMap(k=>['fry_'+k,'juv_'+k,k]);for(const key of imugiKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
   // 낚시터마다 더한 113종(2026-12-28 — spots170/build170.mjs)
   const spotKeys=SPOT_FAMILY_KEYS.flatMap(k=>['fry_'+k,'juv_'+k,k]);assert.equal(spotKeys.length,339);for(const key of spotKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
-  assert.equal(files.filter(f=>f.kind==='fish').length,384+mammalKeys.length+shrimpKeys.length+orcaKeys.length+crabKeys.length+whaleKeys.length+polarKeys.length+150+imugiKeys.length+spotKeys.length);
+  // 폴스만 14종(2026-12-31 — cape/)
+  const capeKeys=CAPE_KEYS.flatMap(k=>['fry_'+k,'juv_'+k,k]);assert.equal(capeKeys.length,42);for(const key of capeKeys)assert.ok(files.some(f=>f.kind==='fish'&&f.key===key),key);
+  assert.equal(files.filter(f=>f.kind==='fish').length,384+capeKeys.length+mammalKeys.length+shrimpKeys.length+orcaKeys.length+crabKeys.length+whaleKeys.length+polarKeys.length+150+imugiKeys.length+spotKeys.length);
   assert.equal(files.filter(f=>f.kind==='decor').length,37);
   for (const { key, path } of files) {
     const b = readFileSync(path), { json: j, bin } = parse(b);

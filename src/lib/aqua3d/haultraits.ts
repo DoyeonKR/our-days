@@ -23,6 +23,10 @@ const SPECIES: Record<string, HaulSpecies> = {
   galapagos_penguin: { rest: 0.44, per: 0.8, shy: 0.6, walk: 0.42, word: "작고 재빠른 종" },
   galapagos_fur_seal: { rest: 0.5, per: 1.05, shy: 0.5, walk: 0.26, word: "그늘을 좋아하는 종", pod: true },
   galapagos_sea_lion: { rest: 0.5, per: 0.95, shy: 0.2, walk: 0.29, word: "사람을 겁내지 않는 종", pod: true },
+  // 폴스만(2026-12-31) — 코끼리물범은 털갈이 때 해변에 며칠씩 눕는다
+  elephant_seal: { rest: 0.56, per: 1.6, shy: 0, walk: 0.15, word: "해변을 차지하고 눕는 종", pod: true },
+  clawless_otter: { rest: 0.43, per: 0.72, shy: 0.55, walk: 0.42, word: "물가를 어슬렁거리는 종", pod: true },
+  african_penguin: { rest: 0.48, per: 0.85, shy: 0.35, walk: 0.4, word: "사람 옆도 뒤뚱뒤뚱 지나가는 종" },
   marine_iguana: { rest: 0.56, per: 1.5, shy: 0.25, walk: 0.24, word: "볕을 오래 쬐는 종" },
   kappa: { rest: 0.46, per: 0.85, shy: 0.35, walk: 0.46, word: "장난기 많은 종" },
   yujin: { rest: 0.54, per: 1.25, shy: 0.2, walk: 0.62, word: "해변을 오래 거니는 사람" },

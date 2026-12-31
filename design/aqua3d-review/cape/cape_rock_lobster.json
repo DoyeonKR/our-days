@@ -1,0 +1,53 @@
+{
+  "key": "cape_rock_lobster",
+  "sources": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:West_coast_rock_lobster%2C_Jasus_lalandii_(5327944948).jpg",
+      "author": "Derek Keats",
+      "license": "CC BY 2.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:West_coast_rock_lobster%2C_Jasus_lalandii_(5327331223).jpg",
+      "author": "Derek Keats",
+      "license": "CC BY 2.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:West_coast_rock_lobster%2C_Jasus_lalandii_(5327944446).jpg",
+      "author": "Derek Keats",
+      "license": "CC BY 2.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:West_coast_rock_lobster%2C_Jasus_lalandii_(5327943518).jpg",
+      "author": "Derek Keats",
+      "license": "CC BY 2.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:JasusLalandii.JPG",
+      "author": "H3LLF1R3",
+      "license": "Public domain",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Aggregation_of_West_Coast_rock_lobster_at_Kreef_Reef_P5280128.jpg",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    7942,
+    6312,
+    2912
+  ],
+  "kb": [
+    140.7,
+    119.5,
+    51.9
+  ],
+  "builder": "node design/aqua3d-review/cape/rock-lobster-build.mjs",
+  "motion": "lobsterMotion (src/lib/aqua3d/legmotion.ts)"
+}

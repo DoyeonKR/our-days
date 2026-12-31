@@ -10,7 +10,7 @@ import { PLACES, lanesOf, placeHeight, type Place } from "@/lib/voyage";
 import { CHART_H, CHART_LEFT, CHART_SRC, CHART_W, chartAt as spread } from "@/lib/voyagechart";
 import type { Hud } from "@/lib/voyage3d/scene";
 
-const LAND: Record<string, string> = { ice: "#eef8ff", basalt: "#6f8a5a", abyss: "#5b4a86", temple: "#c9a36b", squid: "#7d8f86", cliff: "#9aa77c", harbor: "#d8b77b" };
+const LAND: Record<string, string> = { ice: "#eef8ff", basalt: "#6f8a5a", abyss: "#5b4a86", temple: "#c9a36b", squid: "#7d8f86", cliff: "#9aa77c", harbor: "#d8b77b", cape: "#8f9a6a" };
 /** 섬 하나의 해안선 — 한 번만 잰다 */
 const shapes = new Map<string, { land: [number, number][]; shoal: [number, number][] }>();
 function shapeOf(p: Place) {
@@ -44,7 +44,7 @@ export function drawMini(c: HTMLCanvasElement, h: Hud, range: number, others?: R
 }
 
 /** 큰 지도의 짧은 이름 — 좁은 화면에서 안 겹치게 */
-const SHORT: Record<string, string> = { home: "우리 항구", brook: "청계천", dumulmeori: "두물머리", pond: "우포늪", soyang: "소양호", seomjin: "섬진강", bonghwa: "봉화 계곡", jungle: "생태원", hwacheon: "화천", harbor: "통영항", sanriver: "남한강", reef: "제주 문섬", ocean: "울릉도", palace: "용궁사", sejong: "세종기지", starsea: "거진항", abyss: "심해", galapagos: "갈라파고스" };
+const SHORT: Record<string, string> = { home: "우리 항구", brook: "청계천", dumulmeori: "두물머리", pond: "우포늪", soyang: "소양호", seomjin: "섬진강", bonghwa: "봉화 계곡", jungle: "생태원", hwacheon: "화천", harbor: "통영항", sanriver: "남한강", reef: "제주 문섬", ocean: "울릉도", palace: "용궁사", sejong: "세종기지", starsea: "거진항", abyss: "심해", galapagos: "갈라파고스", falsebay: "폴스만" };
 export const shortName = (p: Place) => SHORT[p.key] ?? p.name;
 /** 바다 놀거리(2026-12-27) — 지도가 이것들을 하나도 안 보여 줘서 난파선 · 코스를 찾을 길이 없었다 */
 export type MapPlay = { /** 오늘 아직 안 건진 난파선 */ wrecks: readonly { x: number; z: number }[]; /** 오늘(또는 도전 중인) 기록 코스의 문 */ gates: readonly Gate[]; armed: boolean; /** 불 켠 등대 */ lit: ReadonlySet<string> };

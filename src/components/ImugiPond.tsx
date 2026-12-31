@@ -13,9 +13,8 @@ import { FishArt } from "@/components/AquaArt";
 import { asset } from "@/lib/base";
 import { catchArt, catchName, type FishCatch, type FishResult, type GearResult } from "@/lib/fishing";
 import type { IslandState } from "@/lib/island";
-import { BOSSES } from "@/lib/fishingworld";
 import { AIM_LOOP, AIM_TARGET, TUG_DUR, aimQuality, aimScale, pullQuality, tugWindows } from "@/lib/imugiplay";
-import { IMUGI_BOND, IMUGI_DAILY, IMUGI_PLACE, IMUGI_SPOT_NAME, imugiBond, imugiBossesCaught, imugiCast, imugiChance, imugiDecide, imugiLeft, imugiPending, imugiUnlocked, rollImugi, type ImugiResult } from "@/lib/imugi";
+import { IMUGI_BOND, IMUGI_BOSSES, IMUGI_DAILY, IMUGI_PLACE, IMUGI_SPOT_NAME, imugiBond, imugiBossesCaught, imugiCast, imugiChance, imugiDecide, imugiLeft, imugiPending, imugiUnlocked, rollImugi, type ImugiResult } from "@/lib/imugi";
 
 type Act = <R extends FishResult | GearResult | ImugiResult>(make: (s: IslandState) => R, queued?: boolean) => Promise<R | null>;
 
@@ -137,7 +136,7 @@ export default function ImugiPond({ st, who, couple, today, now, luck, busy, act
         <div className="imugi-card">
           <b>잠긴 못</b>
           <p>낚시터의 주인을 모두 토벌하면 안개가 걷혀요</p>
-          <p className="imugi-count">토벌한 주인 {imugiBossesCaught(st)}/{BOSSES.length}</p>
+          <p className="imugi-count">토벌한 주인 {imugiBossesCaught(st)}/{IMUGI_BOSSES.length}</p>
         </div>
       ) : phase === "start" ? (
         <div className="imugi-card">

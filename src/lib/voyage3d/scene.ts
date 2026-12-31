@@ -8,7 +8,7 @@ import { disposeFishFace } from "../aqua3d/faces.ts";
 import { FISH_GLB, GlbLibrary, fishMotion, measure } from "../aqua3d/glb.ts";
 import { RENDER_RATIO_MAX, MIN_FRAME_MS, createPacer, ratioFloor, screenCadence, type PaceMemo } from "../aqua3d/framepace.ts";
 import { gameHourOf, type FishWx } from "../fishingworld.ts";
-import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, seaRoute, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellK, swellBase, seaClock, SEA_LOOP_S, autoHelm, autoTarget, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
+import { CRATE_N, HOME_KEY, PLACES, DRIFT_MIN, inCape, SURGE, surgeVerdict, surgeWait, boatOf, courseLanes, flowAt, groundAt, passRing, ringMissed, ringReach, placeAt, placeOf, ringsTo, seaRoute, schoolAt, shoreCalm, speedOf, startPose, startSail, stepSail, swellK, swellBase, seaClock, SEA_LOOP_S, autoHelm, autoTarget, waveAt, windAt, zoneOf, type Boat, type Helm, type Place, type Ring, type Sail } from "../voyage.ts";
 import { FLY_S, idleRound, stepRound, type Round } from "../voyageround.ts";
 import { FOLLOW_GAP, FOLLOW_NEAR, FOLLOW_STUCK_S, followGap, followNext, followPoint, followStale, followStuck, roomy } from "../seafollow.ts";
 import { LEAP_ODDS, gloryBursts, leapScale } from "../seanews.ts";
@@ -28,6 +28,9 @@ import { besideOf, sideOf, type Ride } from "../seacrew.ts";
 import { laneStep, newLane, planHaul, TOW_V, towArc, towAt, towBump, towSlip, type Haul } from "../seatow.ts";
 import { seaNow } from "../searoom.ts";
 import { TowRocks } from "./towrocks.ts";
+import { CapeSea } from "./capesea.ts";
+import { PenguinRaft, RAFT } from "./penguinraft.ts";
+import { CAPE_KEY } from "../capefamilies.ts";
 import { Crew, crewSpot, rideSpot, type CrewAct } from "./crew.ts";
 import { Hero, heroSkin, type HeroState } from "./hero.ts";
 import { Peg, type Shelf } from "./peg.ts";
@@ -304,17 +307,23 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
   // 잡은 물고기 · 돌고래
   type CatchObj = { root: T.Group; move: ((time: number, effort: number) => void) | null; len: number; key: string; kind?: "fish" | "boss" };
   let riseK = 0, thrashT = 0; const fpose = fightPose(); let fishObj: CatchObj | null = null, leap = { t: 9, x: 0, z: 0, dir: 0 }, dove = false, glory = { left: 0, next: 0, n: 0 };
-  const pods: { root: T.Group; move: (time: number, effort: number) => void; off: number; side: number }[] = []; let podOn = 0, podHeld = false;
+  const pods: (Twin & { off: number; side: number })[] = []; let podOn = 0, podHeld = false;
   const wrapModel = (src: T.Group, family: string, key: string, len: number) => { const inner = lib.instance(src), box = new T.Box3().setFromObject(inner), size = measure(box); void size; const dx = Math.max(0.01, box.max.x - box.min.x), dy = box.max.y - box.min.y, k = len / Math.max(dx, dy * 0.8), root = new T.Group(); inner.traverse((o) => { o.castShadow = !low; o.frustumCulled = false; }); root.add(inner); const c = box.getCenter(new T.Vector3()); inner.position.sub(c); const outer = new T.Group(); root.scale.setScalar(k); outer.add(root); return { root: outer, move: fishMotion(inner, family, key) }; };
+  /** 폴스만 둘레의 고래 · 돌고래는 그 바다의 종(남방긴수염고래 · 참돌고래)이다(2026-12-31) — 가까이 갔을 때만 받아 원래 몸 옆에 하나 더 두고, 어느 바다에 있느냐로 고른다(남의 화면도 같다). 못 받았으면 늘 하던 종 그대로 */
+  type Twin = { root: T.Group; move: (time: number, effort: number) => void; pick: (cape: boolean) => void; add: (make: () => { root: T.Group; move: (time: number, effort: number) => void }) => void };
+  const twin = (w: { root: T.Group; move: (time: number, effort: number) => void }): Twin => { const root = new T.Group(); root.add(w.root); let o: typeof w | null = null, on = false; return { root, add: (make) => { if (o) return; o = make(); o.root.visible = false; root.add(o.root); }, pick: (cape) => { on = cape && !!o; w.root.visible = !on; if (o) o.root.visible = on; }, move: (time, ef) => (on && o ? o : w).move(time, ef) }; };
+  let capeHeld = false, capePod: T.Group | null = null, capeWhale: T.Group | null = null;
+  const capeKin = () => { if (capePod) for (const l of [pods, ...podFree, ...[...extraPods.values()].map((e) => e.list)]) l.forEach((p, i) => p.add(() => wrapModel(capePod!, "common_dolphin", "common_dolphin", 2.3 - i * 0.2))); if (capeWhale) for (const w of life.whales) w.add?.(() => wrapModel(capeWhale!, "southern_right_whale", "southern_right_whale", 15)); };
+  const loadCape = () => { if (capeHeld) return; capeHeld = true; void lib.load("fish", "common_dolphin").then((src) => { if (!src || gone) return; capePod = src; capeKin(); }); void lib.load("fish", "southern_right_whale").then((src) => { if (!src || gone) return; capeWhale = src; capeKin(); }); if (raft && !low) void lib.load("fish", "african_penguin").then((src) => { if (!src || gone) return; for (let i = 0; i < RAFT.n; i++) { const w = wrapModel(src, "african_penguin", "african_penguin", 0.8 - (i % 3) * 0.05); w.root.visible = false; scene.add(w.root); raft.birds.push(w); } }); };
   let podSrc: T.Group | null = null; const extraPods = new Map<string, { list: typeof pods; on: number; last: { x: number; z: number; h: number; len: number; beam: number } }>(), podFree: (typeof pods)[] = [];
-  const podMake = (): typeof pods => { if (!podSrc) return []; const out: typeof pods = []; for (let i = 0; i < 3; i++) { const w = wrapModel(podSrc, "bottlenose_dolphin", "bottlenose_dolphin", 2.5 - i * 0.25); w.root.visible = false; scene.add(w.root); out.push({ root: w.root, move: (time, ef) => w.move(time, ef), off: i * 0.9, side: i === 1 ? -1 : 1 }); } return out; };
+  const podMake = (): typeof pods => { if (!podSrc) return []; const out: typeof pods = []; for (let i = 0; i < 3; i++) { const w = wrapModel(podSrc, "bottlenose_dolphin", "bottlenose_dolphin", 2.5 - i * 0.25); const d = twin(w); if (capePod) d.add(() => wrapModel(capePod!, "common_dolphin", "common_dolphin", 2.3 - i * 0.2)); d.root.visible = false; scene.add(d.root); out.push({ ...d, off: i * 0.9, side: i === 1 ? -1 : 1 }); } return out; };
   const loadPod = () => { if (podHeld) return; podHeld = true; void lib.load("fish", "bottlenose_dolphin").then((src) => { if (!src || gone) return; podSrc = src; pods.push(...podMake()); }); };
   /** 한 배의 돌고래 셋 — 그 배의 자리 · 방향, 보이는 정도(on). 뛰는 박자는 바다 시계(seaT) */
-  const podRun = (list: typeof pods, b: { x: number; z: number; h: number; len: number; beam: number }, on: number, dt: number) => { for (const p of list) { p.root.visible = on > 0.05; if (!p.root.visible) continue; const u = ((seaT * POD_R + p.off) % 1.7) / 1.7, air = u < 0.62, k = u / 0.62, off = b.len * 0.35 + 2.6 + b.beam * 0.5, fwd = b.len * 0.2 + p.off * 2.4, hx = Math.cos(b.h), hz = Math.sin(b.h), x = b.x + hx * fwd - hz * p.side * off, z = b.z + hz * fwd + hx * p.side * off, y = (air ? Math.sin(k * Math.PI) * 2.1 : -1.2) - (1 - on) * 3; p.root.position.set(x, y - 0.35 + yAt(x, z) * 0.5, z); p.root.rotation.set(0, -b.h, air ? Math.cos(k * Math.PI) * 0.75 : 0, "YZX"); p.move(t, 1.3); const du = dt * POD_R / 1.7; if (air && (k < du * 1.7 || k > 1 - du * 1.7)) spray.burst(x, 0.1, z, 14, 3.6, 0.5); } };
+  const podRun = (list: typeof pods, b: { x: number; z: number; h: number; len: number; beam: number }, on: number, dt: number) => { for (const p of list) { if (!p.root.visible) p.pick(inCape(b.x, b.z)); p.root.visible = on > 0.05; if (!p.root.visible) continue; const u = ((seaT * POD_R + p.off) % 1.7) / 1.7, air = u < 0.62, k = u / 0.62, off = b.len * 0.35 + 2.6 + b.beam * 0.5, fwd = b.len * 0.2 + p.off * 2.4, hx = Math.cos(b.h), hz = Math.sin(b.h), x = b.x + hx * fwd - hz * p.side * off, z = b.z + hz * fwd + hx * p.side * off, y = (air ? Math.sin(k * Math.PI) * 2.1 : -1.2) - (1 - on) * 3; p.root.position.set(x, y - 0.35 + yAt(x, z) * 0.5, z); p.root.rotation.set(0, -b.h, air ? Math.cos(k * Math.PI) * 0.75 : 0, "YZX"); p.move(t, 1.3); const du = dt * POD_R / 1.7; if (air && (k < du * 1.7 || k > 1 - du * 1.7)) spray.burst(x, 0.1, z, 14, 3.6, 0.5); } };
   /* 앞바다의 주인 · 떠다니는 유리병(2026-12-17) */
   const chief = new SeaBoss({ lib, wrap: wrapModel, ready: (o) => { upload(o); return Promise.all([renderer.compileAsync(o, camera, scene), mirror?.warmAsync(renderer, scene, o)]); }, scrap: (o) => scrap(o), spray, ripple }); scene.add(chief.root);
   let floatB: { id: string; x: number; z: number; root: T.Group } | null = null; const setBottle = (b: { id: string; x: number; z: number } | null) => { if (floatB?.id === b?.id) return; if (floatB) { scene.remove(floatB.root); disposeTree(floatB.root); floatB = null; } if (b) { const root = makeBottle(); root.scale.setScalar(1.7); scene.add(root); floatB = { ...b, root }; } };
-  let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; for (let i = 0; i < 2; i++) { const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); w.root.visible = false; scene.add(w.root); life.whales.push({ root: w.root, move: (time, ef) => w.move(time, ef) }); } }); };
+  let whaleHeld = false; const loadWhale = () => { if (whaleHeld) return; whaleHeld = true; void lib.load("fish", "humpback_whale").then((src) => { if (!src || gone) return; for (let i = 0; i < 2; i++) { const w = wrapModel(src, "humpback_whale", "humpback_whale", 17); const d = twin(w); d.root.visible = false; scene.add(d.root); life.whales.push(d); } capeKin(); }); };
   /** 물고기 한 마리 몫(뼈 그림 · 다듬은 얼굴)만 지운다 — 형상 · 재질은 같은 모델끼리 나눠 써서 lib.release 가 맡는다. 이걸 안 해서 한 마리 들 때마다 그림 1 · 형상 2 가 남았다(2026-12-28 측정) */
   const scrap = (root: T.Object3D) => { disposeFishFace(root); root.traverse((o) => { if (o instanceof T.SkinnedMesh) o.skeleton.dispose(); }); };
   const antics = new DuelStage3D({ lib, wrap: wrapModel, ready: (o) => { upload(o); return renderer.compileAsync(o, camera, scene); }, scrap: (o) => scrap(o), ripple, spray }, !!start.reduced); scene.add(antics.root);
@@ -361,7 +370,7 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     t += dt; now = start.now(); seaStep(dt);
     gunStep(dt);
     if (t - slowAt > 0.5) { slowAt = t; hour = dressing ? 9.6 : gameHourOf(now); wx = dressing ? null : start.wx(); wind = windAt(now); if (first) wxk = swellK(wx); setPalette(pal, hour, wx); isles.cull(camera.position.x, camera.position.z, level > 1 ? 0.5 : 1); }
-    const water = { t: seaT, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale();
+    const water = { t: seaT, amp: ampAt(s.x, s.z), wind, ground: groundAt, flow: (x: number, z: number) => flowAt(x, z, life.course) }; if (t > 6 && !whaleHeld && Math.hypot(s.x, s.z) > 180) loadWhale(); if (t > 6 && !capeHeld && inCape(s.x, s.z, 300)) loadCape();
     if (seated()) rideStep(dt);
     else if (mode === "sail" && sinkT >= 0) sinkStep(dt);
     else if (mode === "sail" && tow?.steer) towStep(tow.h, dt);
@@ -473,6 +482,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     hudAt = last; on.hud(hud());
   }
   /* 끌려가는 대물(2026-12-31) — 키를 잡은 화면은 정해진 길을 따라가며 옆으로만 비킨다. 낚는 화면은 배를 따라가고(rideStep) 줄이 뱃머리 쪽으로 돈다. 규칙은 lib/seatow */
+  const capeAt = placeOf(CAPE_KEY), capeSea = capeAt ? new CapeSea(capeAt) : null; if (capeSea) scene.add(capeSea.root);
+  const raft = capeAt ? new PenguinRaft(capeAt, (x, z) => spray.burst(x, 0.08, z, 7, 2.1, 0.3)) : null;
   let tow: { h: Haul; steer: boolean } | null = null, towK = 0, lane = newLane(), towRocks: TowRocks | null = null, towSplash = 0; const towP = { x: 0, z: 0, h: 0 }, towF = { x: 0, z: 0 };
   function setTow(h: Haul | null, steer: boolean) {
     if (!h) { const was = tow; tow = null; if (was?.steer && sinkT < 0) { s = { ...s, vx: s.vx * 0.3, vz: s.vz * 0.3 }; if (!anchor(true)) { hudAt = last; on.hud(hud()); } } return; }
@@ -646,6 +657,8 @@ export function createVoyage(host: HTMLElement, start: VoyageStart, on: VoyageEv
     const c2 = props.crates; let i = 0; for (const c of crates.values()) { const far = Math.hypot(c.x - s.x, c.z - s.z); if (far > 480) continue; const w = waveAt(c.x, c.z, seaT, ampAt(c.x, c.z)); e.set(w.nz * 0.7, c.id * 2.1 + t * 0.12, -w.nx * 0.7); M.compose(tmp.set(c.x, w.y + 0.28, c.z), q.setFromEuler(e), one); c2.setMatrixAt(i++, M); } c2.count = i; c2.instanceMatrix.needsUpdate = true;
     const r2 = props.rings; let n = 0, next = -1; rings.forEach((r, j) => { if (passed.has(j)) return; if (next < 0) next = j; const d = Math.hypot(r.x - s.x, r.z - s.z); if (d > 420 || mode === "fish" || dressing) return; e.set(0, -r.a + Math.PI / 2, 0); const pulse = j === next ? 1.1 + Math.sin(t * 5) * 0.07 : 1, k = Math.max(1, ringReach(boat) / 6.6) * pulse; M.compose(tmp.set(r.x, yAt(r.x, r.z) + 2 + Math.sin(t * 1.4 + j) * 0.2, r.z), q.setFromEuler(e), tmp2.set(k, k, k)); r2.setMatrixAt(n, M); r2.setColorAt(n, j === next ? col.setRGB(1, 0.86, 0.36) : col.setRGB(0.62, 0.93, 1)); n++; }); r2.count = n; r2.instanceMatrix.needsUpdate = true; if (r2.instanceColor) r2.instanceColor.needsUpdate = true;
     chief.update(dt, seaT, s, mode === "fish" ? s.heading + side * Math.PI / 2 : null, (round.phase !== "idle" && round.phase !== "power" && round.phase !== "lost") || !!dressing, !!start.reduced, yAt);
+    if (raft && raft.birds.length) raft.step(now, t, yAt, { x: s.x, z: s.z, r: boat.len * 0.5 });
+    capeSea?.step(camera.position.x, camera.position.z, now, seaT, t, pal, yAt, { x: s.x, z: s.z, r: boat.len * 0.5 });
     if (floatB) { const b = floatB, w = waveAt(b.x, b.z, seaT, ampAt(b.x, b.z)); b.root.position.set(b.x, w.y + 0.12, b.z); b.root.rotation.set(Math.sin(t * 1.1) * 0.14, t * 0.16, Math.sin(t * 1.6) * 0.1); b.root.visible = !dressing && Math.hypot(b.x - s.x, b.z - s.z) < 480; if (b.root.visible && Math.random() < dt * 2.2) spray.sparkle(b.x, 0.9, b.z, 2, 0xffb6d5, 1.4); }
     life.near = others.seen; life.update(dt, t, now, seaT, { x: s.x, z: s.z, heading: s.heading, speed: speedOf(s), len: boat.len, sailing: mode === "sail" && !dressing }, yAt, spray.uniforms.uTint.value, pal.night);
     setFoe(duelSpec?.fish?.() ?? null);

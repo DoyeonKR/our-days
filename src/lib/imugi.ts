@@ -57,8 +57,10 @@ export function imugiOf(st: Pick<IslandState, "imugi">): ImugiState {
 const withImugi = (st: IslandState, m: ImugiState): IslandState => ({ ...st, imugi: m });
 
 /** 토벌한 주인 수 — 못은 모든 주인을 한 번씩 잡아야 열린다(각성한 주인은 따로 세지 않는다) */
-export const imugiBossesCaught = (st: Pick<IslandState, "fishing">): number => BOSSES.filter((b) => (st.fishing?.bosses?.[b.key]?.caught ?? 0) >= 1).length;
-export const imugiUnlocked = (st: Pick<IslandState, "fishing">): boolean => imugiBossesCaught(st) >= BOSSES.length;
+/** 못이 열린 뒤에 더한 주인(폴스만, 2026-12-31)은 조건에 넣지 않는다 — 넣으면 이미 들어가던 사람에게 못이 다시 닫힌다 */
+export const IMUGI_BOSSES = BOSSES.filter((b) => b.key !== "pokpung");
+export const imugiBossesCaught = (st: Pick<IslandState, "fishing">): number => IMUGI_BOSSES.filter((b) => (st.fishing?.bosses?.[b.key]?.caught ?? 0) >= 1).length;
+export const imugiUnlocked = (st: Pick<IslandState, "fishing">): boolean => imugiBossesCaught(st) >= IMUGI_BOSSES.length;
 /** 화면에 못 입구를 보일까 — 스위치가 켜졌을 때만(그림 · 모델이 들어온 뒤) */
 export const imugiVisible = (): boolean => IMUGI_ON;
 
@@ -97,7 +99,7 @@ export function rollImugi(seed: number, aim: number, pull: number, luck: number)
 export type ImugiResult = { ok: true; state: IslandState } | { ok: false; reason: string };
 /** 던지기 — 횟수를 쓰고 걸린 개체를 정하지 않은 개체로 남긴다. id 는 그 판의 번호(같은 판을 두 번 저장해도 한 번만) */
 export function imugiCast(st: IslandState, who: string, today: string, c: FishCatch, id: number): ImugiResult {
-  if (!imugiUnlocked(st)) return { ok: false, reason: `주인 ${BOSSES.length}종을 모두 토벌하면 열려요` };
+  if (!imugiUnlocked(st)) return { ok: false, reason: `주인 ${IMUGI_BOSSES.length}종을 모두 토벌하면 열려요` };
   if (!isImugiFamily(c.family) || c.junk || c.boss) return { ok: false, reason: "이 못의 개체가 아니에요" };
   const m = imugiOf(st);
   const had = m.pend[who];

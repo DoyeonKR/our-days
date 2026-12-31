@@ -1,0 +1,96 @@
+{
+ "key": "clawless_otter",
+ "sources": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Aonyx_capensis,_male,_Shamvura.jpg",
+   "author": "Mark Paxton of Shamvura Camp, Namibia",
+   "license": "CC BY-SA 3.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Aonyx_capensis_ssp._capensis.jpg",
+   "author": "Georgina Jones",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Aonyx_capensis_capensis_268187339.jpg",
+   "author": "Sam McCarren",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Aonyx_capensis_capensis_91107690.jpg",
+   "author": "Timothy Whitehead",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_clawless_otter_walking_on_ground_-_DPLA_-_d249e984fec95b34aa467aa0e139ef63.jpg",
+   "author": "Garst, Warren, 1922-2016, photographer",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_clawless_otter_standing_on_ground_-_DPLA_-_5e7424b44f18f0c0ad32facfae49a656.jpg",
+   "author": "Garst, Warren, 1922-2016, photographer",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_clawless_otter_sitting_on_grass_bank_-_DPLA_-_3510dfc10f5e2027bd00d7c6248deba2.jpg",
+   "author": "Garst, Warren, 1922-2016, photographer",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Cape_Clawless_Otter_-_Bettys_Bay.jpg",
+   "author": "GrantHillebrand",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Cape_clawless_otters.jpg",
+   "author": "Irene Forbes",
+   "license": "CC BY-SA 3.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Cape_Clawless_Otter.jpg",
+   "author": "Ruby 1x2 at English Wikipedia",
+   "license": "Public domain",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_Otter_at_a_Watering_Pool_in_the_Zoo_at_entebbe_in,_Uganda_01.jpg",
+   "author": "BMKME",
+   "license": "CC0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:San_Diego_Zoo_64_2016-06-05.jpg",
+   "author": "FASTILY",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Otter_Spoor_Amanzimtoti_River.JPG",
+   "author": "Purves, M.",
+   "license": "CC BY-SA 3.0",
+   "use": "눈으로만"
+  }
+ ],
+ "tris": [
+  7870,
+  7870,
+  2952
+ ],
+ "kb": [
+  211.8,
+  216.5,
+  179.5
+ ],
+ "builder": "node design/aqua3d-review/cape/clawless-otter-build.mjs",
+ "motion": "ottermotion.ts 의 otterMotion(inner, false, true) — 걷기 · 헤엄 · 뒷발로 앉기 · 얼굴 닦기 · 배 깔고 턱을 손에 얹고 자기",
+ "texture": "1024 — 털 가닥 · 손가락 · 콧구멍이 512 에서는 뭉갠다(otter · sea_otter 와 같은 크기)"
+}

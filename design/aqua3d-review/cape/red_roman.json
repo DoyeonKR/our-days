@@ -1,0 +1,65 @@
+{
+  "key": "red_roman",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/357975955",
+      "author": "anjadocke",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/16622897",
+      "author": "Cape RADD",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/11114652",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/11162654",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/421244024",
+      "author": "Donald Davesne",
+      "license": "CC BY",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/10994856",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/386166009",
+      "author": "Georgina Jones",
+      "license": "CC BY-SA",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/388422252",
+      "author": "Callum Evans",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    6652,
+    5410,
+    2646
+  ],
+  "kb": [
+    116,
+    102,
+    75
+  ],
+  "builder": "node design/aqua3d-review/cape/capefish-build.mjs red_roman",
+  "motion": "물고기 공통"
+}

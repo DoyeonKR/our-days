@@ -1,0 +1,59 @@
+{
+  "key": "sevengill_shark",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/50487942",
+      "author": "marciariederer",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/9701499",
+      "author": "Cape RADD",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/151030534",
+      "author": "Callum Evans",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/281432588",
+      "author": "Callum Evans",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/67886143",
+      "author": "Andrea Glockner-Fagetti",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/71268342",
+      "author": "South Australian Museum Discovery Centre",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/11036668",
+      "author": "rowanwattpringle",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    6770,
+    5434,
+    2676
+  ],
+  "kb": [
+    111,
+    96,
+    67
+  ],
+  "builder": "node design/aqua3d-review/cape/capefish-build.mjs sevengill_shark",
+  "motion": "SHARK_CRUISE(anatomy.ts)"
+}

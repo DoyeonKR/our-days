@@ -1,4 +1,5 @@
 import { GALAPAGOS_ANATOMY } from "../galapagos.ts";
+import { CAPE_ANATOMY } from "../capefamilies.ts";
 import { SPOT_ANATOMY } from "../spotfamilies.ts";
 export type Anatomy = {
   kind: "fish" | "ray" | "jelly" | "dragon" | "star" | "cephalopod";
@@ -89,6 +90,7 @@ const families: Record<string, Partial<Anatomy>> = {
   rising: { cx: .56, rx: .41, ry: .20, depth: .24, frequency: 2.6, flex: .14 },
   astral: { cx: .70, rx: .28, ry: .22, depth: .22, frequency: 2.5, flex: .20 },
   ...GALAPAGOS_ANATOMY,
+  ...CAPE_ANATOMY,
   ...SPOT_ANATOMY,
 };
 
@@ -139,10 +141,14 @@ const EEL = /^(eel|oarfish|hairtail|snakehead|gulper_eel|moray|electric_eel|loac
 const THUNNIFORM = /^(bluefin|mackerel|spanish_mackerel|yellowtail|striped_jack|dolphinfish|great_white|marlin|swordfish|barracuda|skipjack_tuna|amberjack|giant_trevally|wahoo|yellowfin_tuna|sailfish|blue_marlin)$/;
 /** 상어(2026-11-13) — 예전엔 모두 다랑어형이었다. 실제로는 백상아리(악상어류)만 꼬리로 치고, 청새리 · 귀상어 · 고래상어 · 넓은주둥이는 몸 뒤쪽 절반이 같이 휘며(전갱이형),
  *  바닥 상어(수염 · 표범)는 몸 전체가 크게 물결친다(뱀장어에 가깝다). 주름상어는 이미 뱀장어형 */
-const SHARK_CRUISE = /^(blue_shark|hammerhead|whale_shark|megamouth|blacktip_reef_shark|whitetip_reef_shark|silky_shark|galapagos_shark|scalloped_hammerhead|tiger_shark)$/;
+const SHARK_CRUISE = /^(blue_shark|hammerhead|whale_shark|megamouth|blacktip_reef_shark|whitetip_reef_shark|silky_shark|galapagos_shark|scalloped_hammerhead|tiger_shark|sevengill_shark)$/;
 const SHARK_BOTTOM = /^(nurse_shark|leopard_shark)$/;
+/** 두툽상어(2026-12-31) — 샤이샤크 · 파자마상어. 가늘고 긴 몸을 머리 뒤부터 뱀처럼 굽이친다(수염상어보다 크게, 주름상어보다 작게) */
+const SHARK_CAT = /^(puffadder_shyshark|pyjama_shark)$/;
+/** 지느러미 막을 거의 떨지 않는 몸(2026-12-31) — 상어 지느러미는 뻣뻣하다. 가는 꼬리자루가 '막'으로 잡혀, 떨면 등마루만 움직여 자루에 계단이 졌다 */
+export const STIFF_FINS = /^(puffadder_shyshark|pyjama_shark|sevengill_shark|thresher_shark)$/;
 /** 상어 — 가슴지느러미가 굳은 날개다(젓지 않는다) */
-export const SHARKS = /^(great_white|blue_shark|hammerhead|whale_shark|megamouth|nurse_shark|leopard_shark|frilled_shark|sawshark|blacktip_reef_shark|whitetip_reef_shark|silky_shark|galapagos_shark|scalloped_hammerhead|tiger_shark)$/;
+export const SHARKS = /^(great_white|blue_shark|hammerhead|whale_shark|megamouth|nurse_shark|leopard_shark|frilled_shark|sawshark|blacktip_reef_shark|whitetip_reef_shark|silky_shark|galapagos_shark|scalloped_hammerhead|tiger_shark|puffadder_shyshark|pyjama_shark|sevengill_shark|thresher_shark)$/;
 /** 빨리 헤엄칠 때 가슴지느러미를 몸 옆 홈에 접어 붙이는 다랑어 · 새치 */
 const FOLDERS = /^(bluefin|mackerel|spanish_mackerel|yellowtail|striped_jack|marlin|swordfish|skipjack_tuna|amberjack|giant_trevally|wahoo|yellowfin_tuna|sailfish|blue_marlin)$/;
 const pectOf = (family: string): BendProfile["pect"] => (FOLDERS.test(family) ? "fold" : SHARKS.test(family) || family === "barracuda" || family === "sturgeon" || family === "dolphinfish" ? "stiff" : family === "coelacanth" ? "alt" : undefined);
@@ -158,13 +164,13 @@ const ROWER = /^(angel|discus|puffer|boxfish|sunfish|filefish|triggerfish|seahor
  *  물개 · 바다사자(OTARIID): 긴 앞지느러미를 날개처럼 크게 위아래로 저어 '날아간다' — 몸은 거의 곧고 뒷지느러미는 끌려온다.
  *  수달 · 해달(MUSTELID): 몸과 꼬리를 위아래로 물결친다(물고기와 달리 위아래) — verticalWave */
 // 바다코끼리도 뒷지느러미를 좌우로 저어 나간다(물범과 같다). 펭귄은 날개를 위아래로 저어 날듯이 — 물개 · 바다사자와 같은 몸짓
-export const PHOCID = /^(spotted_seal|walrus)$/;
+export const PHOCID = /^(spotted_seal|walrus|elephant_seal)$/;
 export const OTARIID = /^(kappa|fur_seal|steller_sea_lion|japanese_sea_lion|emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|galapagos_fur_seal|galapagos_sea_lion|galapagos_penguin)$/;
-export const MUSTELID = /^(sea_otter|otter)$/;
+export const MUSTELID = /^(sea_otter|otter|clawless_otter)$/;
 /** 북극곰(2026-11-25) — 앞발을 좌우 번갈아 앞뒤로 크게 저어(개헤엄) 나아간다. 몸은 거의 곧고 뒷다리는 키처럼 뒤로 끌린다. 머리는 수면 쪽으로 든다 */
 export const URSID = /^(polar_bear)$/;
 /** 땅 위에서 두 발로 서서 걷는 몸(2026-11-26) — 펭귄. 모래사장 · 바위에서 쉬는 동안(course.upright) 몸을 세우고 뒤뚱뒤뚱 걷는다(glb.fishMotion) */
-export const PENGUIN_WALKERS = /^(emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|galapagos_penguin)$/;
+export const PENGUIN_WALKERS = /^(emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|galapagos_penguin|african_penguin)$/;
 /** 땅 위에서 사람처럼 두 발로 걷는 몸(2026-11-26 [사용자: "갓파 는 해변에서 이족보행 해야해 사람처럼"]) — 갓파. 몸을 곧게 세우고 고개는 앞을 보고,
  *  팔은 내려 걸음과 반대로 흔들고 다리(leg_L · leg_R 뼈)는 곧게 내려 번갈아 내딛는다(glb.fishMotion) */
 export const HUMAN_WALKERS = /^(kappa|yujin)$/;
@@ -173,7 +179,7 @@ export const HUMAN_WALKERS = /^(kappa|yujin)$/;
 export const HUMAN_SWIMMERS = /^yujin$/;
 /** 고래(2026-11-14 범고래) — 꼬리자루와 꼬리지느러미를 위아래로 쳐서 나간다. 앞지느러미는 굳은 키라 젓지 않는다 */
 // 매너티(바다소, 2026-11-27)도 고래처럼 주걱 꼬리를 위아래로 쳐서 나아간다 — 그래서 이 묶음에 넣었다
-export const CETACEAN = /^(manatee|dugong|bottlenose_dolphin|beluga|orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|spotted_dolphin|pilot_whale|brydes_whale)$/;
+export const CETACEAN = /^(manatee|dugong|bottlenose_dolphin|beluga|orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|spotted_dolphin|pilot_whale|brydes_whale|southern_right_whale|common_dolphin)$/;
 export const MAMMAL = /^(manatee|dugong|yujin|bottlenose_dolphin|kappa|beluga|polar_bear|walrus|emperor_penguin|gentoo_penguin|chinstrap_penguin|adelie_penguin|spotted_seal|fur_seal|steller_sea_lion|japanese_sea_lion|sea_otter|otter|orca|minke_whale|gray_whale|humpback_whale|sperm_whale|blue_whale|galapagos_penguin|galapagos_fur_seal|galapagos_sea_lion|spotted_dolphin|pilot_whale|brydes_whale|marine_iguana)$/;
 /** 몸 물결이 위아래(Z 축)인 몸 — 수달 · 해달. 누운 광어와 같은 축으로 물결치지만 몸을 눕히지는 않는다 */
 export const verticalWave = (family: string) => MUSTELID.test(family) || CETACEAN.test(family);
@@ -207,6 +213,9 @@ export function bendProfile(family: string, key = family): BendProfile {
   else if (MUSTELID.test(family)) p = { kind: a.kind, amp: [0.02, 0.035, 0.055, 0.08, 0.11, 0.15], lag: 0.8, fin: 0.12, finRate: 1.3, wing: 0, curl: 1.1, stride: 0.55 };
   else if (SHARK_CRUISE.test(family)) p = { kind: a.kind, amp: [0.01, 0.016, 0.026, 0.048, 0.09, 0.15], lag: 0.6, fin: a.flex, finRate: 1, wing: 0, curl: 0.8, stride: 0.7 };
   else if (SHARK_BOTTOM.test(family)) p = { kind: a.kind, amp: [0.02, 0.034, 0.052, 0.078, 0.108, 0.14], lag: 0.78, fin: a.flex, finRate: 1, wing: 0, curl: 1, stride: 0.5 };
+  else if (SHARK_CAT.test(family)) p = { kind: a.kind, amp: [0.03, 0.05, 0.075, 0.1, 0.125, 0.15], lag: 0.88, fin: a.flex, finRate: 1, wing: 0, curl: 1.2, stride: 0.42 };
+  // 환도상어(2026-12-31) — 몸통은 굳고, 뒤 두 마디가 긴 꼬리 윗갈래 안에 있어 채찍처럼 늦게 따라온다
+  else if (family === "thresher_shark") p = { kind: a.kind, amp: [0.008, 0.012, 0.022, 0.07, 0.15, 0.2], lag: 0.85, fin: a.flex, finRate: 1, wing: 0, curl: 0.8, stride: 0.7 };
   // 실러캔스 — 몸은 거의 굳힌 채 떠다니며 가슴 · 배지느러미를 좌우 엇갈려 크게 젓는다(꼬리는 급할 때만)
   else if (family === "coelacanth") p = { kind: a.kind, amp: CARP_AMP.map((v) => v * 0.35), lag: 0.62, fin: 0.3, finRate: 0.7, wing: 0, curl: 0.6, stride: 0.45 };
   else if (THUNNIFORM.test(family)) p = { kind: a.kind, amp: [0.006, 0.008, 0.012, 0.022, 0.075, 0.15], lag: 0.45, fin: a.flex, finRate: 1, wing: 0, curl: 0.7, stride: 0.8 };

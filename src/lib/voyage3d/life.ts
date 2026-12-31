@@ -3,7 +3,7 @@
 import * as T from "three";
 import { untoned } from "./post.ts";
 import { Lurch, touch, type Touch } from "../seabump.ts";
-import { LANE_N, LANE_W, WHALE_LIFE_S, boatOf, ferriesAt, groundAt, lanesOf, whalesNear, type Ferry, type Lane, type Whale } from "../voyage.ts";
+import { LANE_N, LANE_W, WHALE_LIFE_S, boatOf, ferriesAt, groundAt, inCape, lanesOf, whalesNear, type Ferry, type Lane, type Whale } from "../voyage.ts";
 import { makeBoat, type BoatModel } from "./boats.ts";
 import type { Spray } from "./fx.ts";
 import { Kit, disposeTree, solid } from "./kit.ts";
@@ -17,7 +17,8 @@ const LANES_SEEN = 5, ACROSS = 7;
 export const HOP_SLOT_S = 6, HOP_ODDS = 0.7;
 /** 글자 → 0~1 난수열(같은 글자면 같은 수) */
 export function seeded(key: string): () => number { let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); return () => { h = (h + 0x6d2b79f5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
-export type WhaleModel = { root: T.Group; move: (time: number, effort: number) => void };
+/** pick — 그 바다의 종으로 바꿔 끼우기(폴스만은 남방긴수염고래), add — 바꿔 끼울 몸 더하기 */
+export type WhaleModel = { root: T.Group; move: (time: number, effort: number) => void; pick?: (cape: boolean) => void; add?: (make: () => { root: T.Group; move: (time: number, effort: number) => void }) => void };
 export class SeaLife {
   root = new T.Group(); private strips: { mesh: T.Mesh; lane: Lane | null }[] = []; private flowU = { uT: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) }, uNet: { value: null as T.Texture | null } }; private boats = new Map<number, BoatModel>(); private met = new Map<number, number>();
   /* 오가는 배는 종류마다 한 척만 짓고(크루즈는 개발 PC 에서도 61ms) 나머지는 그 배를 복사한다(0.1ms 안). 멀어진 배는 버리지 않고 남겨 다시 쓴다.
@@ -70,7 +71,7 @@ export class SeaLife {
     const want = seen.slice(0, this.whales.length), ids = new Set(want.map((w) => w.id));
     for (const [i, id] of this.slot.entries()) if (!id || !ids.has(id)) this.slot[i] = null;
     for (const w of want) if (!this.slot.includes(w.id)) { const k = this.slot.indexOf(null); if (k >= 0) this.slot[k] = w.id; }
-    this.whales.forEach((W, i) => { const D = want.find((w) => w.id === this.slot[i]); W.root.visible = !!D; if (!D) return; const age = (now - D.at) / 1000, life = WHALE_LIFE_S, g = W.root; if (age < 0 || age > life) { g.visible = false; return; } {
+    this.whales.forEach((W, i) => { const D = want.find((w) => w.id === this.slot[i]); W.root.visible = !!D; if (!D) return; W.pick?.(inCape(D.x, D.z)); const age = (now - D.at) / 1000, life = WHALE_LIFE_S, g = W.root; if (age < 0 || age > life) { g.visible = false; return; } {
       // 두 번 등을 굴리며 숨을 뿜고 → 크게 뛰어오르고 → 꼬리를 남기며 잠긴다
       const u = age, J0 = 7.2, J = 2.5, leap = u > J0 && u < J0 + J, sp = D.v, x = D.x + Math.cos(D.a) * u * sp, z = D.z + Math.sin(D.a) * u * sp, sea = y(x, z); let py: number, tilt: number, roll = 0;
       if (leap) { const k = (u - J0) / J; py = -4.5 + Math.sin(k * Math.PI) * 10.5; tilt = 1.05 - k * 1.9; roll = k * 1.5; if (u - dt <= J0 + 0.35 && u > J0 + 0.35) this.spray.burst(x, 0.2, z, 90, 9, 1.5); if (k > 0.82 && k - dt / J <= 0.82) { for (const o of [-4, 0, 4]) this.spray.burst(x + Math.cos(D.a) * o, 0.2, z + Math.sin(D.a) * o, 60, 12, 2); } if (Math.random() < dt * 60) this.spray.emit(x + (Math.random() - 0.5) * 8, Math.max(0.5, py + Math.random() * 2), z + (Math.random() - 0.5) * 4, 0, -1, 0, 0.7, 0.9); }

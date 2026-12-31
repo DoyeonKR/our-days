@@ -16,7 +16,7 @@ const STYLE: readonly [FightStyle, RegExp][] = [
   ["bear", /^polar_bear$/],
   ["seal", /(walrus|sea_lion|fur_seal|_seal$|^seal$|otter|penguin)/],
   ["claw", /(crab|lobster|crayfish|shrimp|isopod)/],
-  ["arm", /(octopus|squid|kraken|cuttlefish|nautilus)/],
+  ["arm", /(octopus|squid|kraken|cuttlefish|nautilus|argonaut)/],
   ["croc", /(caiman|crocodile|iguana)/],
   ["bill", /(marlin|sailfish|swordfish|sawfish|sawshark|narwhal|garfish|needlefish|paddlefish)/],
   ["eel", /(eel$|moray|sea_snake|oarfish|hairtail|cutlassfish|wolffish|frilled_shark)/],
@@ -24,7 +24,7 @@ const STYLE: readonly [FightStyle, RegExp][] = [
   ["whale", /(orca|dolphin(?!fish)|pilot_whale|sperm_whale|beluga|porpoise|beaked_whale)/],
 ];
 /** 이빨 없이 몸으로만 맞서는 큰 몸 */
-const BULK = /(whale_shark|megamouth|basking_shark|manta|blue_whale|humpback|brydes|gray_whale|minke|fin_whale|manatee|dugong|sunfish|mola|turtle|sturgeon)/;
+const BULK = /(whale_shark|megamouth|basking_shark|manta|blue_whale|humpback|brydes|gray_whale|minke|fin_whale|right_whale|manatee|dugong|sunfish|mola|turtle|sturgeon)/;
 export function fightStyleOf(family: string): FightStyle {
   if (BULK.test(family)) return "bulk";
   for (const [s, re] of STYLE) if (re.test(family)) return s;

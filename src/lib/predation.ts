@@ -7,6 +7,7 @@
 
 import { isImugiFamily } from "./imugifamilies.ts";
 import { SPOT_HUNTERS, SPOT_RIDERS } from "./spotfamilies.ts";
+import { CAPE_HUNTERS } from "./capefamilies.ts";
 
 /** 사냥하는 계열 — 실제로 물고기를 잡아먹는 종(상어 · 가물치 · 쏘가리 · 메기 · 뱀장어 · 아로와나 · 두족류 · 심해 포식자 · 대형 회유어 …). 걸러 먹는 고래상어 · 넓은주둥이상어 · 만타는 아니다 */
 export const PREDATORS: ReadonlySet<string> = new Set([
@@ -20,6 +21,7 @@ export const PREDATORS: ReadonlySet<string> = new Set([
   "sawshark",
   // 낚시터마다 더한 113종 가운데 물고기를 잡아먹는 종(2026-12-28 — spotfamilies.ts 의 hunts)
   ...SPOT_HUNTERS,
+  ...CAPE_HUNTERS,
 ]);
 /** 먹이 크기 — 사냥꾼 몸 길이의 이 비율 이하 */
 export const PREY_RATIO = 0.5;

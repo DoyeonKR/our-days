@@ -10,12 +10,12 @@ import { habitOf } from "./habits.ts";
 import { isSealRig, SEAL_HEIGHT } from "./sealmotion.ts";
 
 await MeshoptDecoder.ready;
-const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) }, KEYS = ["spotted_seal", "juv_spotted_seal", "fry_spotted_seal"];
+const webp = { name: "EXT_texture_webp", loadTexture: () => Promise.resolve(new T.Texture()) }, KEYS = ["spotted_seal", "juv_spotted_seal", "fry_spotted_seal", /* 폴스만(2026-12-31) */ "elephant_seal", "juv_elephant_seal", "fry_elephant_seal"];
 async function load(key: string) {
   const b = readFileSync(`public/aqua/models/fish/${key}.glb`), g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(() => webp as never).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, "");
   const holder = new T.Group(); holder.add(g.scene); let mesh!: T.SkinnedMesh; g.scene.traverse((o) => { if (o instanceof T.SkinnedMesh) mesh = o; }); assert.ok(isSealRig(g.scene), key);
   const v = new T.Vector3(), box = () => { holder.updateMatrixWorld(true); mesh.skeleton.update(); const q = new T.Box3(); for (let i = 0; i < mesh.geometry.attributes.position.count; i += 3) q.expandByPoint(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld)); return q; };
-  return { holder, box, at: (n: string) => { holder.updateMatrixWorld(true); return g.scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()); }, anim: fishMotion(g.scene, "spotted_seal", key) };
+  return { holder, box, at: (n: string) => { holder.updateMatrixWorld(true); return g.scene.getObjectByName(n)!.getWorldPosition(new T.Vector3()); }, anim: fishMotion(g.scene, key.replace(/^(juv|fry)_/, ""), key) };
 }
 const span = (a: number[]) => Math.max(...a) - Math.min(...a);
 

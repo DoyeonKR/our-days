@@ -101,6 +101,7 @@ export function lobsterMotion(inner: T.Group, family: string, hug: number): (tim
   const claw = hasBones(inner, ["pinch_L"]) ? (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, a: inner.getObjectByName(`arm_${s}`)!, p: inner.getObjectByName(`palm_${s}`)!, f: inner.getObjectByName(`pinch_${s}`)! })) : [];
   const unit = unitOf(inner, family), root = inner.getObjectByName("spine_0")!, p0 = root.position.clone(), legs = legsOf(inner, hasBones(inner, ["hip_L5"]) ? 5 : 4, farOf(inner), false), foot = legs.reduce((m, l) => Math.min(m, l.home.y), 0), drop = -unit * hug - foot - p0.y, k = sizeOf(legs[claw.length ? 2 : 4], 0.72), W = new Walker(legs, foot, 0.05 * k, 0.34 * k);
   const plp = [1, 2, 3, 4, 5].map((i) => inner.getObjectByName(`plp_${i}`)).filter((b): b is T.Object3D => !!b); // 헤엄다리 — 새우에만 있다(shrimps-build.mjs)
+  const nap = family === "cape_rock_lobster" ? -0.015 : 0.26; // 잘 때 배를 마는 몫 — 케이프바위바닷가재는 몸을 낮추는 만큼 꼬리를 들어 바닥에 눕힌다(말면 꼬리가 바닥을 뚫는다)
   let paddle = ph0(inner), pinch = 0; const abd = [1, 2, 3, 4, 5, 6].map((i) => inner.getObjectByName(`abd_${i}`)!), fan = inner.getObjectByName("fan")!, ant = (["L", "R"] as const).map((s, k) => ({ side: k ? -1 : 1, b: [`ant_${s}`, `whip_${s}1`, `whip_${s}2`, `whip_${s}3`].map((n) => inner.getObjectByName(n)!) }));
   const base = new T.Quaternion(), body = new T.Quaternion(), q = new T.Quaternion(), pos = new T.Vector3(), pace = new Pace(), ph = (inner.id % 97) * 0.41, wq = new T.Quaternion(), fwd = new T.Vector3(); let flip = 0, curl = 0, last = NaN;
   return (time, _e, pose) => {
@@ -113,7 +114,7 @@ export function lobsterMotion(inner: T.Group, family: string, hug: number): (tim
     pos.copy(p0); pos.y += drop + 0.005 * go * Math.sin(w2 * 2) + 0.004 * Math.sin(clk * 1.3) + 0.1 * flip - 0.045 * zz; body.setFromAxisAngle(Y, tr * 0.12).multiply(q.setFromAxisAngle(Z, 0.05 + 0.012 * Math.sin(clk * 0.8))).multiply(q.setFromAxisAngle(X, 0.018 * go * Math.sin(w2)));
     root.position.copy(pos); root.quaternion.copy(body); pos.y -= drop; pos.sub(p0); W.fit(body, pos, base, flip * 0.8, (l, i) => (go < 0.2 && i === Math.floor(mod1(clk / 11) * legs.length) ? 0.04 * Math.max(0, Math.sin(clk * 4.4)) * (1 - go) * (1 - zz) : 0), zz);
     const beat = Math.max(0, Math.sin(curl * Math.PI * 2)) * flip;
-    abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip + 0.26 * zz * (i > 0 ? 1 : 0.4)))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
+    abd.forEach((b, i) => b.quaternion.setFromAxisAngle(Y, -tr * 0.1 + 0.018 * Math.sin(clk * 0.6 - i * 0.5)).multiply(q.setFromAxisAngle(Z, 0.012 + 0.014 * Math.sin(clk * 1.0 - i * 0.55) + (0.1 + 0.34 * beat) * flip + nap * zz * (i > 0 ? 1 : 0.4)))); fan.quaternion.setFromAxisAngle(Z, 0.05 * Math.sin(clk * 0.8 - 3) + 0.4 * beat);
     // 헤엄다리 — 뒤에서 앞으로 물결치며 젓는다. 걸을 땐 느긋하게, 튈 땐 배에 붙인다
     paddle = mod1(paddle + (0.55 + 1.5 * ease(0.02, 0.4, vel)) * dt); plp.forEach((b, i) => b.quaternion.setFromAxisAngle(Z, (1 - flip) * (0.1 + 0.34 * lerp(0.5, 1, go) * Math.sin((paddle + i * 0.15) * Math.PI * 2)) - 0.9 * flip));
     // 큰 집게(바닷가재) — 앞으로 모아 들고 걸음마다 조금 흔들린다. 멈추면 한쪽씩 들어 벌렸다 탁 닫는다. 튈 땐 앞으로 쭉 모은다

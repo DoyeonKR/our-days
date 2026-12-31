@@ -49,6 +49,7 @@ Premium hand-painted mobile game item icon, cute but believable, glossy rich sha
 | `spot_sejong` | 남극 세종기지 앞바다 | Real place: Marian Cove off King Sejong Station on King George Island, Antarctica (the Korean Antarctic research station). A tidewater glacier front of white and pale-blue ice cliffs with vertical crevasses meeting the sea on the far left, snow-covered Barton Peninsula ridges with a few dark rock outcrops behind, a few small low colourful station buildings far away on the far right shore, scattered icebergs and small ice floes on calm deep blue water, clear cold Antarctic sky, crisp bright daylight. No penguins or animals in the picture. |
 | `spot_starsea` | 고성 거진항 | Real Korean place: Geojin fishing port in Goseong, Gangwon, on the East Sea at night. A small working harbor with a low breakwater and a little red lighthouse and white lighthouse far away, moored squid boats, a line of bright green-white squid-boat lamps on the dark horizon, the faint silhouette of Seorak mountains behind, many clear stars in a deep navy sky, calm dark water with soft reflections. |
 | `spot_galapagos` | 갈라파고스 제도 | Real place: Galápagos Islands off San Cristóbal looking at Kicker Rock (León Dormido) rising from crystal-clear equatorial Pacific turquoise water, volcanic basalt cliffs on the far left, sunny blue sky with soft trade-wind clouds, horizon at 34%. |
+| `spot_falsebay` | 케이프타운 폴스만 | Real place: False Bay / Table Bay, Cape Town, South Africa — flat-topped Table Mountain with its tablecloth cloud, the pointed Devil's Peak on the right, low green fynbos slopes, the bright painted bathing huts of Muizenberg / St James on white sand, rounded granite boulders with a small African penguin colony, sea bamboo kelp floating in cold blue-green water, sunny afternoon. (2026-12-31 — 게임 안의 섬을 직접 찍은 그림이다) |
 
 ## 장비 (12장)
 
@@ -115,6 +116,7 @@ Premium hand-painted mobile game item icon, cute but believable, glossy rich sha
 | `junk_bill` | 용왕의 고지서 | An ancient parchment invoice with a red royal seal and wavy ocean ornament border, no readable text. |
 | `junk_satellite` | 인공위성 조각 | A broken piece of a small satellite with one bent blue solar panel, sparkling with stardust. |
 | `junk_lava` | 화산암 조각 | A weathered black volcanic basalt lava rock fragment from the Galápagos shore with tiny pale barnacles and sea salt crust. |
+| `junk_nail` | 난파선 놋쇠 못 | Two old hand-forged brass ship nails from a Cape of Good Hope wreck, greenish verdigris patina, square shanks, domed heads. |
 
 ## 보물 · 유물 조각 (18장) — 장비 공통 프롬프트(물속에서 건진 느낌은 살짝만, 글자 없이)
 

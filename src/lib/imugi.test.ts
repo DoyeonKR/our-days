@@ -10,7 +10,7 @@ import { FAMILIES, GRADES, TANKS, addFish, saleValue } from "./aquarium.ts";
 import { canEat } from "./predation.ts";
 import { breedPairs } from "./aquarium.ts";
 import { ACTIVE_IMUGI, IMUGI_FAMILIES, IMUGI_ON } from "./imugifamilies.ts";
-import { IMUGI_BOND, IMUGI_DAILY, IMUGI_STAGE_MIX, IMUGI_TILT, imugiBond, imugiBossesCaught, imugiCast, imugiChance, imugiDecide, imugiLeft, imugiOf, imugiPending, imugiUnlocked, imugiWeights, rollImugi, rollImugiPick, settleBond } from "./imugi.ts";
+import { IMUGI_BOSSES, IMUGI_BOND, IMUGI_DAILY, IMUGI_STAGE_MIX, IMUGI_TILT, imugiBond, imugiBossesCaught, imugiCast, imugiChance, imugiDecide, imugiLeft, imugiOf, imugiPending, imugiUnlocked, imugiWeights, rollImugi, rollImugiPick, settleBond } from "./imugi.ts";
 
 const T0 = Date.UTC(2026, 11, 8, 3);
 const DAY = "2026-12-08";
@@ -47,9 +47,13 @@ test("개체 표 — 여덟 종 · 영웅 이상 · key 가 기존 계열과 겹
 
 test("주인 17종을 한 번씩 모두 토벌해야 열린다", () => {
   const st = createIsland("콩", null, T0);
-  assert.equal(BOSSES.length, 17);
+  assert.equal(IMUGI_BOSSES.length, 17);
+  // 못이 열린 뒤에 더한 주인(폴스만)은 조건이 아니다 — 넣으면 이미 들어가던 사람에게 못이 다시 닫힌다
+  assert.deepEqual(BOSSES.filter((b) => !IMUGI_BOSSES.includes(b)).map((b) => b.key), ["pokpung"]);
+  const old: IslandState = { ...st, fishing: { ...fishingOf(st), bosses: Object.fromEntries(IMUGI_BOSSES.map((b) => [b.key, rec(1)])) } };
+  assert.equal(imugiUnlocked(old), true);
   assert.equal(imugiUnlocked(st), false);
-  const almost: IslandState = { ...st, fishing: { ...fishingOf(st), bosses: Object.fromEntries(BOSSES.slice(1).map((b) => [b.key, rec(2)])) } };
+  const almost: IslandState = { ...st, fishing: { ...fishingOf(st), bosses: Object.fromEntries(IMUGI_BOSSES.slice(1).map((b) => [b.key, rec(2)])) } };
   assert.equal(imugiBossesCaught(almost), 16);
   assert.equal(imugiUnlocked(almost), false);
   assert.equal(imugiCast(almost, "me", DAY, fish(), 1).ok, false);

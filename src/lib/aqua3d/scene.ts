@@ -752,7 +752,7 @@ export function createTank(host: HTMLDivElement, initial: TankView, events: Tank
   // 북극곰(2026-12-03) — 수면을 헤엄치면 가슴 앞에 잔물결, 뭍에 올라 몸을 털면 물방울. 누르면 4초 동안 이쪽을 본다
   const glances=new Map<number,number>(),rippleAt=new Map<number,number>();
   // 앞발(paws.ts, 2026-12-29) [사용자: "북극곰은 손을 적극적으로 이용해야"] — 뭍에서 누르면 제자리에 멈춰 뒷발로 일어나 번갈아 휘두르고 땅을 찍으며 내려온다. 멈춘 만큼 길을 늦췄다가 천천히 따라잡는다
-  const pawsOf=(m:Swimmer)=>(m.course.paws??=newPaws()),pawed=(m:Swimmer)=>m.family==="polar_bear"||m.family==="otter";
+  const pawsOf=(m:Swimmer)=>(m.course.paws??=newPaws()),pawed=(m:Swimmer)=>m.family==="polar_bear"||m.family==="otter"||m.family==="clawless_otter";
   const stands=new Map<number,number>(),standLags=new Map<number,number>(),rearWas=new Map<number,number>(),pounces=new Map<number,number>(),digNext=new Map<number,number>();
   const ease01=(x:number)=>{const v=clamp(x,0,1);return v*v*(3-2*v);};
   function standLag(id:number,dt:number){const t0=stands.get(id),v=standLags.get(id)??0;if(t0===undefined&&!v)return 0;const t=t0===undefined?99:elapsed-t0;

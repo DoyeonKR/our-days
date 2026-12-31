@@ -86,7 +86,7 @@ float aquaFoam(sampler2D m,vec2 p,vec2 s,float dep,float t){float nz=texture2D(m
 float cr=fract(dep*1.9+t*.16+nz*1.7);float crest=smoothstep(0.,.10,cr)*(1.-smoothstep(.10,.46,cr))*smoothstep(1.25,.25,dep);
 return clamp(crest*smoothstep(.30,.75,lace+crest*.35)*.8+(1.-smoothstep(0.,.10+.12*nz,dep))*(.35+.65*lace),0.,1.);}`;
 
-const KEY = "aqua-water-light-v2";
+const KEY = "aqua-water-light-v3";
 
 /** 표준 재질 하나에 물속 빛을 단다. 이미 달린 재질(나눠 쓰는 GLB · 키트 재질)은 건너뛴다.
  *  rim: 물고기만 — 장식에까지 테를 두르면 돌이 유리처럼 보인다. */
@@ -120,15 +120,18 @@ export function waterLit(material: T.Material, rim: boolean): void {
       //   (이 설명은 셰이더 원문 밖에 둔다 — 2026-11-12 전엔 GLSL 주석으로 들어가 있었다. GLSL ES 는 주석 속 한글도 컴파일 오류로 보는 기기가 있다)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         float aquaD=aquaDepth01(vAquaWorld.y);float aquaDepth=1.-aquaD;
-        float aquaUnder=smoothstep(.02,-.12,vAquaWorld.y-aquaTop);
+        float aquaUnder=smoothstep(.02,-.12,vAquaWorld.y-aquaTop);float aquaSand=smoothstep(.0,.25,vAquaWorld.y-aquaTop);
         vec3 aquaC=aquaCaustic3(aquaDrop(vAquaWorld),aquaTime,aquaD*2.4)*smoothstep(.15,.85,vAquaUp)*aquaClarity*aquaUnder*aquaCausticBoost;
         totalEmissiveRadiance+=diffuseColor.rgb*aquaC*vec3(1.05,1.12,1.08)*(.5+.75*aquaDepth);
         float aquaAbsorb=clamp(aquaD*.12*aquaAbsorbBoost,0.,.65);
         diffuseColor.rgb*=vec3(1.-aquaAbsorb,1.-aquaAbsorb*.32,1.);
         ${rim ? `float aquaRim=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.7);
-        totalEmissiveRadiance+=aquaRimColor*aquaRim*(.46+.22*aquaDepth)*(vec3(.28)+diffuseColor.rgb*.72)*aquaRimBoost;
+        totalEmissiveRadiance+=aquaRimColor*aquaRim*(1.-.85*aquaSand)*(.46+.22*aquaDepth)*(vec3(.28)+diffuseColor.rgb*.72)*aquaRimBoost;
         ${BIO_OPTICS_FRAGMENT_GLSL}` : ""}`);
-    if (rim) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", SKIN_RELIEF_GLSL);
+    if (rim) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", SKIN_RELIEF_GLSL)
+      // 뭍에 오른 몸(2026-12-31) — 둘레빛 그림이 물속 것이라 배 밑이 푸르게 비쳐 모래에서 떠 보였다. 물 위에서는 아래를 보는 면이 모래에서 튀어 오른 따뜻한 빛을 받는다
+      .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+        { vec3 aquaWarm=mix(vec3(1.),vec3(1.34,1.04,.66),aquaSand*smoothstep(.35,-.55,vAquaUp));reflectedLight.indirectDiffuse*=aquaWarm;reflectedLight.indirectSpecular*=aquaWarm; }`);
   };
   material.customProgramCacheKey = () => `${previousKey}|${KEY}|${BIO_OPTICS_REVISION}|${rim ? 1 : 0}`;
   material.needsUpdate = true;

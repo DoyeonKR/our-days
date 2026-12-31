@@ -1,0 +1,26 @@
+// 걷는 케이프 동물(펭귄 · 수달) 검수 숫자(2026-12-31) — 삼각형 · KB · 텍스처 · 크기 · 머리 방향 · 떠 있는 조각 · 딛은 발 미끄러짐 · 관절에서 늘어난 모서리(실제 게임 움직임으로)
+// node design/aqua3d-review/cape/legs-check.mjs <계열> [fam=움직임을 빌릴 계열] [폴더]      발 미끄러짐 = 딛은 발이 땅에서 움직인 빠르기 ÷ 몸 빠르기(0 이면 붙어 있다)
+import {readFileSync, statSync} from 'node:fs';
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import sharp from 'sharp';
+import {loadMesh, analyze} from '../floating-parts-node.mjs';
+Object.assign(globalThis, {self: globalThis, createImageBitmap: async () => ({width: 4, height: 4, close() {}})});
+const {fishMotion} = await import('../../../src/lib/aqua3d/glb.ts');
+const args = process.argv.slice(2), fam = args.find((a) => a.startsWith('fam='))?.slice(4), [family, dir = `design/aqua3d-review/out/${family}`] = args.filter((a) => !a.startsWith('fam=')), q = (a, p) => a.length ? [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] : NaN;
+for (const key of [family, `juv_${family}`, `fry_${family}`]) {
+  const file = `${dir}/${key}.glb`, {pos, tris} = await loadMesh(file), fl = analyze(pos, tris), b = readFileSync(file), jl = b.readUInt32LE(12), gj = JSON.parse(b.subarray(20, 20 + jl)), bin = b.subarray(28 + jl), iv = gj.bufferViews[gj.images[0].bufferView], tex = await sharp(bin.subarray(iv.byteOffset ?? 0, (iv.byteOffset ?? 0) + iv.byteLength)).metadata();
+  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), ''), inner = new T.Group(), holder = new T.Group(); inner.add(g.scene); holder.add(inner); let mesh; g.scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; }); holder.updateMatrixWorld(true);
+  const n = mesh.geometry.attributes.position.count, v = new T.Vector3(), names = mesh.skeleton.bones.map((o) => o.name), si = mesh.geometry.attributes.skinIndex, sw = mesh.geometry.attributes.skinWeight, idx = mesh.geometry.index, all = () => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); a.set([v.x, v.y, v.z], i * 3); } return a; };
+  const rest = all(), size = [0, 1, 2].map((a) => { let lo = 9, hi = -9; for (let i = a; i < rest.length; i += 3) { lo = Math.min(lo, rest[i]); hi = Math.max(hi, rest[i]); } return hi - lo; }), headX = mesh.skeleton.bones[names.indexOf('spine_0')].getWorldPosition(new T.Vector3()).x, tailX = mesh.skeleton.bones[names.indexOf('spine_5')].getWorldPosition(new T.Vector3()).x;
+  const pen = names.includes('sole_L'), fk = (pen ? ['sole_L', 'sole_R'] : ['paw_L', 'paw_R', 'ankle_L', 'ankle_R']).map((s) => names.indexOf(s)), anim = fishMotion(inner, fam ?? family, key), dt = 1 / 60; let clk = 0;
+  const run = (p, sec, V, each) => { for (let k = 0; k < sec * 60; k++) { holder.position.x += V * 2 * dt; clk += dt; anim(clk, 1, {dt, effort: 1, speed: V, land: 1, upright: pen ? 1 : 0, amp: .4, hover: 0, gait: {f: 1, h: 1, dive: 0, look: 0, sniff: 0, rear: 0, shake: 0, gf: 0, gh: 0}, ...p}); holder.updateMatrixWorld(true); each?.(k); } };
+  // 발마다 바닥 점 — 선 자세에서 그 발 뼈에 묶인 정점 중 낮은 것 다섯의 평균
+  run({}, 6, 0); const st = all(), pts = fk.map((b2) => { const c = []; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) if (si.getComponent(i, j) === b2 && sw.getComponent(i, j) > .85) c.push(i); return c.sort((a, z) => st[a * 3 + 1] - st[z * 3 + 1]).slice(0, 5); }), at = (l) => { const o = [0, 0, 0]; for (const i of l) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); o[0] += v.x / l.length; o[1] += v.y / l.length; o[2] += v.z / l.length; } return o; };
+  const V = pen ? .12 : .2; run({}, 3, V); const tr = pts.map(() => []); run({}, 14, V, () => pts.forEach((l, f) => tr[f].push(at(l)))); const slip = [], low = tr.map((t) => q(t.map((p) => p[1]), .02)); tr.forEach((t, f) => { for (let i = 1; i < t.length; i++) if (Math.max(t[i][1], t[i - 1][1]) < low[f] + .008) slip.push(Math.hypot(t[i][0] - t[i - 1][0], t[i][2] - t[i - 1][2]) / dt / (V * 2)); });
+  // 관절 — 모서리가 짓는 자세의 몇 배로 늘었나(찢김) · 얼마나 많이
+  const E = new Set(); for (let i = 0; i < idx.count; i += 3) for (const [a, c] of [[0, 1], [1, 2], [2, 0]]) { const p = idx.getX(i + a), r = idx.getX(i + c); E.add(p < r ? p * 65536 + r : r * 65536 + p); } const el = (a, e) => { const i = Math.floor(e / 65536) * 3, j = (e % 65536) * 3; return Math.hypot(a[i] - a[j], a[i + 1] - a[j + 1], a[i + 2] - a[j + 2]); }, ed = [...E].filter((e) => el(rest, e) > .008), tear = (a) => { let big = 0, m = 0; for (const e of ed) { const r = (el(a, e) - el(rest, e)) / .05; if (el(a, e) / el(rest, e) > 2.2 && r > .4) big++; m = Math.max(m, el(a, e) - el(rest, e)); } return `${m.toFixed(3)}(${(big / ed.length * 100).toFixed(1)}%)`; };
+  const walkT = tear(all()); run({land: 0, upright: 0, amp: 1, speed: .5}, 4.2, .5); const swimT = tear(all());
+  console.log(`${key.padEnd(22)} 삼각형 ${tris.length / 3} · ${(statSync(file).size / 1024).toFixed(1)}KB · 텍스처 ${tex.width} · 크기 ${size.map((c) => c.toFixed(2)).join('×')}(앞뒤 × 위아래 × 좌우) · 머리 ${headX > tailX ? '+X' : '거꾸로!'} · 떠 있는 조각 ${fl.floating.length} · 딛은 발 미끄러짐 가운데 ${q(slip, .5).toFixed(3)} · 90% ${q(slip, .9).toFixed(3)} · 가장 늘어난 모서리(2.2배 넘은 몫) 걷기 ${walkT} 헤엄 ${swimT}`);
+}

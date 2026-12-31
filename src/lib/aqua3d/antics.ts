@@ -49,7 +49,7 @@ const EEL = rep(0.55, 1.2, ["weave", 3], ["glide", 1]);
 const FISH = rep(0.65, 1, ["dart", 3], ["shimmy", 2], ["weave", 2], ["glide", 2], ["bank", 1]);
 
 /** 제 움직임이 따로 있거나(사람 · 이구아나 · 앵무조개 · 해마) 몸이 이런 몸짓과 안 맞는 계열 — 몸짓 없음 */
-const NONE = /^(yujin|kappa|marine_iguana|nautilus|giant_clam|garden_eel)$|seahorse|sea_dragon|pipefish|urchin|isopod|sea_pig|crab|lobster|shrimp|puffer|porcupinefish|boxfish/;
+const NONE = /^(yujin|kappa|marine_iguana|nautilus|argonaut|giant_clam|garden_eel)$|seahorse|sea_dragon|pipefish|urchin|isopod|sea_pig|crab|lobster|shrimp|puffer|porcupinefish|boxfish/;
 const CACHE = new Map<string, Rep | null>();
 /** 이 계열이 가진 몸짓 — 없으면 null. 바닥에 붙어 사는 몸 · 해파리 · 두족류 · 굴/자리에 사는 몸 · 네발로 걷는 몸은 저마다 제 움직임이 있어 뺀다 */
 export function anticRepertoire(family: string, key = family): Rep | null {

@@ -8,6 +8,8 @@ import { ROPE, RUBBER, below, bulwark, deckY, floor, hullSide, skin, weather } f
 import { prop } from "./props.ts";
 import { dress, glassMat, groundMat as makeGround, leafMat, lit } from "./matter.ts";
 import { loopRate } from "./sealoop.ts";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { cape } from "./cape.ts";
 import { cragWall, crystal, type Ledge } from "./crags.ts";
 
 const C = (h: number) => new T.Color(h);
@@ -21,6 +23,7 @@ const SKIN: Record<Biome, Skin> = {
   cliff: { low: 0x5f9f4b, high: 0x2f733c, rock: 0x96826c, dark: 0x57493e, sand: 0xb5a88c }, temple: { low: 0x62964a, high: 0x356b3b, rock: 0x9c9080, dark: 0x5d544a, sand: 0xcdb995 },
   ice: { low: 0xf4fafe, high: 0xffffff, rock: 0xbfe3f2, dark: 0x6fb4d6, sand: 0xdff1f8 }, squid: { low: 0x6a9a52, high: 0x3b6f44, rock: 0x8f8b86, dark: 0x5a5856, sand: 0xc9bb98 },
   abyss: { low: 0x3a3f4b, high: 0x2a2f3b, rock: 0x343844, dark: 0x191c26, sand: 0x3f4450 }, basalt: { low: 0x7fb04b, high: 0x4c8a3c, rock: 0x3c3d42, dark: 0x1f2024, sand: 0x56534e },
+  cape: { low: 0x86b85a, high: 0x5f9a4c, rock: 0xa39c8f, dark: 0x625c54, sand: 0xf1e7d2 },
 };
 
 /** 곳마다 다른 벽 색(crags 의 OWN 과 짝) — 문섬은 검은 현무암, 단양은 밝은 석회암, 화천은 푸른 기 도는 화강암 */
@@ -38,10 +41,14 @@ function ground(p: Place, mat: T.Material, fine: boolean, under: readonly Shade[
     const r = R * (i / rings) ** 0.86 + 0.01, a = k / seg * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, h = Math.max(-7, at(x, z)); pos.push(x, sink ? h - sink(a, r) : h, z);
     const e = 1.4, sx = at(x + e, z) - at(x - e, z), sz = at(x, z + e) - at(x, z - e), slope = Math.hypot(sx, sz) / (2 * e), n = fbm((p.x + x) / 13, (p.z + z) / 13, p.seed + 40), t = Math.max(0, Math.min(1, h / Math.max(6, p.tall)));
     c.copy(low).lerp(high, Math.max(0, Math.min(1, n * 1.5 - 0.25 + t * 0.25)));
-    /* 검은 섬은 풀밭 둔덕이 잘아서, 같은 기준이면 꼭대기가 검은 줄무늬가 된다 */ const steep = Math.max(0, Math.min(1, (slope - (p.biome === "basalt" ? 0.62 + 0.75 * Math.max(0, Math.min(1, (t - 0.45) * 5)) : 0.62)) / 0.5)); q.copy(dark).lerp(rock, Math.max(0, Math.min(1, n * 1.5 - 0.2 + t * 0.35))); if (p.biome !== "ice") c.lerp(q, steep); else c.lerp(q, Math.min(1, steep * 0.9));
+    /* 검은 섬은 풀밭 둔덕이 잘아서, 같은 기준이면 꼭대기가 검은 줄무늬가 된다 */ const steep = Math.max(0, Math.min(1, (slope - (p.biome === "cape" ? 0.95 : p.biome === "basalt" ? 0.62 + 0.75 * Math.max(0, Math.min(1, (t - 0.45) * 5)) : 0.62)) / 0.5)); q.copy(dark).lerp(rock, Math.max(0, Math.min(1, n * 1.5 - 0.2 + t * 0.35))); if (p.biome !== "ice") c.lerp(q, steep); else c.lerp(q, Math.min(1, steep * 0.9));
     if (p.biome === "gorge" && p.key === "hwacheon" && h > 9) c.lerp(C(0xf3f8fc), Math.min(1, (h - 9) / 7) * (1 - steep * 0.7));
     const bn = (n - 0.5) * 0.72 + (noise2((p.x + x) / 5.5, (p.z + z) / 5.5, p.seed + 91) - 0.5) * 0.42;
-    const beach = Math.max(0, 1 - Math.abs(h + bn - 0.52) / 1.15) * (1 - steep); c.lerp(sand, Math.min(1, beach * 1.2)); if (h < 0.25) c.lerp(q.copy(sand).multiplyScalar(0.62), Math.min(1, (0.25 - h) * 0.9)); if (h < 1.1 && steep > 0.3) c.multiplyScalar(0.72);
+    const wild = p.biome === "cape";
+    if (wild && h > 1.6) { // 핀보스 — 잿빛 도는 덤불 · 마른 풀 · 드러난 사암이 얼룩진다. 벼랑 밑은 너덜 줄기가 흘러내린다
+      const f = fbm(x / 9, z / 9, p.seed + 77), g2 = noise2(x / 4.6, z / 4.6, p.seed + 78), a2 = noise2(Math.atan2(z, x) * 17, 3.3, p.seed + 79); c.lerp(q.copy(C(0x6f7f4a)).multiply(veg), Math.max(0, Math.min(1, (f - 0.4) * 3.4)) * 0.75); c.lerp(q.copy(C(0xb59a5c)).multiply(veg), Math.max(0, Math.min(1, (0.44 - f) * 4)) * 0.5); c.lerp(q.copy(dark).lerp(rock, 0.55), Math.max(0, Math.min(1, (g2 - 0.66) * 6 + Math.max(0, h - 11) * 0.09 * (a2 > 0.52 ? 1 : 0))) * 0.8);
+    }
+    const beach = Math.max(0, 1 - Math.abs(h + bn - (wild ? 0.95 : 0.52)) / (wild ? 1.75 : 1.15)) * (1 - steep); c.lerp(sand, Math.min(1, beach * 1.2)); if (h < 0.25) c.lerp(q.copy(sand).multiplyScalar(0.62), Math.min(1, (0.25 - h) * 0.9)); if (h < 1.1 && steep > 0.3) c.multiplyScalar(0.72);
     { let ao = 1; for (const [ux, uz, ur, uk] of near.get(`${Math.floor(x / cell)},${Math.floor(z / cell)}`) ?? []) { const d = Math.hypot(x - ux, z - uz) / ur; if (d < 1) ao *= 1 - uk * (1 - d * d); } c.multiplyScalar(Math.max(0.34, ao)); }
     col.push(c.r, c.g, c.b);
   }
@@ -67,6 +74,7 @@ const PLANT: Partial<Record<Biome, readonly Spread[]>> = {
   ice: [{ kind: "floe", n: 70, min: -26, max: -1.5, lo: 1, hi: 4.5, slope: 99, out: 1.9 }, { kind: "berg", n: 16, min: -26, max: -3, lo: 2.4, hi: 7, slope: 99, out: 1.9 }],
   squid: [{ kind: "bush", n: 40, min: 1.6, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "pine", n: 46, min: 4, max: 40, lo: 0.9, hi: 1.5, in: 0.5 }],
   abyss: [{ kind: "rock", n: 60, min: -6, max: 3, lo: 1.4, hi: 5, tint: 0x3b4050, slope: 99 }],
+  cape: [{ kind: "bush", n: 72, min: 3, max: 24, lo: 0.8, hi: 2.1, slope: 1.3, tint: 0x8d9a62 }],
   basalt: [{ kind: "bush", n: 60, min: 4, max: 99, lo: 0.7, hi: 1.7, slope: 1.2 }, { kind: "column", n: 230, min: -4, max: 7, lo: 1, hi: 2, tint: 0x5f5e61, slope: 99 }, { kind: "broad", n: 70, min: 4, max: 60, lo: 0.8, hi: 1.4, slope: 1.2 }, { kind: "saguaro", n: 30, min: 3, max: 60, lo: 0.9, hi: 1.6, slope: 1.2 }],
 };
 function plants(p: Place, lib: Map<string, Plant[]>, mat: T.Material, leaves: T.Material, under: Shade[]): T.Object3D[] {
@@ -359,6 +367,9 @@ function build(p: Place, ctx: { groundMat: T.Material; cragMat: T.Material; mat:
   }
   if (p.biome === "cliff" || p.biome === "reef" || p.biome === "basalt") { // 물에서 솟은 촛대바위 — 멀리서 알아보는 윤곽
     for (let i = 0; i < 4; i++) { const a = p.face + (i < 2 ? -1 : 1) * (0.75 + i * 0.22), r = p.r + 22 + i * 9, x = Math.cos(a) * r, z = Math.sin(a) * r, h = (p.biome === "cliff" ? 30 : 15) * (0.5 + rnd() * 0.6), w = 4 + rnd() * 4, sk = SKIN[p.biome]; const g = new T.CylinderGeometry(w * 0.42, w, h + 14, 18, 14), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const y = q.getY(j), band = 0.86 + 0.26 * noise2(Math.floor((y + 60) / 2.6) * 1.7, i * 3.1, 33), k2 = (0.72 + 0.6 * noise2(q.getX(j) * 0.35 + i * 9, y * 0.16 + q.getZ(j) * 0.35, 60 + i)) * band, lean = (y + (h + 14) / 2) * (noise2(i, 7, 5) - 0.5) * 0.18; q.setX(j, q.getX(j) * k2 + lean); q.setZ(j, q.getZ(j) * k2); } /* 켜켜이 쌓인 층(단마다 굵기가 다르다)과 살짝 기운 몸 — 매끈한 원통으로 보이지 않게 */ g.computeVertexNormals(); k.solid.as("rock").add(g, (v, n) => (n.y > 0.55 && v.y > h * 0.4 ? C(sk.low).multiply(new T.Color(0.7, 0.45, 0.6)) : C(sk.dark).lerp(C(sk.rock), Math.max(0, Math.min(1, noise2(v.x, v.y * 0.5, 4) + v.y / h * 0.3)))), { p: [x, h / 2 - 7, z] }).as(null); }
+  }
+  if (p.biome === "cape") { // 폴스만 — 탁자산 벽 · 케이프포인트는 벼랑 재질로 따로 한 덩어리(멀리서도 늘 그린다)
+    const made = cape(p, k, ctx.fine, (x, y, z, ry, s) => set(k, x, y, z, ry, s), (c, i) => moored(k, c, false, i, true)); lamp = made.lamp; const g = mergeGeometries(made.rocks, false), m = new T.Mesh(g, ctx.cragMat); for (const r of made.rocks) r.dispose(); m.name = "cape"; m.receiveShadow = true; root.add(m);
   }
   const land = ground(p, ctx.groundMat, ctx.fine, under, crag?.sink); root.add(land); let wall: T.Mesh | null = null;
   if (crag) { wall = new T.Mesh(crag.geo, ctx.cragMat); wall.name = "crag"; wall.receiveShadow = true; root.add(wall); if (!icy && p.biome !== "abyss") { const b = perch(p, ctx.lib, ctx.wood, ctx.foliage, crag.ledges); trees.push(...b); root.add(...b); } }

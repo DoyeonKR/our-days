@@ -6,6 +6,8 @@
  * · 저장은 섬 맨 위 칸 fishPlus.voyage 한 칸(fishplus.ts 머리말). DB 변경 없음. */
 import type { IslandState } from "./island.ts";
 import { SPOTS, fishingOf, type GearResult } from "./fishing.ts";
+import { CAPE_KEY, CAPE_ON } from "./capefamilies.ts";
+import { capeHeight } from "./capeland.ts";
 import { fishPlusOf, withFishPlus } from "./fishplus.ts";
 import { dockOf, withDock } from "./seadock.ts";
 import { BARE, WEAR_IDS, fitting, outfitFrom, ownedOnly, wearId, type Deeds, type Outfit } from "./voyagewear.ts";
@@ -16,7 +18,7 @@ import { gameHourOf } from "./fishingworld.ts";
 
 /** 좌표는 m 와 비슷한 단위. +x 동 · +z 남. 출발 항구가 원점 */
 export const WORLD_R = 2150;
-export type Biome = "home" | "river" | "willow" | "wetland" | "lake" | "valley" | "hall" | "gorge" | "harbor" | "reef" | "cliff" | "temple" | "ice" | "squid" | "abyss" | "basalt";
+export type Biome = "home" | "river" | "willow" | "wetland" | "lake" | "valley" | "hall" | "gorge" | "harbor" | "reef" | "cliff" | "temple" | "ice" | "squid" | "abyss" | "basalt" | "cape";
 /** r 섬 반지름 · face 낚시 자리가 놓인 쪽(라디안, 0 = +x) · tall 봉우리 높이 · seed 모양 */
 export type Place = { key: string; name: string; x: number; z: number; r: number; face: number; tall: number; biome: Biome; seed: number; line: string };
 export const HOME_KEY = "home";
@@ -40,6 +42,7 @@ export const PLACES: readonly Place[] = [
   P("starsea", 760, -1150, 84, 2.2, 22, "squid", 25, "오징어배 불빛"),
   P("abyss", 1560, -720, 46, 2.7, 26, "abyss", 26, "빛나는 검은 바다"),
   P("galapagos", -1640, 330, 130, -0.2, 52, "basalt", 27, "검은 돌기둥과 초록 언덕"),
+  ...(CAPE_ON ? [P(CAPE_KEY, 1400, 1130, 160, -2.46, 65, "cape", 28, "탁자산과 펭귄 바위 해변")] : []),
 ];
 export const placeOf = (key: string) => PLACES.find((p) => p.key === key);
 /** 낚시 자리 — 섬의 face 쪽 물 위. 이 안에서 멈추면 닻을 내릴 수 있다 */
@@ -65,10 +68,12 @@ export const fbm = (x: number, y: number, seed: number, oct = 4) => { let s = 0,
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const DEEP = -26;
+const NOISE = { fbm, noise2 };
 /** 섬 한 곳의 높이(물 높이 0). 섬 밖은 바닷속 비탈로 이어진다 */
 export function placeHeight(p: Place, x: number, z: number): number {
   const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
   if (d > p.r * 2.1 + 30) return DEEP;
+  if (p.biome === "cape") return capeHeight(p.face, dx, dz, DEEP, NOISE, p.seed);
   const ang = Math.atan2(dz, dx), n = fbm(dx / (p.r * 0.55) + 7, dz / (p.r * 0.55) + 7, p.seed);
   let da = Math.abs(ang - p.face); if (da > Math.PI) da = 2 * Math.PI - da;
   // 낚시 자리 쪽은 안으로 패인 만 — 배에서 섬을 마주 본다
@@ -334,7 +339,7 @@ export function flowAt(x: number, z: number, extra: readonly Lane[] = []): { x: 
 }
 /** 오가는 배 — 섬 사이를 길쭉한 고리로 돈다. 시각만으로 자리가 정해져 둘이 같은 배를 본다 */
 export type Ferry = { id: number; boat: string; x: number; z: number; heading: number; /** m/s */ speed: number };
-const ROUTES: readonly (readonly [string, string, string])[] = [["tongtong", "home", "seomjin"], ["rowboat", "home", "dumulmeori"], ["fisher", "harbor", "reef"], ["yacht", "soyang", "hwacheon"], ["fisher", "bonghwa", "jungle"], ["tongtong", "pond", "sanriver"], ["cruise", "ocean", "palace"], ["explorer", "starsea", "abyss"], ["yacht", "reef", "sejong"], ["explorer", "sanriver", "galapagos"]];
+const ROUTES: readonly (readonly [string, string, string])[] = [["tongtong", "home", "seomjin"], ["rowboat", "home", "dumulmeori"], ["fisher", "harbor", "reef"], ["yacht", "soyang", "hwacheon"], ["fisher", "bonghwa", "jungle"], ["tongtong", "pond", "sanriver"], ["cruise", "ocean", "palace"], ["explorer", "starsea", "abyss"], ["yacht", "reef", "sejong"], ["explorer", "sanriver", "galapagos"], ...(CAPE_ON ? [["cruise", "palace", CAPE_KEY] as const] : [])];
 type Loop = { id: number; boat: string; pts: { x: number; z: number }[]; len: number[]; all: number; speed: number };
 let loops: Loop[] | null = null;
 export function loopsOf(): readonly Loop[] {
@@ -363,6 +368,9 @@ export function whalesNear(x: number, z: number, now: number): Whale[] {
   }
   return out;
 }
+
+/** 폴스만 둘레인가(2026-12-31) — 여기서 솟는 고래 · 따라오는 돌고래는 그 바다의 종이다. more 만큼 밖에서 미리 받는다 */
+export function inCape(x: number, z: number, more = 0): boolean { const p = placeOf(CAPE_KEY); return !!p && Math.hypot(x - p.x, z - p.z) < 700 + more; }
 
 /** 자동 항해(2026-12-18 [사용자: "맵에서 목표짂으면 자동으로 움직이는것도 구현해줘"]) — 고리(물길)를 차례로 지나 목적지 가운데로 간다.
  *  순수: 지금 자리 · 다음 목표 · 배로 키를 정한다. 크게 꺾어야 하면 줄이고, 가까워지면 늦춰 멈춘다 */

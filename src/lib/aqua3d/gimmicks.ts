@@ -270,6 +270,14 @@ export const GIMMICKS: Readonly<Record<string, Gimmick>> = {
   roughscale_sole: g("bury", "몸을 떨어 모래를 덮는다"),
   clown: g("dance", "말미잘 사이에서 엉덩이춤을 춘다"),
   marine_iguana: g("dig", "바위의 해초를 뜯어 먹는다"),
+  // 폴스만(2026-12-31) — 모두 그 동물이 실제로 하는 짓이다
+  red_roman: g("display", "바위 하나를 제 것이라 지킨다"), puffadder_shyshark: g("coil", "겁나면 꼬리로 눈을 가리고 몸을 만다"),
+  pyjama_shark: g("strike", "문어 팔을 물고 몸을 비틀어 끊는다"), cape_rock_lobster: g("tailflip", "꼬리를 튕겨 뒤로 달아난다"),
+  patchwork_cuttlefish: g("flash", "몸빛을 물결처럼 바꾼다", "glint"), basket_star: g("sway", "그물 같은 팔을 펴 물살을 거른다"),
+  african_penguin: g("whirl", "정어리 떼를 빙빙 돌며 몬다"), sevengill_shark: g("hang", "바닥에서 천천히 다가가 덮친다"),
+  clawless_otter: g("dig", "맨손으로 바위틈을 더듬어 게를 찾는다"), common_dolphin: g("sprint", "무리 지어 쏜살같이 내달린다"),
+  thresher_shark: g("slash", "긴 꼬리를 채찍처럼 휘둘러 친다"), elephant_seal: g("rear", "가슴을 세우고 코를 부풀려 운다"),
+  argonaut: g("bubblering", "껍데기에 공기를 담아 떠 있는다"), southern_right_whale: g("headstand", "꼬리를 돛처럼 세우고 바람을 탄다"),
   loggerhead_turtle: g("dig", "단단한 턱으로 조개를 깬다"),
   // 희귀 이하 — 실제로 유난한 버릇이 있는 종
   banded_archerfish: g("spit", "물총을 쏘아 벌레를 떨어뜨린다"),
@@ -320,6 +328,7 @@ export const SPOUTS: Record<string, Spout> = {
   brydes_whale: { text: "가늘고 높은 분수를 뿜는다", size: 1.05 }, minke_whale: { text: "낮고 옅은 분수를 뿜는다", size: 0.7 },
   orca: { text: "낮고 굵은 분수를 뿜는다", size: 0.85, after: true }, pilot_whale: { text: "낮고 짙은 분수를 뿜는다", size: 0.75 },
   beluga: { text: "낮은 물안개를 뿜는다", size: 0.6 }, bottlenose_dolphin: { text: "훅 하고 짧게 물안개를 뿜는다", size: 0.55 }, spotted_dolphin: { text: "훅 하고 짧게 물안개를 뿜는다", size: 0.5 },
+  southern_right_whale: { text: "V 자로 갈라진 분수를 뿜는다", size: 0.95, twin: true }, common_dolphin: { text: "뛰어오르며 짧게 물안개를 뿜는다", size: 0.5 },
 };
 export const spoutOf = (family: string): Spout | null => (Object.hasOwn(SPOUTS, family) ? SPOUTS[family] : null);
 /** 한 번에 이어서 하는 것들 — 고래는 숨을 쉬고(blow) 내려가 제 특기를 한다. off 는 시작부터의 초 */

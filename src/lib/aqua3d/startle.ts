@@ -19,14 +19,15 @@ export const STARTLE_S = 3.6;
  *  · galumph(물범류가 모래사장에서 쉬는 중) — 땅에서 배를 튕기며 통통 몇 걸음 옮겨 갔다가 돌아와 다시 눕는다(물에 빠지지 않는다) */
 const PINNIPEDS = new Set(["yujin", "kappa", "polar_bear", "spotted_seal", "fur_seal", "steller_sea_lion", "japanese_sea_lion", "sea_otter", "otter", "walrus", "emperor_penguin", "gentoo_penguin", "chinstrap_penguin", "adelie_penguin",
   // 갈라파고스(2026-12-04) — 예전엔 모두 물고기처럼 옆으로 튀었다
-  "galapagos_sea_lion", "galapagos_fur_seal", "galapagos_penguin", "marine_iguana"]);
-const WHALES = new Set(["manatee", "dugong", "bottlenose_dolphin", "beluga", "orca", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "spotted_dolphin", "pilot_whale", "brydes_whale"]);
+  "galapagos_sea_lion", "galapagos_fur_seal", "galapagos_penguin", "marine_iguana",
+  "elephant_seal", "clawless_otter", "african_penguin"]);
+const WHALES = new Set(["manatee", "dugong", "bottlenose_dolphin", "beluga", "orca", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "spotted_dolphin", "pilot_whale", "brydes_whale", "southern_right_whale", "common_dolphin"]);
 const MAMMALS = new Set([...PINNIPEDS, ...WHALES]);
 export const isMammal = (family: string) => MAMMALS.has(family);
-const CEPH = new Set(["octopus", "squid", "giant_squid", "kraken", "cuttlefish", "blue_ringed_octopus"]);
+const CEPH = new Set(["octopus", "squid", "giant_squid", "kraken", "cuttlefish", "blue_ringed_octopus", "patchwork_cuttlefish", "argonaut"]);
 const FLAT = new Set(["flounder", "marbled_flounder", "roughscale_sole", "ray", "skate", "manta", "stingray", "eagle_ray", "marble_ray"]);
 const INFLATE = new Set(["puffer", "porcupinefish", "guineafowl_puffer"]);
-const TUCK = new Set(["sea_turtle", "starfish", "hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle", "nautilus", "giant_clam", "garden_eel", "sally_lightfoot_crab", "giant_isopod", "sea_pig", "antarctic_urchin"]);
+const TUCK = new Set(["sea_turtle", "starfish", "hawksbill_turtle", "loggerhead_turtle", "leatherback_turtle", "nautilus", "giant_clam", "garden_eel", "sally_lightfoot_crab", "giant_isopod", "sea_pig", "antarctic_urchin", "basket_star"]);
 const JELLY = new Set(["jellyfish", "moon_jelly"]);
 
 export function startleKind(family: string, key = family, onLand = false): StartleKind {

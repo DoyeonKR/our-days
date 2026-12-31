@@ -194,6 +194,18 @@ export const SLEEPS: Readonly<Record<string, SleepStyle>> = {
   japanese_flyingfish: st("float", "날개를 접고 수면 바로 밑에 떠서 잔다", { top: 0.92, hold: 0.8, amp: 0.2, beat: 0.45 }),
   halfbeak: st("float", "수면에 나란히 떠서 바늘처럼 멈춰 잔다", { top: 0.97, hold: 0.95, amp: 0.12, beat: 0.45 }),
   saury: st("float", "수면 밑에 떼로 떠서 은빛으로 존다", { top: 0.88, hold: 0.7, amp: 0.25, beat: 0.5, sway: 0.08 }),
+  // 폴스만(2026-12-31)
+  red_roman: st("lean", "바위틈에 옆구리를 기대고 잔다", { floor: 0.9, roll: 0.28, amp: 0.05, beat: 0.35 }),
+  puffadder_shyshark: st("coil", "꼬리로 얼굴을 덮고 도넛처럼 말려 잔다", { floor: 1, bend: 1.7, amp: 0.02, beat: 0.3 }),
+  pyjama_shark: st("bed", "낮에는 굴속에 줄무늬를 포개고 잔다", { floor: 1, roll: 0.14, bend: 0.6, amp: 0.02, beat: 0.3 }),
+  cape_rock_lobster: st("tuck", "바위 처마 밑에 다닥다닥 붙어 잔다", { floor: 1, pitch: 0.1, amp: 0.05, beat: 0.3 }),
+  patchwork_cuttlefish: st("bury", "모래에 배를 묻고 몸빛을 흐리며 잔다", { floor: 1, sink: 0.28, amp: 0.1, beat: 0.4 }),
+  basket_star: st("ball", "낮에는 팔을 말아 실뭉치처럼 웅크린다", { floor: 1, puff: 0.86, amp: 0.05, beat: 0.3 }),
+  sevengill_shark: st("glide", "바닥 가까이를 졸린 듯 느리게 돈다", { hold: 0.5, floor: 0.7, amp: 0.4, beat: 0.5, sway: 0.05 }),
+  common_dolphin: st("half", "무리 가운데로 모여 한쪽 눈만 감고 잔다", { top: 0.75, hold: 0.45, roll: 0.22, amp: 0.4, beat: 0.6, bob: 0.06 }),
+  thresher_shark: st("glide", "긴 꼬리를 끌며 깊은 곳을 느리게 돈다", { hold: 0.42, pitch: -0.14, floor: 0.4, amp: 0.4, beat: 0.45 }),
+  argonaut: st("float", "껍데기 속으로 팔을 넣고 떠서 잔다", { hold: 0.9, top: 0.45, amp: 0.1, beat: 0.35, bob: 0.08 }),
+  southern_right_whale: st("log", "통나무처럼 등을 내놓고 떠서 잔다", { top: 0.97, hold: 1, pitch: 0.05, amp: 0.08, beat: 0.3, sway: 0.05 }),
 };
 
 /** 뭍에서 자는 종(북극곰 · 물범 · 바다사자 · 펭귄 …)의 한 줄 — 자세는 각자의 움직임 파일이 만든다 */
@@ -214,6 +226,8 @@ export const LAND_SLEEPS: Readonly<Record<string, string>> = {
   chinstrap_penguin: "선 채로 4초씩 하루에 만 번 존다",
   galapagos_penguin: "구부정하게 서서 날개를 벌리고 존다",
   marine_iguana: "볕을 향해 팔다리를 뻗고 납작 엎드려 잔다",
+  elephant_seal: "모래를 등에 끼얹고 자루처럼 퍼져 잔다", clawless_otter: "갈대 옆에 배를 깔고 턱을 손에 얹고 잔다",
+  african_penguin: "모래 구덩이에 엎드려 눈만 가늘게 뜨고 잔다",
   kappa: "등딱지를 위로 하고 웅크려 엎드려 잔다",
   yujin: "선 채로 고개를 꾸벅이며 존다",
 };

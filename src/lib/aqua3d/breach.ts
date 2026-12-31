@@ -138,6 +138,7 @@ const TRICK_OF: Record<string, TrickKind> = {
   // 갈라파고스 대형종 · 포유류 · 가오리 · 새치류(2026-12-03)
   galapagos_fur_seal: "hop", galapagos_sea_lion: "hop", galapagos_penguin: "hop",
   spotted_dolphin: "spin", pilot_whale: "spyhop", brydes_whale: "breach",
+  southern_right_whale: "breach", common_dolphin: "spin", elephant_seal: "spyhop", clawless_otter: "twirl", african_penguin: "hop",
   mobula_ray: "breach", spotted_eagle_ray: "hop", sailfish: "breach", blue_marlin: "breach",
   // 뛰어오르는 물고기(2026-12-28) — 정말 뛰는 것으로 이름난 종만. 나머지는 그날 사는 방식으로 바꿨다(gimmicks.ts)
   marlin: "breach", salmon: "breach", masu_salmon: "breach", japanese_flyingfish: "hop",
@@ -148,9 +149,9 @@ export function familyEcho(family: string): { delay: number; max: number } {
   if (/dolphin$/.test(family)) return { delay: 0.2, max: 4 };
   if (family === "orca") return { delay: 0.28, max: 3 };
   if (family === "beluga") return { delay: 1.3, max: 2 }; // 한 원을 셋이 쫓아 돈다 — 거의 같이 돌면 흰 몸이 한 덩어리로 겹쳐 보였다
-  if (family === "sea_otter" || family === "otter") return { delay: 0.22, max: 3 };
+  if (family === "sea_otter" || family === "otter" || family === "clawless_otter") return { delay: 0.22, max: 3 };
   if (/seal$|sea_lion$/.test(family) && family !== "spotted_seal") return { delay: 0.25, max: 3 };
-  if (family === "blue_whale" || family === "sperm_whale" || family === "humpback_whale" || family === "gray_whale" || family === "brydes_whale") return { delay: 0.65, max: 2 };
+  if (family === "blue_whale" || family === "sperm_whale" || family === "humpback_whale" || family === "gray_whale" || family === "brydes_whale" || family === "southern_right_whale") return { delay: 0.65, max: 2 };
   if (family === "minke_whale" || family === "manatee" || family === "dugong") return { delay: 0.55, max: 2 };
   if (family === "polar_bear") return { delay: 0.5, max: 2 };
   return { delay: 0.42, max: 3 };
@@ -169,10 +170,12 @@ const TRICK_SLOW: Readonly<Record<string, number>> = {
   orca: 1,
   bottlenose_dolphin: 1.05,
   spotted_dolphin: 1.05,
+  common_dolphin: 1.1,
   minke_whale: 1.45,
   beluga: 1.35,
   brydes_whale: 1.65,
   humpback_whale: 1.75,
+  southern_right_whale: 1.7,
   polar_bear: 1.75,
   gray_whale: 1.85,
   sperm_whale: 1.95,

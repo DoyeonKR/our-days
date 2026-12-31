@@ -22,8 +22,8 @@ test("모든 종에 잠자는 모습이 하나씩 있다 — 움직이지 않는
     if (STILL.includes(k)) { assert.equal(s, "", k); continue; }
     assert.ok([...s].length >= 5 && [...s].length <= 30, `${k} "${s}"`);
   }
-  // 해변에 올라가는 종은 뭍에서 자고(열여덟 종이 다 다르다), 물속 잠의 표엔 없다
-  assert.equal(Object.keys(LAND_SLEEPS).length, 18); assert.equal(new Set(Object.values(LAND_SLEEPS)).size, 18);
+  // 해변에 올라가는 종은 뭍에서 자고(스물한 종이 다 다르다), 물속 잠의 표엔 없다
+  assert.equal(Object.keys(LAND_SLEEPS).length, 21); assert.equal(new Set(Object.values(LAND_SLEEPS)).size, 21);
   for (const k of Object.keys(LAND_SLEEPS)) assert.equal(sleepStyle(k), null, k);
   assert.ok(new Set(Object.values(SLEEPS).map((s) => s.kind)).size >= 14, "자는 방식이 다양하다");
   assert.ok(new Set(KEYS.map(sleepText)).size > 90, `서로 다른 글 ${new Set(KEYS.map(sleepText)).size}`);

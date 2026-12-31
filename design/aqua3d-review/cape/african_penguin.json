@@ -1,0 +1,84 @@
+{
+ "key": "african_penguin",
+ "sources": [
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Spheniscus_demersus_-_bdhimes_-_251925734.jpeg",
+   "author": "bdhimes",
+   "license": "CC0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Spheniscus_demersus_-_bdhimes_-_251925719.jpeg",
+   "author": "bdhimes",
+   "license": "CC0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Spheniscus_demersus_-_bdhimes_-_380517809.jpeg",
+   "author": "bdhimes",
+   "license": "CC0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_Penguin_(Spheniscus_demersus)_swimming_..._(52675979772).jpg",
+   "author": "Bernard DUPONT from FRANCE",
+   "license": "CC BY-SA 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_penguin_(Spheniscus_demersus)_FWS_14209.jpg",
+   "author": "Dr. P.Dee Boersma, University of Maryland / FWS",
+   "license": "Public domain",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_penguin_(Spheniscus_demersus)_FWS_14210.jpg",
+   "author": "Dr. P.Dee Boersma, University of Maryland / FWS",
+   "license": "Public domain",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Spheniscus_demersus_(34587615970).jpg",
+   "author": "leftcoastenvy",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:African_penguin,_Cape_Town_(_1050598).jpg",
+   "author": "Matti Blume",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Ping%C3%BCinos_de_El_Cabo_(Spheniscus_demersus),_Playa_de_Boulders,_Simon%27s_Town,_Sud%C3%A1frica,_2018-07-23,_DD_17.jpg",
+   "author": "Diego Delso",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Molting_African_Penguin_Chick_(44750738671).jpg",
+   "author": "Ken and Nyetta",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Penguin_Watching_Over_Its_Two_Chicks_(30879935828).jpg",
+   "author": "Ken and Nyetta",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  }
+ ],
+ "tris": [
+  7700,
+  7700,
+  2900
+ ],
+ "kb": [
+  209.2,
+  195.8,
+  178.5
+ ],
+ "builder": "node design/aqua3d-review/cape/african-penguin-build.mjs",
+ "motion": "penguinmotion.ts 의 penguinMotion(뼈 이름으로 고른다: neck_2 · hand_L · thigh_L · sole_R) — 걷기 · 헤엄 · 배 깔고 졸기(DOZES.african_penguin)",
+ "texture": "1024 — 깃 하나가 10×5 픽셀쯤이라 512 에서는 얼굴 무늬와 새끼 솜털이 뭉갠다(같은 속 galapagos_penguin 과 같은 크기)"
+}

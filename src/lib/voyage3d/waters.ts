@@ -22,6 +22,7 @@ export const WATERS: Readonly<Record<string, readonly [number, number, number]>>
   starsea: [1.7, 0.66, 1.42],    // 거진항 — 남보라가 도는 밤바다의 낮
   abyss: [0.5, 0.36, 0.84],      // 심해 — 검푸른 물
   galapagos: [0.4, 1.1, 1.14],   // 갈라파고스 — 진한 청록
+  falsebay: [0.62, 1.12, 0.98],  // 폴스만 — 다시마 숲이 비치는 차가운 초록
 };
 /** 물감이 다 드는 곳(섬 물가 바깥, m) · 거기서 원래 물빛으로 돌아오는 폭 */
 export const TINT_FULL = 62, TINT_FADE = 120;

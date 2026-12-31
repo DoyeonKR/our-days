@@ -38,6 +38,7 @@ const LOOKS: Record<string, BossLook> = {
   darwin: { art: "boss_darwin", model: "boss_darwin" },
   byeol: { art: "boss_byeol", model: "boss_byeol" },
   bingbyeok: { art: "boss_bingbyeok", model: "boss_bingbyeok" },
+  pokpung: { art: "boss_pokpung", model: "boss_pokpung" },
 };
 
 /** 수조 물고기의 주인 모습 — 왕관 이름과 종(모습 key)이 맞는 주인이 전용 모습을 가졌으면 */

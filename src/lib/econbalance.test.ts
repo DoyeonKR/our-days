@@ -13,8 +13,8 @@ import { DAILY_COIN_CAP } from "./merge.ts";
 import { SKINS } from "./mergeskins.ts";
 import { TUNING } from "./island.ts";
 
-test("주인 — 처음 잡기 보상은 그대로(합 281,400 — 갈라파고스 다윈의 청새치 80,000 포함) · 다시 잡기는 4분의 1", () => {
-  assert.equal(BOSSES.reduce((n, b) => n + bossReward(b, 0), 0), 281_400);
+test("주인 — 처음 잡기 보상은 그대로(합 381,400 — 갈라파고스 다윈의 청새치 80,000 · 폴스만 폭풍을 부르는 꼬리 100,000 포함) · 다시 잡기는 4분의 1", () => {
+  assert.equal(BOSSES.reduce((n, b) => n + bossReward(b, 0), 0), 381_400);
   for (const b of BOSSES) {
     assert.equal(bossReward(b, 0), b.coins);
     assert.equal(bossReward(b, 1), Math.round(b.coins / 4), b.key);
@@ -49,12 +49,12 @@ test("낚시 — 뒤 낚시터일수록 한 번당 순이익이 줄지 않는다
   assert.ok(palace > ocean, `용궁사 ${palace} > 울릉도 ${ocean}`);
   assert.ok(starsea >= palace - 2, `거진항 ${starsea} ≥ 용궁사 ${palace}`);
   assert.ok(abyss > starsea, `심해 ${abyss} > 거진항 ${starsea} — 예전엔 33 대 50`);
-  assert.equal(SPOTS[SPOTS.length - 1].key, "galapagos");
+  assert.equal(SPOTS[SPOTS.length - 1].key, "falsebay");
 });
 
 test("낚시 — 나중에 더한 세종기지 · 갈라파고스도 레벨 순서대로 더 번다(2026-12-07 — 예전 28 · 48 로 앞 낚시터보다 적었다)", () => {
   const at = (k: string) => { const s = spotOf(k)!; return net(s, baitIndex(spotMinBait(s).key)); };
-  const order = ["palace", "sejong", "starsea", "abyss", "galapagos"];
+  const order = ["palace", "sejong", "starsea", "abyss", "galapagos", "falsebay"];
   const v = order.map(at);
   for (let i = 1; i < order.length; i++) assert.ok(v[i] > v[i - 1], `${order[i]} ${v[i].toFixed(0)} > ${order[i - 1]} ${v[i - 1].toFixed(0)}`);
   for (let i = 1; i < order.length; i++) assert.ok(spotOf(order[i])!.minLevel > spotOf(order[i - 1])!.minLevel, "레벨 순서");
@@ -85,7 +85,7 @@ const dayN = (n: number) => new Date(Date.parse(`${DAY0}T00:00:00Z`) + n * 86_40
 type YearOut = { coins: number; kills: number };
 // 1년 모형은 §10.25 시뮬레이션(주인 15마리)의 1년 순수입과 견준다 — 그 뒤에 더한 주인(2026-11-18 남극 세종기지 bingbyeok)을 넣으면 분자에만 새 낚시터 수입이 들어가
 //   같은 세상끼리 견주지 않게 된다. 그래서 그 15마리로만 돌린다(새 낚시터는 새 수입이라 따로 본다)
-const SIM_BOSSES = BOSSES.filter((b) => b.key !== "bingbyeok" && b.key !== "darwin");
+const SIM_BOSSES = BOSSES.filter((b) => b.key !== "bingbyeok" && b.key !== "darwin" && b.key !== "pokpung");
 const BY_COINS = [...SIM_BOSSES].sort((x, y) => y.coins - x.coins);
 function bossYear(opts: { raids: number; score: number; tiered: boolean; callH: number }): YearOut {
   let recs: Record<string, BossRecord> = {}, call: IslandState["bossCall"] = undefined, coins = 0, kills = 0;
@@ -182,6 +182,6 @@ import { PLACES } from "./voyage.ts";
 test("바다 콘텐츠 — 하루 하트 상한 410 은 하루 순수입의 5% 안 · 한 번뿐인 보상과 꾸미기 값 고정", () => {
   assert.equal(SEA_DAILY_MAX, WRECKS_A_DAY * WRECK_COINS[2] + EVENT_COINS + TRIAL_COINS + SIDE_COINS); assert.equal(SEA_DAILY_MAX, 410);
   assert.ok(SEA_DAILY_MAX * 2 <= 10_316 * 0.05 * 2 && SEA_DAILY_MAX <= 10_316 * 0.05, `한 사람이 다 받아도 ${SEA_DAILY_MAX} ≤ ${Math.floor(10_316 * 0.05)}`);
-  assert.equal(SEA_ONCE_TOTAL, BADGES.reduce((n, b) => n + b.coins, 0) + PLACES.length * LIGHT_COINS); assert.equal(SEA_ONCE_TOTAL, 10_300, "훈장 21 + 등대 18 — 한 번뿐");
+  assert.equal(SEA_ONCE_TOTAL, BADGES.reduce((n, b) => n + b.coins, 0) + PLACES.length * LIGHT_COINS); assert.equal(SEA_ONCE_TOTAL, 10_400, "훈장 21 + 등대 19 — 한 번뿐");
   assert.ok(SEA_ONCE_TOTAL <= 10_316 * 1.05, "한 번뿐인 보상을 다 합쳐도 하루치 수입 안팎"); assert.equal(DECO_TOTAL, 534_000, "꾸미기는 쓰는 곳(소모처) — 능력치 없음");
 });

@@ -1,0 +1,65 @@
+{
+  "key": "basket_star",
+  "sources": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Basket_star_-_Astrocladus_euryale_-_and_a_red_gorgonian%2C_False_BAy_(37871572395).jpg",
+      "author": "Derek Keats",
+      "license": "CC BY 2.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Astrocladus_euryale.jpg",
+      "author": "Seascapeza",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Astrocladus_euryale_2.jpg",
+      "author": "Seascapeza",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Astrocladus_euryale_P3164677.JPG",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 3.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Basket_star_mouth.jpg",
+      "author": "Seascapeza",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Basket_star_Astrocladus_euryale_002.jpg",
+      "author": "Seascapeza",
+      "license": "CC BY-SA 3.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Basket_star_at_Blueflame.jpg",
+      "author": "Martin nieuwoudt",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Basket_star_at_12_Mile_Bank_P4090289.jpg",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    7852,
+    5980,
+    2460
+  ],
+  "kb": [
+    145.1,
+    104.1,
+    57.9
+  ],
+  "builder": "node design/aqua3d-review/cape/basket-star-build.mjs",
+  "motion": "basketStarMotion (src/lib/aqua3d/basketstarmotion.ts)"
+}

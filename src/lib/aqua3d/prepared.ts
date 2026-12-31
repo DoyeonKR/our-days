@@ -14,5 +14,6 @@ export const MAMMAL_FAMILIES = ["spotted_seal", "fur_seal", "steller_sea_lion", 
 export const SHRIMP_KEYS = ["yujin", "polar_bear", "bottlenose_dolphin", "manatee", "dugong", "cherry_shrimp", "fleshy_prawn", "dokdo_shrimp", "snow_crab", "king_crab", "lobster", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "sawshark", "walrus", "emperor_penguin", "gentoo_penguin", "chinstrap_penguin", "adelie_penguin", "toothfish", "icefish", "clione", "sea_pig", "giant_isopod", "antarctic_urchin", "salp", "beluga", "kappa", "kissing_gourami"];
 import { GALAPAGOS_KEYS } from "../galapagos.ts";
 import { SPOT_FAMILY_KEYS } from "../spotfamilies.ts";
-export const PREPARED_FISH_KEYS = ["catfish", "sweetfish", "jellyfish", ...EXPANSION_FAMILIES, ...EXPANSION2_FAMILIES, ...NATIVE_FAMILIES, ...EXPANSION4_FAMILIES, ...MAMMAL_FAMILIES, ...SHRIMP_KEYS, ...GALAPAGOS_KEYS, ...SPOT_FAMILY_KEYS]
+import { CAPE_KEYS } from "../capefamilies.ts";
+export const PREPARED_FISH_KEYS = ["catfish", "sweetfish", "jellyfish", ...EXPANSION_FAMILIES, ...EXPANSION2_FAMILIES, ...NATIVE_FAMILIES, ...EXPANSION4_FAMILIES, ...MAMMAL_FAMILIES, ...SHRIMP_KEYS, ...GALAPAGOS_KEYS, ...SPOT_FAMILY_KEYS, ...CAPE_KEYS]
   .flatMap(f => [f, `fry_${f}`, `juv_${f}`]);

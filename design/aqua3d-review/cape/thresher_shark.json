@@ -1,0 +1,47 @@
+{
+  "key": "thresher_shark",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/193899095",
+      "author": "Clinton Duffy",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/108082264",
+      "author": "ahoppermann",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/15384353",
+      "author": "charm",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/136105275",
+      "author": "allenbryan",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/231469859",
+      "author": "jcarroll2953",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    7144,
+    5774,
+    2922
+  ],
+  "kb": [
+    92,
+    81,
+    55
+  ],
+  "builder": "node design/aqua3d-review/cape/capefish-build.mjs thresher_shark",
+  "motion": "thresher_shark 전용 줄(anatomy.ts) — 꼬리 윗갈래 채찍"
+}

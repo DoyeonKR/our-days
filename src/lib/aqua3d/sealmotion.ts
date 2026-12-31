@@ -27,6 +27,13 @@ export function sealMotion(inner: T.Group): (time: number, effort: number, pose?
     if (!(o instanceof T.SkinnedMesh)) return; const v = new T.Vector3(), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, idx = spine.map((b) => o.skeleton.bones.indexOf(b as T.Bone));
     for (let i = 0, n = o.geometry.attributes.position.count; i < n; i++) { const own = idx.indexOf(si.getX(i)); if (own < 0 || sw.getX(i) < 0.5) continue; o.getVertexPosition(i, v); if (Math.abs(v.x - rest[own].x) < 0.07) under[own] = Math.max(under[own], rest[own].y - v.y); }
   });
+  /** 몸이 두꺼운 물범(코끼리물범 수컷)은 길 때 가슴을 더 크게 던진다 — 점박이물범은 1 그대로(2026-12-31) */
+  const heft = clampN(Math.max(...under) / 0.24, 1, 1.4), heavy = clamp01((heft - 1) / 0.1), sag = new Array(N).fill(0) as number[];
+  // 두꺼운 몸은 마디 사이가 멀어 뒤쪽 마디를 못 쟀다(0.05 그대로 — 배가 한 점만 닿고 뒤가 떠 보였다). 그 마디의 x 둘레에서 다시 재고, 배 밑선이 모래와 나란하게 뒤를 내린다
+  if (heavy > 0) {
+    inner.traverse((o) => { if (!(o instanceof T.SkinnedMesh)) return; const v = new T.Vector3(), si = o.geometry.attributes.skinIndex, idx = spine.map((b) => o.skeleton.bones.indexOf(b as T.Bone)), got = under.map((u) => u > 0.05); for (let i = 0, n = si.count; i < n; i++) { if (idx.indexOf(si.getX(i)) < 0) continue; o.getVertexPosition(i, v); for (let k = 0; k < N; k++) if (!got[k] && Math.abs(v.x - rest[k].x) < 0.05) under[k] = Math.max(under[k], rest[k].y - v.y); } });
+    for (let i = 3; i < 5; i++) sag[i] = heavy * clampN(Math.atan2(under[i] - under[i + 1], off[i + 1].length()), 0, 0.3);
+  }
   const G = -2 * SEAL_HEIGHT, fore = (["L", "R"] as const).map((s, i) => ({ side: i ? -1 : 1, b: [`fin_${s}`, `fin_${s}_tip`, `paw_${s}`, `blade_${s}`].map(bone), hip: bone(`fin_${s}`).position.clone(), /** 어깨에서 발끝까지(짓는 자세) */ tip: [1, 2, 3].reduce((v, k) => v.add(bone([`fin_${s}`, `fin_${s}_tip`, `paw_${s}`, `blade_${s}`][k]).position), new T.Vector3()).add(bone(`blade_${s}`).position.clone().multiplyScalar(1)), /** 모래를 짚는 발바닥 가운데(어깨 기준) — 이 점이 제자리에 머문다 */ pad: bone(`fin_${s}_tip`).position.clone().add(bone(`paw_${s}`).position).addScaledVector(bone(`blade_${s}`).position, PADK) })), hind = (["L", "R"] as const).map((s, i) => ({ side: i ? -1 : 1, b: [`leg_${s}`, `ankle_${s}`, `toe_${s}`].map(bone) }));
   const Q = spine.map(() => new T.Quaternion()), P = spine.map(() => new T.Vector3()), qa = new T.Quaternion(), qb = new T.Quaternion(), qg = new T.Quaternion(), c = new T.Vector3(), t = new T.Vector3(), wq = new T.Quaternion(), fwd = new T.Vector3();
   const pace = new Pace(), ph = (inner.id % 97) * 0.43; let landS = -1, raftS = 0, swim = (inner.id % 11) / 11, hop = (inner.id % 7) / 7, hop2 = hop / 2, move = 0, power = 1, roll = 0, rollWant = 0, rollT = 8 + (inner.id % 9), last = NaN, lift = 0, napS = 0, zS = 0;
@@ -55,8 +62,8 @@ export function sealMotion(inner: T.Group): (time: number, effort: number, pose?
     const thr = hop < SEAL_GATHER ? 0 : (hop - SEAL_GATHER) / (1 - SEAL_GATHER), ar = hop < SEAL_GATHER ? ease(0, SEAL_GATHER, hop) : 1 - ease(0, 1, thr), cl = Math.sin(Math.PI * thr);
     let roll2 = 0; /** 어깨 마디의 옆 기울기 */
     for (let i = 0; i < N; i++) {
-      const k = i / (N - 1), hump = gm * (ar * ARCH[i] + cl * LIFT[i]);
-      const land = lerp(lerp(NAP[i], BAN[i] * (1 + 0.05 * breath), ban / Math.max(1e-4, still || 1)), CRAWL[i], move) + hump;
+      const k = i / (N - 1), hump = gm * heft * (ar * ARCH[i] + cl * LIFT[i]);
+      const land = lerp(lerp(NAP[i], BAN[i] * (1 + 0.05 * breath), ban / Math.max(1e-4, still || 1)), CRAWL[i], move) + hump + sag[i];
       const pitch = lerp(lerp([0.02, 0.03, 0.02, 0, 0, 0, 0, 0][i] + 0.02 * A * Math.sin(s0 * 0.5 - i * 0.5) + (i < 2 ? 0.16 * (p.hover ?? 0) : 0), [-0.12, 0.08, 0.04, 0, 0, 0, 0, 0][i] + 0.02 * Math.sin(clk * 0.8 - i * 0.6), raft), land, gl);
       const wave = -A * SIDE[i] * Math.sin(s0 - i * 0.5) * 1.05, yaw = lerp(wave + turn * lerp(0.75, -0.85, k), turn * lerp(0.55, -0.4, k) + gm * (i < 3 ? 0.07 : -0.05) * Math.sin(h2), gl) + (i === 0 ? look * 0.7 : i === 1 ? look * 0.45 : 0);
       const rl = lerp(-turn * 0.4 * (1 - 0.5 * k), gm * 0.05 * Math.sin(h2 + i * 0.3) + scratch * 0.28 * ease(0, 1, (i - 1) / 3) * (inner.id & 1 ? 1 : -1), gl);

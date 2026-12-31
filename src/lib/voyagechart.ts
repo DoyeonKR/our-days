@@ -5,12 +5,12 @@ import { PLACES } from "./voyage.ts";
 /** 지도 가로 : 세로 */
 export const CHART_W = 390, CHART_H = 452;
 /** 지도 그림 — 섬 자리나 섬 모양을 바꾸면 다시 굽고 번호를 올린다 */
-export const CHART_SRC = "/voyage/chart.webp?v=2";
+export const CHART_SRC = "/voyage/chart.webp?v=3";
 /** 섬 자리(가로 · 세로 0 ~ 1) */
 export const CHART_AT: Readonly<Record<string, readonly [number, number]>> = {
   home: [0.540, 0.526], brook: [0.688, 0.421], dumulmeori: [0.396, 0.387], pond: [0.392, 0.563], soyang: [0.553, 0.296], seomjin: [0.688, 0.560],
   bonghwa: [0.405, 0.248], jungle: [0.252, 0.436], hwacheon: [0.684, 0.281], harbor: [0.630, 0.700], sanriver: [0.261, 0.639], reef: [0.469, 0.763],
-  ocean: [0.819, 0.437], palace: [0.787, 0.700], sejong: [0.434, 0.903], starsea: [0.708, 0.142], abyss: [0.890, 0.298], galapagos: [0.103, 0.585],
+  ocean: [0.819, 0.437], palace: [0.787, 0.700], sejong: [0.434, 0.903], starsea: [0.708, 0.142], abyss: [0.890, 0.298], galapagos: [0.103, 0.585], falsebay: [0.800, 0.868],
 };
 /** 레벨 숫자를 왼쪽 어깨에 다는 섬 — 오른쪽엔 옆 섬 이름이 있다 */
 export const CHART_LEFT: ReadonlySet<string> = new Set(["sanriver"]);

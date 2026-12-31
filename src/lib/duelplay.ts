@@ -51,6 +51,7 @@ export const LEAPERS: Readonly<Record<string, { family: string; species: string;
   starsea: { family: "japanese_flyingfish", species: "japanese_flyingfish", small: 13, gold: 38 },
   abyss: { family: "japanese_flyingfish", species: "japanese_flyingfish", small: 15, gold: 42 },
   galapagos: { family: "japanese_flyingfish", species: "japanese_flyingfish", small: 7.5, gold: 25 },
+  falsebay: { family: "flathead_grey_mullet", species: "flathead_grey_mullet", small: 7.5, gold: 25 },
 };
 const ANY = LEAPERS.reef;
 

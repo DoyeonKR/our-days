@@ -172,6 +172,11 @@ export const HUNT: Readonly<Record<string, HuntProfile>> = {
   alligator_gar: { style: "strike", jaw: J("fang", 30, 0.3, 0.7, 0.2) }, // 긴 주둥이를 옆으로 홱 휘둘러 문다
   korean_piscivorous_chub: { style: "charge", jaw: J("rasp", 50, 0.08, 1, 0.22) },
   fat_greenling: { style: "ambush", jaw: J("needle", 40, 0.12, 0.95, 0.18) },
+  // 폴스만(2026-12-31)
+  sevengill_shark: { style: "ambush", jaw: J("saw", 40, 0.2, 0.9, 0.24) },
+  thresher_shark: { style: "strike", jaw: J("saw", 44, 0.12, 0.6, 0.12) }, // 무기는 꼬리다 — 입은 작다
+  elephant_seal: { style: "charge", jaw: J("fang", 18, 0.34, 1.05, 0.2) },
+  clawless_otter: { style: "strike", jaw: J("fang", 24, 0.24, 1, 0.16) },
   hong_kong_grouper: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.3) },
   okhotsk_atka_mackerel: { style: "charge", jaw: J("needle", 40, 0.12, 0.85, 0.16) },
   elkhorn_sculpin: { style: "gulp", jaw: J("rasp", 60, 0.1, 1.2, 0.24) },

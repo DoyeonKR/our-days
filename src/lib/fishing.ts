@@ -19,6 +19,7 @@
 import { ACTIVE_SHRIMP, withShrimp } from "./shrimp.ts";
 import { ACTIVE_IMUGI } from "./imugifamilies.ts";
 import { GALAPAGOS_FAMILIES, GALAPAGOS_POOL } from "./galapagos.ts";
+import { CAPE_BOTTOM, CAPE_KEY, CAPE_NIGHT, CAPE_ON, CAPE_POOL } from "./capefamilies.ts";
 import { SPOT_BOTTOM, SPOT_FAMILIES, SPOT_JUMPY, SPOT_NIGHT, SPOT_SURFACE, withSpotFamilies } from "./spotfamilies.ts";
 import { EVENT_FISH, EVENT_SEED, eventOf, isEventFamily } from "./eventfish.ts";
 import type { IslandState } from "./island.ts";
@@ -88,6 +89,7 @@ const BASE_SPOTS: readonly FishSpot[] = [
   { key: "abyss", name: "울릉분지 심해", water: "sea", minLevel: 36, push: 2.9, pool: [["gulper_eel", 40], ["octopus", 32], ["blue_shark", 26], ["viperfish", 7], ["anglerfish", 30], ["oarfish", 20], ["coelacanth", 12], ["giant_squid", 10], ["kraken", 3], ["frilled_shark", 8]] },
   // 2026-11-27 최상위 낚시터 — 갈라파고스 제도(Lv.40 · 50종 고유 생태계: 희귀 16 · 영웅 18 · 전설 9 · 신화 6 · 태초 1)
   { key: "galapagos", name: "갈라파고스 제도", water: "sea", minLevel: 40, common: 4, push: 3.4, pool: GALAPAGOS_POOL },
+  ...(CAPE_ON ? [{ key: CAPE_KEY, name: "케이프타운 폴스만", water: "sea" as const, minLevel: 44, common: 4, push: 3.4, pool: CAPE_POOL }] : []),
 ];
 /** 이 계열이 무는 가장 싼 미끼 단계 — familyBaitTier 와 같은 값(BAITS 는 이 아래에서 만들어져서 등급으로 센다: 흔함 · 보통 0, 고급 1, … 태초 6) */
 const gradeTier = (family: string) => Math.max(0, GRADES.indexOf(familyOf(family)?.finals[0].grade ?? GRADES[0]) - 1);
@@ -173,9 +175,11 @@ export const prefMethodWrite = (m: MethodKey): { method?: MethodKey; lamp: boole
  *  새 계열은 만들지 않는다(그림 · 3D · 서버 목록이 같이 필요하다) — 한치는 FAMILIES 에 없어 빠졌다.
  *  2026-11-13 4차 — 멸치(불빛으로 모으는 멸치잡이 불배)와 삼치(불빛에 모인 멸치 · 전어 떼를 쫓아 온다)를 더했다. 같은 미끼 단계 안에서만 기운다(lightRepick) —
  *  찌로는 울릉도 · 통영에서 5% 안팎인 삼치가 집어등이면 같은 단계의 25% 남짓으로 오른다(대표 물고기 몫이 아니라 집어등의 맛이다). */
-export const NIGHT_FAMILIES: ReadonlySet<string> = new Set(["squid", "hairtail", "mackerel", "rockfish_bollak", "striped_jack", "giant_squid", "anglerfish", "anchovy", "spanish_mackerel", ...SPOT_NIGHT]);
+export const NIGHT_FAMILIES: ReadonlySet<string> = new Set(["squid", "hairtail", "mackerel", "rockfish_bollak", "striped_jack", "giant_squid", "anglerfish", "anchovy", "spanish_mackerel", ...SPOT_NIGHT, ...CAPE_NIGHT]);
 /** 같은 미끼 단계 안에서 밤 물고기가 받는 무게 배율 */
 export const LIGHT_NIGHT_WEIGHT = 6;
+/** 폴스만의 밤에 밤 물고기가 더 받는 무게(찌) — 6 이면 삼천발이 하나가 39% 로 쏠린다 */
+export const CAPE_NIGHT_WEIGHT = 2.2;
 const LIGHT_SEED = 0x3c6ef372;
 
 export type FishJunk = { key: string; name: string; line: string; coins: number; spot?: string; /** 이 깊이(m)보다 얕은 곳에선 안 걸린다(심해 탐사선 부품 — 2026-11-14) */ minDepth?: number };
@@ -206,6 +210,7 @@ export const JUNKS: readonly FishJunk[] = [
   { key: "junk_helmet", name: "패러글라이딩 헬멧", line: "하늘에서 떨어졌나 봐요. 주인은 무사해요", coins: 6, spot: "sanriver" },
   { key: "junk_probe", name: "심해 탐사선 부품", line: "깊이 2천 미터의 물건치고는 멀쩡해요", coins: 20, spot: "abyss", minDepth: 1000 },
   { key: "junk_lava", name: "화산암 조각", line: "갈라파고스 검은 용암이 파도에 깎였어요", coins: 10, spot: "galapagos" },
+  ...(CAPE_ON ? [{ key: "junk_nail", name: "난파선 놋쇠 못", line: "폭풍의 곶에서 가라앉은 배에서 나왔나 봐요", coins: 12, spot: CAPE_KEY }] : []),
 ];
 export const junkOf = (key: string | undefined) => JUNKS.find((x) => x.key === key);
 const JUNK_SEED = 0x2f6e2b1;
@@ -399,7 +404,7 @@ export const DEPTH_NAMES = ["표층", "중층", "바닥"] as const;
 const SURFACE_BASE = ["yujin", "polar_bear", "guppy", "ricefish", "pale_chub", "zebra_danio", "molly", "anchovy", "saury", "sweetfish", "gourami", "kissing_gourami", "betta", "halfbeak", "skygazer", "snakehead", "salmon", "koi", "sea_otter", "dolphinfish", "arowana", "blue_shark", "sunfish", "marlin", "manta", "swordfish", "astral", "clione", "salp"];
 /** 이무기의 못 개체는 몸을 빌린 물고기의 수심을 따른다(도깨비불 송사리 · 백련 잉어 — 표층) */
 export const SURFACE_FAMILIES: ReadonlySet<string> = new Set([...SURFACE_BASE, ...ACTIVE_IMUGI.filter((f) => SURFACE_BASE.includes(f.like)).map((f) => f.key), ...SPOT_SURFACE]);
-export const BOTTOM_FAMILIES: ReadonlySet<string> = new Set(["corydoras", "lanternfish", "goby", "loach", "hatchetfish", "bullhead", "mudskipper", "sleeper", "gudgeon", "scorpionfish", "pleco", "catfish", "flounder", "shiri", "rockfish", "sailfin_sandfish", "starfish", "cod", "mandarin_fish", "blobfish", "perch_kkeokji", "cutlassfish_pollock", "nurse_shark", "moray", "leopard_shark", "skate", "croaker", "eel", "ray", "viperfish", "octopus", "goosefish", "gulper_eel", "electric_eel", "redtail_catfish", "sturgeon", "frilled_shark", "anglerfish", "oarfish", "coelacanth", "megamouth", "giant_squid", "kraken", "toothfish", ...ACTIVE_SHRIMP.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...ACTIVE_IMUGI.filter((f) => f.bottom).map((f) => f.key), ...SPOT_BOTTOM]);
+export const BOTTOM_FAMILIES: ReadonlySet<string> = new Set(["corydoras", "lanternfish", "goby", "loach", "hatchetfish", "bullhead", "mudskipper", "sleeper", "gudgeon", "scorpionfish", "pleco", "catfish", "flounder", "shiri", "rockfish", "sailfin_sandfish", "starfish", "cod", "mandarin_fish", "blobfish", "perch_kkeokji", "cutlassfish_pollock", "nurse_shark", "moray", "leopard_shark", "skate", "croaker", "eel", "ray", "viperfish", "octopus", "goosefish", "gulper_eel", "electric_eel", "redtail_catfish", "sturgeon", "frilled_shark", "anglerfish", "oarfish", "coelacanth", "megamouth", "giant_squid", "kraken", "toothfish", ...ACTIVE_SHRIMP.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...GALAPAGOS_FAMILIES.filter((f) => f.habit.hug !== undefined).map((f) => f.key), ...ACTIVE_IMUGI.filter((f) => f.bottom).map((f) => f.key), ...SPOT_BOTTOM, ...CAPE_BOTTOM]);
 export const familyDepth = (family: string): FishDepth => (SURFACE_FAMILIES.has(family) ? 0 : BOTTOM_FAMILIES.has(family) ? 2 : 1);
 /** 맞춘 수심의 계열이 받는 무게 배수 · 다른 수심 계열의 배수 — 같은 미끼 단계 안에서만(단계의 몫 = 미끼 1% 규칙은 그대로).
  *  [사용자 2026-11-13: "수심 마다 잡히는 물고기도 달라져야해"] 다른 수심의 물고기는 4분의 1 로 줄인다. 어군에 맞히면 맞춘 수심이 더 세다 */
@@ -408,7 +413,7 @@ export const DEPTH_OTHER = 0.25;
 export const DEPTH_SCHOOL = 7;
 /** 낚시터의 물 깊이(m) — 실제 그곳에 견준 값. 미끼는 이 깊이(바닥)보다 깊이 못 내려간다 */
 export const SPOT_DEPTH: Readonly<Record<string, number>> = {
-  brook: 1.5, dumulmeori: 6, pond: 3, soyang: 30, seomjin: 5, bonghwa: 2.5, jungle: 4, hwacheon: 4, harbor: 15, sanriver: 10, reef: 25, ocean: 80, palace: 60, sejong: 150, starsea: 120, abyss: 1500, galapagos: 350,
+  brook: 1.5, dumulmeori: 6, pond: 3, soyang: 30, seomjin: 5, bonghwa: 2.5, jungle: 4, hwacheon: 4, harbor: 15, sanriver: 10, reef: 25, ocean: 80, palace: 60, sejong: 150, starsea: 120, abyss: 1500, galapagos: 350, falsebay: 90,
 };
 export const spotDepth = (spot: Pick<FishSpot, "key">) => SPOT_DEPTH[spot.key] ?? 10;
 /** 봉돌 — 무거울수록 깊이 내려간다(장비 탭에서 하트로, 저장은 섬 최상위 fishPlus.sinker). 심해 방식은 무거운 채비라 3배까지 */
@@ -500,6 +505,8 @@ function rollCatchCore(spot: FishSpot, luck: number, cast: number, seed: number,
       }
     }
   }
+  /* 폴스만(2026-12-31) — 파자마상어 · 바위바닷가재 · 삼천발이는 밤에 나와 먹이를 찾는 종이다. 집어등과 같은 다시 고르기를 이곳의 밤에만 쓴다: 같은 미끼 단계 안에서만 기울어 단계 몫 · 값은 그대로이고, 다른 낚시터는 한 판도 달라지지 않는다 */
+  const dark = how.night ? LIGHT_NIGHT_WEIGHT : spot.key === CAPE_KEY && opts.when?.time === "night" ? CAPE_NIGHT_WEIGHT : 0;
   const tier = opts.bait ?? 0;
   const cap = opts.bait === undefined ? GRADES.length - 1 : BAITS[Math.min(BAITS.length - 1, tier)].maxGrade;
   const lift = luck * 0.012 + cast * 0.6 + how.lift;
@@ -524,10 +531,10 @@ function rollCatchCore(spot: FishSpot, luck: number, cast: number, seed: number,
     const base = opts.avoid && base1.length > 1 ? base1.filter(([k]) => k !== opts.avoid) : base1;
     // 기본 계열끼리는 뒤쪽일수록 무게를 더 받는다
     family = pickWeighted(base.map(([k, w]) => [k, w * (1 + lift * spot.pool.findIndex((x) => x[0] === k))] as const), Math.min(0.999999, (v0 - cum) / Math.max(0.0001, 1 - cum)));
-    if (how.night) family = lightRepick(family, base, needOf, lift, spot, seed);
+    if (dark) family = lightRepick(family, base, needOf, lift, spot, seed, dark);
     if (opts.depth !== undefined) family = depthRepick(family, base, needOf, lift, spot, seed, opts.depth, opts.school);
   } else {
-    if (how.night) family = lightRepick(family, usable.filter(([k]) => needOf(k) > baseTier), needOf, lift, spot, seed);
+    if (dark) family = lightRepick(family, usable.filter(([k]) => needOf(k) > baseTier), needOf, lift, spot, seed, dark);
     if (opts.depth !== undefined) family = depthRepick(family, usable.filter(([k]) => needOf(k) > baseTier), needOf, lift, spot, seed, opts.depth, opts.school);
   }
   const fam = familyOf(family);
@@ -555,12 +562,12 @@ function rollCatchCore(spot: FishSpot, luck: number, cast: number, seed: number,
 /** 집어등 — 이미 뽑힌 계열과 **같은 미끼 단계**의 계열 사이에서만 밤 물고기 쪽으로 다시 고른다.
  *  단계(= 미끼 1% 규칙이 정하는 몫)는 찌와 한 판도 다르지 않다 — 같은 seed 면 찌와 단계가 같다(fishinglight.test 가 잠근다).
  *  뽑기 줄은 따로(LIGHT_SEED) — 다른 방식의 r() 순서는 그대로다. */
-function lightRepick(picked: string, from: readonly (readonly [string, number])[], needOf: (k: string) => number, lift: number, spot: FishSpot, seed: number): string {
+function lightRepick(picked: string, from: readonly (readonly [string, number])[], needOf: (k: string) => number, lift: number, spot: FishSpot, seed: number, weight = LIGHT_NIGHT_WEIGHT): string {
   const tier = needOf(picked);
   const same = from.filter(([k]) => needOf(k) === tier);
   if (same.length < 2) return picked;
   const r = rng((seed ^ LIGHT_SEED) >>> 0);
-  return pickWeighted(same.map(([k, w]) => [k, w * (1 + lift * Math.max(0, spot.pool.findIndex((x) => x[0] === k))) * (NIGHT_FAMILIES.has(k) ? LIGHT_NIGHT_WEIGHT : 1)] as const), r());
+  return pickWeighted(same.map(([k, w]) => [k, w * (1 + lift * Math.max(0, spot.pool.findIndex((x) => x[0] === k))) * (NIGHT_FAMILIES.has(k) ? weight : 1)] as const), r());
 }
 
 /** 수심 맞추기 — 이미 뽑힌 계열과 **같은 미끼 단계**의 계열 사이에서만 그 수심에 사는 쪽으로 다시 고른다(집어등과 같은 방식).
@@ -1180,7 +1187,7 @@ export function claimFishGoal(st: IslandState, id: string, today: string): GearR
 // yongyeon(이무기의 못, 2026-12-08) — 던질 때마다 영웅 이상이라 값을 낮춘다: 커플 하루 6번이 하루 순수입의 5% 안(imugi.test)
 // 2026-12-21 [사용자: "밸런스까지 전부"] — 앞쪽 낚시터는 새로 열린 곳이 앞 곳보다 덜 벌었다(레벨에 맞게 능력치를 찍은 사람 흉내 · 1분에: 청계천 80 · 우포늪 72 · 소양호 69 ·
 //  화천천 70 · 남한강 69 · 울릉도 139 < 문섬 148). 낚시터마다 물고기 구성이 달라서다 → 새로 열린 곳이 앞 곳보다 3~4% 더 벌게(fishingvoyagebal.test)
-export const SPOT_VALUE: Readonly<Record<string, number>> = { dumulmeori: 1.05, pond: 1.2, soyang: 1.33, seomjin: 1.11, bonghwa: 1.32, jungle: 1.36, hwacheon: 1.5, harbor: 1.18, sanriver: 1.62, ocean: 1.12, palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3, yongyeon: 0.36 };
+export const SPOT_VALUE: Readonly<Record<string, number>> = { dumulmeori: 1.05, pond: 1.2, soyang: 1.33, seomjin: 1.11, bonghwa: 1.32, jungle: 1.36, hwacheon: 1.5, harbor: 1.18, sanriver: 1.62, ocean: 1.12, palace: 1.15, sejong: 2.7, starsea: 1.3, abyss: 1.45, galapagos: 2.3, falsebay: 2.5, yongyeon: 0.36 };
 export const spotValue = (at: string | undefined) => (at ? SPOT_VALUE[at] ?? 1 : 1);
 /** 한 마리의 값 — 등급 · 단계 값 × 낚시터 값 */
 export const catchValue = (c: Pick<FishCatch, "difficulty" | "at" | "deep"> & { family?: string }) => eventOf(c.family)?.sale ?? coinValue(c.difficulty) * spotValue(c.at) * (c.deep ? DEEP_VALUE : 1);

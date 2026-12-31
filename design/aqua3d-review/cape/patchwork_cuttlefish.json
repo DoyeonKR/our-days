@@ -1,0 +1,95 @@
+{
+  "key": "patchwork_cuttlefish",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/384034039",
+      "author": "Alienke Boot",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/226132318",
+      "author": "galpinmd",
+      "license": "CC0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/271813154",
+      "author": "Jess Worsley",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/219102523",
+      "author": "aspearton",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/69042431",
+      "author": "markgrtdixon",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_108633052.jpg",
+      "author": "Tony Rebelo",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_126866288.jpg",
+      "author": "Georgina Jones",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_126866293.jpg",
+      "author": "Georgina Jones",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_14250233.jpg",
+      "author": "Georgina Jones",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_15726770.jpg",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_15780014.jpg",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_195000425.jpg",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Sepia_vermiculata_216998681.jpg",
+      "author": "Georgina Jones",
+      "license": "CC BY-SA 4.0",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    6900,
+    5988,
+    2850
+  ],
+  "kb": [
+    226.4,
+    210.0,
+    89.1
+  ],
+  "builder": "node design/aqua3d-review/cape/cuttlefish-build.mjs",
+  "motion": "cuttleMotion (src/lib/aqua3d/cuttlemotion.ts)"
+}

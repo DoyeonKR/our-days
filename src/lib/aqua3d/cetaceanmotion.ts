@@ -30,6 +30,8 @@ const FAMILY: Record<string, Kind> = {
   bottlenose_dolphin: { f: [0.8, 1.3], a: 0.92, bout: [4.2, 0.66], roll: 24, fluke: 0.15, fin: [0.22, 0.16], splay: 0.6 }, beluga: { f: [0.46, 0.95], a: 0.85, bout: [7, 0.62], roll: 48, look: 0.42, fluke: 0.13, fin: [0.26, 0.24] }, orca: { f: [0.45, 0.95], a: 0.94, bout: [8, 0.64], roll: 0, stiff: 0.3, fluke: 0.14, fin: [0.2, 0.12] }, minke_whale: { f: [0.34, 0.9], a: 0.9, bout: [10, 0.62], roll: 0, stiff: 0.4, fluke: 0.13, fin: [0.18, 0.1] },
   gray_whale: { f: [0.24, 0.8], a: 0.9, bout: [13, 0.6], roll: 0, stiff: 0.4, fluke: 0.13, fin: [0.24, 0.14] }, humpback_whale: { f: [0.23, 0.8], a: 0.95, bout: [13.5, 0.6], roll: 0, stiff: 0.45, fluke: 0.14, fin: [0.22, 0.08], wing: [0.36, 0.11] }, sperm_whale: { f: [0.21, 0.78], a: 0.86, bout: [14.5, 0.6], roll: 0, stiff: 0.85, fluke: 0.16, fin: [0.12, 0.06] }, blue_whale: { f: [0.17, 0.75], a: 0.86, bout: [17, 0.6], roll: 0, stiff: 0.6, fluke: 0.11, fin: [0.14, 0.06] },
   manatee: { f: [0.24, 1.1], a: 0.84, bout: [11, 0.7], roll: 0, look: 0.2, stiff: 0.3, fluke: 0.06, fin: [0, 0], paddle: true },
+  // 희망봉(2026-12-31) — 참돌고래는 알락돌고래보다 잰 박자로 차고 자주 구른다 · 남방긴수염고래는 뻣뻣한 통짜 몸이라 꼬리자루로만 느리게 치고 넓은 가슴지느러미를 크게 편다
+  common_dolphin: { f: [0.85, 1.35], a: 1, bout: [4.2, 0.68], roll: 22, fluke: 0.15, fin: [0.2, 0.16] }, southern_right_whale: { f: [0.2, 0.78], a: 0.9, bout: [14, 0.6], roll: 0, stiff: 0.45, fluke: 0.14, fin: [0.24, 0.12] },
   // 듀공 — 매너티처럼 느긋하지만 갈라진 꼬리(tail_1 관절)로 고래처럼 친다. 앞지느러미발은 방향만 잡는다
   dugong: { f: [0.3, 1.1], a: 0.9, bout: [9, 0.66], roll: 0, look: 0.2, stiff: 0.25, fluke: 0.13, fin: [0.2, 0.2] },
 };

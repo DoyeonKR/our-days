@@ -7,6 +7,7 @@
  *  ⚠ fishing.ts 와 물리는 값은 타입으로만 부른다 — 이 파일이 fishing.ts 를 값으로 부르면 순환이다. */
 import { FISH_BASE_CM, FISH_STAGE_SIZE, familyOf, speciesOf, type Grade } from "./aquarium.ts";
 import { GALAPAGOS_TIMED } from "./galapagos.ts";
+import { CAPE_KEY, CAPE_ON, CAPE_TIMED } from "./capefamilies.ts";
 
 /* ── 크기 ───────────────────────────────────────────── */
 
@@ -133,7 +134,7 @@ export type TimedFish = { species: string; spot: string; time?: FishTime; wx?: N
 /** 때 손님 — species 는 그 낚시터 계열의 품종이어야 한다(fishingworld.test). 이때가 아니면 낚시로는 다 큰 모습이 안 온다. */
 /** 이때만 오는 물고기 — 그 낚시터 pool 에 없는 계열(해파리 · 2026-11-13 4차의 열여덟). 시작 미끼보다 싸서 pool 에 넣으면 기본 무리가 1% 띠로 밀리거나,
  *  귀한 계열이 이미 많아 미끼 1% 규칙이 넘치는 낚시터에 둔 것들이다. 대개 어리게 잡혀 수조에서 큰다(rollCatch). */
-export const TIMED_ONLY: ReadonlySet<string> = new Set(["yujin", "polar_bear", "bottlenose_dolphin", "manatee", "dugong", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "sawshark", "walrus", "emperor_penguin", "beluga", "kappa", "chinstrap_penguin", "icefish", "clione", "sea_pig", "toothfish", "salp", "antarctic_urchin", "jellyfish", "lionfish", "blue_tang", "grouper", "sunfish", "butterflyfish", "boxfish", "barracuda", "dolphinfish", "goosefish", "saury", "mudskipper", "goby", "halfbeak", "hatchetfish", "lanternfish", "blobfish", "arapaima", "electric_eel", "sea_otter", "japanese_sea_lion", "steller_sea_lion", "orca", ...GALAPAGOS_TIMED.map((t) => t.species)]);
+export const TIMED_ONLY: ReadonlySet<string> = new Set(["yujin", "polar_bear", "bottlenose_dolphin", "manatee", "dugong", "minke_whale", "gray_whale", "humpback_whale", "sperm_whale", "blue_whale", "sawshark", "walrus", "emperor_penguin", "beluga", "kappa", "chinstrap_penguin", "icefish", "clione", "sea_pig", "toothfish", "salp", "antarctic_urchin", "jellyfish", "lionfish", "blue_tang", "grouper", "sunfish", "butterflyfish", "boxfish", "barracuda", "dolphinfish", "goosefish", "saury", "mudskipper", "goby", "halfbeak", "hatchetfish", "lanternfish", "blobfish", "arapaima", "electric_eel", "sea_otter", "japanese_sea_lion", "steller_sea_lion", "orca", ...GALAPAGOS_TIMED.map((t) => t.species), ...CAPE_TIMED.map((t) => t.species)]);
 export const TIMED_FISH: readonly TimedFish[] = [
   { species: "sweetfish", spot: "seomjin", always: true },
   { species: "crucian", spot: "dumulmeori", always: true },
@@ -221,6 +222,8 @@ export const TIMED_FISH: readonly TimedFish[] = [
   { species: "electric_eel", spot: "jungle", time: "night", side: true },
   // 갈라파고스 제도(2026-11-27) — 전설 · 신화 · 태초 대형종 때 손님 16종
   ...GALAPAGOS_TIMED.map((t): TimedFish => ({ ...t, spot: "galapagos", side: true })),
+  // 폴스만(2026-12-31) — 뭍에 오르는 짐승 · 고래 · 환도상어 · 조개낙지 여섯
+  ...CAPE_TIMED.map((t): TimedFish => ({ ...t, spot: CAPE_KEY, side: true })),
 ];
 /** 보름달 손님(2026-11-12 물때 · 달) [사용자: "보름달에만 오는 손님도 둡니다"] — 보름달이 뜬 밤에만 그 바다에 오는 이미 있는 품종.
  *  세 계열 다 그 낚시터 pool 에 없다 — 그래서 '보름달에만' 이 참말이다(해파리 · 별무리어처럼 대개 어리게 잡혀 수조에서 큰다).
@@ -281,6 +284,7 @@ export const BOSSES: readonly FishBoss[] = [
   { key: "byeol", spot: "starsea", name: "별을 삼킨 자", family: "astral", species: "genesis_fish", level: 34, difficulty: 6.6, chunk: 0.12, cm: 900, coins: 40000, story: "밤하늘의 별 하나가 사라진 날, 이 물고기가 처음 보였다.", art: "boss_byeol" },
   { key: "simyeon", spot: "abyss", name: "심연의 크라켄", family: "kraken", species: "kraken", level: 38, difficulty: 7.2, chunk: 0.11, cm: 1800, coins: 60000, story: "울릉분지 바닥에 산다는 전설. 줄이 내려간 만큼 무언가 끌어당긴다.", art: "boss_simyeon" },
   { key: "darwin", spot: "galapagos", name: "다윈의 청새치", family: "blue_marlin", species: "blue_marlin", level: 42, difficulty: 7.6, chunk: 0.105, cm: 460, coins: 80000, story: "갈라파고스 키커 록 앞바다를 호령하는 푸른 전설. 창 같은 주둥이로 파도를 가르며 떠오른다.", art: "boss_darwin" },
+  ...(CAPE_ON ? [{ key: "pokpung", spot: CAPE_KEY, name: "폭풍을 부르는 꼬리", family: "thresher_shark", species: "thresher_shark", level: 46, difficulty: 8, chunk: 0.1, cm: 760, coins: 100000, story: "옛 뱃사람들은 이곳을 폭풍의 곶이라 불렀다. 바람이 바뀌는 날, 몸보다 긴 낫 같은 꼬리가 먼저 파도를 가른다.", art: "boss_pokpung" }] : []),
 ];
 /** 각성한 주인(2026-11-12 낚시터 숙련도 ★5 — fishmastery.ts) — 그 낚시터 주인의 2단계. key 끝이 _awake, 기록은 fishPlus.awake(옛 앱은 모른다).
  *  더 세게(등급 +1 — 레이드 박자 · 필요한 타수가 같이 오른다) · 한 판에 덜 깎이게(조각 0.75배 — 토벌까지 판이 4분의 1 남짓 더) ·

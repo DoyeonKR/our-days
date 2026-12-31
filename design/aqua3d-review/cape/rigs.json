@@ -1,0 +1,170 @@
+{
+ "african_penguin": {
+  "bones": 20,
+  "texture": 1024
+ },
+ "argonaut": {
+  "bones": 48,
+  "texture": 1024
+ },
+ "basket_star": {
+  "bones": 181,
+  "texture": 512
+ },
+ "cape_rock_lobster": {
+  "bones": 50,
+  "texture": 512
+ },
+ "clawless_otter": {
+  "bones": 22,
+  "texture": 1024
+ },
+ "common_dolphin": {
+  "bones": 11,
+  "texture": 768
+ },
+ "elephant_seal": {
+  "bones": 22,
+  "texture": 1024
+ },
+ "fry_african_penguin": {
+  "bones": 20,
+  "texture": 1024
+ },
+ "fry_argonaut": {
+  "bones": 45,
+  "texture": 512
+ },
+ "fry_basket_star": {
+  "bones": 61,
+  "texture": 512
+ },
+ "fry_cape_rock_lobster": {
+  "bones": 46,
+  "texture": 512
+ },
+ "fry_clawless_otter": {
+  "bones": 22,
+  "texture": 1024
+ },
+ "fry_common_dolphin": {
+  "bones": 11,
+  "texture": 768
+ },
+ "fry_elephant_seal": {
+  "bones": 22,
+  "texture": 768
+ },
+ "fry_patchwork_cuttlefish": {
+  "bones": 70,
+  "texture": 512
+ },
+ "fry_puffadder_shyshark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "fry_pyjama_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "fry_red_roman": {
+  "bones": 10,
+  "texture": 512
+ },
+ "fry_sevengill_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "fry_southern_right_whale": {
+  "bones": 11,
+  "texture": 768
+ },
+ "fry_thresher_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "juv_african_penguin": {
+  "bones": 20,
+  "texture": 1024
+ },
+ "juv_argonaut": {
+  "bones": 48,
+  "texture": 1024
+ },
+ "juv_basket_star": {
+  "bones": 101,
+  "texture": 512
+ },
+ "juv_cape_rock_lobster": {
+  "bones": 50,
+  "texture": 512
+ },
+ "juv_clawless_otter": {
+  "bones": 22,
+  "texture": 1024
+ },
+ "juv_common_dolphin": {
+  "bones": 11,
+  "texture": 768
+ },
+ "juv_elephant_seal": {
+  "bones": 22,
+  "texture": 768
+ },
+ "juv_patchwork_cuttlefish": {
+  "bones": 70,
+  "texture": 1024
+ },
+ "juv_puffadder_shyshark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "juv_pyjama_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "juv_red_roman": {
+  "bones": 10,
+  "texture": 512
+ },
+ "juv_sevengill_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "juv_southern_right_whale": {
+  "bones": 11,
+  "texture": 768
+ },
+ "juv_thresher_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "patchwork_cuttlefish": {
+  "bones": 70,
+  "texture": 1024
+ },
+ "puffadder_shyshark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "pyjama_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "red_roman": {
+  "bones": 10,
+  "texture": 512
+ },
+ "sevengill_shark": {
+  "bones": 10,
+  "texture": 512
+ },
+ "southern_right_whale": {
+  "bones": 11,
+  "texture": 768
+ },
+ "thresher_shark": {
+  "bones": 10,
+  "texture": 512
+ }
+}

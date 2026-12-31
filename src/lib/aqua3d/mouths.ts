@@ -84,6 +84,9 @@ export const MOUTHS: Readonly<Record<string, MouthLook>> = {
   hammerhead: shark({ n: 13, h: 0.12, w: 0.85, hook: 0.4, back: 0.05, len: 0.06, low: 30 }),
   scalloped_hammerhead: shark({ n: 12, h: 0.12, w: 0.7, hook: 0.45, back: 0.05, len: 0.06, low: 30 }),
   leopard_shark: shark({ n: 16, h: 0.07, w: 0.8, hook: 0.2, back: 0.05, len: 0.06, low: 26, up: 7, bare: 0.002 }),
+  // 폴스만(2026-12-31) — 칠성상어 아랫니는 빗처럼 넓고, 환도상어는 입이 작다
+  sevengill_shark: shark({ n: 10, h: 0.11, w: 1.15, hook: 0.45, lower: 0.9 }), thresher_shark: shark({ n: 20, h: 0.07, w: 0.7, hook: 0.2, lower: 0.6, len: 0.045 }),
+  puffadder_shyshark: shark({ n: 22, h: 0.045, w: 0.6, lower: 0.8, len: 0.05, low: 24, up: 5, bare: 0 }), pyjama_shark: shark({ n: 20, h: 0.05, w: 0.6, lower: 0.8, len: 0.055, low: 24, up: 5, bare: 0 }),
   galapagos_shark: shark({ n: 13, h: 0.16, w: 0.9, hook: 0.12, lower: 0.45 }),
   blacktip_reef_shark: shark({ n: 12, h: 0.14, w: 0.7, hook: 0.25, lower: 0.4 }),
   whitetip_reef_shark: shark({ n: 18, h: 0.085, w: 0.65, hook: 0.2, lower: 0.6, back: 0.035, low: 28 }),
@@ -103,7 +106,9 @@ export const MOUTHS: Readonly<Record<string, MouthLook>> = {
   otter: beast(0.2, "molar", 3, { len: 0.05, drop: 0.012, gum: 0xc07a7c }),
   sea_otter: beast(0.15, "molar", 4, { len: 0.05, drop: 0.014, low: 34, gum: 0xb56f74 }), // 조개를 깨는 둥근 어금니
   walrus: { ...beast(0.1, "peg", 3, { len: 0.055, drop: 0.03, low: 24, up: 3, lip: 0x4a3530 }), teeth: both({ n: 4, from: 0.4, to: 0.85, h: 0.05, w: 1, shape: "peg" }) }, // 엄니는 몸에 있다
-  spotted_seal: seal({ len: 0.06, drop: 0.014 }),
+  spotted_seal: seal({ len: 0.06, drop: 0.014 }), elephant_seal: seal({ len: 0.07, low: 44 }),
+  clawless_otter: beast(0.17, "molar", 4, { len: 0.05, drop: 0.013, gum: 0xbb767a }), common_dolphin: whale(30, 0.026, 0.5, { len: 0.12, drop: 0.004, bow: 0.03, low: 28, up: 4 }),
+  southern_right_whale: baleen(0.24, 0x26262a, 0x4a4a4c, { len: 0.2 }),
   fur_seal: seal({}), galapagos_fur_seal: seal({}),
   steller_sea_lion: seal({ len: 0.085, low: 42 }), japanese_sea_lion: seal({ len: 0.08 }), galapagos_sea_lion: seal({ len: 0.08 }),
   // 다랑어 · 방어

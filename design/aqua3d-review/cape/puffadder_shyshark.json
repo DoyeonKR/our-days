@@ -1,0 +1,71 @@
+{
+  "key": "puffadder_shyshark",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/77062120",
+      "author": "David Welch",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/77061900",
+      "author": "David Welch",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/231708561",
+      "author": "Albert Kang",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/377188779",
+      "author": "Calla Vandehaar Johnsen",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/174067210",
+      "author": "Luke Goddard",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/141052948",
+      "author": "Carl du Preez",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/198133501",
+      "author": "Robin Fokker",
+      "license": "CC BY",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/10973001",
+      "author": "Peter Southwood",
+      "license": "CC BY-SA",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/178163352",
+      "author": "Luke Goddard",
+      "license": "CC BY-NC",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    6812,
+    5480,
+    2692
+  ],
+  "kb": [
+    120,
+    103,
+    70
+  ],
+  "builder": "node design/aqua3d-review/cape/capefish-build.mjs puffadder_shyshark",
+  "motion": "SHARK_CAT(anatomy.ts)"
+}

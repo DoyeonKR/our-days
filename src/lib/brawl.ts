@@ -14,17 +14,17 @@ import { SPOT_RIDERS } from "./spotfamilies.ts";
 const set = (s: string): ReadonlySet<string> => new Set(s.split(" "));
 /** 사냥꾼 표(PREDATORS)엔 없지만 무기가 있는 종 — 저절로 작은 물고기를 먹지는 않아도 싸우면 이빨 · 집게 · 부리로 죽인다 */
 const ALSO_ARMED = set("orca polar_bear tiger_shark silky_shark galapagos_shark whitetip_reef_shark blacktip_reef_shark scalloped_hammerhead goliath_grouper wahoo sailfish blue_marlin " +
-  "galapagos_sea_lion galapagos_fur_seal blue_ringed_octopus walrus pilot_whale sperm_whale bottlenose_dolphin spotted_dolphin beluga giant_trevally yellowfin_tuna amberjack toothfish sea_otter king_crab snow_crab ribbon_eel");
+  "galapagos_sea_lion galapagos_fur_seal blue_ringed_octopus walrus pilot_whale sperm_whale bottlenose_dolphin spotted_dolphin beluga giant_trevally yellowfin_tuna amberjack toothfish sea_otter king_crab snow_crab ribbon_eel common_dolphin pyjama_shark patchwork_cuttlefish");
 /** 이 종이 이기면 먹는다 */
 export const isArmed = (family: string): boolean => PREDATORS.has(family) || ALSO_ARMED.has(family);
 
 /** 무기의 세기 — 표에 없으면 무기 있는 종 1 · 순한 종 0.15 */
 const APEX = set("orca polar_bear great_white tiger_shark kraken");
-const STRONG = set("hammerhead scalloped_hammerhead blue_shark silky_shark galapagos_shark walrus steller_sea_lion japanese_sea_lion sperm_whale giant_squid alligator_gar goliath_grouper electric_eel");
+const STRONG = set("hammerhead scalloped_hammerhead blue_shark silky_shark galapagos_shark walrus steller_sea_lion japanese_sea_lion sperm_whale giant_squid alligator_gar goliath_grouper electric_eel elephant_seal thresher_shark sevengill_shark");
 /** 이빨은 없어도 꼬리 한 번이 무서운 큰 고래 */
-const TAILS = set("blue_whale humpback_whale brydes_whale gray_whale minke_whale");
+const TAILS = set("blue_whale humpback_whale brydes_whale gray_whale minke_whale southern_right_whale");
 /** 가시 · 등딱지 · 큰 몸 — 쉽게 안 죽는다 */
-const TOUGH = set("whale_shark megamouth manta porcupinefish leatherback_turtle loggerhead_turtle sea_turtle hawksbill_turtle sturgeon sansin_sturgeon marine_iguana napoleon_wrasse bumphead_parrotfish emperor_penguin");
+const TOUGH = set("whale_shark megamouth manta porcupinefish leatherback_turtle loggerhead_turtle sea_turtle hawksbill_turtle sturgeon sansin_sturgeon marine_iguana napoleon_wrasse bumphead_parrotfish emperor_penguin cape_rock_lobster");
 /** 길기만 하고 가는 몸 · 다리 길이까지 잰 몸 — 몸길이만큼 세지 않다 */
 const SLENDER = set("oarfish hairtail cutlassfish_pollock frilled_shark eel moray ribbon_eel gulper_eel electric_eel giant_squid kraken spotted_trumpetfish");
 export function armsOf(family: string): number {

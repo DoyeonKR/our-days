@@ -1,0 +1,161 @@
+{
+ "key": "common_dolphin",
+ "sources": [
+  {
+   "url": "https://www.inaturalist.org/photos/408741029",
+   "author": "chrisearley",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/460418713",
+   "author": "callumevans",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/460418745",
+   "author": "callumevans",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/477074681",
+   "author": "maurabarry",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/592719844",
+   "author": "radki",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/695928750",
+   "author": "mathieu_fr",
+   "license": "CC BY-NC 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/701008453",
+   "author": "inkasaur",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/747287676",
+   "author": "gavin_skeen",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://www.inaturalist.org/photos/747287687",
+   "author": "gavin_skeen",
+   "license": "CC BY 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_Dolphins_(23908268358).jpg",
+   "author": "Ed Dunens",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_Dolphins_(37712659496).jpg",
+   "author": "Ed Dunens",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_Dolphins_(37729202332).jpg",
+   "author": "Ed Dunens",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:CINMS_Common_Dolphins_(49518014407).jpg",
+   "author": "National Marine Sanctuaries",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Whales_304_(9070617162).jpg",
+   "author": "Gerry & Bonni",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Whales_217_(9070618954).jpg",
+   "author": "Gerry & Bonni",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Whales_177_(9070619906).jpg",
+   "author": "Gerry & Bonni",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Anim0918_-_Flickr_-_NOAA_Photo_Library.jpg",
+   "author": "Credit: NOAA NMFS.",
+   "license": "Public domain",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_Dolphins_at_Keurboomstrand.jpg",
+   "author": "Lisa3011",
+   "license": "CC BY-SA 3.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delphinus_capensis_by_OpenCage.jpg",
+   "author": "OpenCage",
+   "license": "CC BY-SA 2.5",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Long-beaked_dolphin_in_R%C3%A9union1.jpg",
+   "author": "Parchaco",
+   "license": "CC0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_dolphin_(Delphinus_delphis)_Sagres.jpg",
+   "author": "Charles J. Sharp",
+   "license": "CC BY-SA 4.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Surfin%27_(15737764128).jpg",
+   "author": "incidencematrix",
+   "license": "CC BY 2.0",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Delphinus_capensis.JPG",
+   "author": "Southwest Fisheries Science Center, NOAA Fisheries Service",
+   "license": "Public domain",
+   "use": "눈으로만"
+  },
+  {
+   "url": "https://commons.wikimedia.org/wiki/File:Common_dolphin_noaa.jpg",
+   "author": "NOAA NMFS",
+   "license": "Public domain",
+   "use": "눈으로만"
+  }
+ ],
+ "tris": [
+  7804,
+  7804,
+  2710
+ ],
+ "kb": [
+  109.6,
+  108.3,
+  56
+ ],
+ "builder": "node design/aqua3d-review/cape/cape-whales-build.mjs common_dolphin juv_common_dolphin fry_common_dolphin",
+ "motion": "cetaceanMotion(cetaceanmotion.ts) — FAMILY.common_dolphin"
+}

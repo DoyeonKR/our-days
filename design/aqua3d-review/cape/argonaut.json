@@ -1,0 +1,83 @@
+{
+  "key": "argonaut",
+  "sources": [
+    {
+      "url": "https://www.inaturalist.org/observations/109906238",
+      "author": "huanghuai",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/331468463",
+      "author": "Gabriel Jensen",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/348716264",
+      "author": "Melissa Foo",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/114594801",
+      "author": "nekoja_cowry",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/63683588",
+      "author": "Saryu Mae 前 朝琉",
+      "license": "CC BY 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Argonauta_argo_(YPM_IZ_058556).jpeg",
+      "author": "Eric A. Lazo-Wasem",
+      "license": "CC0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Argonauta_argo_15508744.jpg",
+      "author": "Di Turner",
+      "license": "CC0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/19162472",
+      "author": "mbartick",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/220706860",
+      "author": "Frank Krasovec",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/290812052",
+      "author": "xenomatt",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    },
+    {
+      "url": "https://www.inaturalist.org/observations/59937979",
+      "author": "mbartick",
+      "license": "CC BY-NC 4.0",
+      "use": "눈으로만"
+    }
+  ],
+  "tris": [
+    7870,
+    7348,
+    2310
+  ],
+  "kb": [
+    185.8,
+    165.7,
+    70.6
+  ],
+  "builder": "node design/aqua3d-review/cape/argonaut-build.mjs",
+  "motion": "argonautMotion (src/lib/aqua3d/argonautmotion.ts)"
+}
