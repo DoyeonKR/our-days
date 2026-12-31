@@ -6,6 +6,7 @@ import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
 import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit, smileOf } from "./figure.ts";
+import { caneGeo } from "./noelwear.ts";
 import { ANTIC_S, type Antic } from "../duelplay.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
 import { asset } from "../base.ts";
@@ -81,10 +82,12 @@ export class Hero {
       if (form.charm === "float") grip.as("paint").ball(0.015, 0xf2efe8, { p: [cx, cy, 0] }, 10).ball(0.0153, 0xc24a3d, { p: [cx, cy - 0.004, 0], s: [1, 0.72, 1] }, 10).rod([cx, cy + 0.012, 0], [cx, cy + 0.026, 0], 0.003, 0xc24a3d, 0.002, 5);
       else if (form.charm === "petal") { grip.as("paint").ball(0.0055, 0xe0b23a, { p: [cx, cy, 0] }, 8); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; grip.ball(0.0085, 0xf4b8c8, { p: [cx + Math.cos(a) * 0.011, cy + Math.sin(a) * 0.011, 0], s: [1, 1, 0.45] }, 8); } }
       else if (form.charm === "star") grip.as("metal").add(new T.OctahedronGeometry(0.015), 0xcda14a, { p: [cx, cy, 0], s: [1, 1.5, 0.5] }).add(new T.OctahedronGeometry(0.015), 0xcda14a, { p: [cx, cy, 0], s: [1.5, 1, 0.5] });
+      else if (form.charm === "cane") grip.as("paint").add(caneGeo([[0, -0.03], [0, -0.012], [0, 0.008], [0.004, 0.019], [0.014, 0.022], [0.021, 0.014], [0.021, 0.006]].map(([x, y]) => new T.Vector3(cx + x - 0.006, cy + y - 0.012, 0)), 0.0046, 5, 26, 8), "own");
+      else if (form.charm === "bulbs") { for (let i = 0; i < 9; i++) { const x = -0.262 + i * 0.072; grip.as("rubber").rod([x, -0.0165, 0], [x + 0.072, -0.0165 - 0.006 * (i % 2), 0], 0.0012, 0x1f3a2a, 0.0012, 4).as("paint").ball(0.0072, [0xd8402f, 0xf0c040, 0x3f8fd8, 0x58b060][i % 4], { p: [x, -0.026, 0], s: [0.8, 1.25, 0.8] }, 8); } grip.as("metal").ball(0.0105, 0xcda14a, { p: [cx, cy, 0] }, 10); }
       else for (let i = 0; i < 3; i++) grip.as("paint").ball(0.0095 - i * 0.002, 0xf7f3ee, { p: [cx, cy + 0.008 - i * 0.017, 0] }, 10); }
     grip.as(null); this.rod.add(mesh(grip));
     this.crank = mesh(new Kit().as("metal").rod([0, 0, 0.02], [0, 0, 0.06], 0.005, 0xb9b4a6).rod([0, 0, 0.06], [0, 0.052, 0.062], 0.0045, 0xb9b4a6).as("wood").ball(0.011, gripC, { p: [0, 0.052, 0.076], s: [1, 1, 1.4] }, 10)); this.crank.position.set(0.115, -0.075, 0); this.crank.visible = rs > 0; this.rod.add(this.crank);
-    const N = 18, R = 6; this.rodGeo = new T.BufferGeometry(); this.rodGeo.setAttribute("position", new T.BufferAttribute(new Float32Array((N + 1) * R * 3), 3)); const col = new Float32Array((N + 1) * R * 3), c = new T.Color(), idx: number[] = []; for (let i = 0; i <= N; i++) for (let j = 0; j < R; j++) { c.setHex(i % 5 === 1 ? ringC : i > 13 ? tipC : shaft); c.toArray(col, (i * R + j) * 3); if (i < N) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, b, a + R, b, b + R, a + R); } } this.rodGeo.setAttribute("color", new T.BufferAttribute(col, 3)); this.rodGeo.setIndex(idx); clad(this.rodGeo, "paint"); const rodMesh = new T.Mesh(this.rodGeo, m); rodMesh.frustumCulled = false; rodMesh.castShadow = true; this.rod.add(rodMesh); this.root.add(this.rod);
+    const N = 18, R = 6; this.rodGeo = new T.BufferGeometry(); this.rodGeo.setAttribute("position", new T.BufferAttribute(new Float32Array((N + 1) * R * 3), 3)); const col = new Float32Array((N + 1) * R * 3), c = new T.Color(), idx: number[] = []; for (let i = 0; i <= N; i++) for (let j = 0; j < R; j++) { c.setHex(form.stripe !== undefined ? ((i + j / R) % 2 < 1 ? form.stripe : shaft) : i % 5 === 1 ? ringC : i > 13 ? tipC : shaft); c.toArray(col, (i * R + j) * 3); if (i < N) { const a = i * R + j, b = i * R + (j + 1) % R; idx.push(a, b, a + R, b, b + R, a + R); } } this.rodGeo.setAttribute("color", new T.BufferAttribute(col, 3)); this.rodGeo.setIndex(idx); clad(this.rodGeo, "paint"); const rodMesh = new T.Mesh(this.rodGeo, m); rodMesh.frustumCulled = false; rodMesh.castShadow = true; this.rod.add(rodMesh); this.root.add(this.rod);
   }
   /** pull — 줄이 당기는 방향(주인공 좌표). dt 초 */
   update(o: HeroState, dt: number, pull: T.Vector3) {

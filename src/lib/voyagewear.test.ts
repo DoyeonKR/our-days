@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createIsland } from "./island.ts";
 import { closetOf, deedsOf, dressUp, isNewcomer, mateLook, noteTrip, outfitOf, voyageOf } from "./voyage.ts";
-import { BARE, DYES, HAIRS, LOOKS, SKINS, SLOTS, WEARS, dyesOf, fitting, hasWear, needMet, outfitFrom, sameOutfit, shuffle, wearId, wearOf, wearsOf, withBody, type Deeds, type Outfit } from "./voyagewear.ts";
+import { BARE, DYES, HAIRS, LOOKS, NOEL_WEARS, SKINS, SLOTS, WEARS, dyesOf, fitting, hasWear, isNoelLook, needMet, outfitFrom, sameOutfit, shuffle, wearId, wearOf, wearsOf, withBody, type Deeds, type Outfit } from "./voyagewear.ts";
 
 const T0 = Date.UTC(2026, 11, 16, 3);
 const isle = (coins = 60_000) => ({ ...createIsland("여행", null, T0), coins });
@@ -59,6 +59,7 @@ test("깨진 저장을 읽어도 차림이 되고, 안 산 옷은 입고 있지 
 // 2026-12-27 다시 고정: 칸마다 10가지 이상으로 늘리며(사용자 요청) 표가 52 → 101줄, 값 합이 438,850 → 771,550 이 됐다.
 // 예전 상한(60일)은 '한 달 남짓'이라는 뜻이었고 지금은 두 달 반(약 75일)이다 — 상한을 그냥 푼 게 아니라 새 합에 맞춰 60 ~ 90일로 다시 묶는다.
 // 2026-12-30: 새 옷 열둘(사용자 요청)로 101 → 113줄, 771,550 → 856,850(약 83일). 상한 · 하한은 그대로다.
+// 2026-12-31: 크리스마스 옷 스물일곱(사용자 요청)으로 113 → 140줄, 856,850 → 926,850(89.8일). 상한 90일은 그대로다 — 다음에 옷을 더할 땐 값을 다시 본다.
 // 첫날 한 벌(600 이하) · 새 섬의 150 하트 · 가장 비싼 한 벌(8일치 미만)은 그대로다.
 test("옷값 — 위 · 아래 · 신발 한 벌은 첫날 사고, 다 모으는 데는 대충 하는 커플이 두 달 반 안팎이다(하루 10,316 하트 · README §10.25)", () => {
   const total = WEARS.reduce((n, w) => n + w.price, 0); const first = (["top", "bottom", "shoes"] as const).reduce((n, s) => n + Math.min(...wearsOf(s).filter((w) => w.price > 0).map((w) => w.price)), 0); assert.ok(first <= 600, `${first}`); assert.ok(cheap.price <= 150, "새 섬의 하트 150 으로 하나는 바로 산다"); assert.ok(total / 10_316 > 60 && total / 10_316 < 90, `${(total / 10_316).toFixed(1)}일`); assert.ok(Math.max(...WEARS.map((w) => w.price)) < 10_316 * 8);
@@ -73,4 +74,10 @@ test("칸마다 고를 것이 열 가지 이상이고('안 입기' 빼고), 한 
 test("모르는 열쇠(새 옷을 모르는 옛 앱 · 지워진 옷)는 그 칸의 기본으로 돌아가고 나머지 칸은 그대로다", () => {
   const o = outfitFrom({ ...LOOKS[0].outfit, hat: ["없는모자", 0], back: ["cape2", 3] }, BARE.m); assert.equal(o.hat[0], BARE.m.hat[0]); assert.equal(o.back[0], BARE.m.back[0]); assert.deepEqual(o.top, LOOKS[0].outfit.top);
   for (const s of SLOTS) for (const w of wearsOf(s)) { const one = outfitFrom({ ...BARE.f, [s]: [w.key, w.dye ?? 0] }, BARE.m); assert.equal(one[s][0], w.key, wearId(w)); }
+});
+
+test("크리스마스 칸 — 옷 스물일곱 · 한 벌 다섯이 갈래를 넘어 모이고, 모두 조건 없이 산다(2026-12-31)", () => {
+  assert.equal(NOEL_WEARS.length, 27); assert.ok(NOEL_WEARS.every((w) => w.price > 0 && !w.need));
+  assert.deepEqual(LOOKS.filter((l) => isNoelLook(l.outfit)).map((l) => l.name), ["산타", "산타걸", "빨간 코 순록", "산타의 요정", "눈 오는 저녁"]);
+  for (const slot of ["hat", "face", "top", "vest", "bottom", "shoes", "back", "rod"]) assert.ok(NOEL_WEARS.some((w) => w.slot === slot), `${slot} 칸에 크리스마스 옷이 없다`);
 });

@@ -27,6 +27,7 @@ export const hullSide = (o: HullSpec, x: number, y: number, s: number) => { cons
 /** 칠 띠 하나 — to 위 끝(물높이 기준 숫자 · 뱃전에서 잰 깊이는 함수로). lap 은 겹쳐 댄 널판의 턱 */
 export type Band = { to: number | ((t: number) => number); tint: Tint; rows?: number; lap?: number };
 export const below = (o: HullSpec, d: number) => (t: number) => hullDeck(o, t) - d;
+/* 감긴 방향(2026-12-31): s > 0 쪽을 뒤집어야 앞면이 밖을 본다. 거꾸로면 법선이 배 안쪽으로 읽혀 칠 광택(matter.ts 의 coat)이 하늘빛을 통째로 비추고, 남색 · 빨강 뱃몸이 전부 허옇게 보인다(voyageboats.test 가 잰다) */
 /** 겉판 — 띠마다 따로 짜서 칠 경계가 칼같이 떨어지고, 꽁무니 판도 같은 띠로 막는다 */
 export function skin(k: Kit, o: HullSpec, bands: readonly Band[]) {
   const n = o.stations ?? 30, e = 0.004, at = new T.Vector3(), du = new T.Vector3(), da = new T.Vector3(), q = new T.Vector3(), put = (v: T.Vector3, p: readonly number[]) => v.set(p[0], p[1], p[2]); let lo: (t: number) => number = () => 0;
@@ -34,7 +35,7 @@ export function skin(k: Kit, o: HullSpec, bands: readonly Band[]) {
     const to = b.to, from = lo, hi = typeof to === "number" ? (t: number) => level(o, t, to) : (t: number) => level(o, t, to(t)), m = b.rows ?? 3;
     for (const s of [-1, 1]) { const pos: number[] = [], nor: number[] = [];
       for (let i = 0; i <= n; i++) { const t = i / n, a0 = Math.min(from(t), hi(t)), a1 = Math.max(a0, hi(t)); for (let j = 0; j <= m; j++) { const v = j / m, a = a0 + (a1 - a0) * v; put(at, hullAt(o, t, a, s)); put(du, hullAt(o, Math.min(1, t + e), a, s)).sub(put(q, hullAt(o, Math.max(0, t - e), a, s))); put(da, hullAt(o, t, Math.min(1, a + e), s)).sub(put(q, hullAt(o, t, Math.max(0.0001, a - e), s))); du.cross(da).normalize(); if (du.z * s < 0) du.negate(); at.addScaledVector(du, (b.lap ?? 0) * (1 - v)); pos.push(at.x, at.y, at.z); nor.push(du.x, du.y, du.z); } }
-      const g = geo(pos, weave(n + 1, m + 1)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); if (s < 0) flip(g); k.add(g, b.tint, { along: 0 }); }
+      const g = geo(pos, weave(n + 1, m + 1)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); if (s > 0) flip(g); k.add(g, b.tint, { along: 0 }); }
     { const pos: number[] = []; const a0 = Math.min(from(0), hi(0)), a1 = hi(0); for (let j = 0; j <= m * 2; j++) { const p = hullAt(o, 0, a0 + (a1 - a0) * j / m / 2, 1); pos.push(p[0], p[1], -p[2], p[0], p[1], p[2]); } k.add(smooth(geo(pos, weave(m * 2 + 1, 2))), b.tint, { along: 2 }); }
     lo = hi;
   }

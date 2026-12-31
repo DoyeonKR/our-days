@@ -108,20 +108,28 @@ export function groundAt(x: number, z: number): number { let h = DEEP; for (cons
 
 /** 능력치 — speed 최고 속도(m/s) · accel 가속 · turn 도는 빠르기(rad/s) · grip 미끄러짐을 잡는 힘 · hull 거친 물 · 부딪힘에 버티기(0~1) · hp 대포에 버티는 체력(2026-12-23 "비싼 배일수록 체력도 더 많아지는 구조" — 값 순서대로 오른다, 시험이 잠근다) ·
  *  boost 전력 질주 배율 · tank 전력 질주 시간(초) · radar 레이더에 보이는 거리 · sail 바람 덕(0~1) · len 배 길이 */
+/** 크리스마스 배 — 배 가게 카드에 표시를 단다 */
+export const NOEL_BOATS: ReadonlySet<string> = new Set(["snowman", "giftboat", "ginger", "sleigh", "treeship", "market"]);
 export type Boat = { key: string; name: string; level: number; price: number; speed: number; accel: number; turn: number; grip: number; hull: number; hp: number; boost: number; tank: number; radar: number; sail: number; len: number; line: string };
 export const BOATS: readonly Boat[] = [
   { key: "raft", name: "통나무 뗏목", level: 1, price: 0, speed: 9, accel: 3.2, turn: 1.05, grip: 1.1, hull: 0.12, hp: 100, boost: 1.45, tank: 3, radar: 90, sail: 0.35, len: 4.6, line: "노를 저어 나가는 첫 배" },
   { key: "duck", name: "오리배", level: 2, price: 300, speed: 10.5, accel: 3.8, turn: 1.25, grip: 1.3, hull: 0.17, hp: 108, boost: 1.5, tank: 3.2, radar: 105, sail: 0, len: 4.4, line: "발로 저어 가는 흰 오리. 바다에서도 씩씩해요" },
   { key: "rowboat", name: "나룻배", level: 4, price: 800, speed: 12, accel: 4.2, turn: 1.2, grip: 1.5, hull: 0.22, hp: 120, boost: 1.45, tank: 3.4, radar: 120, sail: 0.2, len: 5.6, line: "가볍고 잘 도는 나무배" },
+  { key: "snowman", name: "눈사람 배", level: 6, price: 1700, speed: 13.6, accel: 4.4, turn: 1.18, grip: 1.55, hull: 0.3, hp: 134, boost: 1.45, tank: 3.6, radar: 140, sail: 0, len: 5.2, line: "앞자리의 눈사람이 길을 봐 줘요" },
   { key: "tongtong", name: "통통배", level: 8, price: 3000, speed: 15.5, accel: 4.8, turn: 1.05, grip: 1.7, hull: 0.38, hp: 145, boost: 1.4, tank: 4, radar: 160, sail: 0, len: 7.6, line: "통통통, 작은 엔진이 달렸어요" },
+  { key: "giftboat", name: "선물 상자 배", level: 10, price: 4200, speed: 16.5, accel: 5.4, turn: 1.12, grip: 1.7, hull: 0.42, hp: 150, boost: 1.45, tank: 4.2, radar: 175, sail: 0, len: 6.4, line: "리본으로 꽁꽁 묶은 빨간 배달선" },
   { key: "rib", name: "구조 고무보트", level: 11, price: 5500, speed: 17.5, accel: 7.5, turn: 1.2, grip: 1.5, hull: 0.46, hp: 158, boost: 1.5, tank: 4.3, radar: 190, sail: 0, len: 6.2, line: "부딪혀도 통통. 작고 잽싼 주황 배" },
   { key: "fisher", name: "연안 낚싯배", level: 14, price: 9000, speed: 19, accel: 5.6, turn: 0.95, grip: 1.8, hull: 0.55, hp: 170, boost: 1.4, tank: 4.6, radar: 230, sail: 0, len: 10.5, line: "레이더가 멀리까지 보이는 진짜 낚싯배" /* 2026-12-21 — '어군탐지기'는 없는 기능이었다(지도에 물고기 떼가 안 나온다) */ },
+  { key: "ginger", name: "과자집 배", level: 17, price: 14000, speed: 20.5, accel: 5.6, turn: 1, grip: 1.9, hull: 0.58, hp: 180, boost: 1.45, tank: 5, radar: 240, sail: 0, len: 9.2, line: "생강 쿠키로 구워 설탕 옷을 입혔어요" },
   { key: "yacht", name: "바람 요트", level: 20, price: 20000, speed: 22, accel: 5, turn: 0.9, grip: 2, hull: 0.6, hp: 190, boost: 1.4, tank: 5.5, radar: 250, sail: 1, len: 12.5, line: "순풍을 타면 가장 멀리 미끄러져요" },
   { key: "catamaran", name: "쌍동 요트", level: 23, price: 28000, speed: 25, accel: 6, turn: 0.82, grip: 2.2, hull: 0.68, hp: 199, boost: 1.4, tank: 6, radar: 255, sail: 1, len: 13.5, line: "두 몸으로 파도를 가르는 넓은 요트" },
+  { key: "sleigh", name: "산타 썰매배", level: 25, price: 33000, speed: 28, accel: 8.4, turn: 1.12, grip: 1.7, hull: 0.69, hp: 209, boost: 1.5, tank: 5.5, radar: 258, sail: 0, len: 10, line: "순록 두 마리가 끄는 금빛 날의 썰매" },
   { key: "speed", name: "쾌속정", level: 27, price: 38000, speed: 31, accel: 11, turn: 1.25, grip: 1.25, hull: 0.5, hp: 215, boost: 1.5, tank: 5, radar: 260, sail: 0, len: 9.5, line: "파도를 박차고 날아올라요" },
   { key: "galleon", name: "세 돛 범선", level: 31, price: 50000, speed: 28, accel: 5.4, turn: 0.66, grip: 2.2, hull: 0.72, hp: 236, boost: 1.4, tank: 7, radar: 330, sail: 1, len: 24, line: "포문 열둘과 붉은 돛. 바다의 낭만이에요" },
+  { key: "treeship", name: "트리 돛배", level: 33, price: 56000, speed: 28.5, accel: 5.8, turn: 0.78, grip: 2.2, hull: 0.73, hp: 246, boost: 1.4, tank: 7, radar: 340, sail: 1, len: 15.4, line: "돛대가 통째로 크리스마스 트리예요. 밤에 제일 예뻐요" },
   { key: "explorer", name: "심해 탐사선", level: 34, price: 62000, speed: 29, accel: 6.4, turn: 0.72, grip: 2.2, hull: 0.9, hp: 255, boost: 1.35, tank: 7, radar: 460, sail: 0, len: 19, line: "폭풍에도 끄떡없고 레이더가 가장 멀리 봐요" },
   { key: "turtle", name: "거북선", level: 38, price: 88000, speed: 33, accel: 6.6, turn: 0.68, grip: 2.3, hull: 0.95, hp: 280, boost: 1.4, tank: 8, radar: 480, sail: 0.3, len: 22, line: "쇠 등딱지와 용머리. 어떤 파도에도 물러서지 않아요" },
+  { key: "market", name: "크리스마스 마켓 유람선", level: 40, price: 104000, speed: 35, accel: 6.7, turn: 0.64, grip: 2.3, hull: 0.97, hp: 290, boost: 1.4, tank: 8.5, radar: 500, sail: 0, len: 26, line: "가게 넷과 회전목마를 싣고 다니는 바다 위의 축제" },
   { key: "cruise", name: "크루즈", level: 42, price: 120000, speed: 37, accel: 6.8, turn: 0.6, grip: 2.4, hull: 1, hp: 300, boost: 1.35, tank: 9, radar: 520, sail: 0, len: 34, line: "바다 위의 호텔. 어디든 금방이에요" },
 ];
 export const boatOf = (key: string | null | undefined): Boat => BOATS.find((b) => b.key === key) ?? BOATS[0];

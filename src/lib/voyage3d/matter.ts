@@ -82,7 +82,7 @@ export function glassMat(opts: T.MeshStandardMaterialParameters, id: string): T.
   return m;
 }
 /** 불빛 — 칠한 색으로 빛난다. warm 이면 밤에 노란 불빛 쪽으로 */
-export const lit = (warm: number) => (s: Shader) => { s.fragmentShader = swap(s.fragmentShader, "#include <emissivemap_fragment>", `#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(vColor.rgb,vec3(1.,.62,.2),${warm.toFixed(2)})*(vM.w>8.5&&vM.w<9.5?uNight:1.);`); };
+export const lit = (warm: number) => (s: Shader) => { s.fragmentShader = swap(s.fragmentShader, "#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n{ vec3 lc=vColor.rgb; float hi=max(lc.r,max(lc.g,lc.b)),lo=min(lc.r,min(lc.g,lc.b)); /* coloured glass (red, green, blue) keeps its own colour, plain lamps turn warm */ float hue=step(.75*hi,hi-lo)*max(step(lc.r*1.2,max(lc.g,lc.b)),step(lc.g,lc.r*.12)); totalEmissiveRadiance*=mix(lc,vec3(1.,.62,.2),${warm.toFixed(2)}*(1.-hue)); }\ntotalEmissiveRadiance*=(vM.w>8.5&&vM.w<9.5?uNight:1.);`); };
 /** 땅 — 풀 · 바위 · 모래를 기울기로 가르고 두 크기의 결을 겹친다. 절벽은 벽면을 따라 칠한다(바닥 좌표로 칠하면 세로로 늘어진다) */
 export function groundMat(crag = false): T.MeshStandardMaterial {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, fog: false }); m.customProgramCacheKey = () => (crag ? "voy-crag" : "voy-ground");

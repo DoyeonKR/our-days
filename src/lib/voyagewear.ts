@@ -29,6 +29,15 @@ export const WEARS: readonly Wear[] = [
   W("back", "bag", "낚시 가방", 2500, 8), W("back", "tube", "튜브", 3500, 2), W("back", "trap", "통발", 5000), W("back", "cape", "망토", 14000, 2, { km: 30 }), W("back", "wing", "갈매기 날개", 32000, undefined, { found: 15 }), W("back", "kite", "방패연", 8500, 2),
   W("rod", "classic", "기본 낚싯대"), W("rod", "bamboo", "대나무 낚싯대", 3000), W("rod", "carbon", "카본 낚싯대", 20000), W("rod", "coral", "산호빛 낚싯대", 28000), W("rod", "gold", "황금 낚싯대", 80000, undefined, { lv: 27 }),
   W("rod", "reed", "갈대 낚싯대", 1200), W("rod", "ocean", "바다빛 낚싯대", 6000), W("rod", "cherry", "벚꽃 낚싯대", 12000), W("rod", "night", "밤하늘 낚싯대", 30000, undefined, { combo: 12 }), W("rod", "pearl", "진주 낚싯대", 48000, undefined, { lv: 22 }),
+  // 크리스마스(2026-12-31) — 물감 번호가 없는 것은 제 색이 정해져 있다(noelwear.ts OWN). 철이 지나도 그대로 살 수 있다
+  W("hat", "antler", "순록 뿔 머리띠", 1800, 10), W("hat", "muffs", "방울 귀마개", 1500, 11), W("hat", "wreath", "호랑가시 화관", 2400), W("hat", "elf", "요정 모자", 2200), W("hat", "treehat", "트리 모자", 2900), W("hat", "snowman", "눈사람 모자", 3000, 2), W("hat", "holly", "호랑가시 산타 모자", 2600),
+  W("face", "beard", "산타 수염", 2600), W("face", "rednose", "빨간 코", 600), W("face", "starry", "별 안경", 1400, 3),
+  W("top", "nordic", "눈꽃 스웨터", 2400, 2), W("top", "santagirl", "산타걸 윗옷", 3800), W("top", "deer", "순록 후드", 3000, 10), W("top", "elf", "요정 튜닉", 3000),
+  W("vest", "santa", "산타 코트", 6800), W("vest", "capelet", "산타걸 케이프", 3800),
+  W("bottom", "santapants", "산타 바지", 2400), W("bottom", "santaskirt", "산타걸 치마", 3200), W("bottom", "elftights", "요정 줄무늬 바지", 1600),
+  W("shoes", "santaboots", "산타 부츠", 2600), W("shoes", "elfshoe", "요정 신발", 1500), W("shoes", "deershoe", "순록 털슬리퍼", 1400, 10),
+  W("back", "sack", "선물 자루", 4200), W("back", "candy", "큰 지팡이 사탕", 2800), W("back", "garland", "크리스마스 리스", 2600),
+  W("rod", "candycane", "지팡이 사탕 낚싯대", 1700), W("rod", "tinsel", "꼬마전구 낚싯대", 2200),
 ];
 const BY = new Map(WEARS.map((w) => [`${w.slot}:${w.key}`, w]));
 export const wearOf = (slot: Slot, key: string): Wear => BY.get(`${slot}:${key}`) ?? WEARS.find((w) => w.slot === slot)!;
@@ -49,6 +58,10 @@ export const BARE: Record<Body, Outfit> = { m: naked("m", "short"), f: naked("f"
 /** 남자 ↔ 여자 — 옷은 그대로. 머리 모양은 손대지 않은 처음 머리일 때만 따라 바뀐다 */
 export const withBody = (o: Outfit, body: Body): Outfit => ({ ...o, body, hair: o.hair[0] === BARE[o.body].hair[0] ? [BARE[body].hair[0], o.hair[1]] : o.hair });
 /** 한 벌로 갖춰 입기 — 이름 붙은 차림. 마음에 드는 것에서 시작해 하나씩 바꾼다 */
+/** 크리스마스 옷 — 가게의 '크리스마스' 칸이 갈래를 넘어 이것만 모아 보여 준다(2026-12-31) */
+const NOEL = new Set(["hat:antler", "hat:muffs", "hat:wreath", "hat:elf", "hat:treehat", "hat:snowman", "hat:holly", "face:beard", "face:rednose", "face:starry", "top:nordic", "top:santagirl", "top:deer", "top:elf", "vest:santa", "vest:capelet", "bottom:santapants", "bottom:santaskirt", "bottom:elftights", "shoes:santaboots", "shoes:elfshoe", "shoes:deershoe", "back:sack", "back:candy", "back:garland", "rod:candycane", "rod:tinsel"]);
+export const isNoel = (w: Wear) => NOEL.has(`${w.slot}:${w.key}`), NOEL_WEARS: readonly Wear[] = WEARS.filter(isNoel);
+export const isNoelLook = (o: Outfit) => SLOTS.filter((s) => NOEL.has(`${s}:${o[s][0]}`)).length >= 2;
 export const LOOKS: readonly { name: string; outfit: Outfit }[] = [
   { name: "첫 출항", outfit: fit({ hair: "short", hat: "straw", face: "none", top: "stripe", vest: "life", bottom: "jeans", shoes: "boots", back: "none", rod: "classic" }, 1, { top: 11 }) }, { name: "바닷가 산책", outfit: fit({ hair: "bob", hat: "none", face: "none", top: "tee", vest: "life", bottom: "shorts", shoes: "sneaker", back: "none", rod: "classic" }, 0, { vest: 6, shoes: 11 }) }, { name: "동네 낚시", outfit: fit({ hair: "curl", hat: "cap", face: "round", top: "stripe", vest: "none", bottom: "jeans", shoes: "boots", back: "none", rod: "classic" }, 2, { hat: 8, top: 3, shoes: 8 }) }, { name: "여름 휴가", outfit: fit({ hair: "pony", hat: "straw", face: "none", top: "tee", vest: "none", bottom: "jeans", shoes: "sneaker", back: "none", rod: "classic" }, 1, { top: 2, bottom: 1 }) },
   { name: "비 오는 부두", outfit: fit({ hair: "short", hat: "rain", face: "none", top: "rain", vest: "none", bottom: "wader", shoes: "boots", back: "net", rod: "bamboo" }, 1, { bottom: 8 }) },
@@ -64,6 +77,11 @@ export const LOOKS: readonly { name: string; outfit: Outfit }[] = [
   { name: "첫눈 오는 날", outfit: fit({ hair: "wave", hat: "santa", face: "none", top: "sweat", vest: "duffle", bottom: "jeans", shoes: "snow", back: "none", rod: "cherry" }, 0, { shoes: 7 }) },
   { name: "야구장 가는 날", outfit: fit({ hair: "pony", hat: "cap", face: "none", top: "sweat", vest: "varsity", bottom: "camo", shoes: "hightop", back: "none", rod: "carbon" }, 1, { top: 11, hat: 1 }) },
   { name: "잠수 교실", outfit: fit({ hair: "buzz", hat: "none", face: "goggle", top: "rash", vest: "none", bottom: "shorts", shoes: "fins", back: "tube", rod: "ocean" }, 2, { bottom: 0, back: 3 }) },
+  { name: "산타", outfit: fit({ hair: "short", hat: "holly", face: "beard", top: "turtle", vest: "santa", bottom: "santapants", shoes: "santaboots", back: "sack", rod: "candycane" }, 1, { top: 11 }) },
+  { name: "산타걸", outfit: { ...fit({ hair: "long", hat: "holly", face: "none", top: "santagirl", vest: "capelet", bottom: "santaskirt", shoes: "santaboots", back: "none", rod: "candycane" }, 1, {}), body: "f" } },
+  { name: "빨간 코 순록", outfit: fit({ hair: "bob", hat: "antler", face: "rednose", top: "deer", vest: "none", bottom: "jogger", shoes: "deershoe", back: "garland", rod: "reed" }, 1, { hat: 10, top: 10, bottom: 10, shoes: 10 }) },
+  { name: "산타의 요정", outfit: fit({ hair: "short", hat: "elf", face: "none", top: "elf", vest: "none", bottom: "elftights", shoes: "elfshoe", back: "candy", rod: "tinsel" }, 0, {}) },
+  { name: "눈 오는 저녁", outfit: { ...fit({ hair: "bob", hat: "muffs", face: "none", top: "nordic", vest: "none", bottom: "skirt", shoes: "snow", back: "none", rod: "tinsel" }, 1, { hat: 11, top: 2, bottom: 1, shoes: 11 }), body: "f" } },
 ];
 /** 가진 것만으로 섞어 입기 — 몸은 그대로 둔다 */
 export function shuffle(o: Outfit, own: readonly string[], rnd: () => number): Outfit {

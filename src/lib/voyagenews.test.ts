@@ -17,6 +17,6 @@ test("늘어난 하트는 전부 화면에 적힌다 — 판 값 · 크기 · �
 test("레벨이 오르면 새로 열린 낚시터와 배만 알린다", () => {
   assert.deepEqual(openedSpots(5, 0), []);
   assert.ok(openedSpots(5, 1).every((s) => s.minLevel === 5));
-  assert.deepEqual(openedBoats(8, 5).map((b) => b.key), ["rowboat", "tongtong"]);
+  assert.deepEqual(openedBoats(8, 5).map((b) => b.key), ["rowboat", "snowman", "tongtong"]); // 2026-12-31: 눈사람 배(Lv.6)가 사이에 들어왔다
   assert.deepEqual(catchNews({ ok: false, reason: "x" }, 1), []);
 });

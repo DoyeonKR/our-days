@@ -8,7 +8,7 @@ import type { Draft, Mats } from "./boats.ts";
 export type Yard = { kits: () => B; hull: (k: Kit, o: HullSpec, bands: readonly Band[], c: { inner: Tint; cap: Tint; deck: Tint; wood?: Tint; wide?: number; capW?: number; th?: number; kind?: "paint" | "wood" }) => void; planks: (a: number, b: number, wide?: number) => Tint; sailGeo: (w: number, h: number, belly: number, top?: number) => T.BufferGeometry; bulbs: (b: B, from: P3, to: P3, n: number, sag: number, r?: number) => void };
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), PI = Math.PI;
 /** 굵기가 변하는 살 — 오리 목 · 용 목 · 뿔 · 꼬리. 가운데 면(z = 0)에 가까운 굽은 길을 따라 둥근 단면을 민다 */
-function limb(k: Kit, pts: readonly P3[], radii: readonly number[], tint: Tint, seg = 14, n = 22) {
+export function limb(k: Kit, pts: readonly P3[], radii: readonly number[], tint: Tint, seg = 14, n = 22) {
   if (k.coarse) { seg = Math.max(5, seg >> 1); n = Math.max(4, n >> 1); }
   const c = new T.CatmullRomCurve3(pts.map((p) => V(...p))), pos: number[] = [], idx: number[] = [], P = V(0, 0, 0), A = V(0, 0, 0), S = V(0, 0, 0), U = V(0, 0, 0), Z = V(0, 0, 1);
   for (let i = 0; i <= n; i++) { const u = i / n; c.getPoint(u, P); c.getTangent(u, A); S.copy(Z).addScaledVector(A, -A.z).normalize(); U.crossVectors(S, A); const f = u * (radii.length - 1), j = Math.min(radii.length - 2, Math.floor(f)), r = radii[j] + (radii[j + 1] - radii[j]) * (f - j); for (let q = 0; q < seg; q++) { const a = (q / seg) * PI * 2; pos.push(P.x + (S.x * Math.cos(a) + U.x * Math.sin(a)) * r, P.y + (S.y * Math.cos(a) + U.y * Math.sin(a)) * r, P.z + (S.z * Math.cos(a) + U.z * Math.sin(a)) * r); } }
@@ -16,7 +16,7 @@ function limb(k: Kit, pts: readonly P3[], radii: readonly number[], tint: Tint, 
   const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); k.add(g, tint); k.ball(radii[radii.length - 1], tint, { p: pts[pts.length - 1] }, seg);
 }
 /** 널을 나란히 깐 바닥 — 윗면이 y */
-const boards = (k: Kit, x0: number, x1: number, z: number, y: number, tints: readonly number[], wide = 0.17) => { k.as("wood"); const n = Math.round((z * 2) / wide); for (let i = 0; i < n; i++) k.box(x1 - x0, 0.03, wide * 0.94, tints[(i * 7) % tints.length], { p: [(x0 + x1) / 2, y - 0.015, -z + (i + 0.5) * ((z * 2) / n)] }); k.as(null); };
+export const boards = (k: Kit, x0: number, x1: number, z: number, y: number, tints: readonly number[], wide = 0.17) => { k.as("wood"); const n = Math.round((z * 2) / wide); for (let i = 0; i < n; i++) k.box(x1 - x0, 0.03, wide * 0.94, tints[(i * 7) % tints.length], { p: [(x0 + x1) / 2, y - 0.015, -z + (i + 0.5) * ((z * 2) / n)] }); k.as(null); };
 
 export const fleet = ({ kits, hull, planks, sailGeo, bulbs }: Yard): Record<string, (m: Mats) => Draft> => ({
   /* 오리배 — 호수 공원의 발로 젓는 흰 오리. 앞에 목과 머리, 양옆에 날개, 뒤에 꼬리 */

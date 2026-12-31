@@ -6,7 +6,8 @@ import { BARE, SLOTS, WEARS, wearId, wearsOf, type Outfit } from "./voyagewear.t
 
 /* 옷 표(voyagewear)의 물건마다 조각 코드(voyage3d/figure)에 실제 모양이 있는지 — 표에만 있고 모양이 없으면 기본 옷으로 보인다.
  * figure.ts 는 three 만 불러 node 에서 그대로 지을 수 있다(장면 · 바다 파일은 여기서 부르지 않는다). */
-const SRC = readFileSync(new URL("./voyage3d/figure.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+/* 바꾼 시험(2026-12-31): 크리스마스 옷의 모양은 noelwear.ts 에 있다 — 두 파일을 함께 읽는다 */
+const SRC = ["figure", "noelwear"].map((f) => readFileSync(new URL(`./voyage3d/${f}.ts`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 type Built = { index: { count: number } | null; attributes: { position: { count: number; array: ArrayLike<number> } } };
 /** 한 조각의 [삼각형 수, 모양 지문(좌표 절댓값의 합)] — 색만 다른 복제는 지문까지 같다 */
 const tris = (k: { build(): unknown }): [number, number] => { const g = k.build() as Built, p = g.attributes.position; let sum = 0; for (let i = 0; i < p.array.length; i++) { if (!Number.isFinite(p.array[i])) throw new Error("좌표가 숫자가 아니다"); sum += Math.abs(p.array[i]) * (1 + (i % 3)); } return [(g.index ? g.index.count : p.count) / 3, sum]; };

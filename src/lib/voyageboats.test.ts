@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as T from "three";
-import { BOATS } from "./voyage.ts";
+import { BOATS, NOEL_BOATS } from "./voyage.ts";
 import { makeBoat } from "./voyage3d/boats.ts";
 
 test("배마다 모는 자리 · 낚시 자리의 발밑이 갑판과 6cm 안으로 맞는다", () => {
@@ -41,3 +41,18 @@ test("뱃전 난간 — 내가 탄 배는 뱃전별 덩어리로 따로(잡은 �
     assert.ok(near.rails.every((m) => m!.parent === near.root && m!.material === (near.root.children[0] as T.Mesh).material), `${b.key}: 뱃몸과 같은 재질(새 셰이더 없음)`);
   }
 });
+
+test("배의 면은 모두 바깥을 본다 — 감긴 방향이 법선과 어긋나면 칠한 뱃몸이 하늘빛을 뒤집어써 허옇게 뜬다(2026-12-31)", () => {
+  const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), N = new T.Vector3(), M = new T.Vector3();
+  for (const b of BOATS) for (const far of [false, true]) {
+    const g = (makeBoat(b.key, far).root.children[0] as T.Mesh).geometry, p = g.attributes.position, n = g.attributes.normal, ix = g.index; let all = 0, bad = 0;
+    for (let i = 0; i < (ix ?? p).count; i += 3) {
+      const [i0, i1, i2] = [0, 1, 2].map((j) => ix ? ix.getX(i + j) : i + j); A.fromBufferAttribute(p, i0); B.fromBufferAttribute(p, i1); C.fromBufferAttribute(p, i2);
+      N.copy(B).sub(A).cross(C.sub(A)); const area = N.length() / 2; if (area < 1e-7) continue;
+      M.fromBufferAttribute(n, i0).add(B.fromBufferAttribute(n, i1)).add(C.fromBufferAttribute(n, i2)); all += area; if (N.dot(M) < 0) bad += area;
+    }
+    assert.ok(bad / all < 0.02, `${b.key}${far ? " (먼 배)" : ""}: 뒤집힌 면 ${(bad / all * 100).toFixed(1)}%`);
+  }
+});
+
+test("크리스마스 배 여섯 척이 모두 배 표에 있다", () => { assert.equal(NOEL_BOATS.size, 6); for (const k of NOEL_BOATS) assert.ok(BOATS.some((b) => b.key === k), k); });

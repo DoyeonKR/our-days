@@ -33,7 +33,7 @@ test("튼튼한 배는 높은 물결에 덜 느려진다", () => {
   const ratio = (k: string) => { const v = (amp: number) => speedOf(drive(k, startSail({ x: 0, z: 0, heading: 0 }, boatOf(k)), 12, () => ({ steer: 0, gas: 1, boost: false }), { ground: () => -26, amp })); return v(2.2) / v(0.5); };
   assert.ok(ratio("raft") < 0.75); assert.ok(ratio("explorer") > 0.93);
 });
-test("부딪히면 튕겨 나오고 땅에 올라서지 않는다 — 열세 배 모두", () => {
+test("부딪히면 튕겨 나오고 땅에 올라서지 않는다 — 열아홉 배 모두", () => {
   for (const b of BOATS) for (const key of ["ocean", "pond", "harbor"]) {
     const p = placeOf(key)!; let s = startSail({ x: p.x + p.r + 160, z: p.z + 12, heading: Math.PI }, b), hit = false;
     for (let t = 0; t < 40; t += 1 / 60) { s = stepSail(s, { steer: 0, gas: 1, boost: true }, b, sea({ t }), 1 / 60); hit ||= s.crash > 0; assert.ok(Number.isFinite(s.x + s.z + s.y)); }

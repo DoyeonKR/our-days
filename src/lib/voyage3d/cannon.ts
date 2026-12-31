@@ -10,6 +10,7 @@ export const GUN_AT: Record<string, readonly [number, number, number, number]> =
   raft: [1.25, 0.3, 0, 0.5], rowboat: [1.8, 0.56, 0, 0.46], tongtong: [2.55, 0.97, 0, 0.6], fisher: [3.3, 1.36, 0, 0.75],
   yacht: [4.55, 1.34, 0, 0.75], speed: [3.05, 1.57, 0, 0.62], explorer: [8.45, 3.13, 0, 1.05], cruise: [13.7, 4.53, 0, 1.4],
   duck: [1.3, 0.86, 0.66, 0.36], rib: [1.95, 0.47, 0, 0.5], catamaran: [3.75, 1.43, 0, 0.75], galleon: [8.1, 2.5, 1.15, 0.95], turtle: [6.2, 5.6, 0, 1],
+  snowman: [0.35, 0.8, 0.95, 0.36], giftboat: [2.45, 0.7, 0, 0.5], ginger: [3.25, 0.97, 0, 0.62], sleigh: [4.2, 0.87, 0.06, 0.45], treeship: [5.35, 1.65, 0.75, 0.8], market: [10, 2.4, 0, 1.05],
 };
 let shared: T.MeshStandardMaterial | null = null;
 /* the same dressed surface as the boats (wood grain, worn metal, glossy paint, sea haze) - one program for every gun */

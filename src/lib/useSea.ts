@@ -313,7 +313,7 @@ export function useSea({ on, nick, self, peers, onHear, onDuel, onSurge, onShot,
     function fake(n: number, w?: string) {
       window.clearInterval(fakeT); for (const k of [...map.keys()]) if (k.startsWith("zz")) map.delete(k);
       const me = selfRef.current(); if (!me || n <= 0) { publish(); return; }
-      const boats = ["raft", "rowboat", "tongtong", "fisher", "yacht", "speed", "explorer", "cruise", "duck", "rib", "catamaran", "galleon", "turtle"], cx = me.pos.x, cz = me.pos.z, h0 = me.pos.h, t0 = Date.now();
+      const boats = ["raft", "rowboat", "tongtong", "fisher", "yacht", "speed", "explorer", "cruise", "duck", "rib", "catamaran", "galleon", "turtle", "snowman", "giftboat", "ginger", "sleigh", "treeship", "market"], cx = me.pos.x, cz = me.pos.z, h0 = me.pos.h, t0 = Date.now();
       const at = (i: number, t: number): Pos => { const r = 28 + i * 22, w = (i % 2 ? 1 : -1) * (4 + i) / r, a = h0 + i * 0.5 + w * t; return { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, h: a + Math.sign(w) * Math.PI / 2, v: i % 3 === 2 ? 0 : Math.abs(w) * r }; };
       for (let i = 0; i < n; i++) {
         const t = `zz${String(i).padStart(6, "0")}`, p = at(i, 0), look = me.look;

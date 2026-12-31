@@ -2,6 +2,7 @@
 import * as T from "three";
 import { gunMount } from "./cannon.ts";
 import { fleet } from "./fleet.ts";
+import { noel } from "./noel.ts";
 import { SOUND, shattered, torn, wrecked, type Hulk, type WreckU } from "./wreck.ts";
 import { boatOf } from "../voyage.ts";
 import { Kit, clad, hullDeck, hullGeo, solid, type HullSpec, type Tint } from "./kit.ts";
@@ -168,9 +169,10 @@ export function furlSails(m: Pick<BoatModel, "key" | "sails">, f: number) {
 }
 const RAFT_REEF = [1.2, 1.5] as const;
 Object.assign(MAKE, fleet({ kits, hull, planks, sailGeo, bulbs }));
+Object.assign(MAKE, noel({ kits, hull, planks, sailGeo, bulbs }));
 /** 돛 — 해를 등지면 천이 환하게 비친다. 밤엔 뒤에 건 등불도 천을 물들인다(2026-12-31 — 등불 쪽을 보는 주름만 노랗고 나머지는 잿빛이었다) */
 const sheer = (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 e=normalize(vWp-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uSun*(1.-uNight)*(1.-uCover*.7)*(.05+.3*pow(max(dot(e,uDir),0.),2.)); }\n#if NUM_POINT_LIGHTS > 0\n{ vec3 d=pointLights[0].position+vViewPosition; totalEmissiveRadiance+=diffuseColor.rgb*pointLights[0].color*.011/(.22+dot(d,d)); }\n#endif"); };
-export type Mats = { solid: T.Material; cloth: (c: number) => T.Material };
+export type Mats = { solid: T.Material; glow: T.Material; cloth: (c: number) => T.Material };
 /** 배의 재질 넷 — 이름이 곧 셰이더 이름이다. 부서진 배(wreck.ts)는 제 구멍 자리를 든 한 벌을 따로 갖는다 */
 const SKIN: Record<string, (u: WreckU, c?: number) => T.MeshStandardMaterial> = {
   boat: (u) => named("boat", dress(solid({ side: T.DoubleSide, emissive: 0xffc98a, emissiveIntensity: 0 }), "boat", wrecked(u, lit(0)))),
@@ -180,7 +182,7 @@ const SKIN: Record<string, (u: WreckU, c?: number) => T.MeshStandardMaterial> = 
 };
 const named = (n: string, m: T.MeshStandardMaterial) => { m.name = n; return m; };
 /** 부러진 널의 색 — 겉칠 · 속살 */
-const CHIPS: Record<string, Hulk["chips"]> = { raft: [0x93673f, 0xd8b384], rowboat: [0x3f8378, 0xc39461], tongtong: [0x2d6a9c, 0xc9a070], fisher: [0xf0ede4, 0xb98a58], yacht: [0xf7f7f4, 0xc9a06c], speed: [0xf4f6f8, 0x9aa1a6], explorer: [0xe8762f, 0x8c9298], cruise: [0xf4f6f8, 0x8c9298], duck: [0xfaf8f2, 0xf7d65c], rib: [0xe8602a, 0x3b434b], catamaran: [0xf8f8f5, 0x1e6f7d], galleon: [0x5e3c22, 0xb98a58], turtle: [0xa33a2c, 0xb98a58] };
+const CHIPS: Record<string, Hulk["chips"]> = { raft: [0x93673f, 0xd8b384], rowboat: [0x3f8378, 0xc39461], tongtong: [0x2d6a9c, 0xc9a070], fisher: [0xf0ede4, 0xb98a58], yacht: [0xf7f7f4, 0xc9a06c], speed: [0xf4f6f8, 0x9aa1a6], explorer: [0xe8762f, 0x8c9298], cruise: [0xf4f6f8, 0x8c9298], duck: [0xfaf8f2, 0xf7d65c], rib: [0xe8602a, 0x3b434b], catamaran: [0xf8f8f5, 0x1e6f7d], galleon: [0x5e3c22, 0xb98a58], turtle: [0xa33a2c, 0xb98a58], snowman: [0x3f86b5, 0xf5f8fb], giftboat: [0xbf2430, 0xd9a93e], ginger: [0xb9753a, 0xf5f8fb], sleigh: [0xa91f29, 0xd9a93e], treeship: [0x17492f, 0xb98a58], market: [0x9c202a, 0xf6efe2] };
 /** 뱃머리에서 잰 각 a 쪽 뱃전 — 선체 모양을 알면 뱃전선에서 그 각에 가장 가까운 점, 모르면 길이와 폭의 타원 */
 function rimOf(d: Draft, len: number): Hulk["edge"] {
   const o = d.hull; if (!o) { const y = d.rim ?? 0.3; return (a, out) => { const c = Math.cos(a), n = Math.sin(a), r = 0.93 / Math.hypot(c / (len / 2), n / (d.beam / 2)); return out.set(c * r, y, n * r); }; }
@@ -194,7 +196,7 @@ export function makeBoat(key: string, far = false): BoatModel {
   coarse = far ? COARSE : 0;
   const spec = boatOf(key), mat = SKIN.boat(SOUND), glow = SKIN["boat-glow"](SOUND), glass = SKIN["boat-glass"](SOUND);
   // 밤엔 배에 켠 등이 제 몸을 비춘다 — 색은 살리고 위쪽일수록 밝게
-  const d = MAKE[spec.key]({ solid: mat, cloth: (c) => SKIN.sail(SOUND, c) }), root = new T.Group(); root.name = `boat-${spec.key}`;
+  const d = MAKE[spec.key]({ solid: mat, glow, cloth: (c) => SKIN.sail(SOUND, c) }), root = new T.Group(); root.name = `boat-${spec.key}`;
   for (const [kit, m, shadow] of [[d.b.solid, mat, true], [d.b.glow, glow, false], [d.b.glass, glass, false]] as const) if (!kit.empty()) { const x = kit.mesh(m); x.castShadow = shadow; x.receiveShadow = shadow; root.add(x); }
   for (const x of d.extra ?? []) { x.castShadow = true; x.receiveShadow = true; root.add(x); }
   const railM = [0, 1].map((i) => { const kit = d.b.rail?.[i]; if (!kit || kit.empty()) return null; const x = kit.mesh(mat); x.name = "rail"; x.castShadow = true; x.receiveShadow = true; root.add(x); return x; });
