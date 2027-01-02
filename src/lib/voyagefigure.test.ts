@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ARM, LEG, ROD_FORM, RODS, armKits, headKit, smileOf, legKits, torsoKit } from "./voyage3d/figure.ts";
+import { MeshStandardMaterial, Object3D, Vector3 } from "three";
+import { Drape, HIP_Y } from "./voyage3d/drape.ts";
+import { ARM, LEG, ROD_FORM, RODS, armKits, drapesOf, headKit, smileOf, legKits, torsoKit } from "./voyage3d/figure.ts";
 import { BARE, SLOTS, WEARS, wearId, wearsOf, type Outfit } from "./voyagewear.ts";
 
 /* 옷 표(voyagewear)의 물건마다 조각 코드(voyage3d/figure)에 실제 모양이 있는지 — 표에만 있고 모양이 없으면 기본 옷으로 보인다.
  * figure.ts 는 three 만 불러 node 에서 그대로 지을 수 있다(장면 · 바다 파일은 여기서 부르지 않는다). */
-/* 바꾼 시험(2026-12-31): 크리스마스 옷의 모양은 noelwear.ts 에 있다 — 두 파일을 함께 읽는다 */
-const SRC = ["figure", "noelwear"].map((f) => readFileSync(new URL(`./voyage3d/${f}.ts`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+/* 바꾼 시험(2026-12-31): 크리스마스 옷의 모양은 noelwear.ts 에 있다 — 두 파일을 함께 읽는다.
+ * 바꾼 시험(2027-01-01): 연말 파티 옷은 galawear.ts, 긴 치마 · 코트 자락은 다리 조각이 아니라 한 폭 천(drape.ts)이다 — 삼각형 수와 모양 지문에 그 천도 넣는다 */
+const SRC = ["figure", "noelwear", "galawear"].map((f) => readFileSync(new URL(`./voyage3d/${f}.ts`, import.meta.url), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+const CLOTH = new MeshStandardMaterial();
 type Built = { index: { count: number } | null; attributes: { position: { count: number; array: ArrayLike<number> } } };
 /** 한 조각의 [삼각형 수, 모양 지문(좌표 절댓값의 합)] — 색만 다른 복제는 지문까지 같다 */
 const tris = (k: { build(): unknown }): [number, number] => { const g = k.build() as Built, p = g.attributes.position; let sum = 0; for (let i = 0; i < p.array.length; i++) { if (!Number.isFinite(p.array[i])) throw new Error("좌표가 숫자가 아니다"); sum += Math.abs(p.array[i]) * (1 + (i % 3)); } return [(g.index ? g.index.count : p.count) / 3, sum]; };
-const shape = (o: Outfit): [number, number] => { const parts = [tris(headKit(o).head), tris(torsoKit(o))]; for (const s of [1, -1] as const) { const a = armKits(o, s), l = legKits(o, s); parts.push(tris(a.up), tris(a.low), tris(a.hand), tris(l.up), tris(l.low), tris(l.foot)); } return [parts.reduce((n, q) => n + q[0], 0), Math.round(parts.reduce((n, q) => n + q[1], 0) * 1e4)]; };
+const shape = (o: Outfit): [number, number] => { const parts = [tris(headKit(o).head), tris(torsoKit(o))]; for (const s of [1, -1] as const) { const a = armKits(o, s), l = legKits(o, s); parts.push(tris(a.up), tris(a.low), tris(a.hand), tris(l.up), tris(l.low), tris(l.foot)); } for (const d of drapesOf(o)) { const g = new Drape(d, CLOTH).mesh.geometry; parts.push(tris({ build: () => g })); } return [parts.reduce((n, q) => n + q[0], 0), Math.round(parts.reduce((n, q) => n + q[1], 0) * 1e4)]; };
 const total = (o: Outfit): number => shape(o)[0];
 /** 따로 가지가 없어도 되는 것 — 그 칸의 기본 모양으로 그려지는 옷 */
 const DEFAULT_SHAPE = new Set(["top:tee", "bottom:jeans", "shoes:sneaker", "hair:short", "face:round"]);
@@ -85,4 +89,25 @@ test("웃는 얼굴 — 입꼬리 · 볼만 움직이고 눈 · 턱 · 머리카
     smile(0); for (let i = 0; i < rest.length; i++) assert.ok(Math.abs(P.array[i] - rest[i]) < 1e-6);
   }
   const hero = readFileSync(new URL("./voyage3d/hero.ts", import.meta.url), "utf8"); assert.ok(hero.includes("const wink = hit > 0.3 || (t % 4.1) < 0.13;"), "기쁠 때 눈을 감지 않는다");
+});
+
+/* 한 폭 천(2027-01-01) — 다리를 관절 셋(엉덩이 · 무릎 · 발목)으로 세우고 그 위에 드리운다 */
+type Stance = { name: string; body: readonly [x: number, y: number, pitch: number]; legs: readonly (readonly [hip: readonly number[], knee: readonly number[], foot: readonly number[]])[] };
+const leg = (x: number, y: number, z: number, t1: number, t2: number) => { const k = [x + Math.sin(t1) * LEG.up, y - Math.cos(t1) * LEG.up, z] as const; return [[x, y, z], k, [k[0] + Math.sin(t2) * LEG.low, k[1] - Math.cos(t2) * LEG.low, z]] as const; };
+const STANCES: readonly Stance[] = [
+  { name: "서기", body: [0, 0.962, 0], legs: [leg(0, 0.922, 0.088, 0, 0), leg(0, 0.922, -0.088, 0, 0)] },
+  { name: "걸음을 벌리고 서기", body: [0, 0.94, 0], legs: [leg(0, 0.9, 0.088, 0.34, 0.02), leg(0, 0.9, -0.088, 0.02, -0.5)] },
+  { name: "노 젓는 자리에 앉기", body: [0, 0.42, 0], legs: [leg(0, 0.38, 0.088, 1.5, 0.5), leg(0, 0.38, -0.088, 1.5, 0.5)] },
+];
+const poseOf = (s: Stance) => { const at = (p: readonly number[]) => { const o = new Object3D(); o.position.set(p[0], p[1], p[2]); return o; }, body = new Object3D(); body.position.set(s.body[0], s.body[1], 0); body.rotation.z = s.body[2]; body.updateMatrix(); return { body, legs: s.legs.map((l) => ({ up: at(l[0]), low: at(l[1]), end: at(l[2]), l1: LEG.up, l2: LEG.low })) }; };
+test("긴 치마와 코트 자락은 두 다리를 함께 감싸는 한 폭이다 — 서고 · 벌리고 · 앉아도 허벅지가 앞으로 비집고 나오지 않고, 갈라지지 않고, 갑판 아래로 내려가지 않는다(2027-01-01)", () => {
+  for (const b of ["m", "f"] as const) for (const [name, o] of [["gownskirt", { bottom: ["gownskirt", 0] }], ["maxi", { bottom: ["maxi", 0] }], ["santaskirt", { bottom: ["santaskirt", 0] }], ["longcoat", { vest: ["longcoat", 11], bottom: ["slacks", 0] }]] as const) { const spec = drapesOf({ ...BARE[b], ...o } as Outfit).at(-1)!, d = new Drape(spec, CLOTH), rows = spec.rows, pos = d.mesh.geometry.attributes.position, m = pos.count / rows.length; assert.equal(Number.isInteger(m), true);
+    for (const st of STANCES) { const { body, legs } = poseOf(st), id = `${b} ${name} ${st.name}`; for (let i = 0; i < 40; i++) d.lay(body, legs, i * 0.05, 0.05); const P = (i: number, j: number) => new Vector3().fromBufferAttribute(pos, i * m + j);
+      for (let i = 0; i < pos.count; i++) assert.ok(Number.isFinite(pos.getX(i)) && pos.getY(i) >= 0.0119, `${id} 점 ${i}`);
+      // 한 줄 안에서 이웃한 점이 벌어지지 않는다(두 폭으로 갈라지면 가운데가 뛴다)
+      for (let i = 0; i < rows.length; i++) for (let j = 1; j < m; j++) assert.ok(P(i, j).distanceTo(P(i, j - 1)) < 0.13, `${id} 줄 ${i} 가 갈라졌다`);
+      // 다리 앞쪽으로 허벅지 · 정강이 굵기(7cm)만큼 나간 자리보다 천이 더 앞에 있다
+      for (let i = 0; i < rows.length; i++) { const s = rows[i].s; if (s < 0.14 || s > rows.at(-1)!.s || rows[i].k !== 0) continue; for (const [q, l] of st.legs.entries()) { const hip = new Vector3(...(l[0] as [number, number, number])), knee = new Vector3(...(l[1] as [number, number, number])), foot = new Vector3(...(l[2] as [number, number, number])), up = s < LEG.up, dir = (up ? knee.clone().sub(hip) : foot.clone().sub(knee)).normalize(), c = (up ? hip : knee).clone().addScaledVector(dir, up ? s : s - LEG.up), front = new Vector3(-dir.y, dir.x, 0); let far = -1; for (let j = 0; j < m; j++) { const v = P(i, j).sub(c); if (Math.abs(v.z) < 0.05) far = Math.max(far, v.dot(front)); } assert.ok(far > 0.07, `${id} 줄 ${i} 다리 ${q}: 천이 ${far.toFixed(3)}m 앞`); } }
+    } }
+  assert.equal(HIP_Y, -0.04);
 });

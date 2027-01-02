@@ -5,7 +5,8 @@ import { untoned } from "./post.ts";
 import type { RoundPhase } from "../voyageround.ts";
 import type { HelmPose } from "./boats.ts";
 import type { Outfit } from "../voyagewear.ts";
-import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, headKit, legKits, torsoKit, smileOf } from "./figure.ts";
+import { ARM, HIP, LEG, NECK, RODS, ROD_FORM, SHOULDER, armKits, drapesOf, headKit, legKits, torsoKit, smileOf } from "./figure.ts";
+import { Drape } from "./drape.ts";
 import { caneGeo } from "./noelwear.ts";
 import { ANTIC_S, type Antic } from "../duelplay.ts";
 import { EMOTE_S, type EmoteKey } from "../seaemotes.ts";
@@ -63,6 +64,8 @@ export class Hero {
   /** 물고기 들기 때 머리 위에 드는 그림(늘 사진기를 본다) */
   private card = untoned(new T.Sprite(new T.SpriteMaterial({ transparent: true, alphaTest: 0.2, toneMapped: false, depthWrite: false })));
   private mouth: T.Mesh; private smile: (k: number) => void; private smileK = 0; private eyes: T.Mesh; private lids: T.Mesh;
+  /** 긴 치마 · 코트 자락 — 두 다리를 함께 감싸는 한 폭(drape.ts) */
+  private drapes: Drape[];
   /** 어깨 관절이 벌어진 정도 */
   private wide: number;
   constructor(look: Outfit, m: T.Material) {
@@ -70,7 +73,7 @@ export class Hero {
     const mesh = (k: Kit) => { const x = k.mesh(m); x.castShadow = true; x.receiveShadow = true; return x; }, h = headKit(look);
     this.body.add(mesh(torsoKit(look)), this.head); this.head.position.set(0.0, NECK, 0); const face = mesh(h.head); this.head.add(face, (this.eyes = mesh(h.eyes)), (this.lids = mesh(h.lids)), (this.mouth = mesh(h.mouth))); this.smile = smileOf([face.geometry, this.mouth.geometry]);
     const limb = (a: Kit, b: Kit, e: Kit, l1: number, l2: number): Limb => { const l = { up: mesh(a), low: mesh(b), end: mesh(e), l1, l2 }; this.root.add(l.up, l.low, l.end); return l; };
-    this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.root.add(this.body); this.card.visible = false; this.card.renderOrder = 2; this.root.add(this.card);
+    this.arms = ([1, -1] as const).map((s) => { const k = armKits(look, s); return limb(k.up, k.low, k.hand, ARM.up, ARM.low + ARM.palm); }); this.legs = ([1, -1] as const).map((s) => { const k = legKits(look, s); return limb(k.up, k.low, k.foot, LEG.up, LEG.low); }); this.drapes = drapesOf(look).map((d) => new Drape(d, m)); for (const d of this.drapes) this.root.add(d.mesh); this.root.add(this.body); this.card.visible = false; this.card.renderOrder = 2; this.root.add(this.card);
     // 낚싯대 — 손잡이 · 릴은 그대로, 대는 매 프레임 휜다
     const [ringC, shaft, tipC, gripC, reelC] = RODS[look.rod[0]] ?? RODS.classic, form = ROD_FORM[look.rod[0]] ?? {}, rs = form.reel ?? 1, grip = new Kit().as("wood").rod([-0.28, 0, 0], [0.02, 0, 0], 0.0145, gripC, 0.0135, 12).rod([0.18, 0, 0], [0.34, 0, 0], 0.0135, gripC, 0.011, 12).as("metal").rod([0.02, 0, 0], [0.18, 0, 0], 0.0105, reelC, 0.0105, 12).rod([-0.295, 0, 0], [-0.275, 0, 0], 0.017, form.butt ?? 0x1d1d20, 0.017, 12);
     if (rs > 0) grip.cyl(0.034 * rs, 0.034 * rs, 0.05 * rs, 22, reelC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.027 * rs, 0.027 * rs, 0.054 * rs, 22, ringC, { p: [0.115, -0.075, 0], r: [0, 0, Math.PI / 2] }).cyl(0.036 * rs, 0.036 * rs, 0.006, 22, reelC, { p: [0.115 + 0.028 * rs, -0.075, 0], r: [0, 0, Math.PI / 2] }).rod([0.1, 0, 0], [0.105, -0.05, 0], 0.006, reelC).ring(0.04 * rs, 0.003, 0xb9b4a6, { p: [0.115 + 0.035 * rs, -0.075, 0], r: [0, Math.PI / 2, 0] }, 22, Math.PI);
@@ -131,6 +134,7 @@ export class Hero {
     this.body.updateMatrix(); const bm = this.body.matrix, at = (out: T.Vector3, x: number, y: number, z: number) => out.set(x, y, z).applyMatrix4(bm);
     // 다리
     for (const [i, z] of LEG_Z) { const hip = at(HP, 0, -0.04, z), foot = row ? FT.set(0.62, 0.12, z * 1.7) : model ? FT.set(i ? -0.02 : 0.045, 0.085, z * 1.35) : FT.set(i ? -0.14 - (fish ? 0.05 : 0) - 0.2 * jolt : 0.13, 0.085, z * 1.55); bend(this.legs[i], hip, foot, PL.set(1, 0.15, z * 2)); this.legs[i].end.rotation.set(0, i ? 0.2 : -0.12, row ? 0.5 : 0); }
+    for (const d of this.drapes) d.lay(this.body, this.legs, t, dt);
     // 낚싯대 · 팔
     const R = at(RS, -0.005, SHOULDER.y + lift, this.wide), L = at(LS, -0.005, SHOULDER.y + lift, -this.wide), holdFish = s.fish; this.rod.visible = fish && E < 0.4 && !o.rider;
     const dir = DIR.set(Math.cos(s.pitch) * Math.cos(s.yaw), Math.sin(s.pitch), Math.cos(s.pitch) * Math.sin(s.yaw)), base = at(BASE, 0.27 - 0.12 * Math.max(0, s.pitch - 1), 0.08 + 0.16 * Math.max(0, s.pitch - 1), 0.07);

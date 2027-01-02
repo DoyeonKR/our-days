@@ -4,7 +4,7 @@ import * as T from "three";
 import { noise2 } from "../voyage.ts";
 import type { Kit, Tint } from "./kit.ts";
 
-type Ring = readonly [y: number, rx: number, rz: number, cx?: number];
+export type Ring = readonly [y: number, rx: number, rz: number, cx?: number];
 type LoftOpt = { rows?: number; seg?: number; fold?: number; seed?: number; box?: number; grow?: number; freq?: number };
 export type Surf = (y: number, a: number, out?: number) => T.Vector3;
 /** figure.ts 가 빌려주는 조각 도구 */
@@ -20,15 +20,15 @@ export type Sew = {
   onFace(y: number, z: number, out: number): T.Vector3;
 };
 
-const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), dim = (h: number, k: number) => new T.Color(h).multiplyScalar(k).getHex(), sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const TAU = Math.PI * 2, CREAM = 0xf4f1ea, GOLD = 0xcda14a, RED = 0xb3262e, PINE = 0x2f6b45, INK = 0x1c1a1d, HIDE = 0x7d5636;
-const inR = (p: T.Vector3) => V(-p.x, 0, -p.z).normalize(), inX = () => V(-1, 0, 0);
+export const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), dim = (h: number, k: number) => new T.Color(h).multiplyScalar(k).getHex(), sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const TAU = Math.PI * 2, CREAM = 0xf4f1ea, GOLD = 0xcda14a, RED = 0xb3262e, PINE = 0x2f6b45, INK = 0x1c1a1d, WINE = 0x6a1428, HIDE = 0x7d5636;
+export const inR = (p: T.Vector3) => V(-p.x, 0, -p.z).normalize(), inX = () => V(-1, 0, 0);
 /** 흰 털 · 벨벳 — 결은 자리의 함수라 어느 폰에서나 같다 */
-const fur = (p: T.Vector3): number => dim(CREAM, 0.84 + 0.2 * noise2(p.y * 90 + p.x * 40, Math.atan2(p.z, p.x) * 16, 6));
+export const fur = (p: T.Vector3): number => dim(CREAM, 0.84 + 0.2 * noise2(p.y * 90 + p.x * 40, Math.atan2(p.z, p.x) * 16, 6));
 export const velvet = (hex: number) => (p: T.Vector3): number => dim(hex, 0.84 + 0.24 * noise2(p.y * 26 + 3, Math.atan2(p.z, p.x) * 5 + p.x * 8, 14));
 const pelt = (hex: number): Tint => (p) => dim(hex, 0.8 + 0.34 * noise2(p.x * 70 + p.y * 60, p.z * 70 + 5, 8));
 /** 물들이지 않는 옷의 제 색 — 염색 열두 가지엔 산타 빨강 · 전나무 초록이 없다(벽돌색 산타는 산타로 안 읽힌다) */
-const OWN: Readonly<Record<string, number>> = { "hat:elf": PINE, "hat:treehat": PINE, "hat:wreath": PINE, "hat:holly": RED, "top:santagirl": RED, "top:elf": PINE, "vest:santa": RED, "vest:capelet": RED, "bottom:santapants": RED, "bottom:santaskirt": RED, "bottom:elftights": PINE, "shoes:santaboots": 0x232126, "shoes:elfshoe": PINE, "back:sack": RED, "back:candy": RED, "back:garland": RED };
+const OWN: Readonly<Record<string, number>> = { "hat:elf": PINE, "hat:treehat": PINE, "hat:wreath": PINE, "hat:holly": RED, "top:santagirl": RED, "top:elf": PINE, "vest:santa": RED, "vest:capelet": RED, "bottom:santapants": RED, "bottom:santaskirt": RED, "bottom:elftights": PINE, "shoes:santaboots": 0x232126, "shoes:elfshoe": PINE, "top:gown": WINE, "bottom:gownskirt": WINE, "top:dressshirt": 0xf1eee6, "top:sequin": 0xd8b06a, "vest:velvetjkt": 0x143c2b, "bottom:slacks": 0x1b1b20, "shoes:patent": 0x141418, "shoes:longboots": 0x4b2e1e, "hat:starpin": GOLD, "back:sack": RED, "back:candy": RED, "back:garland": RED };
 export const noelHex = (slot: string, key: string): number | undefined => OWN[`${slot}:${key}`];
 /** 붉은 옷엔 초록, 그 밖엔 붉은 덧댐 */
 export const noelTrim = (c: number): number => (c === RED || c === 0x9c3d33 || c === 0xcf8f94 ? PINE : RED);
@@ -36,7 +36,7 @@ export const noelTrim = (c: number): number => (c === RED || c === 0x9c3d33 || c
 /** 겉면을 한 바퀴 도는 털 띠 */
 function trim(Y: Sew, S: Surf, y: number, r: number, out: number, rows = 52): T.BufferGeometry { return Y.tube(Array.from({ length: 37 }, (_, i) => S(y, Math.PI + i / 36 * (TAU + 0.12), out)), () => r, 9, rows, 1, 0.42); }
 /** 겉면을 두르는 가죽 띠 */
-const girdle = (Y: Sew, S: Surf, y0: number, h: number, out: number) => Y.sheet((u, v) => S(y0 + v * h, u * TAU, out), 48, 1, inR, 0.005);
+export const girdle = (Y: Sew, S: Surf, y0: number, h: number, out: number) => Y.sheet((u, v) => S(y0 + v * h, u * TAU, out), 48, 1, inR, 0.005);
 /** 네모 쇠 버클 — 앞(+X)을 본다 */
 function buckle(k: Kit, p: T.Vector3, R: number, turn = Math.PI / 2) { const g = new T.TorusGeometry(R, R * 0.2, 6, 4); g.rotateZ(Math.PI / 4); k.as("metal").add(g, GOLD, { p: [p.x, p.y, p.z], r: [0, turn, 0], s: [1.12, 0.92, 1] }); }
 /** 뾰족한 톱니 천 — 요정 옷의 깃 · 단 · 모자 테. up 이면 위로 선다 */
@@ -69,7 +69,7 @@ export function caneGeo(pts: readonly T.Vector3[], r: number, turns: number, row
 
 /* ── 머리 ── */
 /** 머리카락을 누르지 않는 띠 모자 — 머리 모양이 그대로 보인다 */
-export const NOEL_BANDS: ReadonlySet<string> = new Set(["antler", "muffs", "wreath"]);
+export const NOEL_BANDS: ReadonlySet<string> = new Set(["antler", "muffs", "wreath", "starpin"]);
 export function noelHat(k: Kit, hat: string, c: number, skin: number, Y: Sew): void {
   const s: [number, number, number] = [1, 1, 0.83], at = { p: [0.004, 0, 0] as [number, number, number], s, r: [0, 0, 0.05] as [number, number, number] };
   /** 정수리를 넘어가는 머리띠 위의 한 점 — t = 0 이 정수리, ±1.57 이 귀 높이 */
@@ -151,7 +151,7 @@ export function noelVest(k: Kit, vest: string, c: number, G: number, Y: Sew): vo
   }
 }
 /** 겉옷이 허리 뒤로 더하는 두께 — 등에 메는 것이 파묻히지 않게 */
-export const NOEL_THICK: Readonly<Record<string, number>> = { santa: 0.027, capelet: 0.05 };
+export const NOEL_THICK: Readonly<Record<string, number>> = { santa: 0.027, capelet: 0.05, longcoat: 0.034 };
 /** 소맷부리 — 산타 옷은 털, 요정 옷은 톱니 */
 export function noelCuff(low: Kit, kind: "fur" | "jag", hex: number, thin: number, g: number, Y: Sew): void {
   if (kind === "fur") low.as("cloth").add(Y.loft([[-0.253, 0.032 * thin, 0.031 * thin], [-0.236, 0.041 * thin, 0.04 * thin], [-0.214, 0.042 * thin, 0.04 * thin], [-0.198, 0.034 * thin, 0.033 * thin]], { grow: g + 0.011, rows: 8, seg: 22, fold: 0.007, freq: 3, seed: 12 }), fur);
@@ -159,16 +159,6 @@ export function noelCuff(low: Kit, kind: "fur" | "jag", hex: number, thin: numbe
 }
 
 /* ── 다리 ── */
-/** 산타걸 치마 — 무릎까지 오는 넓은 폭과 털단. 다리마다 따로라 걷고 앉아도 비집고 나오지 않고, 안쪽 반은 앞뒤가 평평한 네모 통이라 서 있으면 두 폭이 한 치마로 이어진다. 다리는 두꺼운 타이츠(TIGHTS)로 덮는다 */
-export function noelSkirt(up: Kit, A: readonly Ring[], c: number, side: number, Y: Sew): void {
-  const rings: Ring[] = [...A.slice(0, 2), [-0.05, 0.092, 0.1], [-0.17, 0.114, 0.122], [-0.28, 0.132, 0.136], [-0.385, 0.146, 0.146]], o = { grow: 0.007, fold: 0.004, seed: 4, freq: 1.2 }, S = Y.surfOf(rings, o);
-  // 둥근 단면을 자리마다 부풀린다 — 바깥 반은 넉넉한 둥근 네모, 안쪽 반은 거의 네모. 주름 골은 바깥에만
-  const flat = (p: T.Vector3) => { const R = Math.hypot(p.x, p.z); if (R < 1e-6) return p; const a = Math.abs(p.x) / R, b = Math.abs(p.z) / R, inner = p.z * side < 0, n = inner ? 9 : 2.5, k = (a ** n + b ** n) ** (-1 / n), w = sm(0.03, -0.09, p.y), th = Math.atan2(p.x, p.z * side), pl = 1 + 0.03 * sm(-0.05, -0.3, p.y) * Math.cos(th * 9) * (inner ? sm(1, 0.55, b) : 1), f = 1 + (k * pl - 1) * w; return p.set(p.x * f, p.y, p.z * f); };
-  const g = Y.loft(rings, { ...o, rows: 24, seg: 56 }), P = g.attributes.position as T.BufferAttribute, q = V(0, 0, 0); for (let n = 0; n < P.count; n++) { flat(q.fromBufferAttribute(P, n)); P.setXYZ(n, q.x, q.y, q.z); } g.computeVertexNormals();
-  up.as("cloth").add(g, velvet(c)).add(Y.tube(Array.from({ length: 41 }, (_, i) => flat(S(-0.386, (side > 0 ? -1 : 1) * Math.PI / 2 + i / 40 * (TAU + 0.12), 0.001))), () => 0.0185, 9, 56, 1, 0.42), fur);
-}
-/** 치마 허릿단 — 몸통에 붙어 두 폭의 윗동과 엉덩이 골을 덮는다(앉아도 허벅지에 안 뚫리게 짧다) */
-export function noelYoke(k: Kit, c: number, Y: Sew): void { k.as("cloth").add(Y.loft([[0.02, 0.112, 0.158, 0], [-0.02, 0.124, 0.18, 0], [-0.07, 0.136, 0.203, 0], [-0.135, 0.145, 0.221, 0]], { rows: 8, seg: 44, box: 2.5, fold: 0.003, seed: 4 }), velvet(c)); }
 /** 산타 바지의 발목 털단 */
 export function noelHem(low: Kit, loose: number, Y: Sew): void { low.as("cloth").add(Y.loft([[-0.424, 0.042, 0.04], [-0.406, 0.056, 0.054], [-0.376, 0.057, 0.054], [-0.356, 0.045, 0.043]], { grow: loose, rows: 8, seg: 26, fold: 0.014, freq: 3, seed: 12 }), fur); }
 /** 타이츠의 골지 */
